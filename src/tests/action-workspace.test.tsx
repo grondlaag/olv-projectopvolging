@@ -45,17 +45,16 @@ describe("actie-invoer en globale opvolging", () => {
       name: /Inhoud van Controleer medische toegang bewerken/,
     })
     fireEvent.click(editButton.closest(".journal-entry") as HTMLElement)
-    const panel = screen.getByRole("complementary", {
-      name: "Entry-eigenschappen",
-    })
+    const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
     fireEvent.change(within(panel).getByLabelText("Eigenaar"), {
       target: { value: testIds.actorTwo },
     })
-    const deadline = within(panel).getByLabelText("Deadline")
-    fireEvent.change(deadline, {
+    fireEvent.change(within(panel).getByLabelText(/^Deadline/), {
       target: { value: "2026-08-30" },
     })
-    fireEvent.blur(deadline)
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Wijzigingen opslaan" }),
+    )
 
     await waitFor(() => {
       const matches = useAppStore

@@ -16,13 +16,30 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
     )
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
+  const search = page.getByRole("combobox", { name: "Globaal zoeken" })
+  await search.click()
+  const searchResults = page.locator(".global-search-results")
+  await expect(searchResults).toBeVisible()
+  const searchIsAboveNavigation = await page.evaluate(() => {
+    const result = document.querySelector(".global-search-results button")
+    if (!(result instanceof HTMLElement)) return false
+    const bounds = result.getBoundingClientRect()
+    const topElement = document.elementFromPoint(
+      bounds.left + bounds.width / 2,
+      bounds.top + Math.min(bounds.height / 2, 20),
+    )
+    return Boolean(topElement?.closest(".global-search-results"))
+  })
+  expect(searchIsAboveNavigation).toBe(true)
+  await page.keyboard.press("Escape")
+
   await expect(page.getByRole("heading", { name: "Mijn werk" })).toBeVisible()
   await page.screenshot({
     path: "test-results/ux-dashboard.png",
     fullPage: true,
   })
 
-  await page.getByRole("button", { name: "+ Nieuw" }).click()
+  await page.getByRole("button", { name: "Nieuw" }).click()
   await expect(
     page.getByRole("menuitem", { name: /Nieuw projectdossier/ }),
   ).toBeVisible()
@@ -48,6 +65,18 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
   })
 
   await page.locator(".portfolio-row--project").first().click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
+  await page.locator(".main-navigation__quick > summary").click()
+  const quickList = page.locator(".main-navigation__quick ul")
+  await expect(quickList).toBeVisible()
+  expect(await quickList.locator("li").count()).toBeLessThanOrEqual(5)
+  expect(
+    await quickList.evaluate((element) => ({
+      display: getComputedStyle(element).display,
+      overflowY: getComputedStyle(element).overflowY,
+    })),
+  ).toEqual({ display: "grid", overflowY: "auto" })
+  await page.locator(".main-navigation__quick > summary").click()
   await page.getByRole("button", { name: "Projectacties" }).click()
   await page.getByRole("button", { name: "Project bewerken" }).click()
   await expect(

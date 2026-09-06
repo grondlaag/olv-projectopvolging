@@ -19,6 +19,7 @@ test("P2 persoonlijke werkruimte en contextacties", async ({ page }) => {
     .getByRole("link", { name: "Portfolio" })
     .click()
   await page.locator(".portfolio-row--project").first().click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await expect(
     page.getByRole("heading", { name: "Synthetisch renovatieproject" }),
   ).toBeVisible()

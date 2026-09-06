@@ -9,6 +9,7 @@ import { useAppStore } from "../../app/state/app-store"
 import { recordRecentWorkspaceLink } from "../../app/preferences/workspace-preferences"
 import type { UUID } from "../../domain"
 import { DataFilePanel } from "../../features/workbook/workbook-import-panel"
+import { RecordInspectorController } from "../../features/record-inspector/record-inspector-controller"
 import { useDialogFocusManagement } from "../patterns"
 import { Button } from "./button"
 import { AppHeader } from "./app-header"
@@ -122,12 +123,13 @@ export function AppShell() {
           </Button>
         </section>
       ) : null}
+      <MainNavigation />
       <div className="app-shell__body">
-        <MainNavigation />
         <main className="app-shell__main" id="main-content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
+      <RecordInspectorController />
       <DataFilePanel />
     </div>
   )

@@ -23,9 +23,10 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page
     .getByRole("navigation", { name: "Projectdossierweergave" })
     .getByRole("link", { name: "Planning" })
@@ -204,9 +205,10 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page
     .getByRole("navigation", { name: "Projectdossierweergave" })
     .getByRole("link", { name: "Planning" })

@@ -155,7 +155,16 @@ export function PortfolioPage() {
   function updateFilters(patch: Partial<PortfolioFilters>) {
     const next = { ...filters, ...patch }
     setFilters(next)
-    setSearchParameters(parametersFromFilters(next), { replace: true })
+    const parameters = parametersFromFilters(next)
+    const selectedRecord = searchParameters.get("record")
+    if (selectedRecord) parameters.set("record", selectedRecord)
+    setSearchParameters(parameters, { replace: true })
+  }
+
+  function inspectProject(projectId: UUID) {
+    const next = new URLSearchParams(searchParameters)
+    next.set("record", `project:${projectId}`)
+    setSearchParameters(next)
   }
 
   const activeFilters = [
@@ -465,8 +474,8 @@ export function PortfolioPage() {
                       <button
                         className="portfolio-row portfolio-row--project"
                         key={row.project.id}
-                        onClick={() => navigate(`/projects/${row.project.id}`)}
-                        aria-label={`${row.project.code} ${row.project.title} openen`}
+                        onClick={() => inspectProject(row.project.id)}
+                        aria-label={`${row.project.code} ${row.project.title} eigenschappen openen`}
                       >
                         <span className="portfolio-project-name">
                           <strong>{row.project.code}</strong>

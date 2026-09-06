@@ -84,7 +84,7 @@ export function TopicTimingPanel({
 
   return (
     <aside
-      className="planning-panel"
+      className="planning-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="timing-panel-title"

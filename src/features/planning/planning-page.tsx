@@ -33,6 +33,7 @@ import {
 import { PlanningPropertiesPanel } from "./planning-properties-panel"
 import { PlanningSelectionPanel } from "./planning-selection-panel"
 import { TopicTimingPanel } from "./topic-timing-panel"
+import { ProjectInspector } from "../projects/project-inspector"
 import "./planning.css"
 
 export function PlanningPage() {
@@ -74,7 +75,7 @@ export function PlanningPage() {
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(
     new Set(),
   )
-  const [selectedRow, setSelectedRow] = useState<PlanningRow>()
+  const inspectedRowId = searchParameters.get("inspect")
   const [selectedCapacity, setSelectedCapacity] =
     useState<ResourceCapacityPeriod>()
   const [selectedResource, setSelectedResource] = useState<Resource>()
@@ -176,6 +177,18 @@ export function PlanningPage() {
     }
     return result
   }, [collapsedChapters, collapsedClusters, expandedProjects, model])
+  const selectedDisplayRow = inspectedRowId
+    ? rows.find((row) => row.id === inspectedRowId)
+    : undefined
+  const selectedRow =
+    selectedDisplayRow?.kind !== "group" ? selectedDisplayRow : undefined
+
+  function selectRow(row?: PlanningRow) {
+    const parameters = new URLSearchParams(searchParameters)
+    if (row) parameters.set("inspect", row.id)
+    else parameters.delete("inspect")
+    setSearchParameters(parameters, { replace: !row })
+  }
 
   if (!session) {
     return (
@@ -716,7 +729,7 @@ export function PlanningPage() {
                   toggle(setExpandedProjects, projectId)
                 }
                 onSelectRow={(row) => {
-                  setSelectedRow(row)
+                  selectRow(row)
                 }}
               />
             ) : (
@@ -785,34 +798,37 @@ export function PlanningPage() {
           }
         />
       )}
-      {selectedRow?.phase ? (
+      {selectedRow?.kind === "project" ? (
+        <ProjectInspector
+          key={selectedRow.projectId}
+          projectId={selectedRow.projectId}
+          onClose={() => selectRow()}
+        />
+      ) : selectedRow?.phase ? (
         <PlanningPropertiesPanel
           projectId={selectedRow.projectId}
           kind="phase"
           phase={selectedRow.phase}
-          onClose={() => setSelectedRow(undefined)}
-          onSaved={() => setSelectedRow(undefined)}
+          onClose={() => selectRow()}
+          onSaved={() => undefined}
         />
       ) : selectedRow?.milestone ? (
         <PlanningPropertiesPanel
           projectId={selectedRow.projectId}
           kind="milestone"
           milestone={selectedRow.milestone}
-          onClose={() => setSelectedRow(undefined)}
-          onSaved={() => setSelectedRow(undefined)}
+          onClose={() => selectRow()}
+          onSaved={() => undefined}
         />
       ) : selectedRow?.entry && selectedRow.topic ? (
         <TopicTimingPanel
           topic={selectedRow.topic}
           planning={selectedRow.entry}
-          onClose={() => setSelectedRow(undefined)}
-          onSaved={() => setSelectedRow(undefined)}
+          onClose={() => selectRow()}
+          onSaved={() => undefined}
         />
       ) : selectedRow ? (
-        <PlanningSelectionPanel
-          row={selectedRow}
-          onClose={() => setSelectedRow(undefined)}
-        />
+        <PlanningSelectionPanel row={selectedRow} onClose={() => selectRow()} />
       ) : null}
       {selectedCapacity ? (
         <CapacityDetailPanel

@@ -703,6 +703,44 @@ table[data-density="compact"] td {
   padding: 0 var(--space-4) var(--space-4);
 }
 
+/* Eén herkenbaar inspectieoppervlak voor records in alle werkruimtes. */
+.record-inspector {
+  border-top: 3px solid var(--color-brand-primary);
+  background: var(--color-surface);
+  box-shadow: -0.75rem 0 2rem rgb(24 48 44 / 14%);
+}
+
+.record-inspector :is(h2, h3) {
+  text-wrap: balance;
+}
+
+.record-inspector :is(input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.record-inspector-trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.record-inspector-trigger:hover strong,
+.record-inspector-trigger:focus-visible strong {
+  color: var(--color-brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.record-inspector-trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));

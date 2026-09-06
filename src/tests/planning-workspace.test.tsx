@@ -158,10 +158,14 @@ describe("planningwerkruimte", () => {
       )!
     fireEvent.click(projectRecordButton)
     expect(
-      screen.getByRole("dialog", { name: "Renovatie verpleegafdeling" }),
+      screen.getByRole("dialog", { name: "Projecteigenschappen" }),
     ).toBeInTheDocument()
+    expect(screen.getByLabelText("Titel")).toHaveValue(
+      "Renovatie verpleegafdeling",
+    )
+    expect(window.location.hash).toContain("inspect=project%3A")
+    fireEvent.click(screen.getByRole("button", { name: "Paneel sluiten" }))
     expect(window.location.hash).toBe(hashBeforeSelection)
-    fireEvent.click(screen.getByRole("button", { name: "Sluiten" }))
 
     fireEvent.click(
       screen.getAllByRole("button", { name: /Toegang spoed/ })[0]!,
@@ -169,8 +173,9 @@ describe("planningwerkruimte", () => {
     expect(
       screen.getByRole("dialog", { name: "Timing bewerken" }),
     ).toBeInTheDocument()
-    expect(window.location.hash).toBe(hashBeforeSelection)
+    expect(window.location.hash).toContain("#/planning?inspect=")
     fireEvent.click(screen.getByRole("button", { name: "Sluiten" }))
+    expect(window.location.hash).toBe(hashBeforeSelection)
 
     fireEvent.click(screen.getByRole("radio", { name: "Maand" }))
     fireEvent.change(screen.getByLabelText("Project"), {

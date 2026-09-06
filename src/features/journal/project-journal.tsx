@@ -641,19 +641,84 @@ function TopicSection({
   )
 }
 
+function ProjectActionsWithoutTopic({
+  actions,
+  selectedActionId,
+  onSelect,
+}: {
+  actions: readonly JournalEntryView[]
+  selectedActionId?: UUID | undefined
+  onSelect: (actionId: UUID) => void
+}) {
+  if (!actions.length) return null
+  return (
+    <section
+      className="journal-project-actions"
+      aria-labelledby="journal-project-actions-title"
+    >
+      <header>
+        <div>
+          <span>Projectniveau</span>
+          <h2 id="journal-project-actions-title">Acties zonder topic</h2>
+        </div>
+        <strong>{actions.length}</strong>
+      </header>
+      <p>
+        Deze acties horen rechtstreeks bij het project. Selecteer een actie om
+        dezelfde eigenschappen als in de actielijst te bewerken.
+      </p>
+      <ul>
+        {actions.map((action) => (
+          <li key={action.id}>
+            <button
+              type="button"
+              className={selectedActionId === action.id ? "is-selected" : ""}
+              onClick={() => onSelect(action.id)}
+            >
+              <span>
+                <strong>{action.content}</strong>
+                <small>{action.owner?.displayName ?? "Niet toegewezen"}</small>
+              </span>
+              <span>{action.status}</span>
+              <time dateTime={action.dueDate}>
+                {action.dueDate
+                  ? formatLocalDate(action.dueDate)
+                  : "Geen deadline"}
+              </time>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function ProjectJournal({
   workspace,
   selection,
+  projectActions,
+  selectedProjectActionId,
   onSelect,
+  onSelectProjectAction,
   onMutation,
 }: {
   workspace: ProjectJournalWorkspace
   selection?: JournalSelection | undefined
+  projectActions?: readonly JournalEntryView[] | undefined
+  selectedProjectActionId?: UUID | undefined
   onSelect: (selection: JournalSelection) => void
+  onSelectProjectAction?: ((actionId: UUID) => void) | undefined
   onMutation: (message: string, error?: boolean) => void
 }) {
   return (
     <main className="project-journal" aria-label="Projectjournaal">
+      {projectActions?.length && onSelectProjectAction ? (
+        <ProjectActionsWithoutTopic
+          actions={projectActions}
+          selectedActionId={selectedProjectActionId}
+          onSelect={onSelectProjectAction}
+        />
+      ) : null}
       {workspace.activeTopics.map((topic) => (
         <TopicSection
           key={topic.topic.id}

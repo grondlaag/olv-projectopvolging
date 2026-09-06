@@ -50,9 +50,7 @@ describe("journaalitems inplannen voor overleg", () => {
       name: /Inhoud van Topicactie bewerken/,
     })
     fireEvent.click(editButton.closest(".journal-entry") as HTMLElement)
-    const panel = screen.getByRole("complementary", {
-      name: "Entry-eigenschappen",
-    })
+    const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
     fireEvent.change(within(panel).getByLabelText("Vergadering kiezen"), {
       target: { value: meetingId },
     })

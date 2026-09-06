@@ -173,14 +173,19 @@
 
 .dashboard-list a,
 .dashboard-action-list a,
-.dashboard-projects a {
+.dashboard-projects a,
+.dashboard-list .record-inspector-trigger,
+.dashboard-action-list .record-inspector-trigger,
+.dashboard-projects .record-inspector-trigger {
   display: grid;
   color: var(--color-ink);
   text-decoration: none;
 }
 
 .dashboard-list a strong,
-.dashboard-projects a span {
+.dashboard-projects a span,
+.dashboard-list .record-inspector-trigger strong,
+.dashboard-projects .record-inspector-trigger span {
   color: var(--color-brand-primary);
   font-size: var(--font-size-xs);
   letter-spacing: 0.04em;
@@ -208,7 +213,8 @@
 }
 
 .dashboard-action-list time,
-.dashboard-action-list a span {
+.dashboard-action-list a span,
+.dashboard-action-list .record-inspector-trigger span {
   color: var(--color-ink-muted);
   font-size: var(--font-size-xs);
 }

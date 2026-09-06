@@ -108,7 +108,7 @@ function TopicPanel({
   useEscapeKey(onClose)
   return (
     <aside
-      className="topic-panel"
+      className="topic-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="topic-panel-title"

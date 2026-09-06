@@ -23,9 +23,10 @@ test("fase-5-hoofdflow beheert, groepeert en roundtript acties volledig lokaal",
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page.getByRole("link", { name: /^Journaal/ }).click()
   const topic = page.locator(".journal-topic").filter({
     hasText: "Tijdelijke toegang",
@@ -68,6 +69,7 @@ test("fase-5-hoofdflow beheert, groepeert en roundtript acties volledig lokaal",
   await panel.getByLabel("Status").selectOption("Bezig")
   await panel.getByLabel("Prioriteit").selectOption("Hoog")
   await panel.getByRole("button", { name: "Wijzigingen opslaan" }).click()
+  await panel.getByRole("button", { name: "Actiepaneel sluiten" }).click()
 
   await page.getByRole("button", { name: "Per eigenaar" }).click()
   await expect(
@@ -83,6 +85,7 @@ test("fase-5-hoofdflow beheert, groepeert en roundtript acties volledig lokaal",
   await panel.getByLabel("Status").selectOption("Afgerond")
   await panel.getByLabel(/Afronddatum/).fill("2026-08-09")
   await panel.getByRole("button", { name: "Wijzigingen opslaan" }).click()
+  await panel.getByRole("button", { name: "Actiepaneel sluiten" }).click()
   await expect(
     page.getByRole("row", { name: /Controle medische toegang/ }),
   ).toHaveCount(0)

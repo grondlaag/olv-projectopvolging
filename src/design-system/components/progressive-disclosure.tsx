@@ -127,6 +127,7 @@ export interface SidePanelProps {
   onOpenChange?: (open: boolean) => void
   className?: string
   ariaLabel?: string
+  closeLabel?: string
 }
 
 export function SidePanel({
@@ -137,6 +138,7 @@ export function SidePanel({
   onOpenChange,
   className = "",
   ariaLabel,
+  closeLabel = "Inklappen",
 }: SidePanelProps) {
   const contentId = useId()
   return (
@@ -156,7 +158,7 @@ export function SidePanel({
             aria-controls={contentId}
             onClick={() => onOpenChange(!open)}
           >
-            {open ? "Inklappen" : "Openen"}
+            {open ? closeLabel : "Openen"}
           </Button>
         ) : null}
       </header>

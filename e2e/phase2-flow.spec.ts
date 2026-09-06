@@ -34,14 +34,15 @@ test("fase-2-hoofdflow werkt volledig lokaal en herstelt de projectroute", async
 
   await expect(
     page.getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     }),
   ).toBeVisible()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
 
   await expect(page).toHaveURL(
     /#\/projects\/50000000-0000-4000-8000-000000000001$/,

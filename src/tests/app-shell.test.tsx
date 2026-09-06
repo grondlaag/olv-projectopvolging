@@ -24,7 +24,7 @@ describe("hashrouting en applicatieshell", () => {
       screen.getByRole("button", { name: /Nieuw project/ }),
     ).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuw" }))
+    fireEvent.click(screen.getByRole("button", { name: "Nieuw" }))
     expect(
       screen.getByRole("menuitem", { name: /Nieuw overlegmoment/ }),
     ).toBeInTheDocument()

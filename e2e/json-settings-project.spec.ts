@@ -77,6 +77,8 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
     .getByRole("link", { name: "Portfolio" })
     .click()
   await expect(
-    page.getByRole("button", { name: "PRJ-JSON-01 JSON beheerproef openen" }),
+    page.getByRole("button", {
+      name: "PRJ-JSON-01 JSON beheerproef eigenschappen openen",
+    }),
   ).toBeVisible()
 })

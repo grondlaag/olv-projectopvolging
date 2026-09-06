@@ -23,9 +23,10 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page
     .getByRole("navigation", { name: "Projectdossierweergave" })
     .getByRole("link", { name: "Budget" })
@@ -139,7 +140,7 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
   await page.getByText("H1 · Gebouw en ruimte", { exact: true }).click()
   await page.locator("summary").filter({ hasText: "Zorgcampus" }).click()
   await expect(
-    page.getByRole("link", {
+    page.locator("#main-content").getByRole("link", {
       name: "PRJ-001 · Synthetisch renovatieproject",
       exact: true,
     }),
@@ -149,6 +150,7 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
     fullPage: true,
   })
   await page
+    .locator("#main-content")
     .getByRole("link", {
       name: "PRJ-001 · Synthetisch renovatieproject",
       exact: true,
@@ -197,9 +199,10 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page
     .getByRole("navigation", { name: "Projectdossierweergave" })
     .getByRole("link", { name: "Budget" })

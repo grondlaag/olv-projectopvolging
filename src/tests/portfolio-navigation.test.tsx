@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { RouterProvider } from "react-router-dom"
 import { beforeEach, describe, expect, it } from "vitest"
 import { createAppRouter } from "../app/routing"
@@ -18,18 +18,35 @@ describe("portfolio- en projectnavigatie", () => {
 
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "PRJ-001 Renovatie verpleegafdeling openen",
+        name: "PRJ-001 Renovatie verpleegafdeling eigenschappen openen",
       }),
     )
 
-    expect(window.location.hash).toBe(`#/projects/${testIds.projectOne}`)
+    expect(window.location.hash).toContain("#/portfolio?")
+    expect(window.location.hash).toContain(
+      `record=project%3A${testIds.projectOne}`,
+    )
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Renovatie verpleegafdeling",
+      await screen.findByRole("dialog", {
+        name: "Projecteigenschappen",
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText("Actieve topics")).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("Titel"), {
+      target: { value: "Renovatie verpleegafdeling compact" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
+    expect(
+      screen.getByRole("dialog", { name: "Projecteigenschappen" }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        useAppStore
+          .getState()
+          .session?.state.indices.projectById.get(testIds.projectOne)?.title,
+      ).toBe("Renovatie verpleegafdeling compact"),
+    )
+    fireEvent.click(screen.getByRole("link", { name: "Open volledig dossier" }))
+    expect(window.location.hash).toBe(`#/projects/${testIds.projectOne}`)
     router.dispose()
   })
 

@@ -41,9 +41,10 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
 
   await page.getByRole("button", { name: "Projectacties" }).click()
   await page
@@ -76,7 +77,9 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
     .getByRole("navigation", { name: "Hoofdnavigatie" })
     .getByRole("link", { name: "Overleg" })
     .click()
-  await page.getByRole("link", { name: "Projectoverleg agenda" }).click()
+  await page
+    .getByRole("button", { name: "Projectoverleg agenda openen" })
+    .click()
   const agenda = page.locator(".meeting-agenda--grouped")
   await expect(agenda).toContainText("PRJ-001 · Synthetisch renovatieproject")
   await expect(agenda).toContainText("TOP-001 Tijdelijke toegang")

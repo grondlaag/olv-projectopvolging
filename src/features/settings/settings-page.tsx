@@ -101,7 +101,7 @@ function SettingsDrawer({
   useEscapeKey(onClose)
   return (
     <aside
-      className="settings-drawer"
+      className="settings-drawer record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="settings-drawer-title"

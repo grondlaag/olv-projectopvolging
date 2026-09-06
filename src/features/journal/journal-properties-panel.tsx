@@ -40,11 +40,13 @@ export function JournalPropertiesPanel({
   workspace,
   onClose,
   onStatus,
+  floating = false,
 }: {
   selection: JournalSelection
   workspace: ProjectJournalWorkspace
   onClose: () => void
   onStatus: (message: string, error?: boolean) => void
+  floating?: boolean
 }) {
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const state = useAppStore((store) => store.session!.state)
@@ -223,9 +225,13 @@ export function JournalPropertiesPanel({
   return (
     <SidePanel
       open
-      className="journal-properties"
+      className={`journal-properties${floating ? " journal-properties--floating record-inspector" : ""}`}
       ariaLabel={entry ? "Entry-eigenschappen" : "Topiceigenschappen"}
-      title={entry ? journalTypeLabels[entry.type].toUpperCase() : "TOPIC"}
+      title={
+        entry
+          ? `${journalTypeLabels[entry.type]}-eigenschappen`
+          : "Topiceigenschappen"
+      }
       summary={
         entry
           ? `${formatLocalDate(entry.date)} · ID: ${entry.id.slice(0, 8)}`
@@ -234,6 +240,7 @@ export function JournalPropertiesPanel({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
+      closeLabel="Sluiten"
     >
       <div className="properties-form">
         {entry ? (

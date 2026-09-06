@@ -510,8 +510,10 @@ Portfolio toont zoeken en scopes altijd. Detailfilters staan achter “Filters�
 actieve keuzes blijven zichtbaar als verwijderbare chips en frequente selecties
 zijn beschikbaar als rustige presets.
 
-Recente en favoriete dossiers vormen een compacte lijst onder de
-hoofdnavigatie. Toon maximaal vijf links, favorieten eerst. De ster is een
+Recente en favoriete dossiers staan achter de compacte actie **Snel bereikbaar**
+in de hoofdnavigatie. De popover toont maximaal vijf verticale regels,
+favorieten eerst. Indien later meer regels worden toegelaten, scrolt uitsluitend
+de lijst verticaal. Horizontaal scrollen is hier niet toegestaan. De ster is een
 secundaire bediening en het volledige tekstlabel blijft het primaire klikdoel.
 
 Benoemde weergaven staan naast de filters die ze bewaren. Tabelinstellingen
@@ -542,6 +544,46 @@ Tablet:
 Alleen functioneel.
 
 Respecteer `prefers-reduced-motion`.
+
+## Uniform werkruimte- en inspectorcontract
+
+De hoofdwerkruimtes staan op desktop in een compacte horizontale navigatie
+onder de applicatieheader. Daardoor krijgen brede informatiewerkruimtes zoals
+Gantt, capaciteit, portfolio en budget de volledige inhoudsbreedte. Op smallere
+schermen blijft de navigatie horizontaal bereikbaar.
+
+Binnen een werkruimte opent één klik op een herkenbaar record standaard een
+floating eigenschappenpaneel rechts. De onderliggende selectie, filters,
+sortering, zoom en scrollcontext blijven zichtbaar. Projecten en acties gebruiken
+een gedeelde, URL-gestuurde recordselectie; planning bewaart zijn geselecteerde
+rij eveneens in de hash-query. Een expliciete actie `Open volledig dossier` mag
+naar een gespecialiseerde werkruimte navigeren.
+
+Inspectors gebruiken consequent:
+
+- een rustige bovenbalk met recordtype, titel, context en `Sluiten`;
+- een breedte van ongeveer 30–34 rem op desktop en de volledige breedte op
+  mobiel;
+- `Escape` om veilig te sluiten;
+- bescherming tegen verlies van niet-opgeslagen complexe invoer;
+- een vaste actiestrook met opslaan en annuleren;
+- behoud van het paneel na het opslaan van een bestaand record;
+- duidelijke hover- en toetsenbordfocus op recordtriggers.
+
+Projectdossiertabs staan vóór de uitgebreide samenvatting en blijven op desktop
+sticky onder de globale navigatie. KPI's blijven compact zodat inhoud snel in
+beeld komt. Hoofdnavigatie verandert de werkruimte; een recordklik inspecteert
+of bewerkt een record binnen de huidige werkruimte.
+
+De globale zoekresultaten behoren tot de applicatieheader en liggen altijd boven
+de hoofdnavigatie en dossiernavigatie. Een nieuwe sticky navigatielaag mag zoeken
+nooit bedekken of de klikdoelen van de zoeklaag onderscheppen.
+
+Project-, topic- en actie-inspectors gebruiken hetzelfde vaste rechterpaneel,
+dezelfde kop, veldhiërarchie en actiestrook. Een actie gebruikt in het Journaal
+en in de globale actielijst dezelfde volledige actie-editor. Projectacties zonder
+topic blijven echte projectacties en verschijnen in het Journaal in een aparte
+sectie; er wordt hiervoor geen fictief topic opgeslagen.
 
 ## Assets op GitHub Pages
 

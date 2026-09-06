@@ -11,6 +11,7 @@ import {
   PageHeader,
 } from "../../design-system/components"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
+import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import {
   actionStatuses,
   BUDGET_AGGREGATION_RULE_REQUIRED,
@@ -21,20 +22,6 @@ import {
 import "./dashboard-page.css"
 
 const actionService = new ActionManagementService()
-
-type DashboardActionItem = ReturnType<
-  typeof buildDashboardModel
->["myActions"][number]
-
-function actionRoute(item: DashboardActionItem) {
-  if (item.topic && item.project)
-    return "/projects/" + item.project.id + "/topics/" + item.topic.id
-  if (item.topic && item.cluster)
-    return "/clusters/" + item.cluster.id + "/topics/" + item.topic.id
-  if (item.project) return "/projects/" + item.project.id
-  if (item.cluster) return "/clusters/" + item.cluster.id
-  return "/actions"
-}
 
 export function DashboardPage() {
   const session = useAppStore((state) => state.session)
@@ -172,10 +159,10 @@ export function DashboardPage() {
               <ul className="dashboard-action-list dashboard-my-work__list">
                 {model.myActions.map((item) => (
                   <li key={item.action.id}>
-                    <Link to={actionRoute(item)}>
+                    <RecordInspectorTrigger type="action" id={item.action.id}>
                       <strong>{item.action.title}</strong>
                       <span>{item.contextLabel}</span>
-                    </Link>
+                    </RecordInspectorTrigger>
                     <div>
                       <time>{formatLocalDate(item.action.deadline)}</time>
                       <select
@@ -258,10 +245,10 @@ export function DashboardPage() {
                 .slice(0, 5)
                 .map((project) => (
                   <li key={project.id}>
-                    <Link to={`/projects/${project.id}/budget`}>
+                    <RecordInspectorTrigger type="project" id={project.id}>
                       <span>{project.code}</span>
                       <strong>{project.title}</strong>
-                    </Link>
+                    </RecordInspectorTrigger>
                   </li>
                 ))}
             </ul>
@@ -348,10 +335,10 @@ export function DashboardPage() {
             <ul className="dashboard-list">
               {model.attentionProjects.map((row) => (
                 <li key={row.project.id}>
-                  <Link to={`/projects/${row.project.id}`}>
+                  <RecordInspectorTrigger type="project" id={row.project.id}>
                     <strong>{row.project.code}</strong>
                     <span>{row.project.title}</span>
-                  </Link>
+                  </RecordInspectorTrigger>
                   <div>
                     {row.criticalTopicCount ? (
                       <Badge tone="danger">
@@ -409,26 +396,15 @@ export function DashboardPage() {
           {model.attentionActions.length ? (
             <ul className="dashboard-action-list">
               {model.attentionActions.map((item) => {
-                const target = item.topic
-                  ? item.project
-                    ? `/projects/${item.project.id}/topics/${item.topic.id}`
-                    : item.cluster
-                      ? `/clusters/${item.cluster.id}/topics/${item.topic.id}`
-                      : "/actions"
-                  : item.project
-                    ? `/projects/${item.project.id}`
-                    : item.cluster
-                      ? `/clusters/${item.cluster.id}`
-                      : "/actions"
                 return (
                   <li key={item.action.id}>
-                    <Link to={target}>
+                    <RecordInspectorTrigger type="action" id={item.action.id}>
                       <strong>{item.action.title}</strong>
                       <span>
                         {item.owner?.displayName ?? "Onbekende actor"} ·{" "}
                         {item.contextLabel}
                       </span>
-                    </Link>
+                    </RecordInspectorTrigger>
                     <div>
                       <time>{formatLocalDate(item.action.deadline)}</time>
                       {item.action.status === "Wacht op beslissing" ? (
@@ -476,10 +452,10 @@ export function DashboardPage() {
           <ul className="dashboard-projects">
             {model.recentlyChangedProjects.map((project) => (
               <li key={project.id}>
-                <Link to={`/projects/${project.id}`}>
+                <RecordInspectorTrigger type="project" id={project.id}>
                   <span>{project.code}</span>
                   <strong>{project.title}</strong>
-                </Link>
+                </RecordInspectorTrigger>
                 <time>
                   {new Intl.DateTimeFormat("nl-BE", {
                     day: "2-digit",

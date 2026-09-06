@@ -329,9 +329,8 @@ export function AppHeader() {
               setSearchOpen(true)
             }}
           />
-          <Button variant="tertiary" type="submit">
+          <Button variant="tertiary" type="submit" aria-label="Zoeken">
             <Icon name="search" />
-            Zoeken
           </Button>
         </div>
         {searchOpen ? (
@@ -395,7 +394,7 @@ export function AppHeader() {
             aria-haspopup="menu"
             onClick={() => setQuickCreateOpen((open) => !open)}
           >
-            <Icon name="plus" />+ Nieuw
+            <Icon name="plus" /> Nieuw
           </Button>
           {quickCreateOpen ? (
             <div className="app-header__quick-menu" role="menu">
@@ -427,7 +426,7 @@ export function AppHeader() {
         >
           ?
         </Button>
-        <div className="app-header__session-copy">
+        <div className="app-header__session-copy sr-only">
           <span className="app-header__file">
             {loadedFileName ?? "Geen gegevensbestand geopend"}
           </span>
@@ -437,12 +436,14 @@ export function AppHeader() {
               : "Nog niet opgeslagen"}
           </span>
         </div>
-        {currentActor ? (
-          <span className="app-header__actor">{currentActor.displayName}</span>
-        ) : null}
-        <Badge tone={dirty ? "warning" : "success"}>
-          {dirty ? "Back-up nodig" : "Back-up bijgewerkt"}
-        </Badge>
+        <span
+          className="app-header__status"
+          title={`${loadedFileName ?? "Geen gegevensbestand"}${currentActor ? ` · ${currentActor.displayName}` : ""}`}
+        >
+          <Badge tone={dirty ? "warning" : "success"}>
+            {dirty ? "Back-up nodig" : "Opgeslagen"}
+          </Badge>
+        </span>
         <Button
           variant="tertiary"
           aria-label="JSON openen"
@@ -457,7 +458,7 @@ export function AppHeader() {
           disabled={!session || saving || session.hasBlockingIssues}
         >
           <Icon name="download" />
-          {saving ? "Downloaden…" : "Back-up downloaden"}
+          {saving ? "Downloaden…" : "Back-up"}
         </Button>
       </div>
       {saveFeedback ? (

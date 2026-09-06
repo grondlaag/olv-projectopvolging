@@ -131,7 +131,7 @@ export function NewBudgetPanel({
 
   return (
     <aside
-      className="budget-panel"
+      className="budget-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="budget-panel-title"
@@ -334,7 +334,7 @@ export function BudgetCorrectionPanel({
 
   return (
     <aside
-      className="budget-panel"
+      className="budget-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="budget-correction-title"

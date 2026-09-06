@@ -12,6 +12,7 @@ import {
   ActionManagementService,
   ProjectManagementError,
   ProjectManagementService,
+  ProjectJournalService,
   type ActionContextType,
 } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
@@ -25,6 +26,7 @@ import {
   type Actor,
   type UUID,
 } from "../../domain"
+import { formatLocalDate } from "../../utils"
 import {
   actorFormSchema,
   actorValuesToInput,
@@ -40,6 +42,7 @@ import "./actions.css"
 
 const actionService = new ActionManagementService()
 const projectService = new ProjectManagementService()
+const journalService = new ProjectJournalService()
 
 function applyZodErrors<T extends FieldValues>(
   issues: readonly { path: PropertyKey[]; message: string }[],
@@ -203,6 +206,8 @@ export function ActionPanel({
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const [actorMode, setActorMode] = useState(false)
+  const [meetingId, setMeetingId] = useState("")
+  const [journalFeedback, setJournalFeedback] = useState("")
   const action = actionId
     ? session?.state.indices.actionById.get(actionId)
     : undefined
@@ -210,11 +215,59 @@ export function ActionPanel({
     session?.state.records.actors.filter(
       (actor) => actor.active && actor.audit.active,
     ) ?? []
+  const topic =
+    action?.objectType === "Topic"
+      ? session?.state.indices.topicById.get(action.objectId)
+      : undefined
+  const availableMeetings = topic
+    ? session!.state.records.meetings
+        .filter(
+          (meeting) =>
+            meeting.audit.active &&
+            meeting.status === "Concept" &&
+            (meeting.scopeType === "Portfolio" ||
+              (meeting.scopeType === "Project" &&
+                meeting.scopeId === topic.projectId) ||
+              (meeting.scopeType === "Cluster" &&
+                meeting.scopeId ===
+                  session!.state.indices.projectById.get(topic.projectId!)
+                    ?.clusterId) ||
+              (meeting.scopeType === "Hoofdstuk" &&
+                meeting.scopeId ===
+                  session!.state.indices.projectById.get(topic.projectId!)
+                    ?.chapterId)),
+        )
+        .sort((left, right) => left.date.localeCompare(right.date))
+    : []
+  const linkedMeetings = action
+    ? session!.state.records.evidence.flatMap((evidence) => {
+        if (
+          !evidence.audit.active ||
+          evidence.type !== "MeetingLink" ||
+          evidence.objectType !== "Action" ||
+          evidence.objectId !== action.id ||
+          !evidence.description
+        )
+          return []
+        try {
+          const linkedId = (
+            JSON.parse(evidence.description) as { meetingId?: UUID }
+          ).meetingId
+          const meeting = linkedId
+            ? session!.state.indices.meetingById.get(linkedId)
+            : undefined
+          return meeting ? [meeting] : []
+        } catch {
+          return []
+        }
+      })
+    : []
   const {
     register,
     handleSubmit,
     setError,
     setValue,
+    reset,
     control,
     formState: { errors, isSubmitting },
   } = useForm<ActionFormValues>({ defaultValues: actionValues(action) })
@@ -250,8 +303,9 @@ export function ActionPanel({
           : undefined
       if (!result) return
       flushSync(() => replaceDomainState(result.state))
+      reset(actionValues(result.record))
       onSaved?.(result.record)
-      onClose()
+      if (!action) onClose()
     } catch (error) {
       if (error instanceof ActionManagementError) {
         for (const issue of error.issues) {
@@ -270,9 +324,32 @@ export function ActionPanel({
     }
   }
 
+  function linkToMeeting() {
+    if (!action || !topic?.projectId || !meetingId) return
+    try {
+      const state = useAppStore.getState().session?.state
+      if (!state) return
+      const result = journalService.linkToMeeting(
+        state,
+        topic.projectId,
+        topic.id,
+        "Action",
+        action.id,
+        meetingId as UUID,
+      )
+      replaceDomainState(result.state)
+      setJournalFeedback(result.message)
+      setMeetingId("")
+    } catch (error) {
+      setJournalFeedback(
+        error instanceof Error ? error.message : "Overleg koppelen mislukt",
+      )
+    }
+  }
+
   return (
     <aside
-      className="action-panel"
+      className="action-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="action-panel-title"
@@ -385,6 +462,54 @@ export function ActionPanel({
                 ) : null}
               </div>
             </details>
+
+            {action && topic ? (
+              <section className="action-panel__journal-context">
+                <h3>Projectjournaal</h3>
+                <p>
+                  Topic {topic.code} · {topic.title}
+                </p>
+                {linkedMeetings.length ? (
+                  <ul>
+                    {linkedMeetings.map((meeting) => (
+                      <li key={meeting.id}>
+                        <span>{meeting.title}</span>
+                        <small>{formatLocalDate(meeting.date)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Nog niet aan een vergadering gekoppeld.</p>
+                )}
+                <div>
+                  <label>
+                    <span>Vergadering</span>
+                    <select
+                      aria-label="Vergadering kiezen"
+                      value={meetingId}
+                      onChange={(event) => setMeetingId(event.target.value)}
+                    >
+                      <option value="">Kies vergadering...</option>
+                      {availableMeetings.map((meeting) => (
+                        <option key={meeting.id} value={meeting.id}>
+                          {meeting.title} — {formatLocalDate(meeting.date)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button
+                    variant="tertiary"
+                    disabled={!meetingId}
+                    onClick={linkToMeeting}
+                  >
+                    + Voeg toe
+                  </Button>
+                </div>
+                {journalFeedback ? (
+                  <small role="status">{journalFeedback}</small>
+                ) : null}
+              </section>
+            ) : null}
 
             <div className="action-panel__footer">
               <small>Ctrl/Cmd + Enter om op te slaan · Esc om te sluiten</small>

@@ -79,6 +79,28 @@ describe("projectwerkruimte met vier afgeleide views", () => {
     ).toHaveTextContent("/agendeer")
   })
 
+  it("lijst projectacties zonder topic op en opent de gedeelde actie-editor", async () => {
+    window.location.hash = `#/projects/${testIds.projectOne}/journal`
+    render(<RouterProvider router={createAppRouter()} />)
+
+    const section = await screen.findByRole("region", {
+      name: "Acties zonder topic",
+    })
+    expect(
+      within(section).getByText("Achterstallige actie"),
+    ).toBeInTheDocument()
+
+    fireEvent.click(
+      within(section).getByRole("button", { name: /Achterstallige actie/ }),
+    )
+    const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
+    expect(within(panel).getByLabelText("Titel")).toHaveValue(
+      "Achterstallige actie",
+    )
+    expect(within(panel).getByLabelText("Prioriteit")).toBeInTheDocument()
+    expect(within(panel).getByLabelText("Status")).toBeInTheDocument()
+  })
+
   it("kiest actieve actoren voor vermeldingen en biedt Markdown-opmaak en voorbeeld", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
     render(<RouterProvider router={createAppRouter()} />)

@@ -130,7 +130,7 @@ function EntryPanel({
 
   return (
     <aside
-      className="planning-panel"
+      className="planning-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="entry-panel-title"
@@ -277,7 +277,7 @@ function DependencyPanel({ entries, onClose, onSaved }: DependencyPanelProps) {
   })
   return (
     <aside
-      className="planning-panel"
+      className="planning-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="dependency-panel-title"

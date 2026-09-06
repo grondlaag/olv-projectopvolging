@@ -23,9 +23,10 @@ test("projectjournaal beheert topics en bijdragen volledig lokaal", async ({
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await expect(page.getByText("Actieve topics", { exact: true })).toBeVisible()
   await page.getByRole("link", { name: /^Journaal/ }).click()
 
@@ -127,9 +128,10 @@ test("projectjournaal beheert topics en bijdragen volledig lokaal", async ({
     .click()
   await page
     .getByRole("button", {
-      name: "PRJ-001 Synthetisch renovatieproject openen",
+      name: "PRJ-001 Synthetisch renovatieproject eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page.getByRole("link", { name: /^Journaal/ }).click()
   const restoredTopic = page.locator(".journal-topic").filter({
     hasText: "Medische validatie bouwfase",

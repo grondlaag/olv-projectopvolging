@@ -97,14 +97,15 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
     .click()
   await expect(
     page.getByRole("button", {
-      name: "PRJ-F3-E2E Fase 3 hoofdflow gewijzigd openen",
+      name: "PRJ-F3-E2E Fase 3 hoofdflow gewijzigd eigenschappen openen",
     }),
   ).toBeVisible()
   await page
     .getByRole("button", {
-      name: "PRJ-F3-E2E Fase 3 hoofdflow gewijzigd openen",
+      name: "PRJ-F3-E2E Fase 3 hoofdflow gewijzigd eigenschappen openen",
     })
     .click()
+  await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await expect(
     page.getByText("E2E Projectcoördinator", { exact: true }).first(),
   ).toBeVisible()

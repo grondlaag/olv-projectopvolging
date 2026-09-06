@@ -14,6 +14,7 @@ import {
 } from "../../design-system/components"
 import type { LocalDate, UUID } from "../../domain"
 import { todayAsLocalDate } from "../../utils"
+import { ActionPanel } from "../actions/action-panel"
 import { JournalPropertiesPanel } from "../journal/journal-properties-panel"
 import {
   ProjectJournal,
@@ -210,6 +211,9 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
   const [selection, setSelection] = useState<JournalSelection | undefined>(
     topicId ? { kind: "topic", topicId: topicId as UUID } : undefined,
   )
+  const [selectedProjectActionId, setSelectedProjectActionId] = useState<
+    UUID | undefined
+  >()
   const [message, setMessage] = useState<{ text: string; error?: boolean }>()
   const [showNewTopic, setShowNewTopic] = useState(false)
   const [agendaPanelOpen, setAgendaPanelOpen] = useState(false)
@@ -259,6 +263,27 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
         ),
       }
     : workspace
+  const selectedEntry =
+    selection?.kind === "entry"
+      ? [...workspace.activeTopics, ...workspace.closedTopics]
+          .flatMap((topic) => topic.entries)
+          .find((entry) => entry.id === selection.entryId)
+      : undefined
+  const selectedTopic = selection
+    ? [...workspace.activeTopics, ...workspace.closedTopics].find(
+        (topic) => topic.topic.id === selection.topicId,
+      )
+    : undefined
+  const projectActions = workspace.projectEntries.filter(
+    (entry) => entry.type === "action",
+  )
+  const visibleProjectActions = query.trim()
+    ? projectActions.filter((entry) =>
+        `${entry.content} ${entry.owner?.displayName ?? ""} ${entry.status ?? ""}`
+          .toLocaleLowerCase("nl")
+          .includes(query.trim().toLocaleLowerCase("nl")),
+      )
+    : projectActions
 
   return (
     <WorkspacePage className="project-workspace-page">
@@ -337,22 +362,47 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
           <WorkspaceGrid
             className={`journal-workspace journal-workspace--${density}`}
             inspector={
-              selection ? (
+              selectedProjectActionId ? (
+                <ActionPanel
+                  key={selectedProjectActionId}
+                  actionId={selectedProjectActionId}
+                  contextLabel={`${workspace.project.code} · Projectniveau`}
+                  onClose={() => setSelectedProjectActionId(undefined)}
+                />
+              ) : selectedEntry?.type === "action" ? (
+                <ActionPanel
+                  key={selectedEntry.id}
+                  actionId={selectedEntry.id}
+                  contextLabel={`${selectedTopic?.topic.code ?? "Topic"} · ${selectedTopic?.topic.title ?? workspace.project.title}`}
+                  onClose={() => setSelection(undefined)}
+                />
+              ) : selection ? (
                 <JournalPropertiesPanel
                   key={`${selection.kind}-${selection.kind === "entry" ? selection.entryId : selection.topicId}`}
                   selection={selection}
                   workspace={workspace}
                   onClose={() => setSelection(undefined)}
                   onStatus={setStatus}
+                  floating
                 />
               ) : undefined
             }
           >
-            {visibleWorkspace.activeTopics.length ? (
+            {visibleWorkspace.activeTopics.length ||
+            visibleProjectActions.length ? (
               <ProjectJournal
                 workspace={visibleWorkspace}
                 selection={selection}
-                onSelect={setSelection}
+                projectActions={visibleProjectActions}
+                selectedProjectActionId={selectedProjectActionId}
+                onSelect={(nextSelection) => {
+                  setSelectedProjectActionId(undefined)
+                  setSelection(nextSelection)
+                }}
+                onSelectProjectAction={(actionId) => {
+                  setSelection(undefined)
+                  setSelectedProjectActionId(actionId)
+                }}
                 onMutation={setStatus}
               />
             ) : (

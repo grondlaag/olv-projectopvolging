@@ -293,6 +293,7 @@ export interface Report extends AuditedEntity {
 }
 
 export interface ReportItem extends AuditedEntity {
+  isNewInMeeting?: boolean
   reportId: UUID
   order: number
   section: string

@@ -220,9 +220,9 @@ describe("overlegwerkruimte", () => {
     expect(window.location.hash).toContain("modus=process")
     fireEvent.click(screen.getByLabelText(/Anna/))
     expect(
-      screen.getByRole("button", { name: "Agenda openen" }),
-    ).toHaveAttribute("aria-pressed", "false")
-    fireEvent.change(screen.getByLabelText("Agendastatus"), {
+      screen.getByRole("region", { name: "Overlegjournaal" }),
+    ).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Agendastatus van/), {
       target: { value: "Besproken" },
     })
     expect(
@@ -231,7 +231,13 @@ describe("overlegwerkruimte", () => {
         .session?.state.indices.agendaItemsByMeeting.get(created.record.id)?.[0]
         ?.discussionStatus,
     ).toBe("Besproken")
-    fireEvent.change(screen.getByLabelText("Topicstatus"), {
+    fireEvent.click(
+      screen.getByRole("button", { name: /T-001.*Toegang spoed/ }),
+    )
+    const topicProperties = screen.getByRole("complementary", {
+      name: "Topiceigenschappen",
+    })
+    fireEvent.change(within(topicProperties).getByLabelText("Status"), {
       target: { value: "Afgesloten" },
     })
     expect(
@@ -239,7 +245,10 @@ describe("overlegwerkruimte", () => {
         .getState()
         .session?.state.indices.topicById.get(testIds.topicCritical)?.status,
     ).toBe("Afgesloten")
-    const composer = screen.getByPlaceholderText("Schrijf verder…")
+    fireEvent.click(
+      within(topicProperties).getByRole("button", { name: "Sluiten" }),
+    )
+    const composer = screen.getByLabelText("Nieuwe bijdrage aan Toegang spoed")
     fireEvent.change(composer, {
       target: { value: "Toegang is technisch gevalideerd." },
     })

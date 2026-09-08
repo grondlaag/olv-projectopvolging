@@ -59,12 +59,14 @@ export function JournalEntryRow({
   selected,
   onSelect,
   onMutation,
+  meetingId,
 }: {
   entry: JournalEntryView
   topicId: UUID
   selected: boolean
   onSelect: (selection: JournalSelection) => void
   onMutation: (message: string, error?: boolean) => void
+  meetingId?: UUID
 }) {
   const [editing, setEditing] = useState(false)
   const [typeMenuOpen, setTypeMenuOpen] = useState(false)
@@ -100,12 +102,17 @@ export function JournalEntryRow({
   }
   const changeType = (targetType: JournalEntryType) => {
     try {
-      const result = journalService.convertEntry(
-        useAppStore.getState().session!.state,
-        entry.id,
-        targetType,
+      const previous = useAppStore.getState().session!.state
+      const result = journalService.convertEntry(previous, entry.id, targetType)
+      replaceDomainState(
+        meetingId
+          ? journalService.captureMeetingChanges(
+              previous,
+              result.state,
+              meetingId,
+            )
+          : result.state,
       )
-      replaceDomainState(result.state)
       onMutation(result.message)
     } catch (error) {
       onMutation(
@@ -225,17 +232,19 @@ export function JournalEntryRow({
             {entry.dueDate ? ` · tegen ${formatLocalDate(entry.dueDate)}` : ""}
           </p>
         ) : null}
-        {entry.meetingLinks.map((link) =>
-          link.meeting ? (
-            <p className="journal-entry__meeting" key={link.meeting.id}>
-              <span aria-hidden="true">▣</span>{" "}
-              <Link to={`/meetings/${link.meeting.id}`}>
-                {link.meeting.title}
-              </Link>{" "}
-              · {formatLocalDate(link.meeting.date)}
-            </p>
-          ) : null,
-        )}
+        {entry.meetingLinks
+          .filter((link) => link.meeting?.id !== meetingId)
+          .map((link) =>
+            link.meeting ? (
+              <p className="journal-entry__meeting" key={link.meeting.id}>
+                <span aria-hidden="true">▣</span>{" "}
+                <Link to={`/meetings/${link.meeting.id}`}>
+                  {link.meeting.title}
+                </Link>{" "}
+                · {formatLocalDate(link.meeting.date)}
+              </p>
+            ) : null,
+          )}
       </div>
       <div
         className="journal-entry__actions"
@@ -303,12 +312,14 @@ export function JournalEntryRow({
   )
 }
 
-function TopicComposer({
+export function TopicComposer({
   topic,
   onMutation,
+  agendaItemId,
 }: {
   topic: ProjectJournalTopic
   onMutation: (message: string, error?: boolean) => void
+  agendaItemId?: UUID
 }) {
   const [value, setValue] = useState("")
   const [type, setType] = useState<JournalEntryType>("update")
@@ -343,9 +354,23 @@ function TopicComposer({
     if (!value.trim()) return
     try {
       const state = useAppStore.getState().session!.state
-      const result = value.startsWith("/")
-        ? journalService.executeComposer(state, topic.topic.id, value)
-        : journalService.addEntry(state, topic.topic.id, type, value)
+      const commands = {
+        update: "/update",
+        action: "/actie",
+        decision: "/besluit",
+        decision_request: "/beslissing-nodig",
+      }
+      const result = agendaItemId
+        ? journalService.executeMeetingComposer(
+            state,
+            agendaItemId,
+            value.startsWith("/") ? value : `${commands[type]} ${value}`,
+            {},
+            topic.topic.id,
+          )
+        : value.startsWith("/")
+          ? journalService.executeComposer(state, topic.topic.id, value)
+          : journalService.addEntry(state, topic.topic.id, type, value)
       replaceDomainState(result.state)
       setValue("")
       setType("update")

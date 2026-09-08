@@ -15,6 +15,7 @@ import type {
   DecisionRequestPayload,
   JournalEntryType,
 } from "../queries/project-journal-query"
+import { agendaLinksForObject } from "../queries/project-journal-query"
 import { ActionManagementService } from "./action-management-service"
 import {
   normalizeDomainState,
@@ -48,7 +49,8 @@ export interface JournalEntryEditInput {
 }
 
 interface MeetingLinkPayload {
-  projectId: UUID
+  projectId?: UUID
+  clusterId?: UUID
   meetingId: UUID
   agendaItemId: UUID
   meetingDate: LocalDate
@@ -252,8 +254,8 @@ export class ProjectJournalService {
     const text = content.trim()
     if (!text) throw new Error("Schrijf eerst inhoud voor deze bijdrage.")
     const topic = state.indices.topicById.get(topicId)
-    if (!topic?.projectId || !topic.audit.active) {
-      throw new Error("Het projecttopic bestaat niet meer.")
+    if (!topic?.audit.active || (!topic.projectId && !topic.clusterId)) {
+      throw new Error("Het topic bestaat niet meer.")
     }
     const now = options.now ?? new Date()
     const actorId = activeActorId(state)
@@ -415,20 +417,34 @@ export class ProjectJournalService {
     agendaItemId: UUID,
     rawValue: string,
     options: JournalMutationOptions = {},
+    topicId?: UUID,
   ): JournalMutationResult {
     const agendaItem = state.indices.agendaItemById.get(agendaItemId)
     if (!agendaItem?.audit.active) throw new Error("Agendapunt niet gevonden.")
     const meeting = state.indices.meetingById.get(agendaItem.meetingId)
     if (!meeting?.audit.active) throw new Error("Overleg niet gevonden.")
-    if (agendaItem.objectType !== "Topic" || !agendaItem.objectId) {
+    if (meeting.status === "Definitief")
+      throw new Error(
+        "Dit overleg is definitief. Maak een vervolgoverleg voor nieuwe bijdragen.",
+      )
+    if (
+      !agendaItem.objectId ||
+      (agendaItem.objectType !== "Topic" && agendaItem.objectType !== "Project")
+    ) {
       throw new Error(
         "Koppel dit agendapunt aan een projecttopic om journaalbijdragen toe te voegen.",
       )
     }
-    const topic = state.indices.topicById.get(agendaItem.objectId)
-    if (!topic?.projectId || !topic.audit.active) {
-      throw new Error("Het gekoppelde projecttopic bestaat niet meer.")
+    const topic = state.indices.topicById.get(topicId ?? agendaItem.objectId)
+    if (!topic?.audit.active || (!topic.projectId && !topic.clusterId)) {
+      throw new Error("Het gekoppelde topic bestaat niet meer.")
     }
+    if (
+      agendaItem.objectType === "Topic"
+        ? topic.id !== agendaItem.objectId
+        : topic.projectId !== agendaItem.objectId
+    )
+      throw new Error("Dit topic hoort niet bij het geselecteerde agendapunt.")
     const command = parseJournalCommand(rawValue)
     if (
       command.name !== "update" &&
@@ -487,7 +503,9 @@ export class ProjectJournalService {
     }
 
     const payload: MeetingLinkPayload = {
-      projectId: topic.projectId,
+      ...(topic.projectId
+        ? { projectId: topic.projectId }
+        : { clusterId: topic.clusterId! }),
       meetingId: meeting.id,
       agendaItemId: agendaItem.id,
       meetingDate: meeting.date,
@@ -514,6 +532,73 @@ export class ProjectJournalService {
         nextState.records.evidence.find((item) => item.id === record.id),
       message: created.message,
     }
+  }
+
+  captureMeetingChanges(
+    previous: NormalizedDomainState,
+    next: NormalizedDomainState,
+    meetingId: UUID,
+  ): NormalizedDomainState {
+    const meeting = next.indices.meetingById.get(meetingId)
+    if (!meeting?.audit.active || meeting.status === "Definitief")
+      throw new Error("Dit overleg kan niet meer worden verwerkt.")
+    let result = next
+    for (const topic of next.records.topics) {
+      if (topic.audit.active && !previous.indices.topicById.has(topic.id)) {
+        result = this.meetingService.addCreatedMeetingTopic(
+          result,
+          meetingId,
+          topic.id,
+        ).state
+      }
+    }
+    const records = cloneDomainCollections(result.records)
+    for (const update of records.updates) {
+      if (update.audit.active && !previous.indices.updateById.has(update.id)) {
+        update.meetingId = meetingId
+        update.date = meeting.date
+      }
+    }
+    for (const action of records.actions) {
+      if (action.audit.active && !previous.indices.actionById.has(action.id))
+        action.sourceMeetingId = meetingId
+    }
+    const previousEvidenceIds = new Set(
+      previous.records.evidence.map((item) => item.id),
+    )
+    const now = new Date()
+    const actorId = activeActorId(next)
+    for (const request of result.records.evidence) {
+      if (
+        !request.audit.active ||
+        request.type !== "DecisionRequest" ||
+        previousEvidenceIds.has(request.id)
+      )
+        continue
+      const agenda = result.records.agendaItems.find(
+        (item) =>
+          item.meetingId === meetingId &&
+          item.objectType === request.objectType &&
+          item.objectId === request.objectId,
+      )
+      records.evidence.push({
+        id: defaultUuid(),
+        objectType: "Evidence",
+        objectId: request.id,
+        type: "MeetingLink",
+        title: `Besproken in ${meeting.title}`,
+        description: JSON.stringify({
+          meetingId,
+          ...(agenda ? { agendaItemId: agenda.id } : {}),
+          meetingDate: meeting.date,
+          status: "discussed",
+        }),
+        date: meeting.date,
+        authorActorId: actorId,
+        audit: auditFields(now, actorId),
+      })
+    }
+    return normalizeDomainState(records)
   }
 
   createTopic(
@@ -949,7 +1034,12 @@ export class ProjectJournalService {
             : objectType === "Topic"
               ? state.indices.topicById.get(objectId)?.projectId
               : undefined
-        if (!projectId) throw new Error("Projectcontext niet gevonden.")
+        const clusterId =
+          objectType === "Topic"
+            ? state.indices.topicById.get(objectId)?.clusterId
+            : undefined
+        if (!projectId && !clusterId)
+          throw new Error("Broncontext niet gevonden.")
         converted = {
           id: newId,
           objectType:
@@ -962,7 +1052,7 @@ export class ProjectJournalService {
           type: "DecisionRequest",
           title: content,
           description: JSON.stringify({
-            projectId,
+            ...(projectId ? { projectId } : { clusterId: clusterId! }),
             requestedFromIds: [],
             requestedAt: sourceAudit.createdAt,
             status: "pending",
@@ -999,6 +1089,40 @@ export class ProjectJournalService {
         records.updates.push(converted)
       }
 
+      const meetingLinks = state.records.evidence.filter(
+        (link) =>
+          link.audit.active &&
+          link.type === "MeetingLink" &&
+          link.objectId === entryId,
+      )
+      const sourceMeetingId =
+        activeUpdate?.meetingId ??
+        activeAction?.sourceMeetingId ??
+        agendaLinksForObject(
+          state,
+          request ? "Evidence" : activeAction ? "Action" : "Update",
+          entryId,
+        ).find((link) => link.status === "discussed")?.meeting?.id
+      if (sourceMeetingId) {
+        if (targetType === "action")
+          (converted as Action).sourceMeetingId = sourceMeetingId
+        else if (targetType !== "decision_request")
+          (converted as Update).meetingId = sourceMeetingId
+      }
+      for (const link of meetingLinks) {
+        records.evidence.push({
+          ...link,
+          id: createUuid(),
+          objectType:
+            targetType === "decision_request"
+              ? "Evidence"
+              : targetType === "action"
+                ? "Action"
+                : "Update",
+          objectId: converted.id,
+          audit: auditFields(now, actorId),
+        })
+      }
       if (activeUpdate) {
         const index = records.updates.findIndex(
           (item) => item.id === activeUpdate.id,
@@ -1235,7 +1359,7 @@ export class ProjectJournalService {
     const actorId = activeActorId(state)
     const createUuid = options.createUuid ?? defaultUuid
     const topic = state.indices.topicById.get(topicId)
-    if (!topic?.projectId) throw new Error("Topic niet gevonden.")
+    if (!topic?.audit.active) throw new Error("Topic niet gevonden.")
     const source =
       state.indices.updateById.get(sourceEntryId) ??
       state.indices.actionById.get(sourceEntryId) ??
@@ -1353,7 +1477,7 @@ export class ProjectJournalService {
 
   addDecisionRequest(
     state: NormalizedDomainState,
-    projectId: UUID,
+    projectId: UUID | undefined,
     parentType: "Topic" | "Update" | "Action",
     parentId: UUID,
     question: string,
@@ -1366,8 +1490,13 @@ export class ProjectJournalService {
       throw new Error("Formuleer eerst de beslissingsvraag.")
     const now = options.now ?? new Date()
     const actorId = activeActorId(state)
+    const clusterId =
+      parentType === "Topic"
+        ? state.indices.topicById.get(parentId)?.clusterId
+        : undefined
+    if (!projectId && !clusterId) throw new Error("Broncontext niet gevonden.")
     const payload: DecisionRequestPayload = {
-      projectId,
+      ...(projectId ? { projectId } : { clusterId: clusterId! }),
       requestedFromIds: [...requestedFromIds],
       requestedAt: now.toISOString(),
       ...(dueDate ? { dueDate } : {}),

@@ -23,6 +23,11 @@ import {
   type NormalizedDomainState,
 } from "./domain-state"
 import { cloneDomainCollections } from "./semantic-comparison"
+import {
+  buildMeetingJournal,
+  isNewMeetingEntry,
+} from "../queries/meeting-journal-query"
+import type { JournalEntryView } from "../queries/project-journal-query"
 
 export interface MeetingParticipantInput {
   actorId: UUID
@@ -371,129 +376,203 @@ function reportSnapshots(
       : "Geen deelnemers geregistreerd.",
   )
 
-  const agenda = [
-    ...(state.indices.agendaItemsByMeeting.get(meeting.id) ?? []),
-  ].sort((left, right) => left.order - right.order)
-  for (const item of agenda) {
-    const sourceLabel = objectTitle(state, item.objectType, item.objectId)
+  const journal = buildMeetingJournal(state, meeting.id)
+  const emitted = new Set<UUID>()
+  const newTopics = new Set(
+    state.records.evidence
+      .filter(
+        (item) =>
+          item.audit.active &&
+          item.type === "MeetingTopicCreation" &&
+          item.description === meeting.id,
+      )
+      .map((item) => item.objectId),
+  )
+  const addEntry = (
+    entry: JournalEntryView,
+    source: Pick<AgendaItem, "objectType" | "objectId">,
+  ) => {
+    if (emitted.has(entry.id)) return
+    emitted.add(entry.id)
+    const label = {
+      update: "Update",
+      action: "Actie",
+      decision: "Beslissing",
+      decision_request: "Beslissing nodig",
+    }[entry.type]
+    add(
+      entry.type === "decision" ? "Beslissingen" : "Journaal",
+      label,
+      `${label} · ${entry.date}`,
+      entry.content +
+        (entry.owner ? `\nVerantwoordelijke: ${entry.owner.displayName}` : "") +
+        (entry.dueDate ? `\nDeadline: ${entry.dueDate}` : ""),
+      source,
+    )
+    snapshots.at(-1)!.isNewInMeeting = isNewMeetingEntry(entry, meeting.id)
+  }
+  let previousContext: (typeof journal.blocks)[number]["context"] | undefined
+  for (const block of journal.blocks) {
+    const { item, context } = block
+    const chapterChanged =
+      !previousContext || previousContext.chapter?.id !== context.chapter?.id
+    const clusterChanged =
+      chapterChanged || previousContext?.cluster?.id !== context.cluster?.id
+    if (chapterChanged)
+      add(
+        "Agenda",
+        "Hoofdstuk",
+        context.chapter?.title ?? "Zonder hoofdstuk",
+        "",
+      )
+    if (clusterChanged)
+      add("Agenda", "Cluster", context.cluster?.title ?? "Zonder cluster", "")
+    if (
+      context.project &&
+      (clusterChanged || previousContext?.project?.id !== context.project.id)
+    )
+      add("Agenda", "Project", context.project.title, "")
+    previousContext = context
     add(
       "Agenda",
       "Agendapunt",
       `${item.order}. ${item.title}`,
       [
-        sourceLabel ? `Bron: ${sourceLabel}` : undefined,
-        item.reason ? `Aanleiding: ${item.reason}` : undefined,
-        item.notes ? `Notities: ${item.notes}` : undefined,
+        item.reason ? `Aanleiding: ${item.reason}` : "",
+        item.notes ?? "",
         `Bespreekstatus: ${item.discussionStatus}`,
       ]
         .filter(Boolean)
         .join("\n"),
       item,
     )
+    snapshots.at(-1)!.isNewInMeeting = Boolean(
+      context.topic && newTopics.has(context.topic.id),
+    )
+    for (const entry of block.projectEntries) addEntry(entry, item)
+    for (const topic of block.topics) {
+      const source = { objectType: "Topic" as const, objectId: topic.topic.id }
+      add(
+        "Journaal",
+        "Topic",
+        `${topic.topic.code} · ${topic.topic.title}`,
+        topic.topic.context ?? "",
+        source,
+      )
+      snapshots.at(-1)!.isNewInMeeting = newTopics.has(topic.topic.id)
+      for (const entry of topic.entries) addEntry(entry, source)
+    }
   }
-
-  const contributions = [
-    ...(state.indices.updatesByMeeting.get(meeting.id) ?? []),
-  ].sort(
-    (left, right) =>
-      left.date.localeCompare(right.date) ||
-      left.audit.createdAt.localeCompare(right.audit.createdAt),
-  )
-  for (const contribution of contributions) {
+  // Older meeting contributions may predate agenda links; keep them in the report.
+  for (const update of state.indices.updatesByMeeting.get(meeting.id) ?? []) {
+    if (!update.audit.active || emitted.has(update.id)) continue
     add(
-      contribution.type === "Beslissing" ? "Beslissingen" : "Updates",
-      contribution.type,
+      update.type === "Beslissing" ? "Beslissingen" : "Updates",
+      update.type,
       objectTitle(
         state,
-        contribution.objectType as AgendaObjectType,
-        contribution.objectId,
+        update.objectType as AgendaObjectType,
+        update.objectId,
       ) ?? meeting.title,
-      contribution.text,
-      contribution.objectType === "Project" ||
-        contribution.objectType === "Cluster" ||
-        contribution.objectType === "Topic" ||
-        contribution.objectType === "Action"
-        ? {
-            objectType: contribution.objectType,
-            objectId: contribution.objectId,
-          }
-        : undefined,
+      update.text,
     )
+    snapshots.at(-1)!.isNewInMeeting = true
   }
-
-  const actions = [
-    ...(state.indices.actionsByMeeting.get(meeting.id) ?? []),
-  ].sort((left, right) => {
-    const leftOwner = state.indices.actorById.get(
-      left.ownerActorId,
-    )?.displayName
-    const rightOwner = state.indices.actorById.get(
-      right.ownerActorId,
-    )?.displayName
-    return (
-      (leftOwner ?? "Onbekende actor").localeCompare(
-        rightOwner ?? "Onbekende actor",
-        "nl",
-      ) || left.code.localeCompare(right.code, "nl")
-    )
-  })
-  for (const action of actions) {
-    const owner = state.indices.actorById.get(action.ownerActorId)
-    add(
-      "Acties",
-      owner?.displayName ?? "Onbekende actor",
-      `${action.code} · ${action.title}`,
-      [
-        `Eigenaar: ${owner?.displayName ?? "Onbekende actor"}`,
-        `Deadline: ${action.deadline ?? "niet bepaald"}`,
-        `Status: ${action.status}`,
-        action.description,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      action.objectType === "Project" || action.objectType === "Topic"
-        ? { objectType: action.objectType, objectId: action.objectId }
-        : { objectType: "Action", objectId: action.id },
-    )
-  }
-
-  const decisionRequestIds = state.records.evidence.flatMap((link) => {
-    if (
-      !link.audit.active ||
-      link.type !== "MeetingLink" ||
-      link.objectType !== "Evidence" ||
-      !link.description
-    )
-      return []
-    try {
-      const payload = JSON.parse(link.description) as { meetingId?: UUID }
-      return payload.meetingId === meeting.id ? [link.objectId] : []
-    } catch {
-      return []
+  for (const group of journal.actionOwnerGroups) {
+    for (const { action, contextLabel } of group.actions) {
+      add(
+        "Acties",
+        group.owner?.displayName ?? "Onbekende actor",
+        `${action.code} · ${action.title}`,
+        [
+          contextLabel,
+          `Verantwoordelijke: ${group.owner?.displayName ?? "Onbekende actor"}`,
+          `Deadline: ${action.deadline ?? "niet bepaald"}`,
+          `Status: ${action.status}`,
+          action.description,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        { objectType: "Action", objectId: action.id },
+      )
+      snapshots.at(-1)!.isNewInMeeting = action.sourceMeetingId === meeting.id
     }
-  })
-  for (const requestId of decisionRequestIds) {
-    const request = state.records.evidence.find(
-      (item) =>
-        item.id === requestId &&
-        item.audit.active &&
-        item.type === "DecisionRequest",
-    )
-    if (!request) continue
-    add(
-      "Beslissingsvragen",
-      "Beslissing nodig",
-      request.title,
-      request.description ?? request.title,
-      request.objectType === "Project" || request.objectType === "Topic"
-        ? { objectType: request.objectType, objectId: request.objectId }
-        : undefined,
-    )
   }
   return snapshots
 }
 
 export class MeetingManagementService {
+  addCreatedMeetingTopic(
+    state: NormalizedDomainState,
+    meetingId: UUID,
+    topicId: UUID,
+  ): MeetingMutationResult<AgendaItem> {
+    const topic = state.indices.topicById.get(topicId)
+    if (!topic?.audit.active)
+      throw new MeetingManagementError([
+        { field: "topicId", message: "Topic niet gevonden." },
+      ])
+    const result = this.saveAgendaItem(state, meetingId, {
+      title: `${topic.code} · ${topic.title}`,
+      discussionStatus: "Te bespreken",
+      objectType: "Topic",
+      objectId: topic.id,
+    })
+    const records = cloneDomainCollections(result.state.records)
+    records.evidence.push({
+      id: defaultUuid(),
+      objectType: "Topic",
+      objectId: topic.id,
+      type: "MeetingTopicCreation",
+      title: "Nieuw topic tijdens overleg",
+      description: meetingId,
+      audit: auditFields(new Date(), state.records.config[0]?.currentActorId),
+    })
+    return { state: normalizeDomainState(records), record: result.record }
+  }
+  reorderAgendaItem(
+    state: NormalizedDomainState,
+    agendaItemId: UUID,
+    targetId: UUID,
+    options: MeetingMutationOptions = {},
+  ): MeetingMutationResult<AgendaItem> {
+    const item = state.indices.agendaItemById.get(agendaItemId)
+    const target = state.indices.agendaItemById.get(targetId)
+    if (!item || !target || item.meetingId !== target.meetingId)
+      throw new MeetingManagementError([
+        {
+          field: "agendaItemId",
+          message: "Kies twee punten uit hetzelfde overleg.",
+        },
+      ])
+    ensureConceptMeeting(state, item.meetingId)
+    const ordered = [
+      ...(state.indices.agendaItemsByMeeting.get(item.meetingId) ?? []),
+    ].sort((a, b) => a.order - b.order)
+    const from = ordered.findIndex((candidate) => candidate.id === item.id)
+    const to = ordered.findIndex((candidate) => candidate.id === target.id)
+    ordered.splice(from, 1)
+    ordered.splice(to, 0, item)
+    const positions = new Map(
+      ordered.map((entry, index) => [entry.id, index + 1]),
+    )
+    const records = cloneDomainCollections(state.records)
+    const now = options.now ?? new Date()
+    const actorId = state.records.config[0]?.currentActorId
+    records.agendaItems = records.agendaItems.map((entry) => {
+      const order = positions.get(entry.id)
+      return order === undefined || order === entry.order
+        ? entry
+        : {
+            ...entry,
+            order,
+            audit: updateAudit(entry.audit, now, actorId),
+          }
+    })
+    const next = normalizeDomainState(records)
+    return { state: next, record: next.indices.agendaItemById.get(item.id)! }
+  }
+
   createMeeting(
     state: NormalizedDomainState,
     input: MeetingInput,

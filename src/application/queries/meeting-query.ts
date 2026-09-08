@@ -342,27 +342,28 @@ export function buildMeetingAgendaGroups(
   state: NormalizedDomainState,
   agenda: readonly AgendaItem[],
 ): readonly MeetingAgendaGroup[] {
-  const groups = new Map<
-    string,
-    Omit<MeetingAgendaGroup, "items"> & { items: AgendaItem[] }
-  >()
-  for (const item of agenda) {
+  const groups: (Omit<MeetingAgendaGroup, "items"> & {
+    items: AgendaItem[]
+  })[] = []
+  let previousKey = ""
+  for (const item of [...agenda].sort((a, b) => a.order - b.order)) {
     const relations = agendaItemRelations(state, item)
     const legacy =
-      !relations.project ||
+      (!relations.project && !relations.topic?.clusterId) ||
       (item.objectType !== "Project" &&
         item.objectType !== "Topic" &&
         item.objectType !== "Action")
     const id = legacy
       ? "legacy"
       : `${relations.chapter?.id ?? "no-chapter"}:${relations.cluster?.id ?? "no-cluster"}:${relations.project?.id ?? "cluster-topics"}`
-    const current = groups.get(id)
-    if (current) {
+    const current = groups.at(-1)
+    if (current && previousKey === id) {
       current.items.push(item)
       continue
     }
-    groups.set(id, {
-      id,
+    previousKey = id
+    groups.push({
+      id: `${id}:${item.id}`,
       ...relations,
       label: legacy
         ? "Historische agendapunten zonder geldige bron"
@@ -371,16 +372,40 @@ export function buildMeetingAgendaGroups(
       legacy,
     })
   }
-  return [...groups.values()].sort(
-    (left, right) =>
-      Number(left.legacy) - Number(right.legacy) ||
-      (left.chapter?.order ?? 999) - (right.chapter?.order ?? 999) ||
-      (left.cluster?.order ?? 999) - (right.cluster?.order ?? 999) ||
-      (left.project?.title ?? left.label).localeCompare(
-        right.project?.title ?? right.label,
-        "nl",
-      ),
-  )
+  return groups
+}
+
+/** Group consecutive runs at each level without changing the agenda order. */
+export function buildMeetingAgendaHierarchy(
+  groups: readonly MeetingAgendaGroup[],
+) {
+  const chapters: {
+    id: string
+    chapter?: Chapter
+    clusters: { id: string; cluster?: Cluster; groups: MeetingAgendaGroup[] }[]
+  }[] = []
+  for (const group of groups) {
+    let chapter = chapters.at(-1)
+    if (!chapter || chapter.chapter?.id !== group.chapter?.id) {
+      chapter = {
+        id: group.id,
+        ...(group.chapter ? { chapter: group.chapter } : {}),
+        clusters: [],
+      }
+      chapters.push(chapter)
+    }
+    let cluster = chapter.clusters.at(-1)
+    if (!cluster || cluster.cluster?.id !== group.cluster?.id) {
+      cluster = {
+        id: group.id,
+        ...(group.cluster ? { cluster: group.cluster } : {}),
+        groups: [],
+      }
+      chapter.clusters.push(cluster)
+    }
+    cluster.groups.push(group)
+  }
+  return chapters
 }
 
 export function buildAgendaItemContext(

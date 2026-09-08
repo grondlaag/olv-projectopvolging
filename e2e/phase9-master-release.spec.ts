@@ -174,7 +174,7 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
   await panel.getByRole("button", { name: "Agendapunt opslaan" }).click()
   await page.getByRole("button", { name: /^Verwerken/ }).click()
   const meetingComposer = page.getByLabel(
-    "Schrijf verder bij Toegangsroute definitief vastleggen",
+    "Nieuwe bijdrage aan Façade en medische toegang",
   )
   await meetingComposer.fill(
     "/besluit De route wordt opgenomen in het uitvoeringsdossier.",

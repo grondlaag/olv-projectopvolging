@@ -1,5 +1,9 @@
 # JSON-datacontract — OLV Projectopvolging
 
+Overlegverslagen ondersteunen het optionele booleanveld
+`records.reportItems[].isNewInMeeting`. Afwezig blijft afwezig bij import;
+bestaande verslagen krijgen geen afgeleide nieuw-markeringen. Zie ADR-019.
+
 ## Status
 
 Dit is het canonical operationele bestandscontract vanaf applicatieversie 1.2.0.

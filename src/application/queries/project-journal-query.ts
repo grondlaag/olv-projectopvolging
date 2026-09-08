@@ -36,7 +36,8 @@ export interface JournalEntryView {
 }
 
 export interface DecisionRequestPayload {
-  projectId: UUID
+  projectId?: UUID
+  clusterId?: UUID
   requestedFromIds: UUID[]
   requestedAt: string
   dueDate?: LocalDate
@@ -46,7 +47,7 @@ export interface DecisionRequestPayload {
 
 export interface DecisionRequestView {
   evidence: Evidence
-  projectId: UUID
+  projectId?: UUID
   parentType: "Topic" | "Update" | "Action"
   parentId: UUID
   question: string
@@ -100,7 +101,7 @@ function parseDecisionRequest(
       evidence.description,
     ) as Partial<DecisionRequestPayload>
     if (
-      !value.projectId ||
+      (!value.projectId && !value.clusterId) ||
       !Array.isArray(value.requestedFromIds) ||
       !value.requestedAt ||
       !["pending", "decided", "cancelled"].includes(value.status ?? "")
@@ -115,12 +116,19 @@ function parseDecisionRequest(
 
 export function decisionRequestsForProject(
   state: NormalizedDomainState,
-  projectId: UUID,
+  projectId: UUID | undefined,
+  clusterId?: UUID,
 ): readonly DecisionRequestView[] {
   return state.records.evidence.flatMap((evidence) => {
     if (!evidence.audit.active) return []
     const payload = parseDecisionRequest(evidence)
-    if (!payload || payload.projectId !== projectId) return []
+    if (
+      !payload ||
+      (projectId
+        ? payload.projectId !== projectId
+        : !clusterId || payload.clusterId !== clusterId)
+    )
+      return []
     if (
       evidence.objectType !== "Topic" &&
       evidence.objectType !== "Update" &&
@@ -131,7 +139,7 @@ export function decisionRequestsForProject(
     return [
       {
         evidence,
-        projectId,
+        ...(projectId ? { projectId } : {}),
         parentType: evidence.objectType,
         parentId: evidence.objectId,
         question: evidence.title,
@@ -209,7 +217,7 @@ function sortEntries(entries: JournalEntryView[]): JournalEntryView[] {
   )
 }
 
-function agendaLinksForObject(
+export function agendaLinksForObject(
   state: NormalizedDomainState,
   objectType: string,
   objectId: UUID,
@@ -301,7 +309,7 @@ function decisionRequestEntry(
   }
 }
 
-function topicWorkspace(
+export function topicWorkspace(
   state: NormalizedDomainState,
   topic: Topic,
   requests: readonly DecisionRequestView[],

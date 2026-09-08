@@ -234,6 +234,12 @@ geen Excel-worker of ExcelJS-chunk in de productie-assets verschijnt.
 
 ## Handmatige acceptatie
 
+`meeting-journal-flow.test.ts` controleert vrije volgorde, aaneengesloten
+groepering, JSON-heropening en bevroren verslagmarkeringen.
+`meeting-journal-layout.spec.ts` doorloopt slepen, bestaande historiek, nieuwe
+update/actie/topic en verslagopbouw op 1440, 768, 390 en 320 px. De test bewaart
+schermbeelden en agenda-/verslag-PDF in de genegeerde map `test-results/`.
+
 Voor release:
 
 1. start een nieuwe gegevensset;

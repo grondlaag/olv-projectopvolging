@@ -72,9 +72,9 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
   await page.locator(".meeting-process-attendance summary").click()
   await page.getByRole("checkbox").first().check()
   await expect(
-    page.getByRole("button", { name: "Agenda openen" }),
-  ).toHaveAttribute("aria-pressed", "false")
-  const composer = page.getByPlaceholder(/Schrijf verder/)
+    page.getByRole("region", { name: "Overlegjournaal" }),
+  ).toBeVisible()
+  const composer = page.getByLabel("Nieuwe bijdrage aan Tijdelijke toegang")
   await composer.fill("De tijdelijke toegang is technisch gevalideerd.")
   await composer.press("Enter")
   await expect(
@@ -112,9 +112,9 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
   await expect(
     page.getByText("De technische toegangsvariant is definitief goedgekeurd."),
   ).toBeVisible()
-  await expect(
-    page.locator(".meeting-report-owner-groups").first(),
-  ).toContainText("Testcoördinator")
+  await expect(page.locator(".meeting-report-stream")).toContainText(
+    "Testcoördinator",
+  )
   const reportPdfPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "Verslag PDF" }).click()
   const reportPdf = await reportPdfPromise

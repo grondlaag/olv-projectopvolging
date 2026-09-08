@@ -374,6 +374,7 @@ const reportSchema = z
 
 const reportItemSchema = z
   .object({
+    isNewInMeeting: z.boolean().optional(),
     ...audited,
     reportId: uuidSchema,
     order: z.number().safe().int(),

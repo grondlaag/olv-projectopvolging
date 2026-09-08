@@ -199,16 +199,16 @@ describe("uniform projectjournaal", () => {
     })
     const reportItems =
       report.state.indices.reportItemsByReport.get(report.record.id) ?? []
-    expect(reportItems.map((item) => item.section)).toEqual(
+    expect(reportItems.map((item) => item.contentType)).toEqual(
       expect.arrayContaining([
-        "Updates",
-        "Beslissingen",
-        "Acties",
-        "Beslissingsvragen",
+        "Update",
+        "Beslissing",
+        "Actie",
+        "Beslissing nodig",
       ]),
     )
     expect(
-      reportItems.some((item) => item.titleSnapshot === "Mag de toegang open?"),
+      reportItems.some((item) => item.textSnapshot === "Mag de toegang open?"),
     ).toBe(true)
     expect(validateDomainIntegrity(state.records)).toEqual([])
   })

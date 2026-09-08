@@ -1,5 +1,9 @@
 # Domeinmodel — OLV Projectopvolging
 
+Verslagitems kunnen `isNewInMeeting?: boolean` bevatten. Deze optionele
+snapshotwaarde bewaart welke inhoud tijdens het bronoverleg nieuw werd opgenomen.
+Zie ADR-019 voor agendaordening en de relatie `MeetingTopicCreation`.
+
 ## Structuur
 
 ```text

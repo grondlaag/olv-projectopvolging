@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
 import type { MeetingDetailModel } from "../../application/queries"
+import { buildMeetingAgendaHierarchy } from "../../application/queries/meeting-query"
 import { formatLocalDate } from "../../utils"
 
 export type MeetingDocumentKind = "agenda" | "report"
@@ -9,7 +10,7 @@ export interface MeetingDocument {
   fileName: string
   plainText: string
   html: string
-  lines: readonly { text: string; level: 0 | 1 | 2 }[]
+  lines: readonly { text: string; level: 0 | 1 | 2; bold?: boolean }[]
 }
 
 function safeFileName(value: string): string {
@@ -31,19 +32,22 @@ function escapeHtml(value: string): string {
 }
 
 function agendaLines(model: MeetingDetailModel) {
-  return model.agendaGroups.flatMap((group) => [
-    {
-      text: `${group.chapter?.title ?? "Zonder hoofdstuk"} / ${group.cluster?.title ?? "Zonder cluster"} / ${group.label}`,
-      level: 1 as const,
-    },
-    ...group.items.flatMap((item) => [
-      {
-        text: `${item.order}. ${item.title} [${item.discussionStatus}]`,
-        level: 2 as const,
-      },
-      ...(item.reason
-        ? [{ text: `Aanleiding: ${item.reason}`, level: 0 as const }]
-        : []),
+  return buildMeetingAgendaHierarchy(model.agendaGroups).flatMap((chapter) => [
+    { text: chapter.chapter?.title ?? "Zonder hoofdstuk", level: 1 as const },
+    ...chapter.clusters.flatMap((cluster) => [
+      { text: cluster.cluster?.title ?? "Zonder cluster", level: 2 as const },
+      ...cluster.groups.flatMap((group) => [
+        { text: group.label, level: 2 as const },
+        ...group.items.flatMap((item) => [
+          {
+            text: `${item.order}. ${item.title} [${item.discussionStatus}]`,
+            level: 0 as const,
+          },
+          ...(item.reason
+            ? [{ text: `Aanleiding: ${item.reason}`, level: 0 as const }]
+            : []),
+        ]),
+      ]),
     ]),
   ])
 }
@@ -53,15 +57,49 @@ function reportLines(model: MeetingDetailModel) {
     return [
       { text: "Er is nog geen conceptverslag opgebouwd.", level: 0 as const },
     ]
-  const lines: { text: string; level: 0 | 1 | 2 }[] = []
+  const lines: { text: string; level: 0 | 1 | 2; bold?: boolean }[] = [
+    {
+      text: "Vetgedrukte bijdragen zijn nieuw opgenomen tijdens dit overleg.",
+      level: 0,
+    },
+  ]
   let section = ""
-  for (const item of model.selectedReportItems) {
-    if (item.section !== section) {
+  let owner = ""
+  for (const [index, item] of model.selectedReportItems.entries()) {
+    if (
+      item.section !== section &&
+      ["Deelnemers", "Acties", "Revisie"].includes(item.section)
+    ) {
       section = item.section
-      lines.push({ text: section, level: 1 })
+      lines.push({
+        text:
+          section === "Acties"
+            ? "Openstaande acties per verantwoordelijke"
+            : section,
+        level: 1,
+      })
     }
-    lines.push({ text: item.titleSnapshot, level: 2 })
-    if (item.textSnapshot) lines.push({ text: item.textSnapshot, level: 0 })
+    if (item.section === "Acties" && item.contentType !== owner) {
+      owner = item.contentType
+      lines.push({ text: owner, level: 2 })
+    }
+    const previous = model.selectedReportItems[index - 1]
+    if (!(
+      item.contentType === "Topic" &&
+      previous?.contentType === "Agendapunt" &&
+      previous.objectId === item.objectId
+    ))
+      lines.push({
+        text: item.titleSnapshot,
+        level: item.contentType === "Hoofdstuk" ? 1 : 2,
+        bold: Boolean(item.isNewInMeeting),
+      })
+    if (item.textSnapshot)
+      lines.push({
+        text: item.textSnapshot,
+        level: 0,
+        bold: Boolean(item.isNewInMeeting),
+      })
   }
   return lines
 }
@@ -71,7 +109,7 @@ export function buildMeetingDocument(
   kind: MeetingDocumentKind,
 ): MeetingDocument {
   const title = `${kind === "agenda" ? "Agenda" : "Verslag"} · ${model.meeting.title}`
-  const lines = [
+  const lines: MeetingDocument["lines"] = [
     { text: title, level: 1 as const },
     {
       text: `${formatLocalDate(model.meeting.date)} · ${model.scopeLabel}`,
@@ -86,15 +124,15 @@ export function buildMeetingDocument(
   const plainText = lines
     .map((line) => `${line.level === 2 ? "- " : ""}${line.text}`)
     .join("\n")
-  const html = `<article style="max-width:760px;font-family:Aptos,Arial,sans-serif;color:#24342d;line-height:1.55;background:#fff"><header style="padding:28px 32px;background:#004c3f;color:#fff;border-radius:6px 6px 0 0"><div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8">OLV Projectopvolging</div><h1 style="margin:8px 0 0;font-size:26px;line-height:1.2">${escapeHtml(title)}</h1></header><div style="padding:14px 32px;background:#eff6f5;border-bottom:1px solid #d7e0de"><strong>${escapeHtml(formatLocalDate(model.meeting.date))}</strong><span style="margin:0 10px;color:#6b7f7b">â€¢</span>${escapeHtml(model.scopeLabel)}<br><span style="font-size:13px;color:#526b66">Voorzitter: ${escapeHtml(model.chair?.displayName ?? "â€”")} &nbsp;&nbsp; Verslaggever: ${escapeHtml(model.reporter?.displayName ?? "â€”")}</span></div><main style="padding:20px 32px 32px">${lines
+  const html = `<article style="max-width:760px;font-family:Aptos,Arial,sans-serif;color:#24342d;line-height:1.55;background:#fff"><header style="padding:28px 32px;background:#004c3f;color:#fff;border-radius:6px 6px 0 0"><div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8">OLV Projectopvolging</div><h1 style="margin:8px 0 0;font-size:26px;line-height:1.2">${escapeHtml(title)}</h1></header><div style="padding:14px 32px;background:#eff6f5;border-bottom:1px solid #d7e0de"><strong>${escapeHtml(formatLocalDate(model.meeting.date))}</strong><span style="margin:0 10px;color:#6b7f7b">·</span>${escapeHtml(model.scopeLabel)}<br><span style="font-size:13px;color:#526b66">Voorzitter: ${escapeHtml(model.chair?.displayName ?? "—")} &nbsp;&nbsp; Verslaggever: ${escapeHtml(model.reporter?.displayName ?? "—")}</span></div><main style="padding:20px 32px 32px">${lines
     .slice(3)
     .map((line) => {
       const text = escapeHtml(line.text).replaceAll("\n", "<br>")
       if (line.level === 1)
-        return `<h2 style="margin:24px 0 8px;padding-bottom:6px;border-bottom:2px solid #5fa8a6;color:#004c3f;font-size:18px">${text}</h2>`
+        return `<h2 style="margin:24px 0 8px;padding-bottom:6px;border-bottom:2px solid #5fa8a6;color:#004c3f;font-size:18px;font-weight:${line.bold === false ? 400 : 700}">${text}</h2>`
       if (line.level === 2)
-        return `<h3 style="margin:14px 0 4px;padding-left:12px;border-left:3px solid #dcedec;font-size:15px">${text}</h3>`
-      return `<p style="margin:4px 0 12px;color:#334a46">${text}</p>`
+        return `<h3 style="margin:14px 0 4px;padding-left:12px;border-left:3px solid #dcedec;font-size:15px;font-weight:${line.bold === false ? 400 : 700}">${text}</h3>`
+      return `<p style="margin:4px 0 12px;color:#334a46">${line.bold ? `<strong>${text}</strong>` : text}</p>`
     })
     .join("")}</main></article>`
   return {
@@ -123,9 +161,34 @@ function wrapText(
 ): string[] {
   const result: string[] = []
   for (const paragraph of pdfSafe(text).split("\n")) {
-    const words = paragraph.split(/\s+/).filter(Boolean)
+    const safeParagraph = [...paragraph]
+      .map((character) => {
+        try {
+          font.widthOfTextAtSize(character, size)
+          return character
+        } catch {
+          return "?"
+        }
+      })
+      .join("")
+    const words = safeParagraph.split(/\s+/).filter(Boolean)
     let line = ""
     for (const word of words) {
+      if (font.widthOfTextAtSize(word, size) > maxWidth) {
+        if (line) result.push(line)
+        line = ""
+        for (const character of word) {
+          if (
+            line &&
+            font.widthOfTextAtSize(line + character, size) > maxWidth
+          ) {
+            result.push(line)
+            line = ""
+          }
+          line += character
+        }
+        continue
+      }
       const candidate = line ? `${line} ${word}` : word
       if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
         result.push(line)
@@ -149,50 +212,57 @@ export async function createMeetingPdfBytes(
   const margin = 54
   let page = pdf.addPage(pageSize)
   const drawPageHeader = (current: typeof page, continuation = false) => {
+    const titleLines = wrapText(
+      continuation ? "OLV Projectopvolging · vervolg" : document.title,
+      pageSize[0] - margin * 2,
+      bold,
+      18,
+    )
+    const height = 64 + titleLines.length * 23
     current.drawRectangle({
       x: 0,
-      y: pageSize[1] - 112,
+      y: pageSize[1] - height,
       width: pageSize[0],
-      height: 112,
+      height,
       color: rgb(0, 0.3, 0.25),
     })
-    current.drawText(
-      continuation
-        ? `${pdfSafe(document.title)} - vervolg`
-        : pdfSafe(document.title),
-      {
-        x: margin,
-        y: pageSize[1] - 58,
-        size: continuation ? 15 : 22,
-        font: bold,
-        color: rgb(1, 1, 1),
-      },
-    )
     current.drawText("OLV PROJECTOPVOLGING", {
       x: margin,
-      y: pageSize[1] - 30,
+      y: pageSize[1] - 28,
       size: 8,
       font: bold,
       color: rgb(0.72, 0.86, 0.83),
     })
+    titleLines.forEach((text, index) =>
+      current.drawText(text, {
+        x: margin,
+        y: pageSize[1] - 54 - index * 23,
+        size: 18,
+        font: bold,
+        color: rgb(1, 1, 1),
+      }),
+    )
+    return pageSize[1] - height - 28
   }
-  drawPageHeader(page)
-  let y = pageSize[1] - 140
+  let y = drawPageHeader(page)
 
   for (const line of document.lines.slice(1)) {
     const size = line.level === 1 ? 15 : line.level === 2 ? 11 : 10
-    const font = line.level ? bold : regular
+    const font = (line.bold ?? Boolean(line.level)) ? bold : regular
     const leading = size * 1.38
     const before = line.level === 1 ? 12 : line.level === 2 ? 7 : 2
     y -= before
     const wrapped = wrapText(line.text, pageSize[0] - margin * 2, font, size)
-    for (const row of wrapped) {
+    if (line.level && y - wrapped.length * leading - 28 < margin + 24) {
+      page = pdf.addPage(pageSize)
+      y = drawPageHeader(page, true)
+    }
+    for (const [rowIndex, row] of wrapped.entries()) {
       if (y < margin + 24) {
         page = pdf.addPage(pageSize)
-        drawPageHeader(page, true)
-        y = pageSize[1] - 140
+        y = drawPageHeader(page, true)
       }
-      if (line.level === 1) {
+      if (line.level === 1 && rowIndex === wrapped.length - 1) {
         page.drawLine({
           start: { x: margin, y: y - 4 },
           end: { x: pageSize[0] - margin, y: y - 4 },

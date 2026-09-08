@@ -79,6 +79,14 @@ Een projectinspector beschermt niet-bewaarde invoer bij navigatie.
 
 ## Bewaren, herstel en bestanden
 
+Overleg heeft een vrij sorteerbare agenda: sleep punten of gebruik de pijlen,
+ook over hoofdstuk- en clustergrenzen. Verwerken toont de geselecteerde project-
+en clustertopics als compact doorlopend journaal, met een uitklapbare puntenlijst.
+Opeenvolgende hoofdstukken en clusters delen een kop zoals in het portfolio.
+Alle openstaande acties uit het volledige bestand staan onderaan
+per verantwoordelijke. Het verslag bewaart de volgorde en markeert nieuwe
+bijdragen en topics vet; dit geldt ook voor PDF en de Outlook-kopie.
+
 Download regelmatig een JSON-back-up; de browser kan een download starten maar
 niet garanderen waar het besturingssysteem die bewaart. IndexedDB bewaart de
 actieve sessie. Vóór een gegevensvervanging wordt daarnaast één afzonderlijk

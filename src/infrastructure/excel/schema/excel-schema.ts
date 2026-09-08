@@ -445,7 +445,11 @@ export const excelSchema: ExcelSchema = {
         }),
         column("object-guid", "objectId", "uuid", optional),
         column("titel-snapshot", "titleSnapshot"),
-        column("tekst-snapshot", "textSnapshot"),
+        column("tekst-snapshot", "textSnapshot", "string", {
+          optional: true,
+          defaultValue: "",
+        }),
+        column("nieuw-in-overleg", "isNewInMeeting", "boolean", optional),
       ]),
     },
     {

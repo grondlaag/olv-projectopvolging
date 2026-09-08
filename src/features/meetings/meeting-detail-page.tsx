@@ -1,3 +1,4 @@
+import { MarkdownContent } from "../journal/markdown-content"
 import { useMemo, useState } from "react"
 import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import {
@@ -32,7 +33,6 @@ import {
   agendaDiscussionStatuses,
   type AgendaItem,
   type AgendaObjectType,
-  type ReportItem,
   type UUID,
 } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
@@ -49,6 +49,7 @@ import {
   type AgendaItemFormValues,
 } from "./meeting-form-schema"
 import "./meetings.css"
+import "./meeting-journal.css"
 
 const meetingService = new MeetingManagementService()
 
@@ -96,96 +97,41 @@ function objectLabel(
   return item ? `${item.code} · ${item.title}` : "Onbekende actie"
 }
 
-function groupReportItems(
-  items: readonly ReportItem[],
-): ReadonlyMap<string, readonly ReportItem[]> {
-  const groups = new Map<string, ReportItem[]>()
-  for (const item of items) {
-    const group = groups.get(item.section) ?? []
-    group.push(item)
-    groups.set(item.section, group)
-  }
-  return groups
-}
-
 function MeetingReportHierarchy({ model }: { model: MeetingDetailModel }) {
-  const items = model.selectedReportItems
-  const used = new Set<UUID>()
-  const participants = items.filter((item) => item.section === "Deelnemers")
-  participants.forEach((item) => used.add(item.id))
-
   return (
-    <div className="meeting-report-items meeting-report-hierarchy">
-      {participants.map((item) => (
-        <section key={item.id}>
-          <h3>{item.titleSnapshot}</h3>
-          <p>{item.textSnapshot}</p>
+    <div className="meeting-report-items meeting-report-stream">
+      <p>
+        <strong>
+          Vetgedrukte bijdragen zijn nieuw opgenomen tijdens dit overleg.
+        </strong>
+      </p>
+      {model.selectedReportItems.map((item, index) => (
+        <section
+          key={item.id}
+          data-content-type={item.contentType}
+          className={item.isNewInMeeting ? "meeting-entry-new" : ""}
+        >
+          {item.section === "Acties" &&
+            model.selectedReportItems[index - 1]?.section !== "Acties" && (
+              <h2>Openstaande acties per verantwoordelijke</h2>
+            )}
+          {item.section === "Acties" &&
+            model.selectedReportItems[index - 1]?.contentType !==
+              item.contentType && <h3>{item.contentType}</h3>}
+          {!(
+            item.contentType === "Topic" &&
+            model.selectedReportItems[index - 1]?.contentType ===
+              "Agendapunt" &&
+            model.selectedReportItems[index - 1]?.objectId === item.objectId
+          ) && <h4>{item.titleSnapshot}</h4>}
+          {item.isNewInMeeting && (
+            <strong className="meeting-entry-new__label">
+              Nieuw in dit overleg
+            </strong>
+          )}
+          <MarkdownContent>{item.textSnapshot}</MarkdownContent>
         </section>
       ))}
-      {model.agendaGroups.map((group) => (
-        <section key={group.id} className="meeting-report-group">
-          <header>
-            <span>
-              {group.chapter
-                ? `${group.chapter.code} · ${group.chapter.title}`
-                : "Zonder hoofdstuk"}
-            </span>
-            <h3>
-              {group.cluster
-                ? `${group.cluster.code} · ${group.cluster.title}`
-                : "Zonder cluster"}
-            </h3>
-            <p>{group.label}</p>
-          </header>
-          {group.items.map((agendaItem) => {
-            const linked = items.filter(
-              (item) =>
-                item.objectType === agendaItem.objectType &&
-                item.objectId === agendaItem.objectId,
-            )
-            linked.forEach((item) => used.add(item.id))
-            return (
-              <article
-                key={agendaItem.id}
-                className="meeting-report-agenda-item"
-              >
-                <header>
-                  <span>{agendaItem.order}</span>
-                  <div>
-                    <h4>{agendaItem.title}</h4>
-                    <small>{agendaItem.discussionStatus}</small>
-                  </div>
-                </header>
-                {agendaItem.reason ? <p>{agendaItem.reason}</p> : null}
-                <div className="meeting-report-owner-groups">
-                  {linked
-                    .filter((item) => item.section !== "Agenda")
-                    .map((item) => (
-                      <section key={item.id}>
-                        <small>{item.contentType}</small>
-                        <h5>{item.titleSnapshot}</h5>
-                        <p>{item.textSnapshot}</p>
-                      </section>
-                    ))}
-                </div>
-              </article>
-            )
-          })}
-        </section>
-      ))}
-      {[...groupReportItems(items.filter((item) => !used.has(item.id)))].map(
-        ([section, unlinked]) => (
-          <section key={section}>
-            <h3>{section}</h3>
-            {unlinked.map((item) => (
-              <article key={item.id}>
-                <h4>{item.titleSnapshot}</h4>
-                <p>{item.textSnapshot}</p>
-              </article>
-            ))}
-          </section>
-        ),
-      )}
     </div>
   )
 }
@@ -703,35 +649,39 @@ export function MeetingDetailPage() {
         </div>
       ) : null}
 
-      <KpiStrip
-        className="meeting-summary"
-        ariaLabel="Overlegkern"
-        items={[
-          {
-            id: "status",
-            label: "Status",
-            value: (
-              <Badge tone={frozen ? "success" : "info"}>{meeting.status}</Badge>
-            ),
-          },
-          { id: "scope", label: "Scope", value: meeting.scopeType },
-          {
-            id: "chair",
-            label: "Voorzitter",
-            value: model.chair?.displayName ?? "—",
-          },
-          {
-            id: "reporter",
-            label: "Verslaggever",
-            value: model.reporter?.displayName ?? "—",
-          },
-          {
-            id: "next",
-            label: "Volgend overleg",
-            value: formatLocalDate(meeting.nextMeetingDate),
-          },
-        ]}
-      />
+      {mode !== "process" && (
+        <KpiStrip
+          className="meeting-summary"
+          ariaLabel="Overlegkern"
+          items={[
+            {
+              id: "status",
+              label: "Status",
+              value: (
+                <Badge tone={frozen ? "success" : "info"}>
+                  {meeting.status}
+                </Badge>
+              ),
+            },
+            { id: "scope", label: "Scope", value: meeting.scopeType },
+            {
+              id: "chair",
+              label: "Voorzitter",
+              value: model.chair?.displayName ?? "—",
+            },
+            {
+              id: "reporter",
+              label: "Verslaggever",
+              value: model.reporter?.displayName ?? "—",
+            },
+            {
+              id: "next",
+              label: "Volgend overleg",
+              value: formatLocalDate(meeting.nextMeetingDate),
+            },
+          ]}
+        />
+      )}
 
       <nav className="meeting-mode-nav" aria-label="Overlegmodus">
         <button
@@ -843,102 +793,6 @@ export function MeetingDetailPage() {
               onEdit={(item) => setPanel({ type: "agenda", item })}
               onMove={move}
             />
-            <section className="meeting-section meeting-agenda" hidden>
-              <header>
-                <div>
-                  <span>Geordende voorbereiding</span>
-                  <h2>Agenda</h2>
-                </div>
-                {!frozen ? (
-                  <div>
-                    <Button
-                      variant="secondary"
-                      onClick={() => setPanel({ type: "agenda" })}
-                    >
-                      + Agendapunt
-                    </Button>
-                    {canCreateTopic ? (
-                      <Button
-                        variant="tertiary"
-                        onClick={() => setPanel({ type: "topic" })}
-                      >
-                        + Nieuw topic
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </header>
-              {model.agenda.length ? (
-                <ol>
-                  {model.agenda.map((item, index) => (
-                    <li key={item.id}>
-                      <div className="meeting-agenda__order">
-                        <strong>{item.order}</strong>
-                        {!frozen ? (
-                          <span>
-                            <button
-                              aria-label={`${item.title} omhoog`}
-                              disabled={index === 0}
-                              onClick={() => move(item, "up")}
-                            >
-                              ↑
-                            </button>
-                            <button
-                              aria-label={`${item.title} omlaag`}
-                              disabled={index === model.agenda.length - 1}
-                              onClick={() => move(item, "down")}
-                            >
-                              ↓
-                            </button>
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="meeting-agenda__content">
-                        <header>
-                          <strong>{item.title}</strong>
-                          <Badge
-                            tone={
-                              item.discussionStatus === "Besproken"
-                                ? "success"
-                                : item.discussionStatus === "Doorgeschoven"
-                                  ? "warning"
-                                  : "neutral"
-                            }
-                          >
-                            {item.discussionStatus}
-                          </Badge>
-                        </header>
-                        {item.objectType && item.objectId ? (
-                          <small>
-                            {objectLabel(
-                              session.state,
-                              item.objectType,
-                              item.objectId,
-                            )}
-                          </small>
-                        ) : (
-                          <small>Vrij agendapunt</small>
-                        )}
-                        {item.reason ? <p>{item.reason}</p> : null}
-                      </div>
-                      {!frozen ? (
-                        <Button
-                          variant="tertiary"
-                          onClick={() => setPanel({ type: "agenda", item })}
-                        >
-                          Bewerken
-                        </Button>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <EmptyState
-                  title="Agenda is nog leeg"
-                  description="Voeg een vrij agendapunt toe of koppel een relevant project-, cluster-, topic- of actierecord."
-                />
-              )}
-            </section>
           </main>
           <aside className="meeting-suggestions">
             <span>Slimme voorbereiding</span>

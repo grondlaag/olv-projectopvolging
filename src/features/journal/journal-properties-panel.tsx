@@ -41,12 +41,15 @@ export function JournalPropertiesPanel({
   onClose,
   onStatus,
   floating = false,
+  meetingId: processingMeetingId,
 }: {
   selection: JournalSelection
-  workspace: ProjectJournalWorkspace
+  workspace: Pick<ProjectJournalWorkspace, "activeTopics" | "closedTopics"> &
+    Partial<Pick<ProjectJournalWorkspace, "project">>
   onClose: () => void
   onStatus: (message: string, error?: boolean) => void
   floating?: boolean
+  meetingId?: UUID
 }) {
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const state = useAppStore((store) => store.session!.state)
@@ -89,11 +92,11 @@ export function JournalPropertiesPanel({
             meeting.status === "Concept" &&
             (meeting.scopeType === "Portfolio" ||
               (meeting.scopeType === "Project" &&
-                meeting.scopeId === workspace.project.id) ||
+                meeting.scopeId === workspace.project?.id) ||
               (meeting.scopeType === "Cluster" &&
-                meeting.scopeId === workspace.project.clusterId) ||
+                meeting.scopeId === workspace.project?.clusterId) ||
               (meeting.scopeType === "Hoofdstuk" &&
-                meeting.scopeId === workspace.project.chapterId)),
+                meeting.scopeId === workspace.project?.chapterId)),
         )
         .sort((left, right) => left.date.localeCompare(right.date)),
     [state, workspace.project],
@@ -107,7 +110,15 @@ export function JournalPropertiesPanel({
   ) => {
     try {
       const result = operation()
-      replaceDomainState(result.state)
+      replaceDomainState(
+        processingMeetingId
+          ? journalService.captureMeetingChanges(
+              state,
+              result.state,
+              processingMeetingId,
+            )
+          : result.state,
+      )
       onStatus(
         result.message === "Geen wijzigingen" ? "Opgeslagen" : result.message,
       )
@@ -482,38 +493,40 @@ export function JournalPropertiesPanel({
           ) : (
             <p>Nog niet aan een vergadering gekoppeld.</p>
           )}
-          <div className="properties-inline-action">
-            <select
-              value={meetingId}
-              onChange={(event) => setMeetingId(event.target.value)}
-              aria-label="Vergadering kiezen"
-            >
-              <option value="">Kies vergadering...</option>
-              {meetings.map((meeting) => (
-                <option key={meeting.id} value={meeting.id}>
-                  {meeting.title} — {formatLocalDate(meeting.date)}
-                </option>
-              ))}
-            </select>
-            <Button
-              variant="tertiary"
-              disabled={!meetingId}
-              onClick={() =>
-                run(() =>
-                  journalService.linkToMeeting(
-                    state,
-                    workspace.project.id,
-                    topicModel.topic.id,
-                    entry ? objectTypeForEntry(entry.type) : "Topic",
-                    entry?.id ?? topicModel.topic.id,
-                    meetingId as UUID,
-                  ),
-                )
-              }
-            >
-              + Voeg toe
-            </Button>
-          </div>
+          {workspace.project && (
+            <div className="properties-inline-action">
+              <select
+                value={meetingId}
+                onChange={(event) => setMeetingId(event.target.value)}
+                aria-label="Vergadering kiezen"
+              >
+                <option value="">Kies vergadering...</option>
+                {meetings.map((meeting) => (
+                  <option key={meeting.id} value={meeting.id}>
+                    {meeting.title} — {formatLocalDate(meeting.date)}
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="tertiary"
+                disabled={!meetingId}
+                onClick={() =>
+                  run(() =>
+                    journalService.linkToMeeting(
+                      state,
+                      workspace.project!.id,
+                      topicModel.topic.id,
+                      entry ? objectTypeForEntry(entry.type) : "Topic",
+                      entry?.id ?? topicModel.topic.id,
+                      meetingId as UUID,
+                    ),
+                  )
+                }
+              >
+                + Voeg toe
+              </Button>
+            </div>
+          )}
         </section>
 
         {entry ? (
@@ -583,23 +596,25 @@ export function JournalPropertiesPanel({
                 Maak actie
               </Button>
             ) : null}
-            <Button
-              variant="tertiary"
-              onClick={() =>
-                run(
-                  () =>
-                    journalService.promoteEntryToTopic(
-                      state,
-                      workspace.project.id,
-                      entry.id,
-                      entry.content.split("\n")[0]!,
-                    ),
-                  true,
-                )
-              }
-            >
-              Maak nieuw Topic hiervan
-            </Button>
+            {workspace.project && (
+              <Button
+                variant="tertiary"
+                onClick={() =>
+                  run(
+                    () =>
+                      journalService.promoteEntryToTopic(
+                        state,
+                        workspace.project!.id,
+                        entry.id,
+                        entry.content.split("\n")[0]!,
+                      ),
+                    true,
+                  )
+                }
+              >
+                Maak nieuw Topic hiervan
+              </Button>
+            )}
           </section>
         ) : (
           <form
@@ -609,7 +624,7 @@ export function JournalPropertiesPanel({
               run(() =>
                 journalService.addDecisionRequest(
                   state,
-                  workspace.project.id,
+                  workspace.project?.id,
                   "Topic",
                   topicModel.topic.id,
                   question,

@@ -605,6 +605,16 @@ sectie; er wordt hiervoor geen fictief topic opgeslagen.
 
 ## Werkruimte-audit
 
+Overleg gebruikt een vrije agendavolgorde met slepen en verplaatsknoppen.
+Opeenvolgende punten delen per niveau een hoofdstuk-, cluster- en projectkop,
+met de uitklapbare portfolio-opmaak. Verwerken
+toont een doorlopend journaal met dezelfde composer en eigenschappen als het
+projectjournaal; de puntenlijst is standaard ingeklapt. Alle open acties uit het
+bestand staan onderaan per verantwoordelijke. Nieuwe
+bijdragen krijgen een tekstlabel en vetdruk, ook in de verslagsnapshot en export.
+Op smalle schermen staan verplaatsknoppen boven de agendatekst en lopen
+verslagknoppen door op een volgende regel. Zie ADR-019.
+
 Het journaal gebruikt doorlopende topics met subtiele scheidingslijnen. Actoren,
 planning en bestandsverwijzingen openen hun eigen bronpaneel. Gesloten topics
 blijven doorzoekbaar en een directe entrylink opent de betreffende groep.

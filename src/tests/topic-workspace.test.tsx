@@ -51,7 +51,9 @@ describe("topics in het projectjournaal", () => {
         )
       expect(topic?.code).toBe("T-004")
     })
-    expect(screen.getByText("Brandcompartimentering")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /T-004\s*Brandcompartimentering/ }),
+    ).toBeInTheDocument()
     expect(useAppStore.getState().dirty).toBe(true)
     router.dispose()
   })

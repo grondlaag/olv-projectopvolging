@@ -244,9 +244,17 @@ export class TopicManagementService {
 
     const now = options.now ?? new Date()
     const actorId = currentActorId(state)
+    if (requiredText(input.code) !== existing.code)
+      throw new TopicManagementError([
+        {
+          field: "code",
+          message:
+            "De topiccode is een vaste referentie en kan niet worden gewijzigd.",
+        },
+      ])
     const updated: Topic = {
       ...existing,
-      code: requiredText(input.code),
+      code: existing.code,
       title: requiredText(input.title),
       context: requiredText(input.context),
       priority: input.priority,

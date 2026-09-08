@@ -297,7 +297,11 @@ export function NewTopicPanel({
           <summary>Meer opties</summary>
           <label>
             <span>Topiccode</span>
-            <input {...register("code")} aria-invalid={Boolean(errors.code)} />
+            <input
+              {...register("code")}
+              readOnly={Boolean(topic)}
+              aria-invalid={Boolean(errors.code)}
+            />
             {errors.code ? (
               <small role="alert">{errors.code.message}</small>
             ) : null}

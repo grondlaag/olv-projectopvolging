@@ -1236,6 +1236,47 @@ export class ProjectJournalService {
     const createUuid = options.createUuid ?? defaultUuid
     const topic = state.indices.topicById.get(topicId)
     if (!topic?.projectId) throw new Error("Topic niet gevonden.")
+    const source =
+      state.indices.updateById.get(sourceEntryId) ??
+      state.indices.actionById.get(sourceEntryId) ??
+      state.records.evidence.find((item) => item.id === sourceEntryId)
+    if (
+      !source?.audit.active ||
+      source.objectType !== "Topic" ||
+      source.objectId !== topicId
+    )
+      throw new Error("De bronbijdrage hoort niet bij dit topic.")
+    const sourceAction = state.indices.actionById.get(sourceEntryId)
+    if (sourceAction)
+      return {
+        state,
+        record: sourceAction,
+        message: "Deze bijdrage is al een actie",
+      }
+    for (const link of state.records.evidence) {
+      if (
+        !link.audit.active ||
+        link.type !== "JournalRelation" ||
+        link.objectType !== "Action" ||
+        !link.description
+      )
+        continue
+      try {
+        const payload = JSON.parse(link.description) as { sourceEntryId?: UUID }
+        const existing =
+          payload.sourceEntryId === sourceEntryId
+            ? state.indices.actionById.get(link.objectId)
+            : undefined
+        if (existing?.audit.active)
+          return {
+            state,
+            record: existing,
+            message: "Bestaande afgeleide actie geopend",
+          }
+      } catch {
+        /* Legacy metadata remains unchanged. */
+      }
+    }
     const result = this.actionService.createAction(
       state,
       {

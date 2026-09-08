@@ -5,6 +5,7 @@ import { resetWorkspacePreferences } from "../app/preferences/workspace-preferen
 import { useAppStore } from "../app/state/app-store"
 
 if (typeof window !== "undefined") {
+  HTMLElement.prototype.scrollIntoView = () => undefined
   Object.defineProperty(window, "scrollTo", {
     value: () => undefined,
     writable: true,

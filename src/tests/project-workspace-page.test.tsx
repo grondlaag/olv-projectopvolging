@@ -30,6 +30,30 @@ describe("projectwerkruimte met vier afgeleide views", () => {
     expect(screen.getByText("Aandacht nodig")).toBeInTheDocument()
   })
 
+  it("houdt gesloten topics bereikbaar zonder open topics en filtert hun inhoud", async () => {
+    const session = createPortfolioTestSession()
+    for (const topic of session.state.records.topics)
+      topic.status = "Afgesloten"
+    session.state.records.actions = []
+    const { normalizeDomainState } = await import("../application/services")
+    useAppStore.setState({
+      session: {
+        ...session,
+        state: normalizeDomainState(session.state.records),
+      },
+    })
+    window.location.hash = `#/projects/${testIds.projectOne}/journal`
+    render(<RouterProvider router={createAppRouter()} />)
+    fireEvent.click(await screen.findByText("2 gesloten topics"))
+    expect(
+      screen.getByRole("button", { name: /T-001.*Toegang spoed/ }),
+    ).toBeVisible()
+    fireEvent.change(screen.getByLabelText("Journaal filteren"), {
+      target: { value: "niet-bestaand-topic" },
+    })
+    expect(screen.getByText("Geen topics gevonden")).toBeVisible()
+  })
+
   it("voegt een actie inline toe en opent contextuele topiceigenschappen", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
     render(<RouterProvider router={createAppRouter()} />)

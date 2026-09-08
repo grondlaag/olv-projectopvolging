@@ -602,3 +602,12 @@ sectie; er wordt hiervoor geen fictief topic opgeslagen.
 - Topicdatums breken op smalle breedte af zonder titel of metadata te overlappen.
 - Agenda- en verslag-PDF gebruiken een rustige documentkop, metadataband,
   sectiescheidingen, ruime tekstkolom en paginanummers.
+
+## Werkruimte-audit
+
+Het journaal gebruikt doorlopende topics met subtiele scheidingslijnen. Actoren,
+planning en bestandsverwijzingen openen hun eigen bronpaneel. Gesloten topics
+blijven doorzoekbaar en een directe entrylink opent de betreffende groep.
+Projectformulieren tonen na opslaan een schone formulierstatus en beschermen
+niet-bewaarde invoer bij navigatie. Op mobiel zijn dossierkoppen compacter en
+verschijnen recordpanelen onderaan met scrollbare inhoud.

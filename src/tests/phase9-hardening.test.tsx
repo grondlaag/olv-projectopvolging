@@ -80,7 +80,7 @@ describe("fase 9 zoek-, fout- en indexhardening", () => {
       expect.arrayContaining([
         expect.objectContaining({
           type: "Beslissing",
-          route: `/projects/${testIds.projectOne}/journal`,
+          route: `/projects/${testIds.projectOne}/journal?entryId=80000000-0000-4000-8000-000000000001`,
         }),
       ]),
     )

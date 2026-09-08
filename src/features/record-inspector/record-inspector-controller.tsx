@@ -4,12 +4,23 @@ import { useAppStore } from "../../app/state/app-store"
 import type { UUID } from "../../domain"
 import { ActionPanel } from "../actions/action-panel"
 import { ProjectInspector } from "../projects/project-inspector"
+import { ActorInspector } from "./actor-inspector"
+import { EvidenceInspector } from "./evidence-inspector"
 
-type InspectableRecordType = "project" | "action"
+type InspectableRecordType =
+  "project" | "action" | "actor" | "evidence" | "file"
 
 function parseRecord(value: string | null) {
   const [type, id] = value?.split(":", 2) ?? []
-  if ((type !== "project" && type !== "action") || !id) return undefined
+  if (
+    (type !== "project" &&
+      type !== "action" &&
+      type !== "actor" &&
+      type !== "file" &&
+      type !== "evidence") ||
+    !id
+  )
+    return undefined
   return { type, id: id as UUID }
 }
 
@@ -55,6 +66,29 @@ export function RecordInspectorController() {
   }
 
   if (!session || !selected) return null
+  if (
+    selected.type === "file" &&
+    session.state.indices.projectById.has(selected.id)
+  )
+    return (
+      <EvidenceInspector
+        key={`file:${selected.id}`}
+        projectId={selected.id}
+        onClose={close}
+      />
+    )
+  if (selected.type === "evidence")
+    return (
+      <EvidenceInspector
+        key={selected.id}
+        evidenceId={selected.id}
+        onClose={close}
+      />
+    )
+  if (selected.type === "actor")
+    return (
+      <ActorInspector key={selected.id} actorId={selected.id} onClose={close} />
+    )
   if (
     selected.type === "project" &&
     session.state.indices.projectById.has(selected.id)

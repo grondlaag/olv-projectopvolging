@@ -415,9 +415,10 @@ export function buildProjectJournalWorkspace(
     const topic = topicByEntry.get(entry.id)
     return { ...entry, ...(topic ? { topic } : {}) }
   })
-  const recentDecisions = sortEntries(
-    topics.flatMap((topic) => topic.decisions),
-  )
+  const recentDecisions = sortEntries([
+    ...projectUpdates.filter((entry) => entry.type === "decision"),
+    ...topics.flatMap((topic) => topic.decisions),
+  ])
     .slice(0, 8)
     .map((entry) => {
       const topic = topicByEntry.get(entry.id)

@@ -439,3 +439,10 @@ factoren `0,10 | 0,25 | 0,50 | 1,00 | 1,50 | 2,00 VTE`. Dit is portfoliovraag,
 geen personeelsallocatie. De budgetmatrix volgt hoofdstuk, cluster en project.
 Nieuwe invoer focust op zeven feittypes; legacytypes blijven roundtripbaar.
 Onbesliste kern-KPI's blijven onbeschikbaar volgens ADR-006.
+
+## Planning in het projectjournaal
+
+Mijlpalen verschijnen als verwijzingen naar hun planningbron. Betekenisvolle
+status-, afhankelijkheids-, topic- en mijlpaaldatumwijzigingen worden via Log
+geprojecteerd; overige wijzigingen blijven planninghistoriek. Er ontstaan geen
+kopieën van planningrecords of topics. Zie ADR-018.

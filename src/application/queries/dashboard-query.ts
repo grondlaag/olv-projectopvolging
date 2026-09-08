@@ -62,14 +62,35 @@ export function buildDashboardModel(
 ): DashboardModel {
   const portfolioRows = buildPortfolioRows(state, today)
   const openTopics = state.records.topics.filter(
-    (topic) => topic.status === "Open",
+    (topic) => topic.audit.active && topic.status === "Open",
   )
   const openActions = state.records.actions.filter(isActionOpen)
   const actionLimit = addLocalDateDays(today, 14)
   const milestoneLimit = addDays(today, 30)
-  const upcomingMilestones = state.records.planning
+  const upcomingMilestones: PlanningEntry[] = [
+    ...state.records.planning,
+    ...state.records.milestones.map((item): PlanningEntry => ({
+      id: item.id,
+      projectId: item.projectId,
+      kind: "Milestone",
+      title: item.name,
+      plannedEndDate: item.date,
+      status:
+        item.status === "Behaald"
+          ? "Afgerond"
+          : item.status === "Gemist"
+            ? "Vertraagd"
+            : item.status === "Geannuleerd"
+              ? "Geannuleerd"
+              : "Niet gestart",
+      isMilestone: true,
+      order: 0,
+      audit: item.audit,
+    })),
+  ]
     .filter(
       (entry) =>
+        entry.audit.active &&
         entry.isMilestone &&
         entry.plannedEndDate >= today &&
         entry.plannedEndDate <= milestoneLimit &&

@@ -14,6 +14,8 @@ import { Collapsible } from "../../design-system/components"
 import type { UUID } from "../../domain"
 import { formatLocalDate } from "../../utils"
 import { MarkdownContent } from "./markdown-content"
+import { Link } from "react-router-dom"
+import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 
 export type JournalSelection =
   | { kind: "topic"; topicId: UUID }
@@ -149,11 +151,21 @@ export function JournalEntryRow({
 
   return (
     <article
+      id={`journal-entry-${entry.id}`}
       className={`journal-entry journal-entry--${entry.type}${selected ? " is-selected" : ""}${entry.status === "Afgerond" || entry.completed ? " is-completed" : ""}`}
       tabIndex={0}
-      onClick={select}
+      onClick={(event) => {
+        if (
+          (event.target as HTMLElement).closest(
+            "button, a, input, select, textarea",
+          )
+        )
+          return
+        select()
+      }}
       onKeyDown={(event) => {
-        if (event.key === "Enter") select()
+        if (event.key === "Enter" && event.target === event.currentTarget)
+          select()
       }}
     >
       <time dateTime={entry.createdAt} className="journal-entry__date">
@@ -203,15 +215,24 @@ export function JournalEntryRow({
         {entry.type === "action" || entry.type === "decision_request" ? (
           <p className="journal-entry__meta">
             <span aria-hidden="true">→</span>{" "}
-            {entry.owner?.displayName ?? "Nog niet toegewezen"}
+            {entry.owner ? (
+              <RecordInspectorTrigger type="actor" id={entry.owner.id}>
+                {entry.owner.displayName}
+              </RecordInspectorTrigger>
+            ) : (
+              "Nog niet toegewezen"
+            )}
             {entry.dueDate ? ` · tegen ${formatLocalDate(entry.dueDate)}` : ""}
           </p>
         ) : null}
         {entry.meetingLinks.map((link) =>
           link.meeting ? (
             <p className="journal-entry__meeting" key={link.meeting.id}>
-              <span aria-hidden="true">▣</span> {link.meeting.title} ·{" "}
-              {formatLocalDate(link.meeting.date)}
+              <span aria-hidden="true">▣</span>{" "}
+              <Link to={`/meetings/${link.meeting.id}`}>
+                {link.meeting.title}
+              </Link>{" "}
+              · {formatLocalDate(link.meeting.date)}
             </p>
           ) : null,
         )}
@@ -598,22 +619,35 @@ function TopicSection({
     <section
       className={`journal-topic${selection?.topicId === model.topic.id ? " has-selection" : ""}`}
     >
-      <button
-        type="button"
-        className="journal-topic__header"
-        onClick={() => onSelect({ kind: "topic", topicId: model.topic.id })}
-      >
-        <span className="journal-topic__identity">
-          <strong>{topicDisplayId(model.topic)}</strong>
-          <b>{model.topic.title}</b>
-        </span>
-        <span className="journal-topic__metadata">
+      <header className="journal-topic__heading">
+        <button
+          type="button"
+          className="journal-topic__header"
+          onClick={() => onSelect({ kind: "topic", topicId: model.topic.id })}
+        >
+          <span className="journal-topic__identity">
+            <strong>{topicDisplayId(model.topic)}</strong>
+            <b>{model.topic.title}</b>
+          </span>
+        </button>
+        <div className="journal-topic__metadata">
           <span className="status-dot" aria-hidden="true" />{" "}
           {model.topic.status} · {model.topic.priority} ·{" "}
-          {model.owner?.displayName ?? "Niet toegewezen"} · Gestart op{" "}
-          {formatLocalDate(started as never)}
-        </span>
-      </button>
+          {model.owner ? (
+            <RecordInspectorTrigger type="actor" id={model.owner.id}>
+              {model.owner.displayName}
+            </RecordInspectorTrigger>
+          ) : (
+            "Niet toegewezen"
+          )}{" "}
+          · Gestart op {formatLocalDate(started as never)}
+        </div>
+      </header>
+      {model.topic.context.trim() ? (
+        <div className="journal-topic__empty">
+          <MarkdownContent>{model.topic.context}</MarkdownContent>
+        </div>
+      ) : null}
       <div className="journal-topic__entries">
         {model.entries.length ? (
           model.entries.map((entry) => (
@@ -731,6 +765,14 @@ export function ProjectJournal({
       {workspace.closedTopics.length ? (
         <Collapsible
           className="closed-topics"
+          open={
+            selection &&
+            workspace.closedTopics.some(
+              (item) => item.topic.id === selection.topicId,
+            )
+              ? true
+              : undefined
+          }
           title={`${workspace.closedTopics.length} gesloten topics`}
           summary="Historiek blijft beschikbaar"
         >

@@ -23,6 +23,15 @@ worktree is uitgevoerd.
 
 ## Testlagen
 
+De werkruimteregressies testen onbekende JSON-metadata, oude herstelsnapshots,
+zichtbare opslagfouten, bestandsversies, planningprojecties en stabiele topiccodes.
+`e2e/workspace-hardening.spec.ts` controleert acht hoofdschermen op 1440, 768 en
+390 pixels, bronpanelen, gesloten topics, opslagstatus, export en herstel.
+Screenshots worden onder `test-results/` gemaakt met uitsluitend synthetische data.
+
+`e2e/overlap-layout.spec.ts` controleert paneelranden, overlappende kopknoppen en
+bereikbaarheid van onderste invoervelden met lange namen vanaf 320 pixels.
+
 ### Unit
 
 Pure domein- en applicationlogica:

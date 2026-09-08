@@ -10,7 +10,11 @@ const focusableSelector = [
 ].join(",")
 
 function dialogs(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      '[role="dialog"], [role="alertdialog"]',
+    ),
+  ]
 }
 
 export function useDialogFocusManagement(): void {
@@ -43,7 +47,7 @@ export function useDialogFocusManagement(): void {
     function trapTab(event: KeyboardEvent) {
       if (event.key !== "Tab") return
       const dialog = dialogs().at(-1)
-      if (!dialog) return
+      if (!dialog || dialog.getAttribute("aria-modal") !== "true") return
       const focusable = [
         ...dialog.querySelectorAll<HTMLElement>(focusableSelector),
       ]

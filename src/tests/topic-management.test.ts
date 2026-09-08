@@ -118,7 +118,7 @@ describe("topicbeheer", () => {
       session.state,
       before.id,
       projectTopicInput({
-        code: "TOP-GEWIJZIGD",
+        code: before.code,
         title: "Gewijzigde topictitel",
         context: "Bijgewerkte vaste context.",
         ownerActorId: testIds.actorTwo,
@@ -131,7 +131,7 @@ describe("topicbeheer", () => {
       id: before.id,
       parentType: "Project",
       projectId: testIds.projectOne,
-      code: "TOP-GEWIJZIGD",
+      code: before.code,
       title: "Gewijzigde topictitel",
       context: "Bijgewerkte vaste context.",
       ownerActorId: testIds.actorTwo,

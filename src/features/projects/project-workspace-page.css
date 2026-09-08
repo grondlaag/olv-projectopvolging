@@ -1,8 +1,7 @@
 .project-workspace-page {
   gap: var(--space-5);
 }
-.project-dashboard,
-.project-journal {
+.project-dashboard {
   display: grid;
   gap: var(--space-5);
 }

@@ -12,6 +12,7 @@ import {
 } from "../../design-system/components"
 import type { Project } from "../../domain"
 import { formatLocalDate } from "../../utils"
+import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import "./project-dossier-header.css"
 
 export type ProjectDossierTab = "dashboard" | "journal" | "planning" | "budget"
@@ -103,6 +104,9 @@ export function ProjectDossierHeader({
                 </Button>
               ) : null}
               {actions}
+              <RecordInspectorTrigger type="file" id={project.id}>
+                Bestandsverwijzing toevoegen
+              </RecordInspectorTrigger>
               <FavoriteButton
                 route={`/projects/${project.id}`}
                 label={`${project.code} · ${project.title}`}
@@ -138,7 +142,13 @@ export function ProjectDossierHeader({
           {
             id: "coordinator",
             label: "Coördinator",
-            value: coordinator?.displayName ?? "—",
+            value: coordinator ? (
+              <RecordInspectorTrigger type="actor" id={coordinator.id}>
+                {coordinator.displayName}
+              </RecordInspectorTrigger>
+            ) : (
+              "—"
+            ),
           },
           {
             id: "period",

@@ -791,3 +791,21 @@
     padding-inline: var(--space-2);
   }
 }
+
+@media (max-width: 25rem) {
+  .app-header {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .app-header__brand-copy {
+    display: none;
+  }
+
+  .app-header__session {
+    gap: var(--space-1);
+  }
+
+  .app-header__session .button {
+    padding-inline: var(--space-2);
+  }
+}

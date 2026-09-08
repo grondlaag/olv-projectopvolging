@@ -63,6 +63,60 @@ Operationele `.json`-bestanden, echte persoonsgegevens en screenshots met echte
 data horen nooit in Git. De fixture onder `src/tests/fixtures/json` is volledig
 synthetisch.
 
+## Dagelijkse werkruimte
+
+Elk project heeft Dashboard, Journaal, Planning en Budget. Het dashboard verwijst
+naar acties, beslissingsvragen, mijlpalen, overleg, financiële feiten en bestanden.
+Het journaal toont open topics op aanmaakdatum, nieuwste eerst; gesloten topics
+blijven uitklapbaar. Projectbijdragen blijven zichtbaar zonder fictief topic.
+Topiccodes blijven vaste referenties. Planning en planningshistorie worden uit
+de oorspronkelijke records geprojecteerd en openen direct het bronitem.
+
+Klik op een actor voor contactgegevens, projecten, acties en overleg. Globaal
+zoeken ondersteunt ook actoren, planning en bestandsverwijzingen. Inspectors
+houden de werkruimte zichtbaar en worden op mobiel een paneel vanaf de onderkant.
+Een projectinspector beschermt niet-bewaarde invoer bij navigatie.
+
+## Bewaren, herstel en bestanden
+
+Download regelmatig een JSON-back-up; de browser kan een download starten maar
+niet garanderen waar het besturingssysteem die bewaart. IndexedDB bewaart de
+actieve sessie. Vóór een gegevensvervanging wordt daarnaast één afzonderlijk
+herstelpunt gemaakt, bereikbaar via **Openen → Herstelpunt vóór import**.
+Mislukte lokale writes worden zichtbaar gemeld. Onleesbare hersteldata wordt
+niet automatisch verwijderd.
+
+Schemas 1.0 en 1.1 worden expliciet naar 1.2 genormaliseerd. Bestaande IDs en
+relaties blijven behouden. Bekende velden en relaties worden gevalideerd;
+onbekende recordvelden, collecties en bestandsmetadata blijven behouden bij
+import, bewerking, export en lokaal herstel. Onbekende schemaversies blokkeren.
+
+Bestanden zijn externe links of lokale paden in Evidence-records. Toevoegen kan
+vanuit het project; **Nieuwe versie of correctie** bewaart de eerdere verwijzing
+en maakt een navigeerbare opvolger. De app uploadt geen bestanden en schrijft
+niet naar SharePoint, Teams of een fileserver.
+
+## Build en hosting
+
+`npm run build` schrijft een statische app naar `dist/`. `npm run preview` start
+de lokale productiepreview. GitHub Actions bouwt met de repositorybase en
+publiceert pas na de checks. Hashroutes werken zonder serverrewrites. Zie het
+[deploymentcontract](docs/github-pages-deployment.md).
+
+## Grenzen
+
+Financiële kernprognoses waarvoor status- en overlappingsregels ontbreken blijven
+expliciet onbeschikbaar; bedragen per recordtype en correctiehistorie werken via
+het bestaande budgetmodel. De Gantt ondersteunt formulierbewerking, geen
+automatische planning of slepen van datums. Historische planningswijzigingen van
+vóór de nieuwe auditregistratie kunnen niet worden gereconstrueerd. Externe
+bestandsbereikbaarheid wordt niet automatisch gecontroleerd. Er is geen backend,
+cloudsynchronisatie of Plan Pin.
+
+Het [auditrapport](docs/workspace-audit.md) beschrijft verificatie en resterende
+aandachtspunten. [ADR-018](docs/decisions/ADR-018-workspace-preservation-and-projections.md)
+legt de gegevensbehoud- en projectiekeuzes vast.
+
 ## Documentatie
 
 - [Productbrief](docs/product-brief.md)

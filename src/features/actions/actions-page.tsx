@@ -842,8 +842,16 @@ export function ActionsPage() {
         )
       ) : (
         <EmptyState
-          title="Geen acties binnen deze selectie"
-          description="Wis of verruim de filters om andere verantwoordelijkheden te zien."
+          title={
+            items.length
+              ? "Geen acties binnen deze selectie"
+              : "Nog geen acties"
+          }
+          description={
+            items.length
+              ? "Wis of verruim de filters om andere verantwoordelijkheden te zien."
+              : "Maak een actie aan vanuit een project, topic of overleg. Ze verschijnt hier automatisch."
+          }
         />
       )}
 

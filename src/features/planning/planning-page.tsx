@@ -34,6 +34,7 @@ import { PlanningPropertiesPanel } from "./planning-properties-panel"
 import { PlanningSelectionPanel } from "./planning-selection-panel"
 import { TopicTimingPanel } from "./topic-timing-panel"
 import { ProjectInspector } from "../projects/project-inspector"
+import { EntryPanel } from "./project-planning-page"
 import "./planning.css"
 
 export function PlanningPage() {
@@ -178,10 +179,15 @@ export function PlanningPage() {
     return result
   }, [collapsedChapters, collapsedClusters, expandedProjects, model])
   const selectedDisplayRow = inspectedRowId
-    ? rows.find((row) => row.id === inspectedRowId)
+    ? model
+        .flatMap((chapter) =>
+          chapter.clusters.flatMap((cluster) =>
+            cluster.projects.flatMap((project) => project.rows),
+          ),
+        )
+        .find((row) => row.id === inspectedRowId)
     : undefined
-  const selectedRow =
-    selectedDisplayRow?.kind !== "group" ? selectedDisplayRow : undefined
+  const selectedRow = selectedDisplayRow
 
   function selectRow(row?: PlanningRow) {
     const parameters = new URLSearchParams(searchParameters)
@@ -806,6 +812,7 @@ export function PlanningPage() {
         />
       ) : selectedRow?.phase ? (
         <PlanningPropertiesPanel
+          key={selectedRow.id}
           projectId={selectedRow.projectId}
           kind="phase"
           phase={selectedRow.phase}
@@ -814,6 +821,7 @@ export function PlanningPage() {
         />
       ) : selectedRow?.milestone ? (
         <PlanningPropertiesPanel
+          key={selectedRow.id}
           projectId={selectedRow.projectId}
           kind="milestone"
           milestone={selectedRow.milestone}
@@ -822,10 +830,20 @@ export function PlanningPage() {
         />
       ) : selectedRow?.entry && selectedRow.topic ? (
         <TopicTimingPanel
+          key={selectedRow.id}
           topic={selectedRow.topic}
           planning={selectedRow.entry}
           onClose={() => selectRow()}
           onSaved={() => undefined}
+        />
+      ) : selectedRow?.entry ? (
+        <EntryPanel
+          key={selectedRow.id}
+          projectId={selectedRow.projectId}
+          mode={selectedRow.entry.isMilestone ? "milestone" : "custom"}
+          entry={selectedRow.entry}
+          onClose={() => selectRow()}
+          onSaved={() => selectRow()}
         />
       ) : selectedRow ? (
         <PlanningSelectionPanel row={selectedRow} onClose={() => selectRow()} />

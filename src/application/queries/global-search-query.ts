@@ -10,6 +10,10 @@ export type GlobalSearchResultType =
   | "Beslissing"
   | "Actie"
   | "Overleg"
+  | "Actor"
+  | "Planning"
+  | "Mijlpaal"
+  | "Bewijs"
 
 export interface GlobalSearchResult {
   id: string
@@ -21,7 +25,7 @@ export interface GlobalSearchResult {
 }
 
 function normalized(value: string): string {
-  return value.toLocaleLowerCase("nl").normalize("NFKD")
+  return value.toLocaleLowerCase("nl").normalize("NFKD").replace(/\p{M}/gu, "")
 }
 
 function topicRoute(topic: Topic): string {
@@ -48,13 +52,16 @@ function updateContext(
   if (update.objectType === "Topic") {
     const topic = state.indices.topicById.get(update.objectId)
     if (!topic) return undefined
-    return { route: topicRoute(topic), context: topicContext(state, topic) }
+    return {
+      route: `${topicRoute(topic)}?entryId=${update.id}`,
+      context: topicContext(state, topic),
+    }
   }
   if (update.objectType === "Project") {
     const project = state.indices.projectById.get(update.objectId)
     if (!project) return undefined
     return {
-      route: `/projects/${project.id}/journal`,
+      route: `/projects/${project.id}/journal?entryId=${update.id}`,
       context: `${project.code} · ${project.title}`,
     }
   }
@@ -158,6 +165,8 @@ export function buildGlobalSearchResults(
         project.site,
         project.location,
         project.department,
+        chapter?.title,
+        cluster?.title,
       ]
         .filter(Boolean)
         .join(" "),
@@ -184,7 +193,7 @@ export function buildGlobalSearchResults(
       title: `${topic.code} · ${topic.title}`,
       context: topicContext(state, topic),
       route: topicRoute(topic),
-      searchableText: `${topic.code} ${topic.title} ${topic.context} ${topic.priority} ${topic.status}`,
+      searchableText: `${topic.code} ${topic.code.replace(/^TOP-/i, "T-")} ${topic.title} ${topic.context} ${topic.priority} ${topic.status}`,
     })
   }
 
@@ -231,5 +240,49 @@ export function buildGlobalSearchResults(
     })
   }
 
+  for (const actor of state.records.actors) {
+    add({
+      id: `actor:${actor.id}`,
+      type: "Actor",
+      title: actor.displayName,
+      context: `${actor.organization ?? actor.type} · ${actor.active ? "Actief" : "Inactief"}`,
+      route: `/dashboard?record=actor:${actor.id}`,
+      searchableText: `${actor.displayName} ${actor.organization ?? ""} ${actor.role ?? ""} ${actor.email ?? ""}`,
+    })
+  }
+  for (const item of [
+    ...state.records.planning,
+    ...state.records.projectPhases,
+    ...state.records.milestones,
+  ]) {
+    if (!item.audit.active) continue
+    const project = state.indices.projectById.get(item.projectId)
+    const title = "title" in item ? item.title : item.name
+    const context = project
+      ? `${project.code} · ${project.title}`
+      : "Projectplanning"
+    add({
+      id: `planning:${item.id}`,
+      type:
+        "date" in item || ("isMilestone" in item && item.isMilestone)
+          ? "Mijlpaal"
+          : "Planning",
+      title,
+      context,
+      route: `/planning?project=${item.projectId}&inspect=${item.id}`,
+      searchableText: `${title} ${item.status} ${context}`,
+    })
+  }
+  for (const evidence of state.records.evidence) {
+    if (!evidence.audit.active || !evidence.urlOrReference) continue
+    add({
+      id: `evidence:${evidence.id}`,
+      type: "Bewijs",
+      title: evidence.title,
+      context: evidence.type,
+      route: `/dashboard?record=evidence:${evidence.id}`,
+      searchableText: `${evidence.title} ${evidence.description ?? ""} ${evidence.urlOrReference}`,
+    })
+  }
   return results
 }

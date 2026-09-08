@@ -1,6 +1,11 @@
-import { useMemo, useState, type FormEvent } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { MarkdownContent } from "../journal/markdown-content"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { buildPlanningJournal } from "../../application/queries/planning-journal-query"
 import { buildProjectJournalWorkspace } from "../../application/queries"
+import { buildProjectBudgetModel } from "../../application/queries/budget-query"
+import { formatEuroCents } from "../../domain"
+import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import { ProjectJournalService } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -33,6 +38,27 @@ function Dashboard({
 }: {
   workspace: NonNullable<ReturnType<typeof buildProjectJournalWorkspace>>
 }) {
+  const state = useAppStore((store) => store.session!.state)
+  const projectId = workspace.project.id
+  const budget = buildProjectBudgetModel(state, projectId)
+  const meetings = (state.indices.meetingsByProject.get(projectId) ?? [])
+    .filter(
+      (meeting) => meeting.audit.active && meeting.date >= todayAsLocalDate(),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const planning = buildPlanningJournal(state, projectId)
+  const topicIds = new Set(
+    (state.indices.topicsByProject.get(projectId) ?? []).map(
+      (topic) => topic.id,
+    ),
+  )
+  const evidence = state.records.evidence.filter(
+    (item) =>
+      item.audit.active &&
+      item.urlOrReference &&
+      ((item.objectType === "Project" && item.objectId === projectId) ||
+        (item.objectType === "Topic" && topicIds.has(item.objectId))),
+  )
   const sections = [
     {
       title: "Open acties",
@@ -40,6 +66,7 @@ function Dashboard({
         id: item.id,
         label: item.content,
         context: item.topic?.title ?? "Projectniveau",
+        route: `/actions?actie=${item.id}`,
       })),
     },
     {
@@ -48,6 +75,7 @@ function Dashboard({
         id: item.evidence.id,
         label: item.question,
         context: item.topic?.title ?? "Projectniveau",
+        route: `/projects/${workspace.project.id}/journal?topicId=${item.topic?.id ?? ""}&entryId=${item.evidence.id}`,
       })),
     },
     {
@@ -56,6 +84,7 @@ function Dashboard({
         id: item.id,
         label: item.content,
         context: item.topic?.title ?? "Projectniveau",
+        route: `/projects/${workspace.project.id}/journal?topicId=${item.topic?.id ?? ""}&entryId=${item.id}`,
       })),
     },
   ]
@@ -67,18 +96,37 @@ function Dashboard({
           {
             id: "topics",
             label: "Actieve topics",
-            value: workspace.activeTopics.length,
+            value: (
+              <Link to={`/projects/${projectId}/journal`}>
+                {workspace.activeTopics.length}
+              </Link>
+            ),
           },
           {
             id: "actions",
             label: "Open acties",
-            value: workspace.openActions.length,
+            value: (
+              <Link to={`/actions?project=${projectId}`}>
+                {workspace.openActions.length}
+              </Link>
+            ),
             tone: workspace.openActions.length ? "attention" : "positive",
           },
           {
             id: "requests",
             label: "Beslissingen gevraagd",
-            value: workspace.pendingDecisionRequests.length,
+            value: (
+              <button
+                className="record-inspector-trigger"
+                onClick={() =>
+                  document
+                    .getElementById("project-decisions-required")
+                    ?.scrollIntoView({ block: "nearest" })
+                }
+              >
+                {workspace.pendingDecisionRequests.length}
+              </button>
+            ),
             tone: workspace.pendingDecisionRequests.length
               ? "attention"
               : "neutral",
@@ -86,14 +134,33 @@ function Dashboard({
           {
             id: "critical",
             label: "Aandacht nodig",
-            value: workspace.criticalTopics.length,
+            value: (
+              <button
+                className="record-inspector-trigger"
+                onClick={() =>
+                  document
+                    .getElementById("project-critical-topics")
+                    ?.scrollIntoView({ block: "nearest" })
+                }
+              >
+                {workspace.criticalTopics.length}
+              </button>
+            ),
             tone: workspace.criticalTopics.length ? "attention" : "positive",
           },
         ]}
       />
       <div className="project-dashboard__grid">
         {sections.map((section) => (
-          <section className="project-dashboard__section" key={section.title}>
+          <section
+            className="project-dashboard__section"
+            key={section.title}
+            id={
+              section.title === "Beslissingen gevraagd"
+                ? "project-decisions-required"
+                : undefined
+            }
+          >
             <header>
               <h2>{section.title}</h2>
               <span>{section.items.length}</span>
@@ -102,7 +169,7 @@ function Dashboard({
               <ul>
                 {section.items.slice(0, 6).map((item) => (
                   <li key={item.id}>
-                    <span>{item.label}</span>
+                    <Link to={item.route}>{item.label}</Link>
                     <small>{item.context}</small>
                   </li>
                 ))}
@@ -112,7 +179,10 @@ function Dashboard({
             )}
           </section>
         ))}
-        <section className="project-dashboard__section project-dashboard__section--wide">
+        <section
+          className="project-dashboard__section project-dashboard__section--wide"
+          id="project-critical-topics"
+        >
           <header>
             <h2>Kritieke topics</h2>
             <span>{workspace.criticalTopics.length}</span>
@@ -140,6 +210,81 @@ function Dashboard({
             </ul>
           ) : (
             <p>Geen topics met verhoogde aandacht.</p>
+          )}
+        </section>
+        <section className="project-dashboard__section">
+          <h2>Komend overleg</h2>
+          {meetings.length ? (
+            <ul>
+              {meetings.slice(0, 6).map((meeting) => (
+                <li key={meeting.id}>
+                  <Link to={`/meetings/${meeting.id}`}>{meeting.title}</Link>
+                  <small>{meeting.date}</small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Geen komend overleg.</p>
+          )}
+        </section>
+        <section className="project-dashboard__section">
+          <h2>Planning en mijlpalen</h2>
+          {planning.length ? (
+            <ul>
+              {planning.slice(0, 6).map((item) => (
+                <li key={item.id}>
+                  <Link to={item.route}>{item.title}</Link>
+                  <small>{item.detail}</small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nog geen mijlpalen of belangrijke planningswijzigingen.</p>
+          )}
+          <Link to={`/projects/${projectId}/planning`}>Volledige planning</Link>
+        </section>
+        <section className="project-dashboard__section">
+          <h2>Budgetfeiten</h2>
+          {budget?.records.length ? (
+            <ul>
+              {[...budget.summary.typeTotals.values()]
+                .filter((item) => item.recordCount)
+                .map((item) => (
+                  <li key={item.type}>
+                    <Link to={`/projects/${projectId}/budget`}>
+                      {item.type}
+                    </Link>
+                    <small>
+                      {formatEuroCents(item.amountCents)} · {item.recordCount}{" "}
+                      records
+                    </small>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p>Nog geen budgetrecords.</p>
+          )}
+          <Link to={`/projects/${projectId}/budget`}>
+            Budget en mutatiehistoriek
+          </Link>
+        </section>
+        <section className="project-dashboard__section">
+          <h2>Bewijs en bestanden</h2>
+          <RecordInspectorTrigger type="file" id={projectId}>
+            Bestandsverwijzing toevoegen
+          </RecordInspectorTrigger>
+          {evidence.length ? (
+            <ul>
+              {evidence.map((item) => (
+                <li key={item.id}>
+                  <RecordInspectorTrigger type="evidence" id={item.id}>
+                    {item.title}
+                  </RecordInspectorTrigger>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nog geen bestandsverwijzingen.</p>
           )}
         </section>
       </div>
@@ -206,11 +351,36 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
     topicId?: string
   }>()
   const navigate = useNavigate()
+  const [parameters, setParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
-  const [selection, setSelection] = useState<JournalSelection | undefined>(
-    topicId ? { kind: "topic", topicId: topicId as UUID } : undefined,
-  )
+  const selectedTopicId = parameters.get("topicId") ?? topicId
+  const selectedEntryId = parameters.get("entryId")
+  const selection: JournalSelection | undefined = selectedTopicId
+    ? selectedEntryId
+      ? {
+          kind: "entry",
+          topicId: selectedTopicId as UUID,
+          entryId: selectedEntryId as UUID,
+        }
+      : { kind: "topic", topicId: selectedTopicId as UUID }
+    : undefined
+  function setSelection(next: JournalSelection | undefined) {
+    const updated = new URLSearchParams(parameters)
+    updated.delete("topicId")
+    updated.delete("entryId")
+    if (next) {
+      updated.set("topicId", next.topicId)
+      if (next.kind === "entry") updated.set("entryId", next.entryId)
+    }
+    if (!next && topicId) {
+      navigate(`/projects/${projectId}/journal?${updated.toString()}`, {
+        replace: true,
+      })
+      return
+    }
+    setParameters(updated, { replace: true })
+  }
   const [selectedProjectActionId, setSelectedProjectActionId] = useState<
     UUID | undefined
   >()
@@ -230,6 +400,19 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
         : undefined,
     [projectId, session],
   )
+  const planningJournal = useMemo(
+    () =>
+      session && projectId
+        ? buildPlanningJournal(session.state, projectId as UUID)
+        : [],
+    [session, projectId],
+  )
+  useEffect(() => {
+    if (selectedEntryId)
+      document
+        .getElementById(`journal-entry-${selectedEntryId}`)
+        ?.scrollIntoView({ block: "nearest" })
+  }, [selectedEntryId, workspace])
   if (!session) {
     return (
       <EmptyState
@@ -257,6 +440,11 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
     ? {
         ...workspace,
         activeTopics: workspace.activeTopics.filter((item) =>
+          `${item.topic.code} ${item.topic.title} ${item.entries.map((entry) => entry.content).join(" ")}`
+            .toLocaleLowerCase("nl")
+            .includes(query.trim().toLocaleLowerCase("nl")),
+        ),
+        closedTopics: workspace.closedTopics.filter((item) =>
           `${item.topic.code} ${item.topic.title} ${item.entries.map((entry) => entry.content).join(" ")}`
             .toLocaleLowerCase("nl")
             .includes(query.trim().toLocaleLowerCase("nl")),
@@ -322,6 +510,22 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
         <Dashboard workspace={workspace} />
       ) : (
         <>
+          {planningJournal.length ? (
+            <section
+              className="project-dashboard__section"
+              aria-label="Planning in het journaal"
+            >
+              <h2>Planning en mijlpalen</h2>
+              <ul>
+                {planningJournal.map((item) => (
+                  <li key={item.id}>
+                    <Link to={item.route}>{item.title}</Link>
+                    <small>{item.detail}</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <ViewBar
             primary={
               <label className="journal-density">
@@ -388,7 +592,41 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
               ) : undefined
             }
           >
+            {workspace.projectEntries
+              .filter(
+                (entry) =>
+                  entry.type !== "action" &&
+                  (!query.trim() ||
+                    entry.content
+                      .toLocaleLowerCase("nl")
+                      .includes(query.trim().toLocaleLowerCase("nl"))),
+              )
+              .map((entry) => (
+                <article
+                  key={entry.id}
+                  id={`journal-entry-${entry.id}`}
+                  className={`project-level-entry${selectedEntryId === entry.id ? " is-selected" : ""}`}
+                >
+                  <div>
+                    <small>
+                      Projectniveau ·{" "}
+                      {entry.type === "decision" ? "Beslissing" : "Update"} ·{" "}
+                      {entry.date}
+                    </small>
+                    <MarkdownContent>{entry.content}</MarkdownContent>
+                    {entry.createdBy ? (
+                      <RecordInspectorTrigger
+                        type="actor"
+                        id={entry.createdBy.id}
+                      >
+                        {entry.createdBy.displayName}
+                      </RecordInspectorTrigger>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
             {visibleWorkspace.activeTopics.length ||
+            visibleWorkspace.closedTopics.length ||
             visibleProjectActions.length ? (
               <ProjectJournal
                 workspace={visibleWorkspace}

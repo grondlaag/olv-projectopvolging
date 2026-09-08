@@ -63,7 +63,7 @@ function applyFormIssues<T extends object>(
   }
 }
 
-function EntryPanel({
+export function EntryPanel({
   projectId,
   mode,
   entry,

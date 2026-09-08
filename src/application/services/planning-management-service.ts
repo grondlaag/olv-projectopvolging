@@ -25,6 +25,7 @@ import {
   type NormalizedDomainState,
 } from "./domain-state"
 import { cloneDomainCollections } from "./semantic-comparison"
+import { appendPlanningHistory } from "./planning-history"
 
 export interface PlanningEntryInput {
   projectId: UUID
@@ -408,6 +409,7 @@ export class PlanningManagementService {
     records.projectPhases[
       records.projectPhases.findIndex((item) => item.id === phaseId)
     ] = record
+    appendPlanningHistory(records, existing, record)
     const byId = new Map(records.projectPhases.map((item) => [item.id, item]))
     let cursor = record.dependsOnPhaseId
     const seen = new Set<UUID>([record.id])
@@ -507,6 +509,7 @@ export class PlanningManagementService {
     records.milestones[
       records.milestones.findIndex((item) => item.id === milestoneId)
     ] = record
+    appendPlanningHistory(records, existing, record)
     return { state: normalizeDomainState(records), record }
   }
 
@@ -1052,6 +1055,7 @@ export class PlanningManagementService {
     const records = cloneDomainCollections(state.records)
     const index = records.planning.findIndex((entry) => entry.id === entryId)
     records.planning[index] = record
+    appendPlanningHistory(records, existing, record)
     return { state: normalizeDomainState(records), record }
   }
 

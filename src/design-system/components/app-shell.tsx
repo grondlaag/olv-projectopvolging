@@ -56,6 +56,7 @@ export function AppShell() {
   useDialogFocusManagement()
   const location = useLocation()
   const dirty = useAppStore((state) => state.dirty)
+  const persistenceError = useAppStore((state) => state.persistenceError)
   const session = useAppStore((state) => state.session)
   const recoveryCandidate = useAppStore((state) => state.recoveryCandidate)
   const restoreSnapshot = useAppStore((state) => state.restoreSnapshot)
@@ -83,12 +84,24 @@ export function AppShell() {
 
   function restore() {
     if (!recoveryCandidate) return
-    restoreSnapshot(recoveryCandidate, restoreDataSession(recoveryCandidate))
+    try {
+      restoreSnapshot(recoveryCandidate, restoreDataSession(recoveryCandidate))
+    } catch (error) {
+      useAppStore.setState({
+        persistenceError:
+          error instanceof Error ? error.message : "Sessieherstel mislukt.",
+      })
+    }
   }
 
   function discard() {
-    discardRecovery()
     void discardPersistedSession()
+      .then(discardRecovery)
+      .catch(() => {
+        useAppStore.setState({
+          persistenceError: "De lokale sessie kon niet worden verworpen.",
+        })
+      })
   }
 
   function skipToContent() {
@@ -101,6 +114,11 @@ export function AppShell() {
         Ga naar inhoud
       </button>
       <AppHeader />
+      {persistenceError ? (
+        <p className="session-recovery" role="alert">
+          {persistenceError}
+        </p>
+      ) : null}
       {recoveryCandidate ? (
         <section className="session-recovery" aria-label="Sessieherstel">
           <div>

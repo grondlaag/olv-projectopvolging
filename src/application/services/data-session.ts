@@ -1,8 +1,14 @@
 import { DATA_SCHEMA_VERSION } from "../../config/data-format"
-import { normalizeDomainState, type DomainCollections } from "./domain-state"
+import {
+  createEmptyDomainCollections,
+  normalizeDomainState,
+  type DomainCollections,
+} from "./domain-state"
+import { validateDomainIntegrity } from "./domain-integrity"
 import type { DataFileSession, DataValidationIssue } from "./data-file-service"
 
 export interface DataSessionSnapshot {
+  preservation?: DataFileSession["preservation"]
   version: 2
   savedAt: string
   fileName: string
@@ -50,6 +56,9 @@ export function createDataSessionSnapshot(
     fileName: session.fileName,
     schemaVersion: session.schemaVersion,
     records: structuredClone(session.state.records),
+    ...(session.preservation
+      ? { preservation: structuredClone(session.preservation) }
+      : {}),
     issues: structuredClone(session.issues),
     hasBlockingIssues: session.hasBlockingIssues,
     dirty,
@@ -65,8 +74,27 @@ export function restoreDataSession(
   snapshot: RecoverableSessionSnapshot,
 ): DataFileSession {
   const legacy = snapshot.version === 1
+  if (snapshot.version !== 1 && snapshot.version !== 2)
+    throw new Error("Deze versie van de lokale back-up wordt niet ondersteund.")
+  if (
+    snapshot.schemaVersion &&
+    !["1.0.0", "1.1.0", DATA_SCHEMA_VERSION].includes(snapshot.schemaVersion)
+  )
+    throw new Error("De lokale back-up gebruikt een onbekende schemaversie.")
   const schemaUpgrade = snapshot.schemaVersion !== DATA_SCHEMA_VERSION
   const records = structuredClone(snapshot.records)
+  if (schemaUpgrade) {
+    const empty = createEmptyDomainCollections()
+    for (const key of [
+      "projectPhases",
+      "milestones",
+      "resources",
+      "resourceAssignments",
+    ] as const) {
+      if (records[key] === undefined)
+        Object.assign(records, { [key]: empty[key] })
+    }
+  }
   if (schemaUpgrade) {
     records.resources = records.resources.map((resource) => ({
       ...resource,
@@ -84,8 +112,16 @@ export function restoreDataSession(
         schemaVersion: DATA_SCHEMA_VERSION,
       }
   }
+  const integrityIssues = validateDomainIntegrity(records)
+  if (integrityIssues.length)
+    throw new Error(
+      `Lokale back-up kan niet worden hersteld: ${integrityIssues[0]!.message}`,
+    )
   return {
     state: normalizeDomainState(records),
+    ...(!legacy && snapshot.preservation
+      ? { preservation: structuredClone(snapshot.preservation) }
+      : {}),
     fileName: legacy ? recoveredJsonName(snapshot.fileName) : snapshot.fileName,
     schemaVersion: schemaUpgrade
       ? DATA_SCHEMA_VERSION

@@ -15,6 +15,7 @@ interface AppState {
   pendingSession: DataFileSession | undefined
   recoveryCandidate: RecoverableSessionSnapshot | undefined
   dirty: boolean
+  persistenceError: string | undefined
   lastSavedAt: string | undefined
   importPanelOpen: boolean
   portfolioFilters: PortfolioFilters
@@ -40,6 +41,7 @@ const initialState = {
   pendingSession: undefined,
   recoveryCandidate: undefined,
   dirty: false,
+  persistenceError: undefined,
   lastSavedAt: undefined,
   importPanelOpen: false,
   portfolioFilters: defaultPortfolioFilters,
@@ -50,6 +52,7 @@ const initialState = {
   | "pendingSession"
   | "recoveryCandidate"
   | "dirty"
+  | "persistenceError"
   | "lastSavedAt"
   | "importPanelOpen"
   | "portfolioFilters"
@@ -61,13 +64,14 @@ export const useAppStore = create<AppState>((set) => ({
   setPendingSession: (pendingSession) => set({ pendingSession }),
   confirmPendingSession: () =>
     set((state) => {
-      if (!state.pendingSession) return state
+      if (!state.pendingSession || state.pendingSession.hasBlockingIssues)
+        return state
       return {
         session: state.pendingSession,
         loadedFileName: state.pendingSession.fileName,
         pendingSession: undefined,
         recoveryCandidate: undefined,
-        dirty: state.pendingSession.origin === "new",
+        dirty: state.pendingSession.origin !== "import",
         lastSavedAt: undefined,
         importPanelOpen: false,
       }

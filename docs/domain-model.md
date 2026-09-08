@@ -29,11 +29,13 @@ Maps en aggregaties zijn afgeleide runtime-indices.
 - status;
 - audit.
 
-Initiële hoofdstukken:
+Initiële hoofdstukken voor nieuwe gegevenssets (bestaande indelingen blijven behouden):
 
+- Zorg en werking;
 - Gebouw en ruimte;
-- Technieken en infrastructuur;
-- Beleid en opvolging.
+- Site en omgeving;
+- Technieken;
+- Beleid.
 
 ## Cluster
 

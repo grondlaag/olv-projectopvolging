@@ -20,6 +20,13 @@ export function AppProviders({ children }: PropsWithChildren) {
         if (!active || !snapshot || useAppStore.getState().session) return
         useAppStore.setState({ recoveryCandidate: snapshot })
       })
+      .catch(() => {
+        if (active)
+          useAppStore.setState({
+            persistenceError:
+              "Lokale back-up kon niet worden gelezen. Open je laatst gedownloade JSON-bestand.",
+          })
+      })
       .finally(() => {
         if (active) setHydrated(true)
       })
@@ -31,9 +38,15 @@ export function AppProviders({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!hydrated || !session) return
     const timer = window.setTimeout(() => {
-      void sessionSnapshotRepository.save(
-        createDataSessionSnapshot(session, dirty, lastSavedAt),
-      )
+      void sessionSnapshotRepository
+        .save(createDataSessionSnapshot(session, dirty, lastSavedAt))
+        .then(() => useAppStore.setState({ persistenceError: undefined }))
+        .catch(() =>
+          useAppStore.setState({
+            persistenceError:
+              "Lokale back-up opslaan mislukt. Download nu een JSON-back-up om je wijzigingen te bewaren.",
+          }),
+        )
     }, 250)
     return () => window.clearTimeout(timer)
   }, [dirty, hydrated, lastSavedAt, session])
@@ -44,9 +57,14 @@ export function AppProviders({ children }: PropsWithChildren) {
     // Validate that a recoverable snapshot can be normalized before offering it.
     try {
       restoreDataSession(snapshot)
-    } catch {
-      void sessionSnapshotRepository.clear()
-      useAppStore.setState({ recoveryCandidate: undefined })
+    } catch (error) {
+      useAppStore.setState({
+        recoveryCandidate: undefined,
+        persistenceError:
+          error instanceof Error
+            ? error.message
+            : "Lokale back-up kan niet worden hersteld. Het oorspronkelijke herstelbestand blijft bewaard.",
+      })
     }
   }, [hydrated])
 

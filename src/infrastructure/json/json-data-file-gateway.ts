@@ -68,10 +68,14 @@ function migrateLegacyEnvelope(source: unknown): unknown {
   if (!records || typeof records !== "object") return envelope
   const collections = records as Record<string, unknown>
   if (envelope.schemaVersion === "1.0.0") {
-    collections.projectPhases = []
-    collections.milestones = []
-    collections.resources = []
-    collections.resourceAssignments = []
+    for (const key of [
+      "projectPhases",
+      "milestones",
+      "resources",
+      "resourceAssignments",
+    ]) {
+      if (!(key in collections)) collections[key] = []
+    }
   }
   if (Array.isArray(collections.resources)) {
     collections.resources = collections.resources.map((value) => {
@@ -146,16 +150,21 @@ function importedSession(
 }
 
 const initialChapterTitles = [
-  ["H1", "Gebouw en ruimte"],
-  ["H2", "Technieken en infrastructuur"],
-  ["H3", "Beleid en opvolging"],
+  ["H1", "Zorg en werking"],
+  ["H2", "Gebouw en ruimte"],
+  ["H3", "Site en omgeving"],
+  ["H4", "Technieken en infrastructuur"],
+  ["H5", "Beleid en opvolging"],
 ] as const
 
 const initialChoices = [
   ["project-phase", "initiatie", "Initiatie"],
+  ["project-phase", "haalbaarheid-programma", "Haalbaarheid/programma"],
   ["project-phase", "ontwerp", "Ontwerp"],
+  ["project-phase", "vergunningen", "Vergunningen"],
   ["project-phase", "aanbesteding", "Aanbesteding"],
   ["project-phase", "uitvoering", "Uitvoering"],
+  ["project-phase", "oplevering", "Oplevering"],
   ["project-phase", "nazorg", "Nazorg"],
   ["budget-category", "bouw", "Bouw"],
   ["budget-category", "technieken", "Technieken"],
@@ -233,9 +242,45 @@ export class JsonDataFileGateway implements DataFileGateway {
       })
     }
 
-    const parsed = jsonDataEnvelopeSchema.safeParse(
-      migrateLegacyEnvelope(source),
-    )
+    const migrated = migrateLegacyEnvelope(source)
+    const preservation: NonNullable<DataFileSession["preservation"]> = {
+      envelope: {},
+      collections: {},
+    }
+    if (migrated && typeof migrated === "object" && !Array.isArray(migrated)) {
+      const envelope = migrated as Record<string, unknown>
+      for (const key of Object.keys(envelope)) {
+        if (!Object.hasOwn(jsonDataEnvelopeSchema.shape, key)) {
+          Object.defineProperty(preservation.envelope, key, {
+            value: envelope[key],
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          })
+          delete envelope[key]
+        }
+      }
+      if (
+        envelope.records &&
+        typeof envelope.records === "object" &&
+        !Array.isArray(envelope.records)
+      ) {
+        const collections = envelope.records as Record<string, unknown>
+        const known = createEmptyDomainCollections()
+        for (const key of Object.keys(collections)) {
+          if (!Object.hasOwn(known, key)) {
+            Object.defineProperty(preservation.collections, key, {
+              value: collections[key],
+              enumerable: true,
+              configurable: true,
+              writable: true,
+            })
+            delete collections[key]
+          }
+        }
+      }
+    }
+    const parsed = jsonDataEnvelopeSchema.safeParse(migrated)
     if (!parsed.success) {
       const issues: DataValidationIssue[] = parsed.error.issues.map(
         (issue) => ({
@@ -256,7 +301,10 @@ export class JsonDataFileGateway implements DataFileGateway {
       return { ...session, issues }
     }
 
-    return importedSession(parsed.data as JsonDataEnvelope, fileName)
+    return {
+      ...importedSession(parsed.data as JsonDataEnvelope, fileName),
+      preservation,
+    }
   }
 
   createNewSession(): DataFileSession {
@@ -271,14 +319,17 @@ export class JsonDataFileGateway implements DataFileGateway {
           level: "Info",
           code: "json.dataset.new",
           message:
-            "Nieuwe lokale gegevensset met de drie standaardhoofdstukken.",
+            "Nieuwe lokale gegevensset met de vijf standaardhoofdstukken.",
         },
       ],
       hasBlockingIssues: false,
     }
   }
 
-  export(state: NormalizedDomainState): ExportedDataFile {
+  export(
+    state: NormalizedDomainState,
+    preservation?: DataFileSession["preservation"],
+  ): ExportedDataFile {
     const integrityIssues = validateDomainIntegrity(state.records)
     if (integrityIssues.length) {
       throw new Error(
@@ -303,7 +354,7 @@ export class JsonDataFileGateway implements DataFileGateway {
       records,
     }
     const checked = jsonDataEnvelopeSchema.parse(envelope)
-    const text = `${JSON.stringify(checked, null, 2)}\n`
+    const text = `${JSON.stringify({ ...preservation?.envelope, ...checked, records: { ...preservation?.collections, ...checked.records } }, null, 2)}\n`
     return {
       blob: new Blob([text], { type: "application/json;charset=utf-8" }),
       fileName: exportFileName(),

@@ -12,6 +12,10 @@ export interface DataValidationIssue {
 }
 
 export interface DataFileSession {
+  preservation?: {
+    envelope: Record<string, unknown>
+    collections: Record<string, unknown>
+  }
   state: NormalizedDomainState
   fileName: string
   schemaVersion: string
@@ -32,7 +36,10 @@ export interface DataFileGateway {
   importFile(file: File): Promise<DataFileSession>
   importText(text: string, fileName: string): Promise<DataFileSession>
   createNewSession(): DataFileSession
-  export(state: NormalizedDomainState): ExportedDataFile
+  export(
+    state: NormalizedDomainState,
+    preservation?: DataFileSession["preservation"],
+  ): ExportedDataFile
 }
 
 export interface DataFileDownloadPort {
@@ -57,8 +64,11 @@ export class DataFileService {
     return this.gateway.createNewSession()
   }
 
-  exportAndDownload(state: NormalizedDomainState): ExportedDataFile {
-    const exported = this.gateway.export(state)
+  exportAndDownload(
+    state: NormalizedDomainState,
+    preservation?: DataFileSession["preservation"],
+  ): ExportedDataFile {
+    const exported = this.gateway.export(state, preservation)
     this.downloadPort.download(exported.blob, exported.fileName)
     return exported
   }

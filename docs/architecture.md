@@ -91,7 +91,7 @@ auditvelden, relaties en integer cents blijven domeinconcepten.
 
 ### Infrastructure
 
-- `src/infrastructure/json`: strikte envelope, Zod-schema en JSON-gateway;
+- `src/infrastructure/json`: gevalideerde envelope, verliesloze extensiemetadata en JSON-gateway;
 - `src/infrastructure/files`: browserdownload;
 - `src/infrastructure/indexed-db`: herstelsnapshots;
 - `src/infrastructure/excel`: geïsoleerde legacyadapter voor synthetische
@@ -116,7 +116,7 @@ Import verloopt als volgt:
 ```text
 File.text()
   → JSON.parse
-  → strict Zod envelope
+  → Zod-validatie met behoud van onbekende metadata
   → relationele domeincontrole
   → genormaliseerde state en indices
   → bevestiging door gebruiker
@@ -131,7 +131,7 @@ Opslaan verloopt als volgt:
 ```text
 actieve genormaliseerde state
   → integriteitscontrole
-  → strict envelope
+  → gevalideerde envelope met bewaarde extensiemetadata
   → leesbare UTF-8 JSON met 2-spatie-inspringing
   → Blob-download
   → dirty state wissen

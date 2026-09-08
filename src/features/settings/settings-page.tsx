@@ -319,7 +319,7 @@ function ClusterForm({
   )
 }
 
-function ActorForm({
+export function ActorForm({
   record,
   onClose,
 }: {
@@ -691,6 +691,7 @@ export function SettingsPage() {
     try {
       const exported = jsonDataFileService.exportAndDownload(
         useAppStore.getState().session!.state,
+        useAppStore.getState().session!.preservation,
       )
       markSaved(exported.fileName)
       setSaveFeedback("JSON-gegevensbestand opgeslagen.")

@@ -41,7 +41,7 @@ describe("volwaardige instellingenpagina", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Hoofdstuk" }))
     let dialog = screen.getByRole("dialog", { name: "Nieuw hoofdstuk" })
     fireEvent.change(within(dialog).getByLabelText("Code"), {
-      target: { value: "H4" },
+      target: { value: "H6" },
     })
     fireEvent.change(within(dialog).getByLabelText("Titel"), {
       target: { value: "Digitale infrastructuur" },
@@ -52,11 +52,11 @@ describe("volwaardige instellingenpagina", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     )
-    expect(screen.getByText("H4 · Digitale infrastructuur")).toBeInTheDocument()
+    expect(screen.getByText("H6 · Digitale infrastructuur")).toBeInTheDocument()
 
     const chapter = useAppStore
       .getState()
-      .session?.state.records.chapters.find((item) => item.code === "H4")
+      .session?.state.records.chapters.find((item) => item.code === "H6")
     fireEvent.click(
       screen.getAllByRole("button", { name: "+ Cluster" }).at(-1)!,
     )

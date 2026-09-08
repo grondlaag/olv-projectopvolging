@@ -18,7 +18,9 @@ describe("JSON-gegevensadapter", () => {
     expect(session.format).toBe("json")
     expect(session.origin).toBe("new")
     expect(session.state.records.chapters.map((item) => item.title)).toEqual([
+      "Zorg en werking",
       "Gebouw en ruimte",
+      "Site en omgeving",
       "Technieken en infrastructuur",
       "Beleid en opvolging",
     ])

@@ -247,7 +247,10 @@ export function AppHeader() {
     setSaving(true)
     setSaveFeedback("")
     try {
-      const exported = jsonDataFileService.exportAndDownload(session.state)
+      const exported = jsonDataFileService.exportAndDownload(
+        session.state,
+        session.preservation,
+      )
       markSaved(exported.fileName)
       setSaveFeedback(
         `JSON opgeslagen om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`,

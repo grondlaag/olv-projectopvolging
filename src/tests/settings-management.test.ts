@@ -12,7 +12,7 @@ describe("instellingenbeheer", () => {
     let state = new JsonDataFileGateway().createNewSession().state
 
     const chapter = service.createChapter(state, {
-      code: "H4",
+      code: "H6",
       title: "Digitale infrastructuur",
       active: true,
     })

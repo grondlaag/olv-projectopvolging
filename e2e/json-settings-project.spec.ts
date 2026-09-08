@@ -18,7 +18,8 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
   await expect(
     page.getByRole("heading", { name: "Hoofdstukken" }),
   ).toBeVisible()
-  await expect(page.getByText("H1 · Gebouw en ruimte")).toBeVisible()
+  await expect(page.getByText("H1 · Zorg en werking")).toBeVisible()
+  await expect(page.getByText("H2 · Gebouw en ruimte")).toBeVisible()
   await page.screenshot({
     path: "test-results/json-settings-page.png",
     fullPage: true,

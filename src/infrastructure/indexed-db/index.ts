@@ -39,14 +39,16 @@ async function openDatabase(): Promise<IDBDatabase | undefined> {
 }
 
 export class IndexedDbSessionSnapshotRepository implements SessionSnapshotRepository {
-  async load(): Promise<RecoverableSessionSnapshot | undefined> {
+  async load(
+    key = activeSessionKey,
+  ): Promise<RecoverableSessionSnapshot | undefined> {
     const database = await openDatabase()
     if (!database) return undefined
     try {
       const transaction = database.transaction(storeName, "readonly")
       const completed = transactionComplete(transaction)
       const value = await requestResult(
-        transaction.objectStore(storeName).get(activeSessionKey),
+        transaction.objectStore(storeName).get(key),
       )
       await completed
       if (!value || typeof value !== "object") return undefined
@@ -59,13 +61,16 @@ export class IndexedDbSessionSnapshotRepository implements SessionSnapshotReposi
     }
   }
 
-  async save(snapshot: DataSessionSnapshot): Promise<void> {
+  async save(
+    snapshot: DataSessionSnapshot,
+    key = activeSessionKey,
+  ): Promise<void> {
     const database = await openDatabase()
-    if (!database) return
+    if (!database) throw new Error("Lokale browseropslag is niet beschikbaar.")
     try {
       const transaction = database.transaction(storeName, "readwrite")
       const completed = transactionComplete(transaction)
-      transaction.objectStore(storeName).put(snapshot, activeSessionKey)
+      transaction.objectStore(storeName).put(snapshot, key)
       await completed
     } finally {
       database.close()

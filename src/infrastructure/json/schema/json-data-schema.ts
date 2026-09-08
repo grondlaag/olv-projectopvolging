@@ -45,7 +45,7 @@ const auditSchema = z
     updatedByActorId: uuidSchema.optional(),
     active: z.boolean(),
   })
-  .strict()
+  .passthrough()
 
 const audited = { id: uuidSchema, audit: auditSchema }
 
@@ -57,7 +57,7 @@ const chapterSchema = z
     order: z.number().safe().int(),
     status: z.enum(recordStatuses),
   })
-  .strict()
+  .passthrough()
 
 const clusterSchema = z
   .object({
@@ -70,7 +70,7 @@ const clusterSchema = z
     currentUpdateId: uuidSchema.optional(),
     order: z.number().safe().int(),
   })
-  .strict()
+  .passthrough()
 
 const projectSchema = z
   .object({
@@ -95,7 +95,7 @@ const projectSchema = z
     currentUpdateId: uuidSchema.optional(),
     documentsUrl: z.string().optional(),
   })
-  .strict()
+  .passthrough()
 
 const projectClusterHistorySchema = z
   .object({
@@ -107,7 +107,7 @@ const projectClusterHistorySchema = z
     reason: z.string().optional(),
     authorActorId: uuidSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const actorSchema = z
   .object({
@@ -119,7 +119,7 @@ const actorSchema = z
     role: z.string().optional(),
     active: z.boolean(),
   })
-  .strict()
+  .passthrough()
 
 const topicSchema = z
   .object({
@@ -136,7 +136,7 @@ const topicSchema = z
     order: z.number().safe().int(),
     currentUpdateId: uuidSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const updateSchema = z
   .object({
@@ -149,7 +149,7 @@ const updateSchema = z
     authorActorId: uuidSchema,
     text: z.string(),
   })
-  .strict()
+  .passthrough()
 
 const actionSchema = z
   .object({
@@ -166,7 +166,7 @@ const actionSchema = z
     priority: z.enum(priorities),
     completedAt: localDateSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const actionHistorySchema = z
   .object({
@@ -179,7 +179,7 @@ const actionHistorySchema = z
     newValue: z.string().optional(),
     reason: z.string().optional(),
   })
-  .strict()
+  .passthrough()
 
 const evidenceSchema = z
   .object({
@@ -193,7 +193,7 @@ const evidenceSchema = z
     date: localDateSchema.optional(),
     authorActorId: uuidSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const planningSchema = z
   .object({
@@ -210,7 +210,7 @@ const planningSchema = z
     isMilestone: z.boolean(),
     order: z.number().safe().int(),
   })
-  .strict()
+  .passthrough()
 
 const planningDependencySchema = z
   .object({
@@ -219,7 +219,7 @@ const planningDependencySchema = z
     successorPlanningId: uuidSchema,
     type: z.literal("FinishToStart"),
   })
-  .strict()
+  .passthrough()
 
 const projectPhaseSchema = z
   .object({
@@ -235,7 +235,7 @@ const projectPhaseSchema = z
     dependsOnPhaseId: uuidSchema.optional(),
     order: z.number().safe().int(),
   })
-  .strict()
+  .passthrough()
 
 const milestoneSchema = z
   .object({
@@ -247,7 +247,7 @@ const milestoneSchema = z
     status: z.enum(milestoneStatuses),
     ownerActorId: uuidSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const resourceAvailabilitySchema = z
   .object({
@@ -257,7 +257,7 @@ const resourceAvailabilitySchema = z
     availabilityPercent: z.number().min(0).max(100),
     reason: z.string(),
   })
-  .strict()
+  .passthrough()
 
 const resourceSchema = z
   .object({
@@ -271,7 +271,7 @@ const resourceSchema = z
     weeklyCapacityHours: z.number().min(0),
     availabilityExceptions: z.array(resourceAvailabilitySchema),
   })
-  .strict()
+  .passthrough()
 
 const resourceAssignmentSchema = z
   .object({
@@ -286,7 +286,7 @@ const resourceAssignmentSchema = z
     allocation: z.number().min(0),
     allocationMode: z.enum(allocationModes),
   })
-  .strict()
+  .passthrough()
 
 const budgetSchema = z
   .object({
@@ -302,7 +302,7 @@ const budgetSchema = z
     reference: z.string().optional(),
     supplierActorId: uuidSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const budgetMutationSchema = z
   .object({
@@ -316,7 +316,7 @@ const budgetMutationSchema = z
     date: localDateSchema,
     authorActorId: uuidSchema,
   })
-  .strict()
+  .passthrough()
 
 const meetingSchema = z
   .object({
@@ -333,7 +333,7 @@ const meetingSchema = z
     status: z.enum(meetingStatuses),
     nextMeetingDate: localDateSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const meetingParticipantSchema = z
   .object({
@@ -343,7 +343,7 @@ const meetingParticipantSchema = z
     role: z.string().optional(),
     attended: z.boolean(),
   })
-  .strict()
+  .passthrough()
 
 const agendaItemSchema = z
   .object({
@@ -357,7 +357,7 @@ const agendaItemSchema = z
     objectId: uuidSchema.optional(),
     discussionStatus: z.enum(agendaDiscussionStatuses),
   })
-  .strict()
+  .passthrough()
 
 const reportSchema = z
   .object({
@@ -370,7 +370,7 @@ const reportSchema = z
     authorActorId: uuidSchema,
     pdfReference: z.string().optional(),
   })
-  .strict()
+  .passthrough()
 
 const reportItemSchema = z
   .object({
@@ -384,7 +384,7 @@ const reportItemSchema = z
     titleSnapshot: z.string(),
     textSnapshot: z.string(),
   })
-  .strict()
+  .passthrough()
 
 const configSchema = z
   .object({
@@ -396,7 +396,7 @@ const configSchema = z
     defaultCurrency: z.string(),
     currentActorId: uuidSchema.optional(),
   })
-  .strict()
+  .passthrough()
 
 const choiceListSchema = z
   .object({
@@ -408,7 +408,7 @@ const choiceListSchema = z
     system: z.boolean(),
     active: z.boolean(),
   })
-  .strict()
+  .passthrough()
 
 const logSchema = z
   .object({
@@ -419,7 +419,7 @@ const logSchema = z
     objectId: uuidSchema.optional(),
     occurredAt: dateTimeSchema,
   })
-  .strict()
+  .passthrough()
 
 export const domainCollectionsSchema = z
   .object({

@@ -55,8 +55,8 @@ Operationele bestanden worden niet in Git of de Pages-build opgenomen.
 }
 ```
 
-De envelope en elk record zijn strict: onbekende properties zijn een
-schemafout. Iedere collectie is verplicht, ook wanneer ze leeg is. `config`
+Bekende velden zijn strikt gevalideerd. Onbekende recordvelden blijven behouden.
+Onbekende envelopevelden en collecties reizen mee als adaptermetadata. Iedere bekende collectie is verplicht, ook wanneer ze leeg is. `config`
 bevat exact één record en diens `dataSetId` en `schemaVersion` moeten overeenkomen
 met de envelope.
 
@@ -173,7 +173,7 @@ Een nieuwe set krijgt:
 
 - een nieuwe stabiele `dataSetId`;
 - exact één Config-record;
-- de drie standaardhoofdstukken;
+- de vijf standaardhoofdstukken;
 - basissuggesties voor projectfase, budgetcategorie en overlegtype;
 - lege overige collecties.
 

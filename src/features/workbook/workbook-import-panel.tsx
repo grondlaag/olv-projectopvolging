@@ -2,6 +2,11 @@ import { useState, type ChangeEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { useAppStore } from "../../app/state/app-store"
+import {
+  loadSessionBeforeReplacement,
+  preserveSessionBeforeReplacement,
+} from "../../app/providers/session-persistence"
+import { restoreDataSession } from "../../application/services"
 import type { DataValidationLevel } from "../../application/services"
 import {
   Badge,
@@ -76,9 +81,44 @@ export function DataFilePanel() {
     setOpen(false)
   }
 
-  function confirm() {
-    confirmPendingSession()
-    navigate(pendingSession?.origin === "new" ? "/settings" : "/dashboard")
+  async function confirm() {
+    if (!pendingSession || pendingSession.hasBlockingIssues) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      const current = useAppStore.getState()
+      if (current.session)
+        await preserveSessionBeforeReplacement(
+          current.session,
+          current.dirty,
+          current.lastSavedAt,
+        )
+      confirmPendingSession()
+      navigate(pendingSession.origin === "new" ? "/settings" : "/dashboard")
+    } catch {
+      setError(
+        "De huidige sessie kon niet als herstelpunt worden bewaard. Download eerst een JSON-back-up; de actieve gegevensset is niet vervangen.",
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function recoverPrevious() {
+    setBusy(true)
+    setError(undefined)
+    try {
+      const snapshot = await loadSessionBeforeReplacement()
+      if (!snapshot)
+        setError("Er is geen herstelpunt van vóór een import beschikbaar.")
+      else setPendingSession(restoreDataSession(snapshot))
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Herstelpunt openen mislukt.",
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
   const issueCounts = new Map<DataValidationLevel, number>()
@@ -126,6 +166,7 @@ export function DataFilePanel() {
               JSON-bestand kiezen
               <input
                 type="file"
+                disabled={busy}
                 accept=".json,application/json"
                 onChange={(event) => void importFile(event)}
               />
@@ -136,6 +177,13 @@ export function DataFilePanel() {
               onClick={startNewDataSet}
             >
               Nieuwe gegevensset
+            </Button>
+            <Button
+              variant="tertiary"
+              disabled={busy}
+              onClick={() => void recoverPrevious()}
+            >
+              Herstelpunt vóór import
             </Button>
           </div>
         </div>
@@ -181,8 +229,8 @@ export function DataFilePanel() {
                   : "Na bevestiging wordt dit de actieve lokale sessie."}
               </span>
               <Button
-                disabled={pendingSession.hasBlockingIssues}
-                onClick={confirm}
+                disabled={busy || pendingSession.hasBlockingIssues}
+                onClick={() => void confirm()}
               >
                 {pendingSession.origin === "new"
                   ? "Gegevensset starten"

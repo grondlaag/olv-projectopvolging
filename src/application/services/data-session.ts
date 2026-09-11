@@ -78,7 +78,9 @@ export function restoreDataSession(
     throw new Error("Deze versie van de lokale back-up wordt niet ondersteund.")
   if (
     snapshot.schemaVersion &&
-    !["1.0.0", "1.1.0", DATA_SCHEMA_VERSION].includes(snapshot.schemaVersion)
+    !["1.0.0", "1.1.0", "1.2.0", DATA_SCHEMA_VERSION].includes(
+      snapshot.schemaVersion,
+    )
   )
     throw new Error("De lokale back-up gebruikt een onbekende schemaversie.")
   const schemaUpgrade = snapshot.schemaVersion !== DATA_SCHEMA_VERSION
@@ -145,7 +147,7 @@ export function restoreDataSession(
                   level: "Info" as const,
                   code: "session.schema-upgraded",
                   message:
-                    "De lokale sessie is bijgewerkt met weekcapaciteit en een capaciteitskalender.",
+                    "De lokale sessie is bijgewerkt naar het huidige gegevensschema.",
                 },
               ]
             : []),

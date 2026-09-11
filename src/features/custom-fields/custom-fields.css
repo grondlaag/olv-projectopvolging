@@ -1,0 +1,73 @@
+.custom-fields {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-thin);
+}
+.custom-fields label {
+  display: grid;
+  gap: var(--space-1);
+}
+.custom-fields input,
+.custom-fields select,
+.custom-fields textarea {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-2);
+  border: var(--border-thin);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+.custom-fields input[type="checkbox"] {
+  width: auto;
+}
+.custom-fields small {
+  color: var(--color-ink-muted);
+}
+.custom-fields dl {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.custom-fields dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: var(--space-3);
+}
+.custom-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.custom-field-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: var(--border-thin);
+}
+.custom-field-row > strong {
+  flex: 1;
+}
+.custom-field-row small {
+  color: var(--color-ink-muted);
+}
+.custom-fields-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+.custom-fields-toolbar label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.custom-fields-toolbar > label {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}

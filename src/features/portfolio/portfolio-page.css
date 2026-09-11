@@ -165,19 +165,24 @@
 }
 
 .portfolio-tree {
-  min-width: 70rem;
+  min-width: 100%;
+  width: max-content;
   border-bottom: var(--border-thin);
 }
 
-.portfolio-page:has(.portfolio-tree) {
+.portfolio-table-scroll {
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+}
+
+.portfolio-table-scroll .portfolio-row--header {
+  top: 0;
 }
 
 .portfolio-row {
   display: grid;
-  grid-template-columns:
-    minmax(16rem, 2fr) minmax(8rem, 1fr) minmax(9rem, 1fr)
-    minmax(7rem, 0.8fr) 7.5rem minmax(8rem, 0.9fr) 4rem 4rem 4rem;
+  grid-template-columns: var(--portfolio-columns);
   align-items: center;
   gap: var(--space-3);
 }
@@ -346,4 +351,16 @@ details:not([open]) > summary .portfolio-disclosure::before {
     align-items: flex-start;
     flex-wrap: wrap;
   }
+}
+
+.portfolio-view-controls {
+  margin-block: var(--space-4);
+}
+.portfolio-view-controls > summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+.portfolio-row > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }

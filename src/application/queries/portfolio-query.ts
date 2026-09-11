@@ -211,6 +211,7 @@ export function filterPortfolioRows(
 
 export function groupPortfolioRows(
   rows: readonly PortfolioProjectRow[],
+  preserveProjectOrder = false,
 ): readonly PortfolioChapterGroup[] {
   const chapters = new Map<UUID, PortfolioProjectRow[]>()
   for (const row of rows) {
@@ -242,9 +243,11 @@ export function groupPortfolioRows(
             ...(projectRows[0]!.cluster
               ? { cluster: projectRows[0]!.cluster }
               : {}),
-            projects: [...projectRows].sort((left, right) =>
-              left.project.code.localeCompare(right.project.code, "nl"),
-            ),
+            projects: preserveProjectOrder
+              ? [...projectRows]
+              : [...projectRows].sort((left, right) =>
+                  left.project.code.localeCompare(right.project.code, "nl"),
+                ),
           }))
           .sort((left, right) => {
             if (!left.cluster) return 1

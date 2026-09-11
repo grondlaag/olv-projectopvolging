@@ -24,7 +24,7 @@ Operationele bestanden worden niet in Git of de Pages-build opgenomen.
 ```json
 {
   "format": "olv-projectopvolging",
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "exportedAt": "2026-08-16T12:00:00.000Z",
   "appVersion": "1.2.0",
   "dataSetId": "00000000-0000-4000-8000-000000000001",
@@ -146,10 +146,10 @@ Voor download wordt de actuele domain state opnieuw relationeel gecontroleerd en
 door hetzelfde Zod-schema gehaald. Afgeleide indices, filters en tijdelijke
 formulierstate worden niet geschreven.
 
-Lokale werkruimtevoorkeuren — benoemde filterweergaven, recente/favoriete links,
-tabeldichtheid en kolomzichtbaarheid — zijn evenmin onderdeel van de envelope.
-Ze zijn apparaatgebonden UI-configuratie en mogen een semantische
-JSON-roundtrip nooit beïnvloeden.
+Portfolioweergaven zijn vanaf schema 1.3 onderdeel van `config[0].customization`.
+De overige lokale werkruimtevoorkeuren — weergaven van andere pagina's,
+recente/favoriete links en tabeldichtheid — blijven apparaatgebonden.
+Zie [ADR-021](decisions/ADR-021-custom-fields-portfolio-views.md).
 
 Verplicht regressiecontract:
 
@@ -207,9 +207,9 @@ notitie of verslaginvoer. Er ontstaat geen `entries`- of
 verwijst naar een `Update`. Daardoor kan een update worden afgesloten en
 heropend zonder extra collectie, schemawijziging of verlies van de brontekst.
 
-De huidige schemawaarde is `1.2.0`. Schema `1.0.0` wordt expliciet gemigreerd:
+De huidige schemawaarde is `1.3.0`. Schema `1.0.0` wordt expliciet gemigreerd:
 de vier nieuwe planningcollecties worden leeg toegevoegd en de envelope en
-Config krijgen versie `1.2.0`. Bestaande `PlanningEntry`-records en
+Config krijgen versie `1.3.0`. Bestaande `PlanningEntry`-records en
 `PlanningDependency`-records blijven ongewijzigd in hun oorspronkelijke
 collecties, zodat oudere mijlpalen en vrije planningitems bewerkbaar en
 verliesloos blijven. Schema `1.1.0` wordt eveneens expliciet gemigreerd:
@@ -234,3 +234,29 @@ Operationele Excel-import en -export maken geen deel meer uit van dit contract.
 betekent dat het project nog niet is ingeschaald. Het veld is achterwaarts
 compatibel binnen schema 1.0.0, 1.1.0 en 1.2.0; oude bestanden worden bij openen
 expliciet gemigreerd.
+
+## Eigen velden en portfolioweergaven (schema 1.3)
+
+`config[0].customization` is optioneel en bevat:
+
+- `fields`: definities met `id`, `entity`, `name`, `type`, `description`,
+  `required`, `showInDetail`, `availableInPortfolio`, `options`, `order`, `archived`;
+- `portfolioViews`: weergaven met `id`, `name`, `columns`, `filters`,
+  `customFilters`, `sortBy`, `sortDirection`, `grouping`;
+- `selectedPortfolioViewId?`: verwijzing naar een opgeslagen weergave.
+
+`entity` is `projects`, `topics`, `clusters`, `chapters`, `actors`, `actions` of
+`meetings`. De overeenkomstige records ondersteunen `customFields?` met UUID
+veldsleutels en een string, eindig number of boolean als waarde. Typen zijn
+`text`, `number`, `date`, `boolean` en `choice`; datums en keuzes worden ook
+inhoudelijk gecontroleerd. Afwezige waarden blijven afwezig; null is ongeldig.
+
+Een eigen portfoliokolom heet `custom:<veld-UUID>`. Een eigen filter gebruikt
+het veld-UUID als sleutel en tekst als waarde. Sortering is `asc` of `desc`;
+groepering is `hierarchy` of `none`. Een weergave bevat minstens één unieke,
+bekende kolom. Definities en waarden van gearchiveerde velden blijven bewaard.
+Verplichte nieuwe velden maken bestaande records zonder waarde niet corrupt.
+
+Schema 1.2 wordt expliciet naar 1.3 gemigreerd: alleen envelope- en
+Config-schemaversie wijzigen. Nieuwe configuratie is optioneel; er worden geen
+waarden geraden. Berekende velden en formules zijn niet ondersteund.

@@ -1,3 +1,9 @@
+import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
+import {
+  fieldsFor,
+  saveCustomValues,
+} from "../../application/services/customization-service"
+import type { CustomFieldValues } from "../../domain"
 import { useMemo, useState, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import {
@@ -48,10 +54,12 @@ import {
   type GeneralSettingsValues,
 } from "./settings-form-schema"
 import "./settings-page.css"
+import { FieldSettings } from "../custom-fields/field-settings"
 
 const service = new SettingsManagementService()
 
-type SettingsTab = "general" | "structure" | "actors" | "choices" | "data"
+type SettingsTab =
+  "general" | "structure" | "actors" | "choices" | "fields" | "data"
 type Editor =
   | { kind: "chapter"; id?: UUID }
   | { kind: "cluster"; id?: UUID; chapterId?: UUID }
@@ -63,6 +71,7 @@ const tabs: readonly { key: SettingsTab; label: string }[] = [
   { key: "structure", label: "Hoofdstukken en clusters" },
   { key: "actors", label: "Actoren" },
   { key: "choices", label: "Keuzelijsten" },
+  { key: "fields", label: "Velden" },
   { key: "data", label: "Gegevensbestand" },
 ]
 
@@ -148,6 +157,11 @@ function ChapterForm({
   record?: Chapter | undefined
   onClose: () => void
 }) {
+  const customState = useAppStore((s) => s.session!.state)
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    record?.customFields ?? {},
+  )
+  const [customError, setCustomError] = useState("")
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -172,10 +186,23 @@ function ChapterForm({
             chapterSettingsInput(parsed.data),
           )
         : service.createChapter(state, chapterSettingsInput(parsed.data))
-      replaceDomainState(result.state)
+      replaceDomainState(
+        fieldsFor(result.state.records, "chapters").length
+          ? saveCustomValues(
+              result.state,
+              "chapters",
+              result.record.id,
+              customValues,
+            )
+          : result.state,
+      )
       onClose()
     } catch (error) {
       mutationError(error, setError)
+      if (!(error instanceof SettingsManagementError))
+        setCustomError(
+          error instanceof Error ? error.message : "Opslaan mislukt.",
+        )
     }
   })
   return (
@@ -203,6 +230,12 @@ function ChapterForm({
           <small role="alert">{errors.active.message}</small>
         ) : null}
       </label>
+      <CustomFieldInputs
+        fields={fieldsFor(customState.records, "chapters")}
+        values={customValues}
+        onChange={setCustomValues}
+      />
+      {customError ? <p role="alert">{customError}</p> : null}
       <FormActions
         label={record ? "Hoofdstuk bijwerken" : "Hoofdstuk toevoegen"}
         onClose={onClose}
@@ -221,6 +254,11 @@ function ClusterForm({
   onClose: () => void
 }) {
   const session = useAppStore((state) => state.session)!
+  const customState = useAppStore((s) => s.session!.state)
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    record?.customFields ?? {},
+  )
+  const [customError, setCustomError] = useState("")
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -257,10 +295,23 @@ function ClusterForm({
             clusterSettingsInput(parsed.data),
           )
         : service.createCluster(state, clusterSettingsInput(parsed.data))
-      replaceDomainState(result.state)
+      replaceDomainState(
+        fieldsFor(result.state.records, "clusters").length
+          ? saveCustomValues(
+              result.state,
+              "clusters",
+              result.record.id,
+              customValues,
+            )
+          : result.state,
+      )
       onClose()
     } catch (error) {
       mutationError(error, setError)
+      if (!(error instanceof SettingsManagementError))
+        setCustomError(
+          error instanceof Error ? error.message : "Opslaan mislukt.",
+        )
     }
   })
   return (
@@ -311,6 +362,12 @@ function ClusterForm({
           <small role="alert">{errors.active.message}</small>
         ) : null}
       </label>
+      <CustomFieldInputs
+        fields={fieldsFor(customState.records, "clusters")}
+        values={customValues}
+        onChange={setCustomValues}
+      />
+      {customError ? <p role="alert">{customError}</p> : null}
       <FormActions
         label={record ? "Cluster bijwerken" : "Cluster toevoegen"}
         onClose={onClose}
@@ -326,6 +383,11 @@ export function ActorForm({
   record?: Actor | undefined
   onClose: () => void
 }) {
+  const customState = useAppStore((s) => s.session!.state)
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    record?.customFields ?? {},
+  )
+  const [customError, setCustomError] = useState("")
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -360,10 +422,23 @@ export function ActorForm({
       const result = record
         ? service.updateActor(state, record.id, actorSettingsInput(parsed.data))
         : service.createActor(state, actorSettingsInput(parsed.data))
-      replaceDomainState(result.state)
+      replaceDomainState(
+        fieldsFor(result.state.records, "actors").length
+          ? saveCustomValues(
+              result.state,
+              "actors",
+              result.record.id,
+              customValues,
+            )
+          : result.state,
+      )
       onClose()
     } catch (error) {
       mutationError(error, setError)
+      if (!(error instanceof SettingsManagementError))
+        setCustomError(
+          error instanceof Error ? error.message : "Opslaan mislukt.",
+        )
     }
   })
   return (
@@ -422,6 +497,12 @@ export function ActorForm({
           <small role="alert">{errors.active.message}</small>
         ) : null}
       </label>
+      <CustomFieldInputs
+        fields={fieldsFor(customState.records, "actors")}
+        values={customValues}
+        onChange={setCustomValues}
+      />
+      {customError ? <p role="alert">{customError}</p> : null}
       <FormActions
         label={record ? "Actor bijwerken" : "Actor toevoegen"}
         onClose={onClose}
@@ -767,6 +848,7 @@ export function SettingsPage() {
       >
         <div className="settings-content">
           {tab === "general" ? <GeneralSettings /> : null}
+          {tab === "fields" ? <FieldSettings /> : null}
           {tab === "structure" ? (
             <>
               <section

@@ -265,3 +265,14 @@ Voor release:
 Nieuwe gerichte regressies controleren conceptverslagopbouw zonder huidige
 actor, brongebonden actie-/beslissingslagen, XS-XXL/VTE-samenvatting,
 inklapbare portfoliohiÃ«rarchie en audit-safe archiveren van topic en budget.
+
+## Eigen velden en draagbare portfolioweergaven
+
+`customization.test.ts` controleert veldtypes, verplichting, hernoemen,
+archiveren, gebruikte keuzes/types, verkeerde relaties, schema-1.2-migratie,
+weergavebeheer, numerieke sortering en semantisch openen–wijzigen–opslaan–heropenen.
+`custom-fields-portfolio.spec.ts` doorloopt veldbeheer, projectinvoer,
+kolomkeuze en -volgorde, opgeslagen filters, sortering, groepering en JSON-herstel.
+Desktop- en mobiele screenshots gebruiken uitsluitend synthetische data.
+Portfolioweergaven wijzigen nu wel de operationele JSON en dirty state; de
+bestaande tests voor lokale voorkeuren van andere pagina's blijven geldig.

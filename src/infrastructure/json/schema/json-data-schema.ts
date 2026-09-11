@@ -1,5 +1,9 @@
 import { z } from "zod"
 import {
+  customizationSchema,
+  customFieldValuesSchema,
+} from "../../../validation/customization"
+import {
   actionStatuses,
   actorTypes,
   agendaDiscussionStatuses,
@@ -47,7 +51,11 @@ const auditSchema = z
   })
   .passthrough()
 
-const audited = { id: uuidSchema, audit: auditSchema }
+const audited = {
+  id: uuidSchema,
+  audit: auditSchema,
+  customFields: customFieldValuesSchema.optional(),
+}
 
 const chapterSchema = z
   .object({
@@ -390,6 +398,7 @@ const reportItemSchema = z
 const configSchema = z
   .object({
     ...audited,
+    customization: customizationSchema.optional(),
     schemaVersion: z.string(),
     dataSetId: uuidSchema,
     createdAt: dateTimeSchema,

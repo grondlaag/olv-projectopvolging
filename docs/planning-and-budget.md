@@ -446,3 +446,9 @@ Mijlpalen verschijnen als verwijzingen naar hun planningbron. Betekenisvolle
 status-, afhankelijkheids-, topic- en mijlpaaldatumwijzigingen worden via Log
 geprojecteerd; overige wijzigingen blijven planninghistoriek. Er ontstaan geen
 kopieën van planningrecords of topics. Zie ADR-018.
+
+## Administratieve eigen velden
+
+Begrotingscode kan als eigen tekstveld op een project worden beheerd. Het veld
+wijzigt geen BudgetRecord, financiële aggregatie of planningregel. Eigen
+getalvelden zijn geen geldbedragen; berekende velden zijn niet geïmplementeerd.

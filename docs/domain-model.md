@@ -608,3 +608,13 @@ Updates en beslissingen uit een overleg blijven één `Update`-record met zowel
 de broncontext (`objectType`/`objectId`) als `meetingId`. Acties blijven één
 `Action`-record met `sourceMeetingId`. Daardoor verschijnen bijdragen in het
 overleg én in hun brondossier zonder kopie of dubbeltelling.
+
+## Eigen velden en portfolioweergaven
+
+Project, Topic, Cluster, Chapter, Actor, Action en Meeting ondersteunen optioneel
+`customFields`: één getypeerde waarde per veld-ID. Config bevat optioneel
+`customization` met velddefinities, benoemde portfolioweergaven en de gekozen
+weergave-ID. Begrotingscode is een administratief tekstveld, geen BudgetRecord.
+Definities zijn entiteitsgebonden; hernoemen behoudt IDs, archiveren behoudt
+waarden en gebruikte types/keuzes zijn beschermd. Verplichting geldt bij
+expliciete invoer, zonder oude dossiers bij import ongeldig te maken. Zie ADR-021.

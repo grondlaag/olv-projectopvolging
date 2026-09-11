@@ -632,3 +632,12 @@ blijven doorzoekbaar en een directe entrylink opent de betreffende groep.
 Projectformulieren tonen na opslaan een schone formulierstatus en beschermen
 niet-bewaarde invoer bij navigatie. Op mobiel zijn dossierkoppen compacter en
 verschijnen recordpanelen onderaan met scrollbare inhoud.
+
+## Velden en portfolioweergaven
+
+Instellingen heeft nu zes categorieën, inclusief Velden. Dit vervangt de oudere
+richtlijn van maximaal vijf tabs. Vaste velden staan beschermd en ingeklapt;
+eigen velden hebben een compacte lijst en expliciete editor. Portfolio gebruikt
+‘Weergave en kolommen’ als aanvullende inklapbare bediening. Kolomvolgorde
+ondersteunt slepen én gelabelde verplaatsknoppen. Dynamische gridbreedtes volgen
+de zichtbare kolommen; de tabel kan horizontaal scrollen. Zie ADR-021.

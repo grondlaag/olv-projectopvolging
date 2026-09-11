@@ -1,3 +1,4 @@
+import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { MarkdownContent } from "../journal/markdown-content"
 import { useMemo, useState } from "react"
 import { useForm, useWatch, type FieldPath } from "react-hook-form"
@@ -683,6 +684,9 @@ export function MeetingDetailPage() {
         />
       )}
 
+      {mode === "prepare" ? (
+        <CustomFieldDetails entity="meetings" recordId={meeting.id} />
+      ) : null}
       <nav className="meeting-mode-nav" aria-label="Overlegmodus">
         <button
           className={mode === "prepare" ? "is-active" : ""}

@@ -36,6 +36,7 @@ export interface Entity {
 
 export interface AuditedEntity extends Entity {
   audit: AuditFields
+  customFields?: import("./customization").CustomFieldValues
 }
 
 export interface Chapter extends AuditedEntity {
@@ -314,6 +315,7 @@ export interface ChoiceList extends AuditedEntity {
 }
 
 export interface Config extends AuditedEntity {
+  customization?: import("./customization").DataCustomization
   schemaVersion: string
   dataSetId: UUID
   createdAt: DateTime
@@ -321,6 +323,7 @@ export interface Config extends AuditedEntity {
   defaultCurrency: string
   currentActorId?: UUID
 }
+export * from "./customization"
 
 export interface LogEntry extends AuditedEntity {
   level: "Blocking" | "Recoverable" | "Warning" | "Info"

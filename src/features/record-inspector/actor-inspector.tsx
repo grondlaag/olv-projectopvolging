@@ -1,3 +1,4 @@
+import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { lazy, Suspense, useState } from "react"
 import { Link } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
@@ -90,6 +91,7 @@ export function ActorInspector({
                 )}
               </dd>
             </dl>
+            <CustomFieldDetails entity="actors" recordId={actorId} />
             <Button onClick={() => setEditing(true)}>Actor bewerken</Button>
           </>
         )}

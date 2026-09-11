@@ -1,3 +1,9 @@
+import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
+import {
+  fieldsFor,
+  saveCustomValues,
+} from "../../application/services/customization-service"
+import type { CustomFieldValues } from "../../domain"
 import { useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom"
 import {
@@ -211,6 +217,10 @@ export function ActionPanel({
   const action = actionId
     ? session?.state.indices.actionById.get(actionId)
     : undefined
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    action?.customFields ?? {},
+  )
+  const [customError, setCustomError] = useState("")
   const activeActors =
     session?.state.records.actors.filter(
       (actor) => actor.active && actor.audit.active,
@@ -302,11 +312,22 @@ export function ActionPanel({
             )
           : undefined
       if (!result) return
-      flushSync(() => replaceDomainState(result.state))
+      const nextState = fieldsFor(result.state.records, "actions").length
+        ? saveCustomValues(
+            result.state,
+            "actions",
+            result.record.id,
+            customValues,
+          )
+        : result.state
+      flushSync(() => replaceDomainState(nextState))
       reset(actionValues(result.record))
       onSaved?.(result.record)
       if (!action) onClose()
     } catch (error) {
+      setCustomError(
+        error instanceof Error ? error.message : "Opslaan mislukt.",
+      )
       if (error instanceof ActionManagementError) {
         for (const issue of error.issues) {
           setError(issue.field as FieldPath<ActionFormValues>, {
@@ -511,6 +532,12 @@ export function ActionPanel({
               </section>
             ) : null}
 
+            <CustomFieldInputs
+              fields={fieldsFor(session.state.records, "actions")}
+              values={customValues}
+              onChange={setCustomValues}
+            />
+            {customError ? <p role="alert">{customError}</p> : null}
             <div className="action-panel__footer">
               <small>Ctrl/Cmd + Enter om op te slaan · Esc om te sluiten</small>
               <Button type="submit" disabled={isSubmitting}>

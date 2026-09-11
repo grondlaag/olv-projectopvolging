@@ -129,3 +129,9 @@ Een remote adapter is pas gelijkwaardig wanneer contracttests aantonen dat een
 JSON-fixture na import dezelfde projecten, relaties, histories, budgetbedragen,
 verslagversies en zoek-/aggregatieresultaten oplevert en wanneer autorisatie en
 rollback operationeel zijn getest.
+
+## Eigen velden en weergaven
+
+Een toekomstige adapter moet ook de Config-customization en entiteitsgebonden
+customFields behouden. Veld- en weergave-UUIDs blijven stabiel; eigen waarden
+mogen niet op basis van veranderbare veldnamen worden gekoppeld. Zie ADR-021.

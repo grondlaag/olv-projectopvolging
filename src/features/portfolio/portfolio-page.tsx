@@ -1,4 +1,23 @@
-import { useDeferredValue, useEffect, useMemo } from "react"
+import { sortAndFilterRows } from "../../application/queries/custom-portfolio-query"
+import {
+  customization,
+  fieldsFor,
+  portfolioColumns,
+  selectPortfolioView,
+} from "../../application/services/customization-service"
+import {
+  emptyPortfolioView,
+  PortfolioCell,
+  PortfolioViewControls,
+} from "./portfolio-views"
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+  type CSSProperties,
+} from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
   buildPortfolioRows,
@@ -11,7 +30,6 @@ import {
 } from "../../application/queries"
 import { useAppStore } from "../../app/state/app-store"
 import {
-  Badge,
   Button,
   EmptyState,
   FilterPanel,
@@ -19,7 +37,7 @@ import {
   PageHeader,
 } from "../../design-system/components"
 import type { UUID } from "../../domain"
-import { formatLocalDate, todayAsLocalDate } from "../../utils"
+import { todayAsLocalDate } from "../../utils"
 import "./portfolio-page.css"
 
 const parameterNames: Record<keyof PortfolioFilters, string> = {
@@ -91,6 +109,13 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
 }
 
 export function PortfolioPage() {
+  const dataSetId = useAppStore(
+    (s) => s.session?.state.records.config[0]?.dataSetId,
+  )
+  return <PortfolioWorkspace key={dataSetId ?? "empty"} />
+}
+
+function PortfolioWorkspace() {
   const navigate = useNavigate()
   const session = useAppStore((state) => state.session)
   const filters = useAppStore((state) => state.portfolioFilters)
@@ -98,9 +123,53 @@ export function PortfolioPage() {
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const [searchParameters, setSearchParameters] = useSearchParams()
   const parameterString = searchParameters.toString()
+  const [initialView] = useState(() => {
+    const data = session ? customization(session.state.records) : undefined
+    return (
+      data?.portfolioViews.find((v) => v.id === data.selectedPortfolioViewId) ??
+      emptyPortfolioView()
+    )
+  })
+  const [view, setView] = useState(initialView)
+  const firstLoad = useRef(true)
   useEffect(() => {
-    setFilters(filtersFromParameters(new URLSearchParams(parameterString)))
-  }, [parameterString, setFilters])
+    const parameters = new URLSearchParams(parameterString)
+    const hasExplicitFilters = Object.values(parameterNames).some((name) =>
+      parameters.has(name),
+    )
+    if (firstLoad.current && !hasExplicitFilters && initialView.name) {
+      const restored = {
+        ...defaultPortfolioFilters,
+        ...initialView.filters,
+      } as PortfolioFilters
+      setFilters(restored)
+      const restoredParameters = parametersFromFilters(restored)
+      const record = parameters.get("record")
+      if (record) restoredParameters.set("record", record)
+      setSearchParameters(restoredParameters, { replace: true })
+    } else
+      setFilters(filtersFromParameters(new URLSearchParams(parameterString)))
+    firstLoad.current = false
+  }, [parameterString, setFilters, initialView, setSearchParameters])
+  const customFields = useMemo(
+    () => (session ? fieldsFor(session.state.records, "projects") : []),
+    [session],
+  )
+  const columnLabels = new Map([
+    ...Object.entries(portfolioColumns),
+    ...customFields
+      .filter((f) => !f.archived && f.availableInPortfolio)
+      .map((f) => [`custom:${f.id}`, f.name] as [string, string]),
+  ])
+  const visibleColumns = view.columns.filter((c) => columnLabels.has(c))
+  if (!visibleColumns.length) visibleColumns.push("project")
+  const gridStyle = {
+    "--portfolio-columns": visibleColumns
+      .map((c) =>
+        c === "project" ? "minmax(16rem, 2fr)" : "minmax(8rem, 1fr)",
+      )
+      .join(" "),
+  } as CSSProperties
 
   const rows = useMemo(
     () =>
@@ -110,10 +179,18 @@ export function PortfolioPage() {
   const filterOptions = useMemo(() => getPortfolioFilterOptions(rows), [rows])
   const deferredSearch = useDeferredValue(filters.search)
   const filteredRows = useMemo(
-    () => filterPortfolioRows(rows, { ...filters, search: deferredSearch }),
-    [deferredSearch, filters, rows],
+    () =>
+      sortAndFilterRows(
+        filterPortfolioRows(rows, { ...filters, search: deferredSearch }),
+        view,
+        customFields,
+      ),
+    [deferredSearch, filters, rows, view, customFields],
   )
-  const groups = useMemo(() => groupPortfolioRows(filteredRows), [filteredRows])
+  const groups = useMemo(
+    () => groupPortfolioRows(filteredRows, true),
+    [filteredRows],
+  )
   const currentActorId = session?.state.records.config[0]?.currentActorId
   const activeFilterEntries = useMemo(() => {
     if (!session) return []
@@ -161,6 +238,20 @@ export function PortfolioPage() {
     setSearchParameters(parameters, { replace: true })
   }
 
+  function chooseView(id?: UUID) {
+    const current = useAppStore.getState().session?.state
+    if (!current) return
+    const selected =
+      customization(current.records).portfolioViews.find((v) => v.id === id) ??
+      emptyPortfolioView()
+    setView(selected)
+    updateFilters({
+      ...defaultPortfolioFilters,
+      ...selected.filters,
+    } as PortfolioFilters)
+    useAppStore.getState().replaceDomainState(selectPortfolioView(current, id))
+  }
+
   function inspectProject(projectId: UUID) {
     const next = new URLSearchParams(searchParameters)
     next.set("record", `project:${projectId}`)
@@ -168,6 +259,20 @@ export function PortfolioPage() {
   }
 
   const activeFilters = [
+    ...customFields
+      .filter(
+        (f) =>
+          !f.archived && f.availableInPortfolio && view.customFilters[f.id],
+      )
+      .map((f) => ({
+        id: `custom:${f.id}`,
+        label: `${f.name}: ${view.customFilters[f.id]}`,
+        onRemove: () =>
+          setView({
+            ...view,
+            customFilters: { ...view.customFilters, [f.id]: "" },
+          }),
+      })),
     ...(filters.search
       ? [
           {
@@ -270,7 +375,10 @@ export function PortfolioPage() {
 
       <FilterPanel
         activeFilters={activeFilters}
-        onClear={() => updateFilters(defaultPortfolioFilters)}
+        onClear={() => {
+          updateFilters(defaultPortfolioFilters)
+          setView({ ...view, customFilters: {} })
+        }}
         actions={
           <div className="filter-panel__presets" aria-label="Snelle selecties">
             <span>Snelle selecties</span>
@@ -409,122 +517,119 @@ export function PortfolioPage() {
         />
       </FilterPanel>
 
+      <PortfolioViewControls
+        view={{ ...view, filters: { ...filters } }}
+        fields={customFields}
+        onChange={setView}
+        onSelect={chooseView}
+      />
+
       {groups.length ? (
-        <div className="portfolio-tree">
-          <div
-            className="portfolio-row portfolio-row--header"
-            aria-hidden="true"
-          >
-            <span>Project</span>
-            <span>Status / fase</span>
-            <span>Coördinator</span>
-            <span>Site</span>
-            <span>Einddatum</span>
-            <span>Voortgang</span>
-            <span>Topics</span>
-            <span>Acties</span>
-            <span>Te laat</span>
-          </div>
-          {groups.map((chapterGroup) => (
-            <details
-              className="portfolio-chapter"
-              key={chapterGroup.chapter.id}
-              open
+        <div
+          className="portfolio-table-scroll"
+          role="region"
+          aria-label="Projecttabel"
+          tabIndex={0}
+        >
+          <div className="portfolio-tree" style={gridStyle}>
+            <div
+              className="portfolio-row portfolio-row--header"
+              aria-hidden="true"
             >
-              <summary>
-                <span className="portfolio-disclosure" aria-hidden="true" />
-                <span>{chapterGroup.chapter.code}</span>
-                <h2 id={`chapter-${chapterGroup.chapter.id}`}>
-                  {chapterGroup.chapter.title}
-                </h2>
-                <small>
-                  {chapterGroup.clusters.reduce(
-                    (total, cluster) => total + cluster.projects.length,
-                    0,
-                  )}{" "}
-                  projecten
-                </small>
-              </summary>
-              {chapterGroup.clusters.map((clusterGroup) => (
-                <details
-                  className="portfolio-cluster"
-                  key={clusterGroup.id}
-                  open
-                >
-                  <summary className="portfolio-cluster__heading">
-                    <span className="portfolio-disclosure" aria-hidden="true" />
-                    <h3>{clusterGroup.title}</h3>
-                    <small>{clusterGroup.projects.length} projecten</small>
-                    {clusterGroup.cluster ? (
-                      <Button
-                        variant="tertiary"
-                        onClick={(event) => {
-                          event.preventDefault()
-                          event.stopPropagation()
-                          navigate(`/clusters/${clusterGroup.cluster!.id}`)
-                        }}
-                        aria-label={`${clusterGroup.title} clustertopics openen`}
-                      >
-                        Clustertopics
-                      </Button>
-                    ) : null}
-                  </summary>
-                  <div className="portfolio-cluster__projects">
-                    {clusterGroup.projects.map((row) => (
-                      <button
-                        className="portfolio-row portfolio-row--project"
-                        key={row.project.id}
-                        onClick={() => inspectProject(row.project.id)}
-                        aria-label={`${row.project.code} ${row.project.title} eigenschappen openen`}
-                      >
-                        <span className="portfolio-project-name">
-                          <strong>{row.project.code}</strong>
-                          <span>{row.project.title}</span>
-                        </span>
-                        <span className="portfolio-status">
-                          <Badge
-                            tone={
-                              row.project.status === "Afgesloten"
-                                ? "success"
-                                : row.project.status === "Geannuleerd"
-                                  ? "danger"
-                                  : "info"
-                            }
-                          >
-                            {row.project.status}
-                          </Badge>
-                          <small>{row.project.phase}</small>
-                        </span>
-                        <span>{row.coordinator?.displayName ?? "—"}</span>
-                        <span>{row.project.site ?? "—"}</span>
-                        <span>
-                          {formatLocalDate(row.project.plannedEndDate)}
-                        </span>
-                        <span className="portfolio-progress">
-                          <progress
-                            max="100"
-                            value={row.project.progressPercent ?? 0}
-                          />
-                          <small>{row.project.progressPercent ?? 0}%</small>
-                        </span>
-                        <span>{row.openTopicCount}</span>
-                        <span>{row.openActionCount}</span>
-                        <span
-                          className={
-                            row.overdueActionCount
-                              ? "portfolio-count--attention"
-                              : undefined
-                          }
-                        >
-                          {row.overdueActionCount}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </details>
+              {visibleColumns.map((column) => (
+                <span key={column}>{columnLabels.get(column)}</span>
               ))}
-            </details>
-          ))}
+            </div>
+            {view.grouping === "none"
+              ? filteredRows.map((row) => (
+                  <button
+                    className="portfolio-row portfolio-row--project"
+                    key={row.project.id}
+                    onClick={() => inspectProject(row.project.id)}
+                    aria-label={`${row.project.code} ${row.project.title} eigenschappen openen`}
+                  >
+                    {visibleColumns.map((column) => (
+                      <PortfolioCell key={column} column={column} row={row} />
+                    ))}
+                  </button>
+                ))
+              : groups.map((chapterGroup) => (
+                  <details
+                    className="portfolio-chapter"
+                    key={chapterGroup.chapter.id}
+                    open
+                  >
+                    <summary>
+                      <span
+                        className="portfolio-disclosure"
+                        aria-hidden="true"
+                      />
+                      <span>{chapterGroup.chapter.code}</span>
+                      <h2 id={`chapter-${chapterGroup.chapter.id}`}>
+                        {chapterGroup.chapter.title}
+                      </h2>
+                      <small>
+                        {chapterGroup.clusters.reduce(
+                          (total, cluster) => total + cluster.projects.length,
+                          0,
+                        )}{" "}
+                        projecten
+                      </small>
+                    </summary>
+                    {chapterGroup.clusters.map((clusterGroup) => (
+                      <details
+                        className="portfolio-cluster"
+                        key={clusterGroup.id}
+                        open
+                      >
+                        <summary className="portfolio-cluster__heading">
+                          <span
+                            className="portfolio-disclosure"
+                            aria-hidden="true"
+                          />
+                          <h3>{clusterGroup.title}</h3>
+                          <small>
+                            {clusterGroup.projects.length} projecten
+                          </small>
+                          {clusterGroup.cluster ? (
+                            <Button
+                              variant="tertiary"
+                              onClick={(event) => {
+                                event.preventDefault()
+                                event.stopPropagation()
+                                navigate(
+                                  `/clusters/${clusterGroup.cluster!.id}`,
+                                )
+                              }}
+                              aria-label={`${clusterGroup.title} clustertopics openen`}
+                            >
+                              Clustertopics
+                            </Button>
+                          ) : null}
+                        </summary>
+                        <div className="portfolio-cluster__projects">
+                          {clusterGroup.projects.map((row) => (
+                            <button
+                              className="portfolio-row portfolio-row--project"
+                              key={row.project.id}
+                              onClick={() => inspectProject(row.project.id)}
+                              aria-label={`${row.project.code} ${row.project.title} eigenschappen openen`}
+                            >
+                              {visibleColumns.map((column) => (
+                                <PortfolioCell
+                                  key={column}
+                                  column={column}
+                                  row={row}
+                                />
+                              ))}
+                            </button>
+                          ))}
+                        </div>
+                      </details>
+                    ))}
+                  </details>
+                ))}
+          </div>
         </div>
       ) : (
         <EmptyState
@@ -533,7 +638,10 @@ export function PortfolioPage() {
           action={
             <Button
               variant="secondary"
-              onClick={() => updateFilters(defaultPortfolioFilters)}
+              onClick={() => {
+                updateFilters(defaultPortfolioFilters)
+                setView({ ...view, customFilters: {} })
+              }}
             >
               Filters wissen
             </Button>

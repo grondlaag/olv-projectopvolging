@@ -352,3 +352,13 @@ De UI en applicatieservices blijven afhankelijk van repository-/gatewaycontracte
 Een latere SharePoint-, Graph-, Dataverse- of REST-adapter kan de JSON-gateway
 aanvullen of vervangen zonder de domeinregels te herschrijven. Zie
 [o365-migration.md](o365-migration.md).
+
+## Draagbare veld- en portfolioconfiguratie
+
+Vanaf schema 1.3 vervangt ADR-021 de eerdere lokale voorkeurenafspraak voor
+portfolio. `Config.customization` bevat velddefinities en portfolioweergaven;
+getypeerde `customFields` staan op hun bronrecords. De applicatieservice beheert
+mutaties, de JSON-grens valideert Zod-structuren en domeinintegriteit controleert
+verwijzingen. Beide worden in JSON en IndexedDB bewaard en zetten dirty state.
+Alle overige persoonlijke voorkeuren blijven lokaal. Zie
+[ADR-021](decisions/ADR-021-custom-fields-portfolio-views.md).

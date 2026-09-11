@@ -1,3 +1,12 @@
+import {
+  CustomFieldInputs,
+  CustomFieldDetails,
+} from "../custom-fields/custom-field-inputs"
+import {
+  fieldsFor,
+  saveCustomValues,
+} from "../../application/services/customization-service"
+import type { CustomFieldValues } from "../../domain"
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react"
 import { useForm, type FieldPath, type UseFormSetError } from "react-hook-form"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
@@ -150,6 +159,10 @@ export function NewTopicPanel({
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const [actorMode, setActorMode] = useState(false)
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    topic?.customFields ?? {},
+  )
+  const [customError, setCustomError] = useState("")
   const {
     register,
     handleSubmit,
@@ -203,10 +216,23 @@ export function NewTopicPanel({
       const result = topic
         ? topicService.updateTopic(latestState, topic.id, input)
         : topicService.createTopic(latestState, input)
-      replaceDomainState(result.state)
-      onSaved(result.record)
+      const nextState = fieldsFor(result.state.records, "topics").length
+        ? saveCustomValues(
+            result.state,
+            "topics",
+            result.record.id,
+            customValues,
+          )
+        : result.state
+      replaceDomainState(nextState)
+      onSaved(nextState.indices.topicById.get(result.record.id)!)
     } catch (error) {
-      if (!(error instanceof TopicManagementError)) return
+      if (!(error instanceof TopicManagementError)) {
+        setCustomError(
+          error instanceof Error ? error.message : "Opslaan mislukt.",
+        )
+        return
+      }
       for (const issue of error.issues) {
         const field = issue.field === "ownerActorId" ? issue.field : "title"
         setError(field, { message: issue.message })
@@ -311,6 +337,14 @@ export function NewTopicPanel({
             automatisch beheerd.
           </p>
         </details>
+        {session ? (
+          <CustomFieldInputs
+            fields={fieldsFor(session.state.records, "topics")}
+            values={customValues}
+            onChange={setCustomValues}
+          />
+        ) : null}
+        {customError ? <p role="alert">{customError}</p> : null}
         <footer>
           <Button type="submit" disabled={isSubmitting}>
             {topic ? "Wijzigingen opslaan" : "Topic opslaan"}
@@ -746,6 +780,10 @@ export function TopicWorkspace({
             >
               <h3 id="topic-context-title">Vaste context</h3>
               <p>{selected.topic.context}</p>
+              <CustomFieldDetails
+                entity="topics"
+                recordId={selected.topic.id}
+              />
             </section>
 
             <ActionContextSection

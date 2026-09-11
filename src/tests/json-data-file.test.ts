@@ -76,7 +76,7 @@ describe("JSON-gegevensadapter", () => {
     expect(reimported.state.records.choiceLists[0]?.active).toBe(true)
   })
 
-  it("migreert schema 1.0 naar 1.2 zonder bestaande planningitems te verplaatsen", async () => {
+  it("migreert schema 1.0 naar 1.3 zonder bestaande planningitems te verplaatsen", async () => {
     const gateway = new JsonDataFileGateway()
     const source = createPortfolioTestSession().state
     const legacy = JSON.parse(gateway.export(source).text) as {
@@ -98,7 +98,7 @@ describe("JSON-gegevensadapter", () => {
     )
 
     expect(migrated.hasBlockingIssues).toBe(false)
-    expect(migrated.schemaVersion).toBe("1.2.0")
+    expect(migrated.schemaVersion).toBe("1.3.0")
     expect(migrated.state.records.planning).toEqual(source.records.planning)
     expect(migrated.state.records.projectPhases).toEqual([])
     expect(migrated.state.records.milestones).toEqual([])
@@ -132,7 +132,7 @@ describe("JSON-gegevensadapter", () => {
     )
 
     expect(migrated.hasBlockingIssues).toBe(false)
-    expect(migrated.schemaVersion).toBe("1.2.0")
+    expect(migrated.schemaVersion).toBe("1.3.0")
     expect(migrated.state.records.resources[0]).toMatchObject({
       weeklyCapacityHours: 32,
       availabilityExceptions: [],
@@ -180,7 +180,7 @@ describe("JSON-gegevensadapter", () => {
     expect(exported.blob.type).toBe("application/json;charset=utf-8")
     expect(exported.text).toContain('\n  "format": "olv-projectopvolging"')
     expect(exported.text.endsWith("\n")).toBe(true)
-    expect(envelope.schemaVersion).toBe("1.2.0")
-    expect(envelope.records.config[0]?.schemaVersion).toBe("1.2.0")
+    expect(envelope.schemaVersion).toBe("1.3.0")
+    expect(envelope.records.config[0]?.schemaVersion).toBe("1.3.0")
   })
 })

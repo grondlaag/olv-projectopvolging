@@ -1,3 +1,9 @@
+import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
+import {
+  fieldsFor,
+  saveCustomValues,
+} from "../../application/services/customization-service"
+import type { CustomFieldValues } from "../../domain"
 import { useEffect, useMemo, useState } from "react"
 import { flushSync } from "react-dom"
 import {
@@ -480,6 +486,11 @@ export function ProjectEditor({
     ? session?.state.indices.projectById.get(projectId as UUID)
     : undefined
 
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    project?.customFields ?? {},
+  )
+  const [customDirty, setCustomDirty] = useState(false)
+
   const {
     register,
     control,
@@ -491,7 +502,9 @@ export function ProjectEditor({
   } = useForm<ProjectFormValues>({
     defaultValues: project ? projectValues(project) : emptyProjectValues(),
   })
-  const { blocker, allowNextNavigation } = useUnsavedFormGuard(isDirty)
+  const { blocker, allowNextNavigation } = useUnsavedFormGuard(
+    isDirty || customDirty,
+  )
   useEscapeKey(
     () => onClose?.(),
     isPanel && !inlinePanel && blocker.state !== "blocked",
@@ -572,7 +585,16 @@ export function ProjectEditor({
       const result = project
         ? projectManagementService.updateProject(latestState, project.id, input)
         : projectManagementService.createProject(latestState, input)
-      replaceDomainState(result.state)
+      const nextState = fieldsFor(result.state.records, "projects").length
+        ? saveCustomValues(
+            result.state,
+            "projects",
+            result.record.id,
+            customValues,
+          )
+        : result.state
+      replaceDomainState(nextState)
+      setCustomDirty(false)
       reset(projectValues(result.record))
       setSaved(true)
       if (isPanel) return
@@ -969,11 +991,19 @@ export function ProjectEditor({
             </div>
           </section>
 
+          <CustomFieldInputs
+            fields={fieldsFor(session.state.records, "projects")}
+            values={customValues}
+            onChange={(values) => {
+              setCustomValues(values)
+              setCustomDirty(true)
+            }}
+          />
           {errors.root ? <p role="alert">{errors.root.message}</p> : null}
           <footer className="project-form__footer">
             <div role="status">
               <strong>
-                {isDirty
+                {isDirty || customDirty
                   ? "Niet-bewaarde invoer"
                   : saved
                     ? "Wijzigingen toegepast"
@@ -991,7 +1021,7 @@ export function ProjectEditor({
             ) : null}
             <Button
               type="submit"
-              disabled={isSubmitting || (isPanel && !isDirty)}
+              disabled={isSubmitting || (isPanel && !isDirty && !customDirty)}
             >
               {project ? "Wijzigingen opslaan" : "Project opslaan"}
             </Button>

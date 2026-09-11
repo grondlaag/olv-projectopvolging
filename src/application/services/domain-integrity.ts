@@ -12,6 +12,15 @@ import {
   type UUID,
 } from "../../domain"
 import type { DomainCollections, DomainCollectionKey } from "./domain-state"
+import {
+  customization,
+  fieldsFor,
+  fixedFields,
+  validateCustomValues,
+  validateView,
+} from "./customization-service"
+import { customFieldEntities } from "../../domain"
+import { customizationSchema } from "../../validation/customization"
 
 export interface DomainIntegrityIssue {
   code: string
@@ -49,8 +58,116 @@ export function validateDomainIntegrity(
     DomainCollections[DomainCollectionKey],
   ][]
   const allIds = new Map<UUID, DomainCollectionKey>()
+  const settings = customization(records)
+  if (!customizationSchema.safeParse(settings).success) {
+    add(
+      "config",
+      "customization.structure.invalid",
+      "De veld- of weergaveconfiguratie is ongeldig.",
+    )
+    return issues
+  }
+  const nestedIds = new Set<string>()
+  for (const item of [...settings.fields, ...settings.portfolioViews]) {
+    if (nestedIds.has(item.id))
+      add(
+        "config",
+        "customization.id.duplicate",
+        "Dubbel ID in velden of weergaven.",
+      )
+    nestedIds.add(item.id)
+  }
+  for (const field of settings.fields) {
+    if (
+      fixedFields[field.entity].some(
+        (name) =>
+          name.toLocaleLowerCase("nl") === field.name.toLocaleLowerCase("nl"),
+      )
+    )
+      add(
+        "config",
+        "customization.name.fixed",
+        `${field.name}: deze naam is voor een vast veld gereserveerd.`,
+      )
+    if (
+      field.type === "choice" &&
+      (!field.options.length ||
+        new Set(field.options).size !== field.options.length)
+    )
+      add(
+        "config",
+        "customization.options.invalid",
+        `${field.name}: keuzemogelijkheden moeten uniek en niet leeg zijn.`,
+      )
+    if (
+      settings.fields.some(
+        (other) =>
+          other.id !== field.id &&
+          other.entity === field.entity &&
+          other.name.toLocaleLowerCase("nl") ===
+            field.name.toLocaleLowerCase("nl"),
+      )
+    )
+      add(
+        "config",
+        "customization.name.duplicate",
+        `${field.name}: dubbele veldnaam.`,
+      )
+  }
+  for (const entity of customFieldEntities) {
+    const fields = fieldsFor(records, entity)
+    for (const record of records[entity])
+      for (const message of validateCustomValues(
+        fields,
+        record.customFields ?? {},
+      ))
+        add(entity, "customization.value.invalid", message, record.id)
+  }
+  const viewNames = new Set<string>()
+  for (const view of settings.portfolioViews) {
+    const name = view.name.toLocaleLowerCase("nl")
+    if (viewNames.has(name))
+      add(
+        "config",
+        "customization.view.duplicate",
+        "Dubbele naam voor een portfolioweergave.",
+      )
+    viewNames.add(name)
+    for (const message of validateView(view, settings.fields, records))
+      add("config", "customization.view.invalid", message)
+  }
+  if (
+    settings.selectedPortfolioViewId &&
+    !settings.portfolioViews.some(
+      (view) => view.id === settings.selectedPortfolioViewId,
+    )
+  )
+    add(
+      "config",
+      "customization.view.missing",
+      "De gekozen portfolioweergave bestaat niet.",
+    )
   for (const [collection, values] of collections) {
     for (const record of values) {
+      if (nestedIds.has(record.id))
+        add(
+          collection,
+          "customization.id.duplicate",
+          "Een veld- of weergave-ID is ook als record-ID gebruikt.",
+          record.id,
+        )
+      if (
+        record.customFields &&
+        !customFieldEntities.includes(
+          collection as (typeof customFieldEntities)[number],
+        )
+      )
+        add(
+          collection,
+          "customization.entity.invalid",
+          "Eigen velden zijn voor deze collectie niet ondersteund.",
+          record.id,
+        )
       const previous = allIds.get(record.id)
       if (previous) {
         add(

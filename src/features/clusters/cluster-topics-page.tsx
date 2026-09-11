@@ -1,3 +1,4 @@
+import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { Link, useParams } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -94,6 +95,7 @@ export function ClusterTopicsPage() {
           {cluster.description}
         </p>
       ) : null}
+      <CustomFieldDetails entity="clusters" recordId={cluster.id} />
       <ActionContextSection
         objectType="Cluster"
         objectId={cluster.id}

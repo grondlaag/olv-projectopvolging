@@ -235,3 +235,14 @@ ingeklapte hoofdstuk/cluster/projectboom. De overlegverwerking biedt daarnaast
 een focusmodus met vorig/volgend punt en een directe markering `Punt besproken`.
 Deze UI-state wijzigt de operationele gegevensset niet; alleen expliciete saves
 lopen via de bestaande applicatieservices.
+
+## Eigen velden en flexibel portfolio
+
+Instellingen → Velden biedt een beschermd overzicht van vaste velden en beheer
+van eigen velden voor projecten, topics, clusters, hoofdstukken, actoren, acties
+en overleg. Begrotingscode kan rechtstreeks als projecttekstveld worden
+toegevoegd. De hoofdformulieren en centraal recordbeheer ondersteunen invoer.
+Portfolio ondersteunt eigen kolommen, volgorde, filters, sortering en groepering
+in benoemde weergaven. Die weergaven en de laatst gekozen weergave reizen mee
+met JSON; dit vervangt voor portfolio de eerdere apparaatgebonden afspraak.
+Berekende velden blijven buiten scope. Zie ADR-021.

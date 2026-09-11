@@ -62,7 +62,7 @@ function pathToString(path: readonly PropertyKey[]): string {
 function migrateLegacyEnvelope(source: unknown): unknown {
   if (!source || typeof source !== "object") return source
   const envelope = structuredClone(source) as Record<string, unknown>
-  if (!["1.0.0", "1.1.0"].includes(String(envelope.schemaVersion)))
+  if (!["1.0.0", "1.1.0", "1.2.0"].includes(String(envelope.schemaVersion)))
     return envelope
   const records = envelope.records
   if (!records || typeof records !== "object") return envelope
@@ -77,7 +77,10 @@ function migrateLegacyEnvelope(source: unknown): unknown {
       if (!(key in collections)) collections[key] = []
     }
   }
-  if (Array.isArray(collections.resources)) {
+  if (
+    envelope.schemaVersion !== "1.2.0" &&
+    Array.isArray(collections.resources)
+  ) {
     collections.resources = collections.resources.map((value) => {
       if (!value || typeof value !== "object") return value
       const resource = value as Record<string, unknown>

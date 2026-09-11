@@ -1,3 +1,9 @@
+import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
+import {
+  fieldsFor,
+  saveCustomValues,
+} from "../../application/services/customization-service"
+import type { CustomFieldValues } from "../../domain"
 import { useMemo, useState } from "react"
 import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -96,6 +102,11 @@ export function MeetingFormPage() {
   const meeting = meetingId
     ? session?.state.indices.meetingById.get(meetingId as UUID)
     : undefined
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(
+    meeting?.customFields ?? {},
+  )
+  const [customDirty, setCustomDirty] = useState(false)
+  const [customError, setCustomError] = useState("")
   const followUpSource = followUpSourceId
     ? session?.state.indices.meetingById.get(followUpSourceId)
     : undefined
@@ -173,7 +184,9 @@ export function MeetingFormPage() {
             }
           : emptyValues(),
   })
-  const { blocker, allowNextNavigation } = useUnsavedFormGuard(isDirty)
+  const { blocker, allowNextNavigation } = useUnsavedFormGuard(
+    isDirty || customDirty,
+  )
   const scopeType = useWatch({ control, name: "scopeType" })
   const participantIds = useWatch({
     control,
@@ -287,7 +300,16 @@ export function MeetingFormPage() {
       const result = meeting
         ? meetingService.updateMeeting(latest, meeting.id, preservedInput)
         : meetingService.createMeeting(latest, preservedInput)
-      replaceDomainState(result.state)
+      replaceDomainState(
+        fieldsFor(result.state.records, "meetings").length
+          ? saveCustomValues(
+              result.state,
+              "meetings",
+              result.record.id,
+              customValues,
+            )
+          : result.state,
+      )
       allowNextNavigation()
       navigate(
         meeting
@@ -299,6 +321,9 @@ export function MeetingFormPage() {
         { state: { saved: true } },
       )
     } catch (error) {
+      setCustomError(
+        error instanceof Error ? error.message : "Opslaan mislukt.",
+      )
       if (error instanceof MeetingManagementError) {
         applyServiceErrors(error, setError)
       }
@@ -549,6 +574,15 @@ export function MeetingFormPage() {
           </div>
         </section>
 
+        <CustomFieldInputs
+          fields={fieldsFor(session.state.records, "meetings")}
+          values={customValues}
+          onChange={(values) => {
+            setCustomValues(values)
+            setCustomDirty(true)
+          }}
+        />
+        {customError ? <p role="alert">{customError}</p> : null}
         <footer className="meeting-form__footer">
           <Button type="submit" disabled={isSubmitting}>
             {meeting ? "Wijzigingen opslaan" : "Overleg opslaan"}

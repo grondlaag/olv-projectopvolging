@@ -1,3 +1,4 @@
+import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { MarkdownContent } from "../journal/markdown-content"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -175,6 +176,7 @@ function Dashboard({
           </Link>
         </div>
       ) : null}
+      <CustomFieldDetails entity="projects" recordId={projectId} />
       <Collapsible
         title="Dossierdetails"
         summary={`${workspace.openActions.length} open acties · ${meetings.length} komende overleggen`}

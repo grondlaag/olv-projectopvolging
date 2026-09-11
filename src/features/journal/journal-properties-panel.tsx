@@ -1,3 +1,4 @@
+import { CustomFieldRecordEditor } from "../custom-fields/custom-field-inputs"
 import { useMemo, useState, type FormEvent } from "react"
 import type {
   JournalEntryType,
@@ -53,6 +54,16 @@ export function JournalPropertiesPanel({
 }) {
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const state = useAppStore((store) => store.session!.state)
+  const customFieldNames = useMemo(
+    () =>
+      new Map(
+        (state.records.config[0]?.customization?.fields ?? []).map((field) => [
+          `custom:${field.id}`,
+          field.name,
+        ]),
+      ),
+    [state.records.config],
+  )
   const topicModel = [
     ...workspace.activeTopics,
     ...workspace.closedTopics,
@@ -476,6 +487,19 @@ export function JournalPropertiesPanel({
           </section>
         ) : null}
 
+        {!entry ? (
+          <CustomFieldRecordEditor
+            key={topicModel.topic.id}
+            entity="topics"
+            recordId={topicModel.topic.id}
+          />
+        ) : entry.type === "action" ? (
+          <CustomFieldRecordEditor
+            key={entry.id}
+            entity="actions"
+            recordId={entry.id}
+          />
+        ) : null}
         <section className="properties-section">
           <h3>Vergadering</h3>
           {links.length ? (
@@ -693,8 +717,8 @@ export function JournalPropertiesPanel({
               {actionHistory.map((item) => (
                 <li key={item.id}>
                   <span>
-                    {item.field}: {item.previousValue ?? "—"} →{" "}
-                    {item.newValue ?? "—"}
+                    {customFieldNames.get(item.field) ?? item.field}:{" "}
+                    {item.previousValue ?? "—"} → {item.newValue ?? "—"}
                   </span>
                   <time>
                     {new Date(item.changedAt).toLocaleString("nl-BE")}

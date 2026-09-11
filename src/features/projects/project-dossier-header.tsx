@@ -30,7 +30,7 @@ const tabs: readonly [
   string,
   (project: Project) => string,
 ][] = [
-  ["dashboard", "Dashboard", (project) => `/projects/${project.id}`],
+  ["dashboard", "Overzicht", (project) => `/projects/${project.id}`],
   ["journal", "Journaal", (project) => `/projects/${project.id}/journal`],
   ["planning", "Planning", (project) => `/projects/${project.id}/planning`],
   ["budget", "Budget", (project) => `/projects/${project.id}/budget`],
@@ -155,12 +155,6 @@ export function ProjectDossierHeader({
             label: "Projectperiode",
             value: `${formatLocalDate(project.startDate)} – ${formatLocalDate(project.plannedEndDate)}`,
           },
-          {
-            id: "progress",
-            label: "Voortgang",
-            value: `${project.progressPercent ?? 0}%`,
-          },
-          { id: "size", label: "Omvang", value: project.size ?? "—" },
         ]}
       />
 

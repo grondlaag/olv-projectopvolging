@@ -10,6 +10,7 @@ import { ProjectJournalService } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
 import {
   Button,
+  Collapsible,
   EmptyState,
   ErrorState,
   KpiStrip,
@@ -18,7 +19,7 @@ import {
   WorkspacePage,
 } from "../../design-system/components"
 import type { LocalDate, UUID } from "../../domain"
-import { todayAsLocalDate } from "../../utils"
+import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { ActionPanel } from "../actions/action-panel"
 import { JournalPropertiesPanel } from "../journal/journal-properties-panel"
 import {
@@ -27,6 +28,7 @@ import {
 } from "../journal/project-journal"
 import { AgendaSchedulePanel } from "../meetings/agenda-schedule-panel"
 import "../journal/project-journal.css"
+import { ProjectCurrentStatus } from "./project-current-status"
 import { ProjectDossierHeader } from "./project-dossier-header"
 import "./project-workspace-page.css"
 
@@ -59,6 +61,25 @@ function Dashboard({
       ((item.objectType === "Project" && item.objectId === projectId) ||
         (item.objectType === "Topic" && topicIds.has(item.objectId))),
   )
+  const nextAction = [...workspace.openActions].sort((left, right) =>
+    (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999"),
+  )[0]
+  const nextMilestone = [
+    ...workspace.upcomingPlanning.map((item) => ({
+      id: item.id,
+      title: item.title,
+      date: item.plannedEndDate,
+    })),
+    ...(state.indices.milestonesByProject.get(projectId) ?? [])
+      .filter(
+        (item) =>
+          item.audit.active &&
+          item.date >= todayAsLocalDate() &&
+          item.status !== "Behaald" &&
+          item.status !== "Geannuleerd",
+      )
+      .map((item) => ({ id: item.id, title: item.name, date: item.date })),
+  ].sort((left, right) => left.date.localeCompare(right.date))[0]
   const sections = [
     {
       title: "Open acties",
@@ -90,204 +111,280 @@ function Dashboard({
   ]
   return (
     <div className="project-dashboard">
-      <KpiStrip
-        ariaLabel="Projectkerncijfers"
-        items={[
-          {
-            id: "topics",
-            label: "Actieve topics",
-            value: (
-              <Link to={`/projects/${projectId}/journal`}>
-                {workspace.activeTopics.length}
-              </Link>
-            ),
-          },
-          {
-            id: "actions",
-            label: "Open acties",
-            value: (
-              <Link to={`/actions?project=${projectId}`}>
-                {workspace.openActions.length}
-              </Link>
-            ),
-            tone: workspace.openActions.length ? "attention" : "positive",
-          },
-          {
-            id: "requests",
-            label: "Beslissingen gevraagd",
-            value: (
-              <button
-                className="record-inspector-trigger"
-                onClick={() =>
-                  document
-                    .getElementById("project-decisions-required")
-                    ?.scrollIntoView({ block: "nearest" })
-                }
+      <ProjectCurrentStatus key={projectId} project={workspace.project} />
+      <div className="project-overview-next">
+        <section
+          className="project-dashboard__section"
+          aria-label="Eerstvolgende actie"
+        >
+          <header>
+            <h2>Eerstvolgende actie</h2>
+            <Link to={`/actions?project=${projectId}`}>Alle acties</Link>
+          </header>
+          {nextAction ? (
+            <>
+              <RecordInspectorTrigger type="action" id={nextAction.id}>
+                {nextAction.content}
+              </RecordInspectorTrigger>
+              <p>
+                {nextAction.owner?.displayName ?? "Niet toegewezen"} ·{" "}
+                {nextAction.dueDate
+                  ? formatLocalDate(nextAction.dueDate)
+                  : "Geen deadline"}
+              </p>
+            </>
+          ) : (
+            <p>
+              Geen open acties. Voeg vanuit het Journaal een actie toe bij het
+              onderwerp dat je opvolgt.
+            </p>
+          )}
+        </section>
+        <section
+          className="project-dashboard__section"
+          aria-label="Volgend planningsmoment"
+        >
+          <header>
+            <h2>Volgend planningsmoment</h2>
+            <Link to={`/projects/${projectId}/planning`}>Planning</Link>
+          </header>
+          {nextMilestone ? (
+            <>
+              <Link
+                to={`/planning?project=${projectId}&inspect=${nextMilestone.id}`}
               >
-                {workspace.pendingDecisionRequests.length}
-              </button>
-            ),
-            tone: workspace.pendingDecisionRequests.length
-              ? "attention"
-              : "neutral",
-          },
-          {
-            id: "critical",
-            label: "Aandacht nodig",
-            value: (
-              <button
-                className="record-inspector-trigger"
-                onClick={() =>
-                  document
-                    .getElementById("project-critical-topics")
-                    ?.scrollIntoView({ block: "nearest" })
-                }
-              >
-                {workspace.criticalTopics.length}
-              </button>
-            ),
-            tone: workspace.criticalTopics.length ? "attention" : "positive",
-          },
-        ]}
-      />
-      <div className="project-dashboard__grid">
-        {sections.map((section) => (
+                {nextMilestone.title}
+              </Link>
+              <p>{formatLocalDate(nextMilestone.date)}</p>
+            </>
+          ) : (
+            <p>Nog geen volgend planningsmoment vastgelegd.</p>
+          )}
+        </section>
+      </div>
+      {workspace.criticalTopics.length ||
+      workspace.pendingDecisionRequests.length ? (
+        <div className="project-overview-attention" role="note">
+          <strong>Aandacht nodig</strong>
+          <span>
+            {workspace.criticalTopics.length} onderwerpen die aandacht vragen ·{" "}
+            {workspace.pendingDecisionRequests.length} open beslissingsvragen
+          </span>
+          <Link to={`/projects/${projectId}/journal`}>
+            Bekijk in het Journaal
+          </Link>
+        </div>
+      ) : null}
+      <Collapsible
+        title="Dossierdetails"
+        summary={`${workspace.openActions.length} open acties · ${meetings.length} komende overleggen`}
+      >
+        <p>
+          Voortgang: <strong>{workspace.project.progressPercent ?? 0}%</strong>{" "}
+          · Omvang:{" "}
+          <strong>{workspace.project.size ?? "Niet ingeschaald"}</strong>
+        </p>
+        <KpiStrip
+          ariaLabel="Projectkerncijfers"
+          items={[
+            {
+              id: "topics",
+              label: "Actieve topics",
+              value: (
+                <Link to={`/projects/${projectId}/journal`}>
+                  {workspace.activeTopics.length}
+                </Link>
+              ),
+            },
+            {
+              id: "actions",
+              label: "Open acties",
+              value: (
+                <Link to={`/actions?project=${projectId}`}>
+                  {workspace.openActions.length}
+                </Link>
+              ),
+              tone: workspace.openActions.length ? "attention" : "positive",
+            },
+            {
+              id: "requests",
+              label: "Beslissingen gevraagd",
+              value: (
+                <button
+                  className="record-inspector-trigger"
+                  onClick={() =>
+                    document
+                      .getElementById("project-decisions-required")
+                      ?.scrollIntoView({ block: "nearest" })
+                  }
+                >
+                  {workspace.pendingDecisionRequests.length}
+                </button>
+              ),
+              tone: workspace.pendingDecisionRequests.length
+                ? "attention"
+                : "neutral",
+            },
+            {
+              id: "critical",
+              label: "Aandacht nodig",
+              value: (
+                <button
+                  className="record-inspector-trigger"
+                  onClick={() =>
+                    document
+                      .getElementById("project-critical-topics")
+                      ?.scrollIntoView({ block: "nearest" })
+                  }
+                >
+                  {workspace.criticalTopics.length}
+                </button>
+              ),
+              tone: workspace.criticalTopics.length ? "attention" : "positive",
+            },
+          ]}
+        />
+        <div className="project-dashboard__grid">
+          {sections.map((section) => (
+            <section
+              className="project-dashboard__section"
+              key={section.title}
+              id={
+                section.title === "Beslissingen gevraagd"
+                  ? "project-decisions-required"
+                  : undefined
+              }
+            >
+              <header>
+                <h2>{section.title}</h2>
+                <span>{section.items.length}</span>
+              </header>
+              {section.items.length ? (
+                <ul>
+                  {section.items.slice(0, 6).map((item) => (
+                    <li key={item.id}>
+                      <Link to={item.route}>{item.label}</Link>
+                      <small>{item.context}</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Geen items die nu aandacht vragen.</p>
+              )}
+            </section>
+          ))}
           <section
-            className="project-dashboard__section"
-            key={section.title}
-            id={
-              section.title === "Beslissingen gevraagd"
-                ? "project-decisions-required"
-                : undefined
-            }
+            className="project-dashboard__section project-dashboard__section--wide"
+            id="project-critical-topics"
           >
             <header>
-              <h2>{section.title}</h2>
-              <span>{section.items.length}</span>
+              <h2>Kritieke topics</h2>
+              <span>{workspace.criticalTopics.length}</span>
             </header>
-            {section.items.length ? (
+            {workspace.criticalTopics.length ? (
               <ul>
-                {section.items.slice(0, 6).map((item) => (
-                  <li key={item.id}>
-                    <Link to={item.route}>{item.label}</Link>
-                    <small>{item.context}</small>
+                {workspace.criticalTopics.map((item) => (
+                  <li key={item.topic.id}>
+                    <Link
+                      to={`/projects/${workspace.project.id}/journal?topicId=${item.topic.id}`}
+                    >
+                      {item.topic.title}
+                    </Link>
+                    <small>
+                      {item.openActions.length} open acties ·{" "}
+                      {
+                        item.decisionRequests.filter(
+                          (request) => request.status === "pending",
+                        ).length
+                      }{" "}
+                      beslissingsvragen
+                    </small>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>Geen items die nu aandacht vragen.</p>
+              <p>Geen topics met verhoogde aandacht.</p>
             )}
           </section>
-        ))}
-        <section
-          className="project-dashboard__section project-dashboard__section--wide"
-          id="project-critical-topics"
-        >
-          <header>
-            <h2>Kritieke topics</h2>
-            <span>{workspace.criticalTopics.length}</span>
-          </header>
-          {workspace.criticalTopics.length ? (
-            <ul>
-              {workspace.criticalTopics.map((item) => (
-                <li key={item.topic.id}>
-                  <Link
-                    to={`/projects/${workspace.project.id}/journal?topicId=${item.topic.id}`}
-                  >
-                    {item.topic.title}
-                  </Link>
-                  <small>
-                    {item.openActions.length} open acties ·{" "}
-                    {
-                      item.decisionRequests.filter(
-                        (request) => request.status === "pending",
-                      ).length
-                    }{" "}
-                    beslissingsvragen
-                  </small>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Geen topics met verhoogde aandacht.</p>
-          )}
-        </section>
-        <section className="project-dashboard__section">
-          <h2>Komend overleg</h2>
-          {meetings.length ? (
-            <ul>
-              {meetings.slice(0, 6).map((meeting) => (
-                <li key={meeting.id}>
-                  <Link to={`/meetings/${meeting.id}`}>{meeting.title}</Link>
-                  <small>{meeting.date}</small>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Geen komend overleg.</p>
-          )}
-        </section>
-        <section className="project-dashboard__section">
-          <h2>Planning en mijlpalen</h2>
-          {planning.length ? (
-            <ul>
-              {planning.slice(0, 6).map((item) => (
-                <li key={item.id}>
-                  <Link to={item.route}>{item.title}</Link>
-                  <small>{item.detail}</small>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nog geen mijlpalen of belangrijke planningswijzigingen.</p>
-          )}
-          <Link to={`/projects/${projectId}/planning`}>Volledige planning</Link>
-        </section>
-        <section className="project-dashboard__section">
-          <h2>Budgetfeiten</h2>
-          {budget?.records.length ? (
-            <ul>
-              {[...budget.summary.typeTotals.values()]
-                .filter((item) => item.recordCount)
-                .map((item) => (
-                  <li key={item.type}>
-                    <Link to={`/projects/${projectId}/budget`}>
-                      {item.type}
-                    </Link>
-                    <small>
-                      {formatEuroCents(item.amountCents)} · {item.recordCount}{" "}
-                      records
-                    </small>
+          <section className="project-dashboard__section">
+            <h2>Komend overleg</h2>
+            {meetings.length ? (
+              <ul>
+                {meetings.slice(0, 6).map((meeting) => (
+                  <li key={meeting.id}>
+                    <Link to={`/meetings/${meeting.id}`}>{meeting.title}</Link>
+                    <small>{meeting.date}</small>
                   </li>
                 ))}
-            </ul>
-          ) : (
-            <p>Nog geen budgetrecords.</p>
-          )}
-          <Link to={`/projects/${projectId}/budget`}>
-            Budget en mutatiehistoriek
-          </Link>
-        </section>
-        <section className="project-dashboard__section">
-          <h2>Bewijs en bestanden</h2>
-          <RecordInspectorTrigger type="file" id={projectId}>
-            Bestandsverwijzing toevoegen
-          </RecordInspectorTrigger>
-          {evidence.length ? (
-            <ul>
-              {evidence.map((item) => (
-                <li key={item.id}>
-                  <RecordInspectorTrigger type="evidence" id={item.id}>
-                    {item.title}
-                  </RecordInspectorTrigger>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nog geen bestandsverwijzingen.</p>
-          )}
-        </section>
-      </div>
+              </ul>
+            ) : (
+              <p>Geen komend overleg.</p>
+            )}
+          </section>
+          <section className="project-dashboard__section">
+            <h2>Planning en mijlpalen</h2>
+            {planning.length ? (
+              <ul>
+                {planning.slice(0, 6).map((item) => (
+                  <li key={item.id}>
+                    <Link to={item.route}>{item.title}</Link>
+                    <small>{item.detail}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nog geen mijlpalen of belangrijke planningswijzigingen.</p>
+            )}
+            <Link to={`/projects/${projectId}/planning`}>
+              Volledige planning
+            </Link>
+          </section>
+          <section className="project-dashboard__section">
+            <h2>Budgetfeiten</h2>
+            {budget?.records.length ? (
+              <ul>
+                {[...budget.summary.typeTotals.values()]
+                  .filter((item) => item.recordCount)
+                  .map((item) => (
+                    <li key={item.type}>
+                      <Link to={`/projects/${projectId}/budget`}>
+                        {item.type}
+                      </Link>
+                      <small>
+                        {formatEuroCents(item.amountCents)} · {item.recordCount}{" "}
+                        records
+                      </small>
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p>Nog geen budgetrecords.</p>
+            )}
+            <Link to={`/projects/${projectId}/budget`}>
+              Budget en mutatiehistoriek
+            </Link>
+          </section>
+          <section className="project-dashboard__section">
+            <h2>Bewijs en bestanden</h2>
+            <RecordInspectorTrigger type="file" id={projectId}>
+              Bestandsverwijzing toevoegen
+            </RecordInspectorTrigger>
+            {evidence.length ? (
+              <ul>
+                {evidence.map((item) => (
+                  <li key={item.id}>
+                    <RecordInspectorTrigger type="evidence" id={item.id}>
+                      {item.title}
+                    </RecordInspectorTrigger>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nog geen bestandsverwijzingen.</p>
+            )}
+          </section>
+        </div>
+      </Collapsible>
     </div>
   )
 }
@@ -540,11 +637,6 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
                   <option value="comfortable">Ruim</option>
                 </select>
               </label>
-            }
-            actions={
-              <Button onClick={() => setShowNewTopic(true)}>
-                + Nieuw topic
-              </Button>
             }
           >
             <label className="journal-search">

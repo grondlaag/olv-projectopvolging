@@ -37,6 +37,21 @@ export function UnsavedFormDialog({ blocker }: UnsavedFormDialogProps) {
   if (blocker.state !== "blocked") return null
 
   return (
+    <UnsavedChangesDialog
+      onContinue={() => blocker.reset()}
+      onDiscard={() => blocker.proceed()}
+    />
+  )
+}
+
+export function UnsavedChangesDialog({
+  onContinue,
+  onDiscard,
+}: {
+  onContinue: () => void
+  onDiscard: () => void
+}) {
+  return (
     <div className="form-guard__backdrop">
       <section
         className="form-guard"
@@ -52,10 +67,10 @@ export function UnsavedFormDialog({ blocker }: UnsavedFormDialogProps) {
           Eerder bewaarde sessiewijzigingen blijven behouden.
         </p>
         <footer>
-          <Button variant="tertiary" onClick={() => blocker.reset()}>
+          <Button variant="tertiary" onClick={onContinue}>
             Verder bewerken
           </Button>
-          <Button variant="secondary" onClick={() => blocker.proceed()}>
+          <Button variant="secondary" onClick={onDiscard}>
             Invoer verwerpen
           </Button>
         </footer>

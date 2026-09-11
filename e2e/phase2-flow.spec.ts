@@ -17,9 +17,9 @@ test("fase-2-hoofdflow werkt volledig lokaal en herstelt de projectroute", async
   await expect(dialog.getByText("Blocking: 0")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
 
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Mijn werk" })).toBeVisible()
   await expect(
-    page.getByText(/Actuele signalen uit small-valid\.json/),
+    page.getByRole("region", { name: "Mijn open acties" }),
   ).toBeVisible()
   await page.screenshot({
     path: "test-results/phase2-dashboard.png",

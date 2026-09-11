@@ -30,6 +30,17 @@ Kernwoorden:
 
 ## Informatiehiërarchie
 
+Voor de dagelijkse projectflow geldt ADR-020: Mijn werk heeft drie werkblokken,
+het eerste dossieronderdeel heet Overzicht en actuele inhoud komt vóór aantallen
+en metadata. Dossierdetails zijn standaard ingeklapt. De dossierkop toont status,
+fase, coördinator en periode; omvang en voortgang blijven in de details en editor.
+Dezelfde projecteditor wordt op een pagina en in het rechterpaneel gebruikt.
+Bestandsacties zeggen **Bestand downloaden**; feedback maakt onderscheid tussen
+een geopend bestand, een benodigde back-up en een uitgevoerde download.
+
+Deze concrete keuzes vervangen de oudere dashboardindeling en de oude korte
+knoptekst Back-up verderop in dit document. De route `/dashboard` blijft geldig.
+
 De gebruiker moet direct zien:
 
 1. waar hij zich bevindt;

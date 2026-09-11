@@ -27,7 +27,9 @@ test("projectjournaal beheert topics en bijdragen volledig lokaal", async ({
     })
     .click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
-  await expect(page.getByText("Actieve topics", { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "Actuele stand" }),
+  ).toBeVisible()
   await page.getByRole("link", { name: /^Journaal/ }).click()
 
   await expect(

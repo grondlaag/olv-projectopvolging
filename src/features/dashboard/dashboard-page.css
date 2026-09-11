@@ -54,7 +54,7 @@
 }
 
 .dashboard-meetings {
-  grid-column: 1 / -1;
+  grid-column: span 6;
   border-top-color: var(--color-warning);
 }
 
@@ -325,5 +325,27 @@
   .dashboard-action-list li {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+
+.dashboard-attention {
+  grid-column: span 6;
+}
+
+.dashboard-section__heading {
+  flex-wrap: wrap;
+}
+
+.dashboard-list li,
+.dashboard-planning__list li {
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .dashboard-meetings,
+  .dashboard-attention {
+    grid-column: 1 / -1;
   }
 }

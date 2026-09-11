@@ -4,6 +4,14 @@
   margin-bottom: var(--space-6);
 }
 
+.project-dossier-header .page-header {
+  padding-block: var(--space-4);
+}
+
+.project-dossier-header__summary dd {
+  font-size: var(--font-size-md);
+}
+
 .project-dossier-header__tabs {
   order: 1;
   position: sticky;
@@ -30,7 +38,7 @@
 
 .project-dossier-header__summary {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block: var(--border-thin);
   background: var(--color-surface);
 }

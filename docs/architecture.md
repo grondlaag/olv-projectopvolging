@@ -38,6 +38,13 @@ gedownload. GitHub Pages ontvangt nooit de inhoud.
 
 ### UI
 
+`ProjectEditor` in `project-form-page.tsx` is de gedeelde formulierimplementatie
+voor de paginaroute en `ProjectInspector`. Alleen presentatie en afronding
+verschillen: terugkeer naar de bronroute of behoud van het geopende paneel.
+`ProjectCurrentStatus` gebruikt de bestaande `UpdateManagementService` voor
+append-only projectstatusmomenten en `currentUpdateId`. Er ontstaat geen nieuwe
+opslagvorm. Zie [ADR-020](decisions/ADR-020-daily-project-workflow.md).
+
 `src/features`, `src/design-system` en `src/app` bevatten routes, pagina's,
 presentatiecomponenten en lokale formulierstate. UI-componenten kennen geen
 JSON-envelope en schrijven niet rechtstreeks naar IndexedDB.

@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./icon"
 import "./shell.css"
 
 const navigationItems = [
-  { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { to: "/dashboard", label: "Mijn werk", icon: "dashboard" },
   { to: "/portfolio", label: "Portfolio", icon: "portfolio" },
   { to: "/actions", label: "Acties", icon: "actions" },
   { to: "/planning", label: "Planning", icon: "planning" },

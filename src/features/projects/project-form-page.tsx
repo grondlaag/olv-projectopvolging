@@ -449,9 +449,26 @@ export function InlineActorPanel({
 }
 
 export function ProjectFormPage() {
+  const { projectId } = useParams<{ projectId: string }>()
+  return (
+    <ProjectEditor
+      key={projectId ?? "new"}
+      projectId={projectId as UUID | undefined}
+    />
+  )
+}
+
+export function ProjectEditor({
+  projectId,
+  onClose,
+}: {
+  projectId?: UUID | undefined
+  onClose?: () => void
+}) {
   const navigate = useNavigate()
   const [searchParameters] = useSearchParams()
-  const { projectId } = useParams<{ projectId: string }>()
+  const isPanel = Boolean(onClose)
+  const [saved, setSaved] = useState(false)
   const isEditing = Boolean(projectId)
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
@@ -469,11 +486,16 @@ export function ProjectFormPage() {
     handleSubmit,
     setValue,
     setError,
+    reset,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ProjectFormValues>({
     defaultValues: project ? projectValues(project) : emptyProjectValues(),
   })
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(isDirty)
+  useEscapeKey(
+    () => onClose?.(),
+    isPanel && !inlinePanel && blocker.state !== "blocked",
+  )
 
   const chapterId = useWatch({ control, name: "chapterId" })
   const clusterId = useWatch({ control, name: "clusterId" })
@@ -551,6 +573,9 @@ export function ProjectFormPage() {
         ? projectManagementService.updateProject(latestState, project.id, input)
         : projectManagementService.createProject(latestState, input)
       replaceDomainState(result.state)
+      reset(projectValues(result.record))
+      setSaved(true)
+      if (isPanel) return
       allowNextNavigation()
       const fallback = `/projects/${result.record.id}`
       navigate(
@@ -569,6 +594,13 @@ export function ProjectFormPage() {
             message: issue.message,
           })
         }
+      } else {
+        setError("root", {
+          message:
+            error instanceof Error
+              ? error.message
+              : "Project opslaan mislukt. Je invoer blijft behouden.",
+        })
       }
     }
   })
@@ -578,28 +610,53 @@ export function ProjectFormPage() {
     : "/portfolio"
 
   return (
-    <div className="project-form-page">
-      <nav className="project-form-page__breadcrumb" aria-label="Kruimelpad">
-        <Link to="/portfolio">Portfolio</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">
-          {project ? "Project bewerken" : "Nieuw project"}
-        </span>
-      </nav>
+    <div
+      className={`project-form-page${isPanel ? " project-form-page--inspector" : ""}`}
+    >
+      {isPanel ? (
+        <header className="project-inspector__header">
+          <div>
+            <span>Project · {project?.code}</span>
+            <h2 id="project-inspector-title">Projecteigenschappen</h2>
+            <p>{project?.title}</p>
+            <Link to={`/projects/${projectId}`}>Open volledig dossier</Link>
+          </div>
+          <Button
+            variant="tertiary"
+            onClick={onClose}
+            aria-label="Paneel sluiten"
+          >
+            Sluiten
+          </Button>
+        </header>
+      ) : (
+        <>
+          <nav
+            className="project-form-page__breadcrumb"
+            aria-label="Kruimelpad"
+          >
+            <Link to="/portfolio">Portfolio</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">
+              {project ? "Project bewerken" : "Nieuw project"}
+            </span>
+          </nav>
 
-      <header className="project-form-page__header">
-        <div>
-          <p>{project ? project.code : "Projectbeheer"}</p>
-          <h1>{project ? "Project bewerken" : "Nieuw project"}</h1>
-          <span>
-            Vul de dossierbasis in. Wijzigingen worden pas bij opslaan in de
-            lokale sessie verwerkt.
-          </span>
-        </div>
-        <Link className="project-form-page__cancel" to={cancelTarget}>
-          Annuleren
-        </Link>
-      </header>
+          <header className="project-form-page__header">
+            <div>
+              <p>{project ? project.code : "Projectbeheer"}</p>
+              <h1>{project ? "Project bewerken" : "Nieuw project"}</h1>
+              <span>
+                Vul de dossierbasis in. Wijzigingen worden pas bij opslaan in de
+                lokale sessie verwerkt.
+              </span>
+            </div>
+            <Link className="project-form-page__cancel" to={cancelTarget}>
+              Annuleren
+            </Link>
+          </header>
+        </>
+      )}
 
       <div
         className={`project-form-page__workspace ${inlinePanel ? "project-form-page__workspace--panel" : ""}`}
@@ -912,15 +969,30 @@ export function ProjectFormPage() {
             </div>
           </section>
 
+          {errors.root ? <p role="alert">{errors.root.message}</p> : null}
           <footer className="project-form__footer">
-            <div>
-              <strong>Lokale sessie</strong>
+            <div role="status">
+              <strong>
+                {isDirty
+                  ? "Niet-bewaarde invoer"
+                  : saved
+                    ? "Wijzigingen toegepast"
+                    : "Projectgegevens"}
+              </strong>
               <span>
-                Project opslaan bewaart de wijziging lokaal. Download daarna het
-                JSON-bestand vanuit de header.
+                Opslaan werkt de sessie bij. Download een bestand om je werk mee
+                te nemen.
               </span>
             </div>
-            <Button type="submit" disabled={isSubmitting}>
+            {isPanel ? (
+              <Button variant="tertiary" onClick={onClose}>
+                Annuleren
+              </Button>
+            ) : null}
+            <Button
+              type="submit"
+              disabled={isSubmitting || (isPanel && !isDirty)}
+            >
               {project ? "Wijzigingen opslaan" : "Project opslaan"}
             </Button>
           </footer>

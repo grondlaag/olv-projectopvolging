@@ -14,7 +14,7 @@ describe("projectwerkruimte met vier afgeleide views", () => {
     })
   })
 
-  it("toont uitsluitend Dashboard, Journaal, Planning en Budget", async () => {
+  it("toont Overzicht, Journaal, Planning en Budget met de actuele stand voorop", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}`
     render(<RouterProvider router={createAppRouter()} />)
 
@@ -25,9 +25,12 @@ describe("projectwerkruimte met vier afgeleide views", () => {
       within(navigation)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Dashboard", "Journaal1", "Planning", "Budget"])
+    ).toEqual(["Overzicht", "Journaal1", "Planning", "Budget"])
     expect(screen.getByText("Actieve topics")).toBeInTheDocument()
-    expect(screen.getByText("Aandacht nodig")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Actuele stand" })).toBeVisible()
+    expect(
+      screen.getByText("Dossierdetails").closest("details"),
+    ).not.toHaveAttribute("open")
   })
 
   it("houdt gesloten topics bereikbaar zonder open topics en filtert hun inhoud", async () => {

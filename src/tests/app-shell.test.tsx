@@ -33,7 +33,7 @@ describe("hashrouting en applicatieshell", () => {
       await router.navigate("/dashboard")
     })
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", { level: 1, name: "Mijn werk" }),
     ).toBeInTheDocument()
     expect(window.location.hash).toBe("#/dashboard")
 

@@ -2,6 +2,13 @@
 
 ## Doel
 
+`daily-workflow.test.tsx` controleert de drie dagelijkse werkblokken, directe
+dossiernavigatie, opeenvolgende projectstatusmomenten, bescherming van concepten,
+JSON-heropening en gedeeld inline actorbeheer in de projectinspector. Ook een
+nieuwe bewerking na een eerdere save moet beschermd blijven bij paneelsluiten.
+`e2e/daily-workflow.spec.ts` doorloopt projectaanmaak, actuele stand, onderwerp,
+actie, Mijn werk en downloaden/heropenen op desktop en mobiel.
+
 De suite bewijst domeinregels, hoofdflows, draagbare JSON-roundtrips,
 GitHub Pages-compatibiliteit, privacy, toegankelijkheid en performance.
 

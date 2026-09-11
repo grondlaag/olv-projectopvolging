@@ -44,15 +44,13 @@ test("fase-5-hoofdflow beheert, groepeert en roundtript acties volledig lokaal",
 
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })
-    .getByRole("link", { name: "Dashboard" })
+    .getByRole("link", { name: "Mijn werk" })
     .click()
   await expect(
     page
-      .getByRole("region", { name: "Kerncijfers" })
-      .getByText("Open acties", { exact: true })
-      .locator(".."),
-  ).toContainText("1")
-  await expect(page.getByText("Acties die aandacht vragen")).toBeVisible()
+      .getByRole("region", { name: "Mijn open acties" })
+      .getByRole("button", { name: /Controle medische toegang/ }),
+  ).toBeVisible()
 
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })

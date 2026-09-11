@@ -63,7 +63,7 @@ een download.
 
 De hoofdnavigatie bevat:
 
-- Dashboard;
+- Mijn werk (bestaande route `/dashboard`);
 - Portfolio;
 - Acties;
 - Planning;
@@ -187,6 +187,14 @@ records en relaties terugvindt. Formatter, lint, typecheck, unit/integratie,
 build, Playwright, performance- en release-audit moeten slagen.
 
 ## Dagelijkse UX
+
+Mijn werk toont drie werkblokken: persoonlijke open acties, komend overleg en
+projecten die aandacht vragen. Projectlinks openen hier direct het dossier.
+Het projectoverzicht zet de actuele stand, eerstvolgende actie en het volgende
+planningsmoment voorop. Aanvullende informatie staat onder Dossierdetails.
+Een nieuwe stand wordt als nieuw Projectstatus-moment bewaard; eerdere bijdragen
+blijven beschikbaar. De volledige projectpagina en inspector gebruiken dezelfde
+editor, inclusief inline hoofdstuk-, cluster- en actorbeheer. Zie ADR-020.
 
 De primaire workflow begint bij “Mijn werk” en blijft vanuit elke route
 toegankelijk via globaal zoeken en “+ Nieuw”. Portfolio ondersteunt compacte

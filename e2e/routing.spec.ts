@@ -6,10 +6,10 @@ test("hashroutes werken in de productiebuild", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Portfolio", exact: true }),
   ).toBeVisible()
-  await page.getByRole("link", { name: "Dashboard" }).click()
+  await page.getByRole("link", { name: "Mijn werk" }).click()
   await expect(page).toHaveURL(/#\/dashboard$/)
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Mijn werk", exact: true }),
   ).toBeVisible()
 })
 
@@ -22,7 +22,7 @@ test("de technische navigatie blijft bruikbaar op een smal scherm", async ({
   await expect(
     page.getByRole("navigation", { name: "Hoofdnavigatie" }),
   ).toBeVisible()
-  await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Mijn werk" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Portfolio" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Budget" })).toBeVisible()
 })

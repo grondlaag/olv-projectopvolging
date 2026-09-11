@@ -13,7 +13,7 @@ test("de productie-interface bewaart een JSON-roundtrip", async ({ page }) => {
   await expect(dialog.getByText("Blocking: 0")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await expect(
-    page.getByText(/Actuele signalen uit small-valid\.json/),
+    page.getByRole("region", { name: "Mijn open acties" }),
   ).toBeVisible()
 
   const downloadPromise = page.waitForEvent("download")
@@ -30,7 +30,7 @@ test("de productie-interface bewaart een JSON-roundtrip", async ({ page }) => {
   await dialog.locator('input[type="file"]').setInputFiles(exportedPath)
   await expect(dialog.getByText("Blocking: 0")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Mijn werk" })).toBeVisible()
   await expect(
     page.getByText("Synthetisch renovatieproject").first(),
   ).toBeVisible()

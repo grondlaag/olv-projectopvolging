@@ -253,7 +253,7 @@ export function AppHeader() {
       )
       markSaved(exported.fileName)
       setSaveFeedback(
-        `JSON opgeslagen om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`,
+        `Bestand gedownload om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`,
       )
     } catch (cause) {
       setSaveFeedback(
@@ -435,16 +435,22 @@ export function AppHeader() {
           </span>
           <span className="app-header__export-time">
             {lastSavedAt
-              ? `JSON opgeslagen om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date(lastSavedAt))}`
-              : "Nog niet opgeslagen"}
+              ? `Bestand gedownload om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date(lastSavedAt))}`
+              : "Nog geen bestand gedownload"}
           </span>
         </div>
         <span
           className="app-header__status"
           title={`${loadedFileName ?? "Geen gegevensbestand"}${currentActor ? ` · ${currentActor.displayName}` : ""}`}
         >
-          <Badge tone={dirty ? "warning" : "success"}>
-            {dirty ? "Back-up nodig" : "Opgeslagen"}
+          <Badge tone={!session ? "neutral" : dirty ? "warning" : "success"}>
+            {!session
+              ? "Geen bestand geopend"
+              : dirty
+                ? "Back-up nodig"
+                : lastSavedAt
+                  ? "Bestand gedownload"
+                  : "Bestand geopend"}
           </Badge>
         </span>
         <Button
@@ -461,7 +467,7 @@ export function AppHeader() {
           disabled={!session || saving || session.hasBlockingIssues}
         >
           <Icon name="download" />
-          {saving ? "Downloaden…" : "Back-up"}
+          {saving ? "Downloaden…" : "Bestand downloaden"}
         </Button>
       </div>
       {saveFeedback ? (

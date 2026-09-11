@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { buildDashboardModel } from "../../application/queries"
 import { ActionManagementService } from "../../application/services"
@@ -7,18 +7,11 @@ import {
   Badge,
   Button,
   EmptyState,
-  KpiStrip,
   PageHeader,
 } from "../../design-system/components"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
-import {
-  actionStatuses,
-  BUDGET_AGGREGATION_RULE_REQUIRED,
-  type Action,
-  type ActionStatus,
-  type UUID,
-} from "../../domain"
+import { actionStatuses, type Action, type ActionStatus } from "../../domain"
 import "./dashboard-page.css"
 
 const actionService = new ActionManagementService()
@@ -28,18 +21,28 @@ export function DashboardPage() {
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const [statusMessage, setStatusMessage] = useState("")
 
-  if (!session) {
+  const currentActorId = session?.state.records.config[0]?.currentActorId
+  const today = todayAsLocalDate()
+  const model = useMemo(
+    () =>
+      session
+        ? buildDashboardModel(session.state, today, currentActorId)
+        : undefined,
+    [session, today, currentActorId],
+  )
+
+  if (!session || !model) {
     return (
       <div className="dashboard-page">
         <PageHeader
           eyebrow="Overzicht"
-          title="Dashboard"
-          description="Operationeel overzicht van de lokaal geladen projectportefeuille."
+          title="Mijn werk"
+          description="Je acties, projecten en eerstvolgende overleg bij elkaar."
         />
         <div className="dashboard-page__empty">
           <EmptyState
-            title="Open een projectgegevensbestand"
-            description="Kies een OLV JSON-gegevensbestand, controleer het validatierapport en bevestig het openen."
+            title="Start je projectopvolging"
+            description="Open je bestaande bestand of start een nieuwe gegevensset. Maak daarna je eerste project en leg vast wat er moet gebeuren."
             action={
               <Button onClick={() => setImportPanelOpen(true)}>
                 JSON openen of nieuw starten
@@ -51,50 +54,9 @@ export function DashboardPage() {
     )
   }
 
-  const currentActorId = session.state.records.config[0]?.currentActorId
   const currentActor = currentActorId
     ? session.state.indices.actorById.get(currentActorId)
     : undefined
-  const model = buildDashboardModel(
-    session.state,
-    todayAsLocalDate(),
-    currentActorId,
-  )
-  const actorName = (actorId: UUID) =>
-    session.state.indices.actorById.get(actorId)?.displayName ??
-    "Onbekende actor"
-  const kpis = [
-    {
-      id: "projects",
-      value: model.kpis.activeProjects,
-      label: "Actieve projecten",
-    },
-    {
-      id: "topics",
-      value: model.kpis.openTopics,
-      label: "Open topics",
-      supportingText: `${model.kpis.criticalTopics} kritiek`,
-    },
-    { id: "actions", value: model.kpis.openActions, label: "Open acties" },
-    {
-      id: "overdue",
-      value: model.kpis.overdueActions,
-      label: "Achterstallige acties",
-      tone: model.kpis.overdueActions
-        ? ("attention" as const)
-        : ("neutral" as const),
-    },
-    {
-      id: "upcoming-actions",
-      value: model.kpis.upcomingActions,
-      label: "Acties komende 14 dagen",
-    },
-    {
-      id: "milestones",
-      value: model.kpis.upcomingMilestones,
-      label: "Mijlpalen komende 30 dagen",
-    },
-  ]
 
   function updateStatus(action: Action, status: ActionStatus) {
     const latest = useAppStore.getState().session?.state
@@ -122,13 +84,10 @@ export function DashboardPage() {
   return (
     <div className="dashboard-page workspace-page">
       <PageHeader
-        eyebrow="Portefeuilleoverzicht"
-        title="Dashboard"
-        description={`Actuele signalen uit ${session.fileName}.`}
-        actions={<Badge tone="success">Schema {session.schemaVersion}</Badge>}
+        eyebrow="Dagelijkse opvolging"
+        title="Mijn werk"
+        description="Werk je acties bij, bekijk waar aandacht nodig is en bereid je volgend overleg voor."
       />
-
-      <KpiStrip items={kpis} />
 
       {statusMessage ? (
         <p className="dashboard-status" role="status">
@@ -137,18 +96,21 @@ export function DashboardPage() {
       ) : null}
 
       <div className="dashboard-sections">
-        <section className="dashboard-section dashboard-my-work">
+        <section
+          className="dashboard-section dashboard-my-work"
+          aria-label="Mijn open acties"
+        >
           <div className="dashboard-section__heading">
             <div>
               <span>Persoonlijke werkvoorraad</span>
-              <h2>Mijn werk</h2>
+              <h2>Mijn open acties</h2>
             </div>
             <Link to="/actions">Alle acties</Link>
           </div>
           {!currentActor ? (
             <p className="dashboard-section__empty">
               Kies in Instellingen wie je bent om hier je open acties te zien.{" "}
-              <Link to="/settings">Actor instellen</Link>
+              <Link to="/settings">Mijn naam kiezen</Link>
             </p>
           ) : model.myActions.length ? (
             <>
@@ -191,7 +153,10 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="dashboard-section dashboard-meetings">
+        <section
+          className="dashboard-section dashboard-meetings"
+          aria-label="Komende overlegmomenten"
+        >
           <div className="dashboard-section__heading">
             <h2>Komende overlegmomenten</h2>
             <Link to="/meetings">Alle overlegmomenten</Link>
@@ -226,119 +191,22 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="dashboard-section dashboard-budget">
-          <div className="dashboard-section__heading">
-            <h2>Financiële signalen</h2>
-            <Link to="/budget">Volledig budgetoverzicht</Link>
-          </div>
-          <div className="dashboard-budget__rule">
-            <strong>Boven budget en grootste afwijkingen</strong>
-            <span>{BUDGET_AGGREGATION_RULE_REQUIRED}</span>
-          </div>
-          <h3>
-            Projecten zonder niet-geannuleerd ramingrecord ·{" "}
-            {model.projectsWithoutEstimateRecord.length}
-          </h3>
-          {model.projectsWithoutEstimateRecord.length ? (
-            <ul className="dashboard-projects">
-              {model.projectsWithoutEstimateRecord
-                .slice(0, 5)
-                .map((project) => (
-                  <li key={project.id}>
-                    <RecordInspectorTrigger type="project" id={project.id}>
-                      <span>{project.code}</span>
-                      <strong>{project.title}</strong>
-                    </RecordInspectorTrigger>
-                  </li>
-                ))}
-            </ul>
-          ) : (
-            <p className="dashboard-section__empty">
-              Elk project heeft minstens één niet-geannuleerd ramingrecord.
-            </p>
-          )}
-        </section>
-
-        <section className="dashboard-section dashboard-planning">
-          <div className="dashboard-section__heading">
-            <h2>Planning die aandacht vraagt</h2>
-            <Link to="/planning">Volledige planning</Link>
-          </div>
-          <div className="dashboard-planning__summary">
-            <div>
-              <strong>{model.delayedPlanningItems.length}</strong>
-              <span>Items over tijd</span>
-            </div>
-            <div>
-              <strong>{model.planningRiskProjects.length}</strong>
-              <span>Projecten met planningsrisico</span>
-            </div>
-          </div>
-          {model.delayedPlanningItems.length ? (
-            <ul className="dashboard-planning__list">
-              {model.delayedPlanningItems.slice(0, 5).map((entry) => (
-                <li key={entry.id}>
-                  <Link to={`/projects/${entry.projectId}/planning`}>
-                    <strong>{entry.title}</strong>
-                    <span>
-                      {session.state.indices.projectById.get(entry.projectId)
-                        ?.code ?? "Project"}
-                    </span>
-                  </Link>
-                  <div>
-                    <Badge tone="warning">Over tijd</Badge>
-                    <time>{formatLocalDate(entry.plannedEndDate)}</time>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="dashboard-section__empty">
-              Geen open planningitems met een overschreden einddatum.
-            </p>
-          )}
-        </section>
-
-        <section className="dashboard-section dashboard-planning">
-          <div className="dashboard-section__heading">
-            <h2>Komende mijlpalen</h2>
-            <span>Volgende 30 dagen</span>
-          </div>
-          {model.upcomingMilestones.length ? (
-            <ul className="dashboard-planning__list">
-              {model.upcomingMilestones.slice(0, 5).map((entry) => (
-                <li key={entry.id}>
-                  <Link to={`/projects/${entry.projectId}/planning`}>
-                    <strong>{entry.title}</strong>
-                    <span>
-                      {session.state.indices.projectById.get(entry.projectId)
-                        ?.title ?? "Onbekend project"}
-                    </span>
-                  </Link>
-                  <time>{formatLocalDate(entry.plannedEndDate)}</time>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="dashboard-section__empty">
-              Geen open mijlpalen in de komende 30 dagen.
-            </p>
-          )}
-        </section>
-
-        <section className="dashboard-section">
+        <section
+          className="dashboard-section dashboard-attention"
+          aria-label="Projecten die aandacht vragen"
+        >
           <div className="dashboard-section__heading">
             <h2>Projecten die aandacht vragen</h2>
-            <span>{model.attentionProjects.length} zichtbaar</span>
+            <Link to="/portfolio">Alle projecten</Link>
           </div>
           {model.attentionProjects.length ? (
             <ul className="dashboard-list">
               {model.attentionProjects.map((row) => (
                 <li key={row.project.id}>
-                  <RecordInspectorTrigger type="project" id={row.project.id}>
+                  <Link to={`/projects/${row.project.id}`}>
                     <strong>{row.project.code}</strong>
                     <span>{row.project.title}</span>
-                  </RecordInspectorTrigger>
+                  </Link>
                   <div>
                     {row.criticalTopicCount ? (
                       <Badge tone="danger">
@@ -362,109 +230,9 @@ export function DashboardPage() {
           ) : (
             <p className="dashboard-section__empty">
               Geen kritieke topics, achterstallige acties of planningssignalen.
+              Open Portfolio om een project te bekijken of toe te voegen.
             </p>
           )}
-        </section>
-
-        {model.recentMeetingDecisions.length ? (
-          <section className="dashboard-section">
-            <div className="dashboard-section__heading">
-              <h2>Recente overlegbeslissingen</h2>
-              <span>Laatste vijf</span>
-            </div>
-            <ol className="dashboard-journal">
-              {model.recentMeetingDecisions.map((update) => (
-                <li key={update.id}>
-                  <time>{formatLocalDate(update.date)}</time>
-                  <p>
-                    <Link to={`/meetings/${update.meetingId}`}>
-                      {update.text}
-                    </Link>
-                  </p>
-                  <span>{actorName(update.authorActorId)}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        ) : null}
-
-        <section className="dashboard-section dashboard-actions">
-          <div className="dashboard-section__heading">
-            <h2>Acties die aandacht vragen</h2>
-            <Link to="/actions">Volledige actielijst</Link>
-          </div>
-          {model.attentionActions.length ? (
-            <ul className="dashboard-action-list">
-              {model.attentionActions.map((item) => {
-                return (
-                  <li key={item.action.id}>
-                    <RecordInspectorTrigger type="action" id={item.action.id}>
-                      <strong>{item.action.title}</strong>
-                      <span>
-                        {item.owner?.displayName ?? "Onbekende actor"} ·{" "}
-                        {item.contextLabel}
-                      </span>
-                    </RecordInspectorTrigger>
-                    <div>
-                      <time>{formatLocalDate(item.action.deadline)}</time>
-                      {item.action.status === "Wacht op beslissing" ? (
-                        <Badge tone="warning">Wacht op beslissing</Badge>
-                      ) : null}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="dashboard-section__empty">
-              Geen achterstallige, binnenkort vervallende of wachtende acties.
-            </p>
-          )}
-        </section>
-
-        <section className="dashboard-section">
-          <div className="dashboard-section__heading">
-            <h2>Recente beslissingen</h2>
-            <span>Laatste vijf</span>
-          </div>
-          {model.recentDecisions.length ? (
-            <ol className="dashboard-journal">
-              {model.recentDecisions.map((update) => (
-                <li key={update.id}>
-                  <time>{formatLocalDate(update.date)}</time>
-                  <p>{update.text}</p>
-                  <span>{actorName(update.authorActorId)}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="dashboard-section__empty">
-              Nog geen beslissingen geregistreerd.
-            </p>
-          )}
-        </section>
-
-        <section className="dashboard-section">
-          <div className="dashboard-section__heading">
-            <h2>Recent gewijzigde projecten</h2>
-            <span>Laatste vijf</span>
-          </div>
-          <ul className="dashboard-projects">
-            {model.recentlyChangedProjects.map((project) => (
-              <li key={project.id}>
-                <RecordInspectorTrigger type="project" id={project.id}>
-                  <span>{project.code}</span>
-                  <strong>{project.title}</strong>
-                </RecordInspectorTrigger>
-                <time>
-                  {new Intl.DateTimeFormat("nl-BE", {
-                    day: "2-digit",
-                    month: "short",
-                  }).format(new Date(project.audit.updatedAt))}
-                </time>
-              </li>
-            ))}
-          </ul>
         </section>
       </div>
     </div>

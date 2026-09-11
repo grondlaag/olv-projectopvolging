@@ -71,6 +71,7 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
   await expect(
     page.getByRole("heading", { name: "Fase 3 hoofdflow gewijzigd" }),
   ).toBeVisible()
+  await page.getByText("Dossierdetails", { exact: true }).click()
   await expect(page.getByText("35%", { exact: true }).first()).toBeVisible()
   await expect(page.getByText("L", { exact: true }).first()).toBeVisible()
 

@@ -1,3 +1,4 @@
+import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { createPortal } from "react-dom"
 import { Icon } from "../../design-system/components/icon"
 import { ColumnPicker } from "./column-picker"
@@ -6,6 +7,7 @@ import "./workspace.css"
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,7 +15,7 @@ import {
   type KeyboardEvent,
   type CSSProperties,
 } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useNavigate, Link, useLocation } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
 import {
   projectStatuses,
@@ -56,7 +58,7 @@ interface Props {
   setView: (v: PortfolioView) => void
   fields: CustomFieldDefinition[] | readonly CustomFieldDefinition[]
   labels: Map<string, string>
-  inspect: (id: UUID) => void
+  inspect: (id: UUID, snapshot: PortfolioReturn) => void
   filterCount: number
   search: string
   onSearch: (s: string) => void
@@ -123,7 +125,7 @@ export function PortfolioGrid({
   setView,
   fields,
   labels,
-  inspect,
+  inspect: openProject,
   filterCount,
   search,
   onSearch,
@@ -137,6 +139,8 @@ export function PortfolioGrid({
   const state = useAppStore((s) => s.session!.state)
   const replace = useAppStore((s) => s.replaceDomainState)
   const dataset = state.records.config[0]!.dataSetId
+  const location = useLocation()
+  const [back] = useState(() => portfolioReturn(location.state, dataset))
   const views = customization(state.records).portfolioViews
   const saved = views.find((v) => v.id === view.id)
   const [template] = useState(() => (!saved && view.name ? view.name : ""))
@@ -163,19 +167,23 @@ export function PortfolioGrid({
     }
   }, [menu])
   const [layout, setLayout] = useState(() => readLayout(pref))
-  const [level, setLevel] = useState(3)
-  const [kanban, setKanban] = useState(false)
-  const [exceptions, setExceptions] = useState(new Set<string>())
+  const [level, setLevel] = useState(back?.level ?? 3)
+  const [kanban, setKanban] = useState(back?.kanban ?? false)
+  const [exceptions, setExceptions] = useState(
+    new Set<string>(back?.exceptions),
+  )
   const [selected, setSelected] = useState(new Set<UUID>())
   const [active, setActive] = useState<Cell>()
   const [anchor, setAnchor] = useState<Cell>()
   const [editing, setEditing] = useState<Cell & { value: string }>()
-  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      Object.entries(view.filters)
-        .filter(([k]) => k.startsWith("column.") && labels.has(k.slice(7)))
-        .map(([k, v]) => [k.slice(7), v]),
-    ),
+  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>(
+    () =>
+      back?.filters ??
+      Object.fromEntries(
+        Object.entries(view.filters)
+          .filter(([k]) => k.startsWith("column.") && labels.has(k.slice(7)))
+          .map(([k, v]) => [k.slice(7), v]),
+      ),
   )
   const [filterKey, setFilterKey] = useState("")
   const [error, setError] = useState("")
@@ -316,6 +324,34 @@ export function PortfolioGrid({
       }
     }
   const visible = lines.flatMap((l) => (l.kind === "project" ? [l.row] : []))
+  const mobileList = useRef<HTMLDivElement>(null)
+  const restored = useRef(false)
+  const query = new URLSearchParams(location.search)
+  query.delete("record")
+  useLayoutEffect(() => {
+    if (!back || restored.current) return
+    const list = grid.current ?? mobileList.current
+    if (!list || back.route !== "/portfolio" + (query.size ? "?" + query : ""))
+      return
+    list.scrollTop = back.top
+    list.scrollLeft = back.left
+    restored.current = true
+  })
+  function inspect(id: UUID) {
+    const list = grid.current ?? mobileList.current
+    openProject(id, {
+      dataset,
+      route: "/portfolio" + (query.size ? "?" + query : ""),
+      ids: (kanban ? filtered : visible).map((r) => r.project.id),
+      view,
+      top: list?.scrollTop ?? 0,
+      left: list?.scrollLeft ?? 0,
+      level,
+      exceptions: [...exceptions],
+      kanban,
+      filters: fieldFilter,
+    })
+  }
   const indices = new Map(visible.map((r, i) => [r.project.id, i]))
   const checked = visible.filter((r) => selected.has(r.project.id))
   const range = selectionRange(active, anchor, visible, cols)
@@ -1081,7 +1117,7 @@ export function PortfolioGrid({
           <button onClick={reset}>Filters wissen</button>
         </div>
       ) : kanban ? (
-        <div className="board">
+        <div ref={mobileList} className="board">
           {projectStatuses.map((status) => {
             const items = filtered.filter((r) => r.project.status === status)
             return (
@@ -1142,7 +1178,7 @@ export function PortfolioGrid({
           })}
         </div>
       ) : small ? (
-        <div className="mobile-projects">
+        <div ref={mobileList} className="mobile-projects">
           {lines.map((line) =>
             line.kind !== "project" ? (
               <button

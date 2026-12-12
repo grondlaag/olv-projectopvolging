@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useSearchParams, useLocation } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
 import type { UUID } from "../../domain"
 import { ActionPanel } from "../actions/action-panel"
@@ -37,6 +37,7 @@ export function RecordInspectorTrigger({
   ariaLabel?: string
   children: ReactNode
 }) {
+  const location = useLocation()
   const [parameters, setParameters] = useSearchParams()
   return (
     <button
@@ -46,7 +47,7 @@ export function RecordInspectorTrigger({
       onClick={() => {
         const next = new URLSearchParams(parameters)
         next.set("record", `${type}:${id}`)
-        setParameters(next)
+        setParameters(next, { state: location.state })
       }}
     >
       {children}
@@ -55,6 +56,7 @@ export function RecordInspectorTrigger({
 }
 
 export function RecordInspectorController() {
+  const location = useLocation()
   const [parameters, setParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
   const selected = parseRecord(parameters.get("record"))
@@ -62,7 +64,7 @@ export function RecordInspectorController() {
   function close() {
     const next = new URLSearchParams(parameters)
     next.delete("record")
-    setParameters(next, { replace: true })
+    setParameters(next, { replace: true, state: location.state })
   }
 
   if (!session || !selected) return null

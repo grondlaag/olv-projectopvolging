@@ -5,7 +5,7 @@ import { createAppRouter } from "../app/routing"
 import { useAppStore } from "../app/state/app-store"
 import { createPortfolioTestSession, testIds } from "./test-data"
 
-describe("projectwerkruimte met vier afgeleide views", () => {
+describe("projectwerkruimte met zes weergaven", () => {
   beforeEach(() => {
     useAppStore.getState().reset()
     useAppStore.setState({
@@ -24,9 +24,18 @@ describe("projectwerkruimte met vier afgeleide views", () => {
     expect(
       within(navigation)
         .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(["Overzicht", "Journaal1", "Planning", "Budget"])
-    expect(screen.getByText("Actieve topics")).toBeInTheDocument()
+        .map((link) => link.getAttribute("aria-label") ?? link.textContent),
+    ).toEqual([
+      "Overzicht",
+      "Journaal1",
+      "Acties",
+      "Planning",
+      "Budget",
+      "Documenten",
+    ])
+    expect(
+      screen.getByRole("heading", { name: /Actieve topics/ }),
+    ).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Actuele stand" })).toBeVisible()
     expect(
       screen.getByText("Dossierdetails").closest("details"),

@@ -212,8 +212,8 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
   await expect(page).toHaveURL(new RegExp(`#/projects/${projectId}$`))
   await expect(page.getByText(/Releasecluster/)).toBeVisible()
   await expect(
-    page.getByText("Releasecoördinator", { exact: true }).first(),
-  ).toBeVisible()
+    page.locator(".dossier-meta select").nth(1).locator("option:checked"),
+  ).toHaveText("Releasecoördinator")
   await page.getByRole("link", { name: /^Journaal/ }).click()
   const restoredTopic = page.locator(".journal-topic").filter({
     hasText: "Façade en medische toegang",

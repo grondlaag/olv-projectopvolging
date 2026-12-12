@@ -708,3 +708,21 @@ Op 390 × 844 moeten twaalf volledige projecten zichtbaar zijn.
 De interacties gebruiken React en ingebouwde browserfuncties. Er is geen
 extra rasterbibliotheek of betaalde module nodig. Het JSON-contract blijft
 ongewijzigd. De portfoliotest gebruikt uitsluitend fictieve gegevens.
+
+### Projectwerkruimte
+
+De projectbalk toont code, titel en de positie in de geopende portfolioselectie.
+Alt + ← en Alt + → volgen de oorspronkelijke rijvolgorde. Terug naar portfolio
+herstelt de weergave, filters en scrollpositie. Bij rechtstreeks openen zonder
+selectie ontbreekt deze navigatiecontext.
+
+Overzicht, Journaal, Acties, Planning, Budget en Documenten delen de projectkop.
+Status en coördinator blijven ook op smalle schermen zichtbaar. Meer toont de
+overige projectvelden. Op het overzicht staan beslisvragen, actuele stand en
+open acties vooraan. Acties zonder deadline blijven zichtbaar. Dezelfde acties
+zijn in het register bewerkbaar met eigenaar, deadline, prioriteit en status.
+
+Een update, actie, beslissing, vraag of documentverwijzing kan rechtstreeks op
+het project of onder een topic worden vastgelegd. Ctrl + Enter bewaart de invoer.
+Een beantwoorde vraag behoudt de oorspronkelijke vraag en verwijst naar de
+beslissing. Documenten zijn verwijzingen. Ctrl + S downloadt het JSON-bestand.

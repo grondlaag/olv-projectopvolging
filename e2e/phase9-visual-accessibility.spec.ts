@@ -2,7 +2,7 @@ import { resolve } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
 
 async function assertAccessibleSurface(page: Page) {
-  await expect(page.locator("main h1").first()).toBeVisible()
+  await expect(page.locator("main h1, .dossier-bar h1").first()).toBeVisible()
   const unnamedButtons = await page
     .locator("button:visible")
     .evaluateAll(

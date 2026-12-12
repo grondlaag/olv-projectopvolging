@@ -115,6 +115,14 @@ export function createAppRouter() {
           element: <ProjectWorkspacePage view="dashboard" />,
         },
         {
+          path: "projects/:projectId/actions",
+          element: <ProjectWorkspacePage view="actions" />,
+        },
+        {
+          path: "projects/:projectId/documents",
+          element: <ProjectWorkspacePage view="documents" />,
+        },
+        {
           path: "projects/:projectId/dashboard",
           element: <ProjectWorkspacePage view="dashboard" />,
         },

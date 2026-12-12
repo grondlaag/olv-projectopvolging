@@ -13,7 +13,13 @@ import {
   type FieldValues,
   type UseFormSetError,
 } from "react-hook-form"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom"
 import {
   ProjectManagementError,
   ProjectManagementService,
@@ -472,6 +478,7 @@ export function ProjectEditor({
   onClose?: () => void
 }) {
   const navigate = useNavigate()
+  const origin = useLocation()
   const [searchParameters] = useSearchParams()
   const isPanel = Boolean(onClose)
   const [saved, setSaved] = useState(false)
@@ -641,7 +648,12 @@ export function ProjectEditor({
             <span>Project · {project?.code}</span>
             <h2 id="project-inspector-title">Projecteigenschappen</h2>
             <p>{project?.title}</p>
-            <Link to={`/projects/${projectId}`}>Open volledig dossier</Link>
+            <Link
+              state={origin.pathname === "/portfolio" ? origin.state : null}
+              to={`/projects/${projectId}`}
+            >
+              Open volledig dossier
+            </Link>
           </div>
           <Button
             variant="tertiary"

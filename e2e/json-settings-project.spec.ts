@@ -67,6 +67,7 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
   )
   await (await downloadPromise).saveAs(exportedPath)
 
+  await page.getByLabel("Bestandsmenu").click()
   await page.getByRole("button", { name: "JSON openen", exact: true }).click()
   dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await dialog.locator('input[type="file"]').setInputFiles(exportedPath)

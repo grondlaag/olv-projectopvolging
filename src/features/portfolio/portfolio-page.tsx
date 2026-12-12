@@ -1,3 +1,4 @@
+import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { PortfolioGrid } from "./portfolio-grid"
 import { readLayout, layoutKey } from "./grid-layout"
 import { sortAndFilterRows } from "../../application/queries/custom-portfolio-query"
@@ -9,7 +10,7 @@ import {
 } from "../../application/services/customization-service"
 import { emptyPortfolioView, PortfolioViewControls } from "./portfolio-views"
 import { useDeferredValue, useEffect, useMemo, useState, useRef } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useSearchParams, useLocation } from "react-router-dom"
 import {
   buildPortfolioRows,
   defaultPortfolioFilters,
@@ -111,7 +112,15 @@ function PortfolioWorkspace() {
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const [searchParameters, setSearchParameters] = useSearchParams()
   const parameterString = searchParameters.toString()
+  const location = useLocation()
   const [initialView] = useState(() => {
+    const back =
+      session &&
+      portfolioReturn(
+        location.state,
+        session.state.records.config[0]!.dataSetId,
+      )
+    if (back) return back.view
     const data = session ? customization(session.state.records) : undefined
     const saved = data?.portfolioViews.find(
       (v) => v.id === data.selectedPortfolioViewId,
@@ -246,10 +255,10 @@ function PortfolioWorkspace() {
         .replaceDomainState(selectPortfolioView(current, id))
   }
 
-  function inspectProject(projectId: UUID) {
+  function inspectProject(projectId: UUID, portfolio: PortfolioReturn) {
     const next = new URLSearchParams(searchParameters)
     next.set("record", `project:${projectId}`)
-    setSearchParameters(next)
+    setSearchParameters(next, { state: { portfolio } })
   }
 
   const activeFilters = [

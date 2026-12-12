@@ -59,7 +59,9 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
   await expect(
     page.getByRole("heading", { name: "Fase 3 hoofdflow" }),
   ).toBeVisible()
-  await expect(page.getByText("Back-up nodig", { exact: true })).toBeVisible()
+  await expect(page.getByLabel("JSON opslaan", { exact: true })).toHaveClass(
+    /dirty/,
+  )
   await expect(page.getByText(/Gebouw en ruimte · E2E cluster/)).toBeVisible()
 
   await page.getByRole("button", { name: "Projectacties" }).click()
@@ -84,6 +86,8 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
   )
   await download.saveAs(exportedPath)
 
+  if (await page.getByLabel("Bestandsmenu").isVisible())
+    await page.getByLabel("Bestandsmenu").click()
   await page.getByRole("button", { name: "JSON openen", exact: true }).click()
   importDialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await importDialog.locator('input[type="file"]').setInputFiles(exportedPath)
@@ -108,8 +112,8 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
     .click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await expect(
-    page.getByText("E2E Projectcoördinator", { exact: true }).first(),
-  ).toBeVisible()
+    page.locator(".dossier-meta select").nth(1).locator("option:checked"),
+  ).toHaveText("E2E Projectcoördinator")
   await expect(page.getByText(/Gebouw en ruimte · E2E cluster/)).toBeVisible()
   await page.screenshot({
     path: "test-results/phase3-project-dossier.png",

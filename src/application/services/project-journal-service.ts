@@ -1525,7 +1525,7 @@ export class ProjectJournalService {
   resolveDecisionRequest(
     state: NormalizedDomainState,
     requestId: UUID,
-    topicId: UUID,
+    topicId: UUID | undefined,
     decisionText: string,
     options: JournalMutationOptions = {},
   ): JournalMutationResult {
@@ -1537,14 +1537,32 @@ export class ProjectJournalService {
     )
     if (!request?.description)
       throw new Error("Beslissingsvraag niet gevonden.")
-    const decision = this.addEntry(
-      state,
-      topicId,
-      "decision",
-      decisionText,
-      options,
-    )
     const payload = JSON.parse(request.description) as DecisionRequestPayload
+    if (payload.status !== "pending") throw Error("Deze vraag is al verwerkt.")
+    const source = state.records.updates.find(
+      (u) => u.id === request.objectId && u.audit.active,
+    )
+    if (
+      !topicId &&
+      (!payload.projectId ||
+        request.objectType !== "Update" ||
+        source?.objectType !== "Project" ||
+        source.objectId !== payload.projectId)
+    )
+      throw Error("Geen geldige projectvraag.")
+    const decision = topicId
+      ? this.addEntry(state, topicId, "decision", decisionText, options)
+      : new UpdateManagementService().addUpdate(
+          state,
+          {
+            objectType: "Project",
+            objectId: payload.projectId!,
+            date: todayAsLocalDate(options.now) as LocalDate,
+            type: "Beslissing",
+            text: decisionText,
+          },
+          options,
+        )
     const now = options.now ?? new Date()
     const actorId = activeActorId(decision.state)
     const records = cloneDomainCollections(decision.state.records)

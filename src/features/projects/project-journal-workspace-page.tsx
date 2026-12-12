@@ -1,7 +1,15 @@
+import { ProjectEntry } from "./project-entry"
+import { Register, Documents } from "./project-register"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { MarkdownContent } from "../journal/markdown-content"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom"
 import { buildPlanningJournal } from "../../application/queries/planning-journal-query"
 import { buildProjectJournalWorkspace } from "../../application/queries"
 import { buildProjectBudgetModel } from "../../application/queries/budget-query"
@@ -14,7 +22,6 @@ import {
   Collapsible,
   EmptyState,
   ErrorState,
-  KpiStrip,
   ViewBar,
   WorkspaceGrid,
   WorkspacePage,
@@ -32,8 +39,9 @@ import "../journal/project-journal.css"
 import { ProjectCurrentStatus } from "./project-current-status"
 import { ProjectDossierHeader } from "./project-dossier-header"
 import "./project-workspace-page.css"
+import "./project-daily.css"
 
-type WorkspaceView = "dashboard" | "journal"
+type WorkspaceView = "dashboard" | "journal" | "actions" | "documents"
 const journalService = new ProjectJournalService()
 
 function Dashboard({
@@ -43,6 +51,7 @@ function Dashboard({
 }) {
   const state = useAppStore((store) => store.session!.state)
   const projectId = workspace.project.id
+  const location = useLocation()
   const budget = buildProjectBudgetModel(state, projectId)
   const meetings = (state.indices.meetingsByProject.get(projectId) ?? [])
     .filter(
@@ -62,9 +71,6 @@ function Dashboard({
       ((item.objectType === "Project" && item.objectId === projectId) ||
         (item.objectType === "Topic" && topicIds.has(item.objectId))),
   )
-  const nextAction = [...workspace.openActions].sort((left, right) =>
-    (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999"),
-  )[0]
   const nextMilestone = [
     ...workspace.upcomingPlanning.map((item) => ({
       id: item.id,
@@ -83,24 +89,6 @@ function Dashboard({
   ].sort((left, right) => left.date.localeCompare(right.date))[0]
   const sections = [
     {
-      title: "Open acties",
-      items: workspace.openActions.map((item) => ({
-        id: item.id,
-        label: item.content,
-        context: item.topic?.title ?? "Projectniveau",
-        route: `/actions?actie=${item.id}`,
-      })),
-    },
-    {
-      title: "Beslissingen gevraagd",
-      items: workspace.pendingDecisionRequests.map((item) => ({
-        id: item.evidence.id,
-        label: item.question,
-        context: item.topic?.title ?? "Projectniveau",
-        route: `/projects/${workspace.project.id}/journal?topicId=${item.topic?.id ?? ""}&entryId=${item.evidence.id}`,
-      })),
-    },
-    {
       title: "Recente beslissingen",
       items: workspace.recentDecisions.map((item) => ({
         id: item.id,
@@ -113,139 +101,54 @@ function Dashboard({
   return (
     <div className="project-dashboard">
       <ProjectCurrentStatus key={projectId} project={workspace.project} />
-      <div className="project-overview-next">
-        <section
-          className="project-dashboard__section"
-          aria-label="Eerstvolgende actie"
-        >
-          <header>
-            <h2>Eerstvolgende actie</h2>
-            <Link to={`/actions?project=${projectId}`}>Alle acties</Link>
-          </header>
-          {nextAction ? (
-            <>
-              <RecordInspectorTrigger type="action" id={nextAction.id}>
-                {nextAction.content}
-              </RecordInspectorTrigger>
-              <p>
-                {nextAction.owner?.displayName ?? "Niet toegewezen"} ·{" "}
-                {nextAction.dueDate
-                  ? formatLocalDate(nextAction.dueDate)
-                  : "Geen deadline"}
-              </p>
-            </>
-          ) : (
-            <p>
-              Geen open acties. Voeg vanuit het Journaal een actie toe bij het
-              onderwerp dat je opvolgt.
-            </p>
-          )}
-        </section>
-        <section
-          className="project-dashboard__section"
-          aria-label="Volgend planningsmoment"
-        >
-          <header>
-            <h2>Volgend planningsmoment</h2>
-            <Link to={`/projects/${projectId}/planning`}>Planning</Link>
-          </header>
-          {nextMilestone ? (
-            <>
-              <Link
-                to={`/planning?project=${projectId}&inspect=${nextMilestone.id}`}
-              >
-                {nextMilestone.title}
-              </Link>
-              <p>{formatLocalDate(nextMilestone.date)}</p>
-            </>
-          ) : (
-            <p>Nog geen volgend planningsmoment vastgelegd.</p>
-          )}
-        </section>
-      </div>
-      {workspace.criticalTopics.length ||
-      workspace.pendingDecisionRequests.length ? (
-        <div className="project-overview-attention" role="note">
-          <strong>Aandacht nodig</strong>
-          <span>
-            {workspace.criticalTopics.length} onderwerpen die aandacht vragen ·{" "}
-            {workspace.pendingDecisionRequests.length} open beslissingsvragen
-          </span>
-          <Link to={`/projects/${projectId}/journal`}>
-            Bekijk in het Journaal
+      <Register workspace={workspace} />
+      {nextMilestone && (
+        <div className="work-line milestone">
+          <strong>Volgend planningsmoment</strong>
+          <Link state={location.state} to={`/projects/${projectId}/planning`}>
+            {nextMilestone.title}
           </Link>
+          <small>{formatLocalDate(nextMilestone.date)}</small>
         </div>
-      ) : null}
+      )}
+      <section className="work-register topic-summary">
+        <header>
+          <h2>
+            Actieve topics <small>{workspace.activeTopics.length}</small>
+          </h2>
+        </header>
+        {workspace.activeTopics.map((t) => (
+          <Link
+            className="work-line"
+            state={location.state}
+            key={t.topic.id}
+            to={`/projects/${projectId}/journal?topicId=${t.topic.id}`}
+          >
+            <code>{t.topic.code}</code>
+            <strong>{t.topic.title}</strong>
+            <span>{t.owner?.displayName ?? "—"}</span>
+            <small>{t.openActions.length} open</small>
+            <span>
+              {formatLocalDate(t.lastActivityAt.slice(0, 10) as LocalDate)}
+            </span>
+          </Link>
+        ))}
+      </section>
       <CustomFieldDetails entity="projects" recordId={projectId} />
       <Collapsible
         title="Dossierdetails"
         summary={`${workspace.openActions.length} open acties · ${meetings.length} komende overleggen`}
       >
         <p>
-          Voortgang: <strong>{workspace.project.progressPercent ?? 0}%</strong>{" "}
+          Voortgang:{" "}
+          <strong>
+            {workspace.project.progressPercent === undefined
+              ? "—"
+              : workspace.project.progressPercent + "%"}
+          </strong>{" "}
           · Omvang:{" "}
           <strong>{workspace.project.size ?? "Niet ingeschaald"}</strong>
         </p>
-        <KpiStrip
-          ariaLabel="Projectkerncijfers"
-          items={[
-            {
-              id: "topics",
-              label: "Actieve topics",
-              value: (
-                <Link to={`/projects/${projectId}/journal`}>
-                  {workspace.activeTopics.length}
-                </Link>
-              ),
-            },
-            {
-              id: "actions",
-              label: "Open acties",
-              value: (
-                <Link to={`/actions?project=${projectId}`}>
-                  {workspace.openActions.length}
-                </Link>
-              ),
-              tone: workspace.openActions.length ? "attention" : "positive",
-            },
-            {
-              id: "requests",
-              label: "Beslissingen gevraagd",
-              value: (
-                <button
-                  className="record-inspector-trigger"
-                  onClick={() =>
-                    document
-                      .getElementById("project-decisions-required")
-                      ?.scrollIntoView({ block: "nearest" })
-                  }
-                >
-                  {workspace.pendingDecisionRequests.length}
-                </button>
-              ),
-              tone: workspace.pendingDecisionRequests.length
-                ? "attention"
-                : "neutral",
-            },
-            {
-              id: "critical",
-              label: "Aandacht nodig",
-              value: (
-                <button
-                  className="record-inspector-trigger"
-                  onClick={() =>
-                    document
-                      .getElementById("project-critical-topics")
-                      ?.scrollIntoView({ block: "nearest" })
-                  }
-                >
-                  {workspace.criticalTopics.length}
-                </button>
-              ),
-              tone: workspace.criticalTopics.length ? "attention" : "positive",
-            },
-          ]}
-        />
         <div className="project-dashboard__grid">
           {sections.map((section) => (
             <section
@@ -265,7 +168,9 @@ function Dashboard({
                 <ul>
                   {section.items.slice(0, 6).map((item) => (
                     <li key={item.id}>
-                      <Link to={item.route}>{item.label}</Link>
+                      <Link state={location.state} to={item.route}>
+                        {item.label}
+                      </Link>
                       <small>{item.context}</small>
                     </li>
                   ))}
@@ -445,6 +350,10 @@ function NewTopicBar({
 }
 
 export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
+  const { projectId } = useParams()
+  return <ProjectBody key={projectId + ":" + view} view={view} />
+}
+function ProjectBody({ view }: { view: WorkspaceView }) {
   const { projectId, topicId } = useParams<{
     projectId: string
     topicId?: string
@@ -453,6 +362,7 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
   const [parameters, setParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
+  const location = useLocation()
   const selectedTopicId = parameters.get("topicId") ?? topicId
   const selectedEntryId = parameters.get("entryId")
   const selection: JournalSelection | undefined = selectedTopicId
@@ -478,7 +388,7 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
       })
       return
     }
-    setParameters(updated, { replace: true })
+    setParameters(updated, { replace: true, state: location.state })
   }
   const [selectedProjectActionId, setSelectedProjectActionId] = useState<
     UUID | undefined
@@ -561,6 +471,15 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
         (topic) => topic.topic.id === selection.topicId,
       )
     : undefined
+  const visibleEntries = workspace.projectEntries.filter(
+    (entry) =>
+      entry.type !== "action" &&
+      (!query.trim() ||
+        entry.content
+          .toLocaleLowerCase("nl")
+          .includes(query.trim().toLocaleLowerCase("nl"))),
+  )
+
   const projectActions = workspace.projectEntries.filter(
     (entry) => entry.type === "action",
   )
@@ -586,17 +505,21 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
         primaryAction={
           view === "journal" ? (
             <Button onClick={() => setShowNewTopic(true)}>+ Nieuw topic</Button>
-          ) : (
-            <Button
-              onClick={() =>
-                navigate(`/projects/${workspace.project.id}/journal`)
-              }
-            >
-              Open journaal
-            </Button>
-          )
+          ) : null
         }
       />
+      <ProjectEntry
+        workspace={workspace}
+        overview={view === "dashboard"}
+        newTopic={() => setShowNewTopic(true)}
+      />
+      {showNewTopic && (
+        <NewTopicBar
+          projectId={workspace.project.id}
+          onClose={() => setShowNewTopic(false)}
+          onStatus={setStatus}
+        />
+      )}
       {message ? (
         <p
           className={`journal-message${message.error ? " is-error" : ""}`}
@@ -605,25 +528,35 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
           {message.text}
         </p>
       ) : null}
-      {view === "dashboard" ? (
+      {view === "actions" ? (
+        <Register full workspace={workspace} />
+      ) : view === "documents" ? (
+        <Documents workspace={workspace} />
+      ) : view === "dashboard" ? (
         <Dashboard workspace={workspace} />
       ) : (
         <>
           {planningJournal.length ? (
-            <section
-              className="project-dashboard__section"
-              aria-label="Planning in het journaal"
-            >
-              <h2>Planning en mijlpalen</h2>
-              <ul>
-                {planningJournal.map((item) => (
-                  <li key={item.id}>
-                    <Link to={item.route}>{item.title}</Link>
-                    <small>{item.detail}</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <details className="milestone-list">
+              <summary>
+                Planning en mijlpalen · {planningJournal.length}
+              </summary>
+              <section
+                className="project-dashboard__section"
+                aria-label="Planning in het journaal"
+              >
+                <ul>
+                  {planningJournal.map((item) => (
+                    <li key={item.id}>
+                      <Link state={location.state} to={item.route}>
+                        {item.title}
+                      </Link>
+                      <small>{item.detail}</small>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </details>
           ) : null}
           <ViewBar
             primary={
@@ -650,13 +583,6 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
               />
             </label>
           </ViewBar>
-          {showNewTopic ? (
-            <NewTopicBar
-              projectId={workspace.project.id}
-              onClose={() => setShowNewTopic(false)}
-              onStatus={setStatus}
-            />
-          ) : null}
           <WorkspaceGrid
             className={`journal-workspace journal-workspace--${density}`}
             inspector={
@@ -686,39 +612,30 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
               ) : undefined
             }
           >
-            {workspace.projectEntries
-              .filter(
-                (entry) =>
-                  entry.type !== "action" &&
-                  (!query.trim() ||
-                    entry.content
-                      .toLocaleLowerCase("nl")
-                      .includes(query.trim().toLocaleLowerCase("nl"))),
-              )
-              .map((entry) => (
-                <article
-                  key={entry.id}
-                  id={`journal-entry-${entry.id}`}
-                  className={`project-level-entry${selectedEntryId === entry.id ? " is-selected" : ""}`}
-                >
-                  <div>
-                    <small>
-                      Projectniveau ·{" "}
-                      {entry.type === "decision" ? "Beslissing" : "Update"} ·{" "}
-                      {entry.date}
-                    </small>
-                    <MarkdownContent>{entry.content}</MarkdownContent>
-                    {entry.createdBy ? (
-                      <RecordInspectorTrigger
-                        type="actor"
-                        id={entry.createdBy.id}
-                      >
-                        {entry.createdBy.displayName}
-                      </RecordInspectorTrigger>
-                    ) : null}
-                  </div>
-                </article>
-              ))}
+            {visibleEntries.map((entry) => (
+              <article
+                key={entry.id}
+                id={`journal-entry-${entry.id}`}
+                className={`project-level-entry${selectedEntryId === entry.id ? " is-selected" : ""}`}
+              >
+                <div>
+                  <small>
+                    Projectniveau ·{" "}
+                    {entry.type === "decision" ? "Beslissing" : "Update"} ·{" "}
+                    {entry.date}
+                  </small>
+                  <MarkdownContent>{entry.content}</MarkdownContent>
+                  {entry.createdBy ? (
+                    <RecordInspectorTrigger
+                      type="actor"
+                      id={entry.createdBy.id}
+                    >
+                      {entry.createdBy.displayName}
+                    </RecordInspectorTrigger>
+                  ) : null}
+                </div>
+              </article>
+            ))}
             {visibleWorkspace.activeTopics.length ||
             visibleWorkspace.closedTopics.length ||
             visibleProjectActions.length ? (
@@ -737,13 +654,13 @@ export function ProjectWorkspacePage({ view }: { view: WorkspaceView }) {
                 }}
                 onMutation={setStatus}
               />
-            ) : (
+            ) : visibleEntries.length ? null : (
               <EmptyState
                 title={query ? "Geen topics gevonden" : "Geen actieve topics"}
                 description={
                   query
                     ? "Pas de filter aan."
-                    : "Maak een topic om de projectopvolging te starten."
+                    : "Voeg hierboven rechtstreeks een bijdrage toe of maak een topic."
                 }
               />
             )}

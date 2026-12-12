@@ -56,7 +56,12 @@ export function AppHeader() {
   const loadedFileName = useAppStore((state) => state.loadedFileName)
   const session = useAppStore((state) => state.session)
   const compact =
-    !!session && location.pathname.replace(/\/$/, "") === "/portfolio"
+    !!session &&
+    (location.pathname.replace(/\/$/, "") === "/portfolio" ||
+      (/^\/projects\/[^/]+(?:\/(?:overview|dashboard|actions|documents|journal|planning|budget|topics(?:\/[^/]+)?))?\/?$/.test(
+        location.pathname,
+      ) &&
+        !location.pathname.startsWith("/projects/new")))
   useEffect(() => {
     if (!compact || !saveFeedback.startsWith("Bestand gedownload")) return
     const id = window.setTimeout(() => setSaveFeedback(""), 3200)
@@ -562,6 +567,7 @@ export function AppHeader() {
         </div>
         {compact ? (
           <button
+            aria-description={dirty ? "Back-up nodig" : undefined}
             className={"save-grid" + (dirty ? " dirty" : "")}
             ref={download}
             onClick={() => void saveDataFile()}
@@ -574,7 +580,6 @@ export function AppHeader() {
             disabled={saving || session.hasBlockingIssues}
           >
             <Icon name="download" />
-            {dirty && <span className="sr-only">Back-up nodig</span>}
           </button>
         ) : (
           <>

@@ -172,10 +172,7 @@ export function ProjectCurrentStatus({ project }: { project: Project }) {
           </small>
         </>
       ) : (
-        <p>
-          Nog geen actuele stand vastgelegd. Beschrijf kort waar dit project
-          staat en wat de volgende stap is.
-        </p>
+        <p>Nog geen actuele stand vastgelegd.</p>
       )}
       {editing ? (
         <StatusForm project={project} onClose={() => setEditing(false)} />

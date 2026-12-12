@@ -1,40 +1,32 @@
-import type { ReactNode } from "react"
+import { InlineDate } from "./inline-date"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { currentAppRoute, withReturnTo } from "../../app/routing"
 import { useAppStore } from "../../app/state/app-store"
+import { editPortfolio } from "../../application/services/portfolio-edit"
 import {
-  Badge,
   Button,
   FavoriteButton,
-  KpiStrip,
   OverflowMenu,
-  PageHeader,
 } from "../../design-system/components"
-import type { Project } from "../../domain"
-import { formatLocalDate } from "../../utils"
+import { projectStatuses, type Project } from "../../domain"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
+import { portfolioReturn } from "../portfolio/portfolio-return"
 import "./project-dossier-header.css"
 
-export type ProjectDossierTab = "dashboard" | "journal" | "planning" | "budget"
-
-interface ProjectDossierHeaderProps {
-  project: Project
-  activeTab: ProjectDossierTab
-  actions?: ReactNode
-  primaryAction?: ReactNode
-  openTopicCount?: number
+const tabs = {
+  dashboard: "Overzicht",
+  journal: "Journaal",
+  actions: "Acties",
+  planning: "Planning",
+  budget: "Budget",
+  documents: "Documenten",
 }
-
-const tabs: readonly [
-  ProjectDossierTab,
-  string,
-  (project: Project) => string,
-][] = [
-  ["dashboard", "Overzicht", (project) => `/projects/${project.id}`],
-  ["journal", "Journaal", (project) => `/projects/${project.id}/journal`],
-  ["planning", "Planning", (project) => `/projects/${project.id}/planning`],
-  ["budget", "Budget", (project) => `/projects/${project.id}/budget`],
-]
+export type ProjectDossierTab = keyof typeof tabs
+function path(id: string, tab: string) {
+  return "/projects/" + id + (tab === "dashboard" ? "" : "/" + tab)
+}
 
 export function ProjectDossierHeader({
   project,
@@ -42,140 +34,261 @@ export function ProjectDossierHeader({
   actions,
   primaryAction,
   openTopicCount,
-}: ProjectDossierHeaderProps) {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const session = useAppStore((state) => state.session)!
-  const chapter = session.state.indices.chapterById.get(project.chapterId)
+}: {
+  project: Project
+  activeTab: ProjectDossierTab
+  actions?: ReactNode
+  primaryAction?: ReactNode
+  openTopicCount?: number
+}) {
+  const navigate = useNavigate(),
+    location = useLocation()
+  const state = useAppStore((s) => s.session!.state)
+  const chapter = state.indices.chapterById.get(project.chapterId)
   const cluster = project.clusterId
-    ? session.state.indices.clusterById.get(project.clusterId)
+    ? state.indices.clusterById.get(project.clusterId)
     : undefined
-  const coordinator = project.coordinatorActorId
-    ? session.state.indices.actorById.get(project.coordinatorActorId)
-    : undefined
-
-  return (
-    <div className="project-dossier-header">
-      <nav
-        className="project-dossier-header__breadcrumb"
-        aria-label="Kruimelpad"
+  const back = portfolioReturn(
+    location.state,
+    state.records.config[0]!.dataSetId,
+  )
+  const list = back?.ids ?? []
+  const index = list.indexOf(project.id)
+  const prev = index > 0 ? list[index - 1] : undefined,
+    next = index >= 0 ? list[index + 1] : undefined
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [error, setError] = useState("")
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    if (el) setSlot(document.getElementById("sheet-slot"))
+  }, [])
+  useEffect(() => {
+    function move(e: KeyboardEvent) {
+      if (
+        !e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.defaultPrevented ||
+        document.querySelector("[role=dialog], [role=alertdialog]") ||
+        (e.target instanceof Element &&
+          e.target.closest("input,select,textarea,[contenteditable]"))
+      )
+        return
+      const target =
+        e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : undefined
+      if (target) {
+        e.preventDefault()
+        navigate(path(target, activeTab), { state: location.state })
+      }
+    }
+    window.addEventListener("keydown", move)
+    return () => window.removeEventListener("keydown", move)
+  }, [prev, next, activeTab, navigate, location.state])
+  function edit(column: string, value: string) {
+    try {
+      const store = useAppStore.getState()
+      store.replaceDomainState(
+        editPortfolio(store.session!.state, [
+          { id: project.id, column, value },
+        ]),
+      )
+      setError("")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ongeldige waarde.")
+    }
+  }
+  const bar = (
+    <div className="dossier-bar">
+      <Link
+        className="back-grid"
+        aria-label="Terug naar portfolio"
+        state={location.state}
+        to={back?.route ?? "/portfolio"}
       >
-        <Link to="/portfolio">Portfolio</Link>
-        <span aria-hidden="true">/</span>
-        <span>{chapter?.title ?? "Onbekend hoofdstuk"}</span>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{project.code}</span>
-      </nav>
-
-      <PageHeader
-        eyebrow={project.code}
-        title={project.title}
-        description={`${chapter?.title ?? "Onbekend hoofdstuk"} · ${cluster?.title ?? "Zonder cluster"}`}
-        actions={
-          <>
-            {primaryAction ?? (
-              <Button
-                onClick={() =>
-                  navigate(
-                    withReturnTo(
-                      `/projects/${project.id}/edit`,
-                      currentAppRoute(location),
-                    ),
-                  )
-                }
-              >
-                Project bewerken
-              </Button>
-            )}
-            <OverflowMenu label="Projectacties">
-              {primaryAction ? (
-                <Button
-                  variant="tertiary"
-                  onClick={() =>
-                    navigate(
-                      withReturnTo(
-                        `/projects/${project.id}/edit`,
-                        currentAppRoute(location),
-                      ),
-                    )
-                  }
-                >
-                  Project bewerken
-                </Button>
-              ) : null}
-              {actions}
-              <RecordInspectorTrigger type="file" id={project.id}>
-                Bestandsverwijzing toevoegen
-              </RecordInspectorTrigger>
-              <FavoriteButton
-                route={`/projects/${project.id}`}
-                label={`${project.code} · ${project.title}`}
-                kind="Project"
-              />
-            </OverflowMenu>
-          </>
-        }
-      />
-
-      <KpiStrip
-        className="project-dossier-header__summary"
-        ariaLabel="Projectstatus"
-        items={[
-          {
-            id: "status",
-            label: "Status",
-            value: (
-              <Badge
-                tone={
-                  project.status === "Afgesloten"
-                    ? "success"
-                    : project.status === "Geannuleerd"
-                      ? "danger"
-                      : "info"
-                }
-              >
-                {project.status}
-              </Badge>
-            ),
-          },
-          { id: "phase", label: "Fase", value: project.phase || "—" },
-          {
-            id: "coordinator",
-            label: "Coördinator",
-            value: coordinator ? (
-              <RecordInspectorTrigger type="actor" id={coordinator.id}>
-                {coordinator.displayName}
-              </RecordInspectorTrigger>
-            ) : (
-              "—"
-            ),
-          },
-          {
-            id: "period",
-            label: "Projectperiode",
-            value: `${formatLocalDate(project.startDate)} – ${formatLocalDate(project.plannedEndDate)}`,
-          },
-        ]}
-      />
-
+        ← <span>Portfolio</span>
+      </Link>
+      {index >= 0 && (
+        <div className="dossier-siblings">
+          <button
+            disabled={!prev}
+            aria-label="Vorig project"
+            title="Vorig project (Alt + ←)"
+            onClick={() =>
+              prev && navigate(path(prev, activeTab), { state: location.state })
+            }
+          >
+            ‹
+          </button>
+          <small>
+            {index + 1} / {list.length}
+          </small>
+          <button
+            aria-label="Volgend project"
+            disabled={!next}
+            title="Volgend project (Alt + →)"
+            onClick={() =>
+              next && navigate(path(next, activeTab), { state: location.state })
+            }
+          >
+            ›
+          </button>
+        </div>
+      )}
+      <code>{project.code}</code>
+      <h1 title={project.title}>{project.title}</h1>
+      <small className="project-location">
+        {chapter?.title} · {cluster?.title ?? "Zonder cluster"}
+      </small>
+      {primaryAction}
+      <OverflowMenu label="Projectacties">
+        <Button
+          variant="tertiary"
+          onClick={() =>
+            navigate(
+              withReturnTo(path(project.id, "edit"), currentAppRoute(location)),
+            )
+          }
+        >
+          Project bewerken
+        </Button>
+        {actions}
+        <RecordInspectorTrigger type="file" id={project.id}>
+          Bestandsverwijzing toevoegen
+        </RecordInspectorTrigger>
+        <FavoriteButton
+          route={path(project.id, "dashboard")}
+          label={project.code + " · " + project.title}
+          kind="Project"
+        />
+      </OverflowMenu>
+    </div>
+  )
+  return (
+    <div className="project-dossier-header" ref={attach}>
+      {slot ? createPortal(bar, slot) : bar}
       <nav
         className="project-dossier-header__tabs"
         aria-label="Projectdossierweergave"
       >
-        {tabs.map(([key, label, route]) => (
+        {Object.entries(tabs).map(([key, label]) => (
           <Link
             key={key}
-            to={route(project)}
-            className={activeTab === key ? "is-active" : undefined}
-            aria-current={activeTab === key ? "page" : undefined}
+            state={location.state}
+            to={path(project.id, key)}
+            aria-label={key === "documents" ? "Documenten" : undefined}
+            aria-current={key === activeTab ? "page" : undefined}
           >
-            {label}
-            {key === "journal" && openTopicCount !== undefined ? (
+            {key === "documents" ? (
+              <>
+                <span className="full-doc">Documenten</span>
+                <span className="short-doc" aria-hidden="true">
+                  Docs
+                </span>
+              </>
+            ) : (
+              label
+            )}
+            {key === "journal" && openTopicCount !== undefined && (
               <span>{openTopicCount}</span>
-            ) : null}
+            )}
           </Link>
         ))}
       </nav>
+      <div
+        className="dossier-meta"
+        data-expanded={expanded}
+        role="group"
+        aria-label="Projectstatus"
+        key={project.id}
+      >
+        <label>
+          Status
+          <select
+            aria-label="Status van project"
+            value={project.status}
+            onChange={(e) => edit("status", e.target.value)}
+          >
+            {projectStatuses.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Coördinator
+          <select
+            value={project.coordinatorActorId ?? ""}
+            onChange={(e) => edit("coordinator", e.target.value)}
+          >
+            <option value="">Niet toegewezen</option>
+            {state.records.actors
+              .filter(
+                (a) =>
+                  a.id === project.coordinatorActorId ||
+                  (a.active && a.audit.active),
+              )
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.displayName}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button
+          className="more-properties"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Minder" : "Meer"}
+        </button>
+        {(
+          ["phase", "startDate", "plannedEndDate", "progressPercent"] as const
+        ).map((key, i) => {
+          const value = String(project[key] ?? "")
+          if (key === "startDate" || key === "plannedEndDate") {
+            const title = key === "startDate" ? "Start" : "Einde"
+            return (
+              <label key={key}>
+                {title}
+                <InlineDate
+                  label={title}
+                  value={value}
+                  commit={(date) => edit(key, date)}
+                />
+              </label>
+            )
+          }
+          return (
+            <label key={key + value}>
+              {["Fase", "Start", "Einde", "Gereed %"][i]}
+              <input
+                type={i === 0 ? "text" : i === 3 ? "number" : "date"}
+                step={i === 3 ? "any" : undefined}
+                defaultValue={value}
+                placeholder="—"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.currentTarget.value = value
+                    e.currentTarget.blur()
+                  } else if (e.key === "Enter") e.currentTarget.blur()
+                }}
+                onBlur={(e) => {
+                  if (e.target.value !== value) {
+                    edit(key, e.target.value)
+                    e.target.value = value
+                  }
+                }}
+              />
+            </label>
+          )
+        })}
+      </div>
+      {error && (
+        <div role="alert">
+          {error}
+          <button onClick={() => setError("")}>Sluiten</button>
+        </div>
+      )}
     </div>
   )
 }

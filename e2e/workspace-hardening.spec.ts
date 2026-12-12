@@ -51,7 +51,9 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
       await page.evaluate((hash) => {
         window.location.hash = hash
       }, `#/${route}`)
-      await expect(page.locator("main h1").first()).toBeVisible()
+      await expect(
+        page.locator("main h1, .dossier-bar h1").first(),
+      ).toBeVisible()
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -63,6 +65,7 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
         fullPage: true,
       })
     }
+    await page.locator(".milestone-list summary").click()
     await page
       .getByRole("region", { name: "Planning in het journaal" })
       .getByRole("link", { name: "Controleoplevering" })
@@ -99,7 +102,7 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
   await expect(
     page.getByRole("button", { name: "Sessie herstellen" }),
   ).toHaveCount(0)
-  await expect(page.locator("main h1").first()).toBeVisible()
+  await expect(page.locator("main h1, .dossier-bar h1").first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

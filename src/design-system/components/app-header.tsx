@@ -39,7 +39,11 @@ function actionCreateRoute(
   return `/actions?${parameters.toString()}`
 }
 
-export function AppHeader() {
+export function AppHeader({
+  onSlot,
+}: {
+  onSlot: (node: HTMLDivElement | null) => void
+}) {
   const navigate = useNavigate()
   const location = useLocation()
   const [search, setSearch] = useState("")
@@ -58,6 +62,7 @@ export function AppHeader() {
   const compact =
     !!session &&
     (location.pathname.replace(/\/$/, "") === "/portfolio" ||
+      /^\/meetings\/[0-9a-f-]{36}\/?$/i.test(location.pathname) ||
       (/^\/projects\/[^/]+(?:\/(?:overview|dashboard|actions|documents|journal|planning|budget|topics(?:\/[^/]+)?))?\/?$/.test(
         location.pathname,
       ) &&
@@ -417,7 +422,7 @@ export function AppHeader() {
               Sneltoetsen <kbd>?</kbd>
             </button>
           </div>
-          <div id="sheet-slot" />
+          <div ref={onSlot} id="sheet-slot" />
         </>
       ) : (
         <div className="app-header__brand">

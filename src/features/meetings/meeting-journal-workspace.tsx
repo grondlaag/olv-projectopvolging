@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { QuickSubject, ActionFollow } from "./workflow"
 import { LiveEntries, MeetingNavigator } from "./live-journal"
 import { useMemo, useState } from "react"
@@ -151,13 +152,23 @@ export function MeetingProcessingWorkspace({
                     journal.blocks[blockIndex - 1]?.context.project?.id !==
                       context.project?.id) && (
                     <small>
-                      {[
-                        context.cluster?.title,
-                        context.project &&
-                          context.project.code + " · " + context.project.title,
-                      ]
-                        .filter(Boolean)
-                        .join(" \u00b7 ")}
+                      {context.cluster?.title}
+                      {context.cluster && context.project ? " · " : ""}
+                      {context.project && (
+                        <Link
+                          className="meeting-project-link"
+                          to={
+                            "/projects/" +
+                            context.project.id +
+                            "/journal" +
+                            (context.topic
+                              ? "?topicId=" + context.topic.id
+                              : "")
+                          }
+                        >
+                          {context.project.code} · {context.project.title}
+                        </Link>
+                      )}
                     </small>
                   )}
                   {context.topic ? (

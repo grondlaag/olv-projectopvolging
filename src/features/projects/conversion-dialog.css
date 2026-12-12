@@ -1,0 +1,58 @@
+.conversion {
+  width: min(440px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: var(--border-thin);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+  color: var(--color-ink);
+  font: var(--font-size-sm)/1.45 var(--font-family-sans);
+}
+.conversion::backdrop {
+  background: #14212d55;
+}
+.conversion h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.conversion form,
+.conversion fieldset:not([hidden]),
+.conversion label {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.conversion fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.conversion label {
+  gap: 4px;
+}
+.conversion input,
+.conversion select {
+  width: 100%;
+  min-width: 0;
+  border: var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px;
+  font: inherit;
+}
+.conversion footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: var(--border-thin);
+  padding-top: 12px;
+}
+.conversion p {
+  margin: 6px 0;
+  color: var(--color-ink-muted);
+}
+.conversion [role="alert"] {
+  color: var(--color-danger);
+}

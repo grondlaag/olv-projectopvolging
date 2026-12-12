@@ -4,6 +4,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
 test.setTimeout(240_000)
 
 async function openDataFile(page: Page, path: string) {
+  if (await page.getByLabel("Bestandsmenu").isVisible())
+    await page.getByLabel("Bestandsmenu").click()
   await page.getByRole("button", { name: "JSON openen", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await dialog.locator('input[type="file"]').setInputFiles(path)
@@ -201,6 +203,7 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
   await download.saveAs(exportedPath)
   await openDataFile(page, exportedPath)
 
+  await page.keyboard.press("Control+k")
   const globalSearch = page.getByRole("combobox", { name: "Globaal zoeken" })
   await globalSearch.fill("PRJ-REL-09")
   await expect(

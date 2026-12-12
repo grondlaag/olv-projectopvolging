@@ -1,110 +1,3 @@
-.app-shell:has(.sheet) {
-  --header-height: 46px;
-  --workspace-top: 46px;
-  --color-ink: #202124;
-  --color-paper: #fff;
-  --color-panel: #f7f8f9;
-  --color-border: #e5e7eb;
-  --radius-sm: 5px;
-  --control-height-md: 32px;
-}
-.app-shell .app-header.workspace-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  height: var(--header-height);
-  background: white;
-  border-bottom: 1px solid #e3e6e9;
-  position: sticky;
-  top: 0;
-  font:
-    13px/1.35 Inter,
-    system-ui,
-    sans-serif;
-}
-.workspace-bar #sheet-slot {
-  flex: 1;
-  min-width: 0;
-}
-.workspace-bar .app-header__session {
-  display: flex;
-  flex: none;
-  gap: 0;
-}
-.workspace-bar .app-header__quick-create:not(.creating) {
-  display: none;
-}
-.workspace-bar .app-header__quick-create.creating {
-  position: fixed;
-  top: 4px;
-  right: 60px;
-  background: white;
-}
-.workspace-bar .app-header__search {
-  position: fixed;
-  inset: 5px auto auto 50%;
-  transform: translateX(-50%);
-  width: min(560px, 96vw);
-  z-index: 5;
-  box-shadow: 0 6px 26px #16213422;
-  background: white;
-}
-.workspace-bar .app-header__search:not(.searching) {
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  pointer-events: none;
-}
-.workspace-bar button:not(.button) {
-  cursor: pointer;
-  font: inherit;
-  border: 0;
-  border-radius: 6px;
-  color: inherit;
-  background: transparent;
-  padding: 6px 9px;
-  min-height: 30px;
-}
-.workspace-bar button:not(.button):hover,
-.workspace-bar button[aria-pressed="true"]:not(.button) {
-  background: #eff1f4;
-}
-.workspace-bar button:disabled {
-  opacity: 0.35;
-}
-.workspace-bar .olv-file:not(.button) {
-  background: #f2d568;
-  font:
-    700 11px/1 ui-monospace,
-    monospace;
-  letter-spacing: 0.03em;
-  padding: 0;
-  width: 31px;
-  height: 31px;
-}
-.workspace-bar .save-grid:not(.button) {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 6px;
-}
-.workspace-bar .save-grid.dirty:after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #c66c00;
-  border: 1px solid white;
-}
-.workspace-bar :focus-visible {
-  outline: 2px solid #97751f;
-  outline-offset: -2px;
-}
 .work-tools {
   display: flex;
   align-items: center;
@@ -142,8 +35,7 @@
   padding-inline: 12px;
   margin-left: 6px;
 }
-.work-tools > .add-project:not(.button):hover,
-.workspace-bar .olv-file:not(.button):hover {
+.work-tools > .add-project:not(.button):hover {
   background: #e8c548;
 }
 .work-tools > button b {
@@ -180,48 +72,6 @@
 }
 .context-search:focus-within {
   box-shadow: 0 0 0 1px #999fa7;
-}
-.workspace-bar [popover] {
-  position: fixed;
-  inset: 50px 60px auto auto;
-  width: min(370px, 96vw);
-  max-height: calc(100dvh - 70px);
-  margin: 0;
-  padding: 14px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid #e3e6e9;
-  border-radius: 10px;
-  box-shadow:
-    0 8px 30px #18283a1f,
-    0 1px 4px #18283a0a;
-  background: white;
-  color: #262a30;
-  font-size: 13px;
-}
-.workspace-bar [popover]:popover-open {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.workspace-bar [popover] > strong {
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.workspace-bar [popover] small {
-  font-size: 12px;
-  color: #686e76;
-}
-.workspace-bar [popover] > button {
-  text-align: left;
-}
-.workspace-bar .file-menu[popover] {
-  left: 7px;
-  right: auto;
-  width: min(280px, 96vw);
-}
-.file-menu kbd {
-  float: right;
 }
 #view-list {
   left: 49px;
@@ -399,10 +249,6 @@
   }
 }
 @media (max-width: 720px) {
-  .app-shell .app-header.workspace-bar {
-    padding: 0 5px;
-    gap: 2px;
-  }
   .work-tools {
     gap: 1px;
   }
@@ -491,18 +337,6 @@
     min-width: 26px;
     padding-inline: 4px;
   }
-}
-.workspace-bar .app-header__feedback {
-  position: absolute;
-  right: 10px;
-  top: 51px;
-  max-width: min(360px, 92vw);
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #25292f;
-  color: white;
-  box-shadow: 0 3px 12px #1112;
-  pointer-events: none;
 }
 .workspace-bar .work-panel button.panel-done {
   position: absolute;

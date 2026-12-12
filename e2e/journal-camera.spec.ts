@@ -147,6 +147,8 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   }
   await page.goto("/#/dashboard")
   async function load(buffer: Buffer) {
+    if (await page.getByLabel("Bestandsmenu").isVisible())
+      await page.getByLabel("Bestandsmenu").click()
     await page.getByRole("button", { name: "JSON openen", exact: true }).click()
     const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
     await dialog.locator("input[type=file]").setInputFiles({
@@ -202,6 +204,9 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   await page.getByText("＋ Snel invoegen").click()
   await page.getByLabel("Onderwerp", { exact: true }).fill("Los aandachtspunt")
   await page.getByRole("button", { name: "Invoegen", exact: true }).click()
+  await expect(
+    page.getByRole("link", { name: /P-000 · Algemeen/ }),
+  ).toHaveAttribute("href", /journal\?topicId=/)
   await expect(page.locator(".meeting-journal-point").last()).toContainText(
     "P-000",
   )

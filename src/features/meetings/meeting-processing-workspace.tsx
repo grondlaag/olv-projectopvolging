@@ -56,7 +56,7 @@ export function MeetingAgendaPreparation({
     <section className="meeting-section meeting-agenda meeting-agenda--grouped">
       <header>
         <div>
-          <span>Vrije volgorde · sleep een punt of gebruik de pijlen</span>
+          <span className="sr-only">Sleep een punt of gebruik de pijlen</span>
           <h2>Agenda</h2>
         </div>
         {!frozen ? (

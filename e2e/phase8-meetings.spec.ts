@@ -157,6 +157,8 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
   )
   await download.saveAs(exportedPath)
 
+  if (await page.getByLabel("Bestandsmenu").isVisible())
+    await page.getByLabel("Bestandsmenu").click()
   await page.getByRole("button", { name: "JSON openen", exact: true }).click()
   importDialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await importDialog.locator('input[type="file"]').setInputFiles(exportedPath)

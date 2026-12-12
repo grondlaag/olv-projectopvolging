@@ -1,3 +1,4 @@
+import { WorkspaceBar } from "../../design-system/components/workspace-bar"
 import { QuickSubject, Review, EditSource } from "./workflow"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { MarkdownContent } from "../journal/markdown-content"
@@ -504,6 +505,7 @@ export function MeetingDetailPage() {
   }
 
   function selectMode(nextMode: MeetingMode) {
+    setStatusMessage("")
     if (
       nextMode === "report" &&
       model &&
@@ -642,121 +644,148 @@ export function MeetingDetailPage() {
 
   return (
     <article className={`meeting-detail meeting-detail--${mode}`}>
-      <header className="meeting-line">
-        <Link to="/meetings" aria-label="Terug naar overleg">
-          ←
-        </Link>
-        <div>
-          <h1>{meeting.title}</h1>
-          <small>
-            {meeting.number && meeting.number + " · "}
-            {formatLocalDate(meeting.date)} · {model.scopeLabel}
-            {meeting.cadence &&
-              " · " +
-                {
-                  week: "Wekelijks",
-                  fortnight: "Tweewekelijks",
-                  month: "Maandelijks",
-                }[meeting.cadence]}
-          </small>
-        </div>
-        {frozen && <Badge tone="success">Historisch vastgelegd</Badge>}
-        <OverflowMenu label="Overlegacties">
-          {!frozen && (
+      <WorkspaceBar>
+        <div className="meeting-line">
+          <Link to="/meetings" aria-label="Terug naar overleg">
+            ←
+          </Link>
+          <div>
+            <h1>{meeting.title}</h1>
+            <small>
+              {meeting.number && meeting.number + " · "}
+              {formatLocalDate(meeting.date)} · {model.scopeLabel}
+              {meeting.cadence &&
+                " · " +
+                  {
+                    week: "Wekelijks",
+                    fortnight: "Tweewekelijks",
+                    month: "Maandelijks",
+                  }[meeting.cadence]}
+            </small>
+          </div>
+
+          <OverflowMenu label="Overlegacties">
+            {!frozen && (
+              <Button
+                variant="tertiary"
+                onClick={() =>
+                  navigate(
+                    withReturnTo(
+                      "/meetings/" + meeting.id + "/edit",
+                      currentAppRoute(location),
+                    ),
+                  )
+                }
+              >
+                Overleg bewerken
+              </Button>
+            )}
             <Button
               variant="tertiary"
               onClick={() =>
                 navigate(
-                  withReturnTo(
-                    "/meetings/" + meeting.id + "/edit",
-                    currentAppRoute(location),
-                  ),
+                  following
+                    ? "/meetings/" + following.id
+                    : "/meetings/new?vervolgVan=" + meeting.id,
                 )
               }
             >
-              Overleg bewerken
+              {following ? "Vervolgoverleg openen" : "Vervolgoverleg maken"}
             </Button>
-          )}
-          <Button
-            variant="tertiary"
-            onClick={() =>
-              navigate(
-                following
-                  ? "/meetings/" + following.id
-                  : "/meetings/new?vervolgVan=" + meeting.id,
-              )
-            }
-          >
-            {following ? "Vervolgoverleg openen" : "Vervolgoverleg maken"}
-          </Button>
-          <FavoriteButton
-            route={`/meetings/${meeting.id}`}
-            label={meeting.title}
-            kind="Overleg"
-          />
-        </OverflowMenu>
-      </header>
+            <FavoriteButton
+              route={`/meetings/${meeting.id}`}
+              label={meeting.title}
+              kind="Overleg"
+            />
+          </OverflowMenu>
+        </div>
+      </WorkspaceBar>
       {statusMessage && (
         <div className="meeting-notice" role="status">
           {statusMessage}
         </div>
       )}
-      <nav className="meeting-mode-nav" aria-label="Overlegmodus">
-        <button
-          className={mode === "prepare" ? "is-active" : ""}
-          onClick={() => selectMode("prepare")}
+      <div className="meeting-controls">
+        {" "}
+        <nav
+          className="meeting-mode-nav workspace-tabs"
+          aria-label="Overlegmodus"
         >
-          Agenda <span>{model.agenda.length}</span>
-        </button>
-        <button
-          className={mode === "process" ? "is-active" : ""}
-          onClick={() => selectMode("process")}
-        >
-          Overleg <span>{model.decisions.length + model.actions.length}</span>
-        </button>
-        <button
-          className={mode === "report" ? "is-active" : ""}
-          onClick={() => selectMode("report")}
-        >
-          Verslag <span>{model.reports.length}</span>
-        </button>
-      </nav>
-
+          <button
+            aria-current={mode === "prepare" ? "page" : undefined}
+            className={mode === "prepare" ? "is-active" : ""}
+            onClick={() => selectMode("prepare")}
+          >
+            Agenda <span>{model.agenda.length}</span>
+          </button>
+          <button
+            aria-current={mode === "process" ? "page" : undefined}
+            className={mode === "process" ? "is-active" : ""}
+            onClick={() => selectMode("process")}
+          >
+            Overleg <span>{model.decisions.length + model.actions.length}</span>
+          </button>
+          <button
+            aria-current={mode === "report" ? "page" : undefined}
+            className={mode === "report" ? "is-active" : ""}
+            onClick={() => selectMode("report")}
+          >
+            Verslag <span>{model.reports.length}</span>
+          </button>
+        </nav>
+        {mode === "prepare" ||
+        (mode === "report" && model.selectedReport && !stale) ? (
+          <div
+            className="meeting-document-actions"
+            aria-label="Documentuitvoer"
+          >
+            <Button
+              aria-label="Kopieer voor Outlook"
+              title="Kopieer voor Outlook"
+              variant="tertiary"
+              onClick={() =>
+                void exportDocument(
+                  mode === "prepare" ? "agenda" : "report",
+                  "copy",
+                )
+              }
+            >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path d="M16 5V3H3v13h2" />
+              </svg>
+              <span>Kopieer voor Outlook</span>
+            </Button>
+            <Button
+              aria-label={mode === "prepare" ? "Agenda PDF" : "Verslag PDF"}
+              variant="secondary"
+              onClick={() =>
+                void exportDocument(
+                  mode === "prepare" ? "agenda" : "report",
+                  "pdf",
+                )
+              }
+            >
+              PDF
+            </Button>
+          </div>
+        ) : null}
+      </div>{" "}
+      {frozen && <Badge tone="success">Historisch vastgelegd</Badge>}
       {stale && (
         <p role="alert" className="meeting-notice">
           Concept verouderd. Actualiseer en controleer het verslag vóór het
           delen.
         </p>
       )}
-      {mode === "prepare" ||
-      (mode === "report" && model.selectedReport && !stale) ? (
-        <div className="meeting-document-actions" aria-label="Documentuitvoer">
-          <span>{mode === "prepare" ? "Agenda delen" : "Verslag delen"}</span>
-          <Button
-            variant="tertiary"
-            onClick={() =>
-              void exportDocument(
-                mode === "prepare" ? "agenda" : "report",
-                "copy",
-              )
-            }
-          >
-            Kopieer voor Outlook
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              void exportDocument(
-                mode === "prepare" ? "agenda" : "report",
-                "pdf",
-              )
-            }
-          >
-            {mode === "prepare" ? "Agenda PDF" : "Verslag PDF"}
-          </Button>
-        </div>
-      ) : null}
-
       {frozen && mode !== "report" ? (
         <div className="meeting-frozen-warning">
           <strong>Definitieve historische toestand</strong>
@@ -766,7 +795,6 @@ export function MeetingDetailPage() {
           </span>
         </div>
       ) : null}
-
       {mode === "prepare" ? (
         <div className="meeting-workspace">
           <main>
@@ -929,7 +957,6 @@ export function MeetingDetailPage() {
         >
           <header className="meeting-report-toolbar">
             <div>
-              <span>Verslaghistoriek</span>
               <h2>
                 {model.selectedReport
                   ? `Verslag versie ${model.selectedReport.version}`
@@ -939,11 +966,13 @@ export function MeetingDetailPage() {
             <div>
               {!frozen ? (
                 <>
-                  <Button variant="secondary" onClick={saveDraft}>
-                    {model.selectedReport?.status === "Concept"
-                      ? "Concept actualiseren"
-                      : "Conceptverslag maken"}
-                  </Button>
+                  {(!model.selectedReport || stale) && (
+                    <Button variant="secondary" onClick={saveDraft}>
+                      {model.selectedReport?.status === "Concept"
+                        ? "Concept actualiseren"
+                        : "Conceptverslag maken"}
+                    </Button>
+                  )}
                   <Button
                     disabled={!!stale || !model.selectedReport}
                     onClick={() => setConfirmFinalize(true)}
@@ -982,7 +1011,7 @@ export function MeetingDetailPage() {
               <Button onClick={finalize}>Ja, definitief maken</Button>
             </div>
           ) : null}
-          {model.reports.length ? (
+          {model.reports.length > 1 ? (
             <nav
               className="meeting-report-versions"
               aria-label="Verslagversies"
@@ -1074,7 +1103,6 @@ export function MeetingDetailPage() {
           )}
         </div>
       )}
-
       {panel?.type === "agenda" ? (
         <AgendaPanel
           meetingId={meeting.id}

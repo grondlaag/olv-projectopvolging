@@ -362,3 +362,7 @@ mutaties, de JSON-grens valideert Zod-structuren en domeinintegriteit controleer
 verwijzingen. Beide worden in JSON en IndexedDB bewaard en zetten dirty state.
 Alle overige persoonlijke voorkeuren blijven lokaal. Zie
 [ADR-021](decisions/ADR-021-custom-fields-portfolio-views.md).
+
+## Dossierwerkruimte
+
+De applicatieshell stelt de actieve werkbalk beschikbaar via de React-context WorkspaceSlot. Portfolio, project en overleg plaatsen hun eigen bediening via WorkspaceBar in die ene balk. Zonder slot wordt de inhoud lokaal weergegeven. De gemeenschappelijke stijlen staan in het designsysteem. Dossieromzettingen worden voorbereid in de applicatieservice dossier-conversion. De dialoog toont het voorstel en controleert de sessie bij bevestiging. Zie ADR 025.

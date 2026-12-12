@@ -286,3 +286,7 @@ Optionele velden op `meetings[]` zijn `cadence` (`week`, `fortnight`, `month`) e
 ## Overleg en verslagselectie (ADR 024)
 
 Optionele velden binnen de bestaande JSON-versie. Projecten kunnen `systemInbox` dragen voor één actief P-000. Agendapunten ondersteunen `section`, `purpose`, `minutes` (0 tot 1440) en `recurring`. Overleg bewaart desgewenst `agendaVersions`, `followActions`, `ignoreActions`, `includedEntries`, `omittedEntries`, `edits`, `outcomes`, `endedAt` en `reportStyle`. De selecties bevatten bron-ID's. Een bron mag niet tegelijk in beide lijsten van hetzelfde paar staan. Een verslagregel kan `entryId` naar een update, vraag of actie bevatten. Bestaande definitieve snapshots zonder bron blijven leesbaar. Oudere concepten kunnen eenmalig actualisatie vragen.
+
+## Dossieromzettingen
+
+De bestaande evidencecollectie bevat na bevestiging een record van type `TopicToProject` of `ProjectToTopic` op het bronproject. De beschrijving bevat JSON met `topicId`, `destination`, `topics` (oude ID's en codes) en `changedCodes`. De verwijzing volgt de actuele projectouder van het topic. Oudere bestanden zonder deze records blijven bruikbaar. Zie ADR 025.

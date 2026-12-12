@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { JournalBoard } from "../journal/board"
 import {
   Link,
+  Navigate,
   useLocation,
   useNavigate,
   useParams,
@@ -443,6 +444,25 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
       <ErrorState
         title="Project niet gevonden"
         description="Dit project-ID bestaat niet in de geopende gegevensset."
+      />
+    )
+  }
+  const movedTopic =
+    selectedTopicId &&
+    session.state.indices.topicById.get(selectedTopicId as UUID)
+  if (
+    movedTopic &&
+    movedTopic.projectId &&
+    movedTopic.projectId !== projectId
+  ) {
+    const target = new URLSearchParams(parameters)
+    target.set("topicId", movedTopic.id)
+    return (
+      <Navigate
+        replace
+        to={
+          "/projects/" + movedTopic.projectId + "/journal?" + target.toString()
+        }
       />
     )
   }

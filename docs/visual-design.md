@@ -752,3 +752,7 @@ De vaste puntenbalk opent de agenda en toont de positie en het actieve punt. Geb
 ## Overleg van agenda tot concept
 
 Snel invoegen, actieselectie en versiehistoriek klappen lokaal open. Focus toont één punt en behoudt de invoervelden bij het wisselen. Lange bijdragen groeien in het invoerveld en kunnen in de leesweergave worden uitgeklapt. Het verslag biedt tekst en op brede schermen een tabelindeling. Op smalle schermen staan bron en tekst onder elkaar. Bron bewerken benoemt het effect op het projectjournaal. De afdruk verbergt bewerkingsknoppen.
+
+## Compacte navigatie
+
+Portfolio, project en overleg delen de bestandsknop en opslagactie. De projectnaam of overlegnaam blijft boven de inhoud staan. Project en overleg gebruiken dezelfde tabtypografie en gele markering. De knoppen voor kopiëren en PDF staan naast de overlegmodi. De kopieerknop behoudt op mobiele schermen een toegankelijke naam. De versiekeuze verschijnt vanaf twee versies. Bij een actueel concept verdwijnt de overbodige actualisatieknop. Vanuit het overleg opent de projectnaam de gekoppelde journaalcontext.

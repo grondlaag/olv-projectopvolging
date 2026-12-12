@@ -1,3 +1,4 @@
+import { ConversionDialog } from "../projects/conversion-dialog"
 import { CustomFieldRecordEditor } from "../custom-fields/custom-field-inputs"
 import { useMemo, useState, type FormEvent } from "react"
 import type {
@@ -75,6 +76,7 @@ export function JournalPropertiesPanel({
   const request = entry
     ? topicModel?.decisionRequests.find((item) => item.evidence.id === entry.id)
     : undefined
+  const [convert, setConvert] = useState(false)
   const [topicTitle, setTopicTitle] = useState(topicModel?.topic.title ?? "")
   const [entryContent, setEntryContent] = useState(entry?.content ?? "")
   const [question, setQuestion] = useState("")
@@ -500,6 +502,23 @@ export function JournalPropertiesPanel({
             recordId={entry.id}
           />
         ) : null}
+        {!entry &&
+          !processingMeetingId &&
+          topicModel.topic.projectId &&
+          topicModel.topic.status === "Open" && (
+            <>
+              <Button variant="secondary" onClick={() => setConvert(true)}>
+                Topic naar project
+              </Button>
+              {convert && (
+                <ConversionDialog
+                  projectId={topicModel.topic.projectId}
+                  topicId={topicModel.topic.id}
+                  close={() => setConvert(false)}
+                />
+              )}
+            </>
+          )}
         <section className="properties-section">
           <h3>Vergadering</h3>
           {links.length ? (

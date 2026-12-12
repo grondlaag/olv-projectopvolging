@@ -358,13 +358,6 @@
   font-size: 12px;
 }
 
-.meeting-mode-nav {
-  display: flex;
-  gap: 26px;
-  margin: 30px 0 22px;
-  border-bottom: 1px solid var(--color-border);
-}
-
 .meeting-document-actions {
   display: flex;
   align-items: center;
@@ -380,31 +373,6 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.meeting-mode-nav button {
-  display: flex;
-  gap: 8px;
-  padding: 10px 2px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--color-ink-muted);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.meeting-mode-nav button.is-active {
-  border-bottom-color: var(--color-brand-primary);
-  color: var(--color-brand-deep);
-}
-
-.meeting-mode-nav button span {
-  min-width: 22px;
-  padding: 1px 5px;
-  border-radius: 10px;
-  background: var(--color-surface-muted);
-  font-size: 11px;
 }
 
 .meeting-frozen-warning {
@@ -1819,16 +1787,6 @@
 .meetings-page .meeting-line small {
   flex: 1;
   min-width: 0;
-}
-.meeting-detail .meeting-mode-nav {
-  gap: 18px;
-  margin: 6px 0 10px;
-  overflow: visible;
-}
-.meeting-mode-nav button {
-  padding: 8px 0;
-  gap: 4px;
-  font-size: 13px;
 }
 .meeting-notice {
   font-size: 12px;

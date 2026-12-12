@@ -1,6 +1,9 @@
 import { InlineDate } from "./inline-date"
-import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useState, type ReactNode } from "react"
+import { WorkspaceBar } from "../../design-system/components/workspace-bar"
+import { ConversionDialog } from "./conversion-dialog"
+import { conversionTarget } from "../../application/services/dossier-conversion"
+import { isProjectClosed } from "../../application/queries/portfolio-query"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { currentAppRoute, withReturnTo } from "../../app/routing"
 import { useAppStore } from "../../app/state/app-store"
@@ -57,12 +60,10 @@ export function ProjectDossierHeader({
   const index = list.indexOf(project.id)
   const prev = index > 0 ? list[index - 1] : undefined,
     next = index >= 0 ? list[index + 1] : undefined
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [convert, setConvert] = useState(false)
+  const target = conversionTarget(state, project.id)
   const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState("")
-  const attach = useCallback((el: HTMLDivElement | null) => {
-    if (el) setSlot(document.getElementById("sheet-slot"))
-  }, [])
   useEffect(() => {
     function move(e: KeyboardEvent) {
       if (
@@ -187,6 +188,13 @@ export function ProjectDossierHeader({
         >
           Project bewerken
         </Button>
+        {!project.systemInbox &&
+          !target &&
+          !isProjectClosed(project.status) && (
+            <Button variant="tertiary" onClick={() => setConvert(true)}>
+              Project naar topic
+            </Button>
+          )}
         {actions}
         <RecordInspectorTrigger type="file" id={project.id}>
           Bestandsverwijzing toevoegen
@@ -200,10 +208,23 @@ export function ProjectDossierHeader({
     </div>
   )
   return (
-    <div className="project-dossier-header" data-tab={activeTab} ref={attach}>
-      {slot ? createPortal(bar, slot) : bar}
+    <div className="project-dossier-header" data-tab={activeTab}>
+      <WorkspaceBar>{bar}</WorkspaceBar>
+      {convert && (
+        <ConversionDialog
+          projectId={project.id}
+          close={() => setConvert(false)}
+        />
+      )}
+      {target && (
+        <Link
+          to={"/projects/" + target.projectId + "/journal?topicId=" + target.id}
+        >
+          Verder als topic · {target.title} →
+        </Link>
+      )}
       <nav
-        className="project-dossier-header__tabs"
+        className="project-dossier-header__tabs workspace-tabs"
         aria-label="Projectdossierweergave"
       >
         {Object.entries(tabs).map(([key, label]) => (

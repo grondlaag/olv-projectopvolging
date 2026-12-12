@@ -1,4 +1,5 @@
-import { useEffect } from "react"
+import { WorkspaceSlot } from "./workspace-slot"
+import { useEffect, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import {
   restoreDataSession,
@@ -15,6 +16,7 @@ import { Button } from "./button"
 import { AppHeader } from "./app-header"
 import { MainNavigation } from "./main-navigation"
 import "./shell.css"
+import "./workspace-bar.css"
 
 function workspaceLinkForPath(state: NormalizedDomainState, pathname: string) {
   const topicMatch = pathname.match(
@@ -53,6 +55,7 @@ function workspaceLinkForPath(state: NormalizedDomainState, pathname: string) {
 }
 
 export function AppShell() {
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   useDialogFocusManagement()
   const location = useLocation()
   const dirty = useAppStore((state) => state.dirty)
@@ -113,7 +116,7 @@ export function AppShell() {
       <button className="skip-link" type="button" onClick={skipToContent}>
         Ga naar inhoud
       </button>
-      <AppHeader />
+      <AppHeader onSlot={setSlot} />
       {persistenceError ? (
         <p className="session-recovery" role="alert">
           {persistenceError}
@@ -144,7 +147,9 @@ export function AppShell() {
       <div className="app-shell__body">
         <MainNavigation />
         <main className="app-shell__main" id="main-content" tabIndex={-1}>
-          <Outlet />
+          <WorkspaceSlot value={slot}>
+            <Outlet />
+          </WorkspaceSlot>
         </main>
       </div>
       <RecordInspectorController />

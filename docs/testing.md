@@ -289,3 +289,7 @@ dat onderwerp en verzendknop bereikbaar blijven.
 ## Overlegjournaal
 
 De test in `e2e/journal-camera.spec.ts` gebruikt een gesimuleerde camera op 390 px en controleert navigatie, conceptbescherming, invoer in T-000, actiedeadline, vraag, beslissing en de terugkeer naar het project na JSON-heropening. Foto's blijven buiten de verslagtekst. Controleer bij ingebruikname ook de cameratoestemming en opname op een echte telefoon. `src/tests/meeting-journal-flow.test.ts` controleert de compacte historiek bij een vervolgoverleg.
+
+## Dossieromzettingen
+
+De synthetische tests in `src/tests/dossier-conversion.test.ts` controleren onder meer heropening, dubbele codes, financiële en planningskoppelingen, P-000, conceptagenda's en definitieve rapporten. De browserproef in `e2e/dossier-conversion.spec.ts` doorloopt voorstellen, annuleren en bevestigen in beide richtingen. De synthetische taakafhankelijkheid is in deze positieve proef verwijderd. Een afzonderlijke negatieve test controleert dat een gesplitste afhankelijkheid de omzetting blokkeert.

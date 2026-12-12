@@ -1,5 +1,5 @@
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
-import { createPortal } from "react-dom"
+import { WorkspaceBar } from "../../design-system/components/workspace-bar"
 import { Icon } from "../../design-system/components/icon"
 import { ColumnPicker } from "./column-picker"
 import { customization } from "../../application/services/customization-service"
@@ -147,10 +147,6 @@ export function PortfolioGrid({
   const pref =
     layoutKey(dataset) +
     (saved ? "." + saved.id : template ? "." + template : "")
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    setSlot(document.getElementById("sheet-slot"))
-  }, [])
   const closePanel = (id: string) => document.getElementById(id)?.hidePopover()
   const [menu, setMenu] = useState<{ key: string; x: number; y: number }>()
   useEffect(() => {
@@ -714,251 +710,241 @@ export function PortfolioGrid({
       }
     >
       <h1 className="sr-only">Portfolio</h1>
-      {slot &&
-        createPortal(
-          <div className="work-tools">
-            <button
-              className="switch-view"
-              popoverTarget="view-list"
-              aria-label="Portfolio weergaven"
-            >
-              Portfolio <span>{saved?.name ?? template}</span> ⌄
-            </button>
-            <div id="view-list" className="work-panel" popover="auto">
-              <strong>Weergaven</strong>
-              <div className="mode-buttons">
-                {[
-                  ["tree", "Structuur"],
-                  ["flat", "Tabel"],
-                  ["board", "Kanban"],
-                ].map(([key, name]) => (
-                  <button
-                    key={key}
-                    aria-pressed={mode === key}
-                    onClick={() => {
-                      switchMode(key!)
-                      closePanel("view-list")
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              {mode === "tree" && (
-                <div className="level-list">
-                  {["Hoofdstukken", "Clusters", "Projecten", "Onderwerpen"]
-                    .slice(0, small ? 3 : 4)
-                    .map((v, i) => (
-                      <button
-                        key={v}
-                        aria-pressed={level === i + 1}
-                        aria-label={"Niveau " + (i + 1) + " · " + v}
-                        onClick={() => {
-                          setLevel(i + 1)
-                          setExceptions(new Set())
-                          closePanel("view-list")
-                        }}
-                      >
-                        {i + 1} · {v}
-                      </button>
-                    ))}
-                </div>
-              )}
-              <strong>Projectoverzicht</strong>
-              <button
-                onClick={() => {
-                  chooseView()
-                  closePanel("view-list")
-                }}
-              >
-                Standaard
-              </button>
-              {presets}
-              <button
-                onClick={() => switchMode("/planning?weergave=capaciteit")}
-              >
-                Teamplanning ↗
-              </button>
-              <button onClick={() => switchMode("/budget")}>
-                Financieel ↗
-              </button>
-              {views.length > 0 && <strong>Opgeslagen weergaven</strong>}
-              {views.map((v) => (
+      <WorkspaceBar>
+        <div className="work-tools">
+          <button
+            className="switch-view"
+            popoverTarget="view-list"
+            aria-label="Portfolio weergaven"
+          >
+            Portfolio <span>{saved?.name ?? template}</span> ⌄
+          </button>
+          <div id="view-list" className="work-panel" popover="auto">
+            <strong>Weergaven</strong>
+            <div className="mode-buttons">
+              {[
+                ["tree", "Structuur"],
+                ["flat", "Tabel"],
+                ["board", "Kanban"],
+              ].map(([key, name]) => (
                 <button
-                  key={v.id}
-                  aria-pressed={saved?.id === v.id}
+                  key={key}
+                  aria-pressed={mode === key}
                   onClick={() => {
-                    chooseView(v.id)
+                    switchMode(key!)
                     closePanel("view-list")
                   }}
                 >
-                  {v.name}
+                  {name}
                 </button>
               ))}
-              <button popoverTarget="view-settings">Weergaven beheren…</button>
             </div>
-            <label className={"context-search" + (search ? " filled" : "")}>
-              <Icon name="search" />
-              <input
-                type="search"
-                aria-label="Zoekterm"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    onSearch("")
-                    e.currentTarget.blur()
-                  }
-                }}
-                placeholder="Zoek in portfolio…"
-                value={search}
-                onChange={(e) => onSearch(e.target.value)}
-              />
-            </label>
-            {canUndo && (
+            {mode === "tree" && (
+              <div className="level-list">
+                {["Hoofdstukken", "Clusters", "Projecten", "Onderwerpen"]
+                  .slice(0, small ? 3 : 4)
+                  .map((v, i) => (
+                    <button
+                      key={v}
+                      aria-pressed={level === i + 1}
+                      aria-label={"Niveau " + (i + 1) + " · " + v}
+                      onClick={() => {
+                        setLevel(i + 1)
+                        setExceptions(new Set())
+                        closePanel("view-list")
+                      }}
+                    >
+                      {i + 1} · {v}
+                    </button>
+                  ))}
+              </div>
+            )}
+            <strong>Projectoverzicht</strong>
+            <button
+              onClick={() => {
+                chooseView()
+                closePanel("view-list")
+              }}
+            >
+              Standaard
+            </button>
+            {presets}
+            <button onClick={() => switchMode("/planning?weergave=capaciteit")}>
+              Teamplanning ↗
+            </button>
+            <button onClick={() => switchMode("/budget")}>Financieel ↗</button>
+            {views.length > 0 && <strong>Opgeslagen weergaven</strong>}
+            {views.map((v) => (
               <button
-                title="Ongedaan maken (Ctrl+Z)"
-                aria-label="Ongedaan maken"
-                onClick={undo}
+                key={v.id}
+                aria-pressed={saved?.id === v.id}
+                onClick={() => {
+                  chooseView(v.id)
+                  closePanel("view-list")
+                }}
               >
-                <Icon name="undo" />
+                {v.name}
+              </button>
+            ))}
+            <button popoverTarget="view-settings">Weergaven beheren…</button>
+          </div>
+          <label className={"context-search" + (search ? " filled" : "")}>
+            <Icon name="search" />
+            <input
+              type="search"
+              aria-label="Zoekterm"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  onSearch("")
+                  e.currentTarget.blur()
+                }
+              }}
+              placeholder="Zoek in portfolio…"
+              value={search}
+              onChange={(e) => onSearch(e.target.value)}
+            />
+          </label>
+          {canUndo && (
+            <button
+              title="Ongedaan maken (Ctrl+Z)"
+              aria-label="Ongedaan maken"
+              onClick={undo}
+            >
+              <Icon name="undo" />
+            </button>
+          )}
+          <button
+            aria-label="Filters"
+            title="Filters"
+            popoverTarget="filter-menu"
+          >
+            <Icon name="filter" />
+            <span>Filters</span>
+            {filterTotal > 0 && <b>{filterTotal}</b>}
+          </button>
+          <div className="work-panel" popover="auto" id="filter-menu">
+            <strong>Filters</strong>
+            {small && (
+              <button
+                className="panel-done"
+                popoverTarget="filter-menu"
+                popoverTargetAction="hide"
+              >
+                Gereed
               </button>
             )}
-            <button
-              aria-label="Filters"
-              title="Filters"
-              popoverTarget="filter-menu"
-            >
-              <Icon name="filter" />
-              <span>Filters</span>
-              {filterTotal > 0 && <b>{filterTotal}</b>}
-            </button>
-            <div className="work-panel" popover="auto" id="filter-menu">
-              <strong>Filters</strong>
-              {small && (
-                <button
-                  className="panel-done"
-                  popoverTarget="filter-menu"
-                  popoverTargetAction="hide"
-                >
-                  Gereed
-                </button>
-              )}
-              {children}
-              {Object.entries(fieldFilter).map(
-                ([k, v]) =>
-                  v && (
-                    <button
-                      key={k}
-                      onClick={() =>
-                        setFieldFilter({ ...fieldFilter, [k]: "" })
-                      }
-                    >
-                      {title(k)} · {v} ×
-                    </button>
-                  ),
-              )}
-              {filterTotal > 0 && (
-                <button className="reset-all" onClick={reset}>
-                  Alles wissen
-                </button>
-              )}
-            </div>
-            {!kanban && (
-              <>
-                <button
-                  aria-label="Kolommen"
-                  popoverTarget="column-menu"
-                  title="Kolommen"
-                >
-                  <Icon name="columns" />
-                  <span>Kolommen</span>
-                </button>
-                <div className="work-panel" popover="auto" id="column-menu">
-                  <strong>{small ? "Mobiele velden" : "Kolommen"}</strong>
-                  {small && (
-                    <button
-                      className="panel-done"
-                      popoverTarget="column-menu"
-                      popoverTargetAction="hide"
-                    >
-                      Gereed
-                    </button>
-                  )}
-                  <ColumnPicker
-                    columns={cols.slice(2)}
-                    available={available}
-                    title={title}
-                    mobile={small}
-                    phone={phone}
-                    setPhone={(phone) => setLayout({ ...layout, phone })}
-                    change={changeColumns}
-                    freeze={freeze}
-                    pinned={pinned}
-                    reset={() =>
-                      setLayout({ ...layout, pinned: [], widths: {} })
-                    }
-                    add={() => {
-                      closePanel("column-menu")
-                      setAdding(true)
-                    }}
-                  />
-                </div>
-              </>
-            )}
-            <button
-              aria-label="Weergave instellen"
-              popoverTarget="view-settings"
-              title="Weergave instellen"
-            >
-              <Icon name="sliders" />
-              <span>Weergave</span>
-            </button>
-            <div className="work-panel" popover="auto" id="view-settings">
-              <strong>Weergave instellen</strong>
-              {small && (
-                <button
-                  className="panel-done"
-                  popoverTarget="view-settings"
-                  popoverTargetAction="hide"
-                >
-                  Gereed
-                </button>
-              )}
-              {!small && (
-                <label>
-                  Rijhoogte
-                  <select
-                    aria-label="Rijhoogte"
-                    value={layout.height}
-                    onChange={(e) =>
-                      setLayout({ ...layout, height: Number(e.target.value) })
-                    }
+            {children}
+            {Object.entries(fieldFilter).map(
+              ([k, v]) =>
+                v && (
+                  <button
+                    key={k}
+                    onClick={() => setFieldFilter({ ...fieldFilter, [k]: "" })}
                   >
-                    <option value={26}>Compact</option>
-                    <option value={32}>Standaard</option>
-                    <option value={40}>Ruim</option>
-                  </select>
-                </label>
-              )}
-              {settings(
-                Object.fromEntries(
-                  Object.entries(fieldFilter)
-                    .filter(([, v]) => v)
-                    .map(([k, v]) => ["column." + k, v]),
+                    {title(k)} · {v} ×
+                  </button>
                 ),
-              )}
-            </div>
-            <button
-              className="add-project"
-              aria-label="+ Nieuw project"
-              title="Nieuw project"
-              onClick={() => navigate("/projects/new")}
-            >
-              <Icon name="plus" />
-              <span>Project</span>
-            </button>
-          </div>,
-          slot,
-        )}
+            )}
+            {filterTotal > 0 && (
+              <button className="reset-all" onClick={reset}>
+                Alles wissen
+              </button>
+            )}
+          </div>
+          {!kanban && (
+            <>
+              <button
+                aria-label="Kolommen"
+                popoverTarget="column-menu"
+                title="Kolommen"
+              >
+                <Icon name="columns" />
+                <span>Kolommen</span>
+              </button>
+              <div className="work-panel" popover="auto" id="column-menu">
+                <strong>{small ? "Mobiele velden" : "Kolommen"}</strong>
+                {small && (
+                  <button
+                    className="panel-done"
+                    popoverTarget="column-menu"
+                    popoverTargetAction="hide"
+                  >
+                    Gereed
+                  </button>
+                )}
+                <ColumnPicker
+                  columns={cols.slice(2)}
+                  available={available}
+                  title={title}
+                  mobile={small}
+                  phone={phone}
+                  setPhone={(phone) => setLayout({ ...layout, phone })}
+                  change={changeColumns}
+                  freeze={freeze}
+                  pinned={pinned}
+                  reset={() => setLayout({ ...layout, pinned: [], widths: {} })}
+                  add={() => {
+                    closePanel("column-menu")
+                    setAdding(true)
+                  }}
+                />
+              </div>
+            </>
+          )}
+          <button
+            aria-label="Weergave instellen"
+            popoverTarget="view-settings"
+            title="Weergave instellen"
+          >
+            <Icon name="sliders" />
+            <span>Weergave</span>
+          </button>
+          <div className="work-panel" popover="auto" id="view-settings">
+            <strong>Weergave instellen</strong>
+            {small && (
+              <button
+                className="panel-done"
+                popoverTarget="view-settings"
+                popoverTargetAction="hide"
+              >
+                Gereed
+              </button>
+            )}
+            {!small && (
+              <label>
+                Rijhoogte
+                <select
+                  aria-label="Rijhoogte"
+                  value={layout.height}
+                  onChange={(e) =>
+                    setLayout({ ...layout, height: Number(e.target.value) })
+                  }
+                >
+                  <option value={26}>Compact</option>
+                  <option value={32}>Standaard</option>
+                  <option value={40}>Ruim</option>
+                </select>
+              </label>
+            )}
+            {settings(
+              Object.fromEntries(
+                Object.entries(fieldFilter)
+                  .filter(([, v]) => v)
+                  .map(([k, v]) => ["column." + k, v]),
+              ),
+            )}
+          </div>
+          <button
+            className="add-project"
+            aria-label="+ Nieuw project"
+            title="Nieuw project"
+            onClick={() => navigate("/projects/new")}
+          >
+            <Icon name="plus" />
+            <span>Project</span>
+          </button>
+        </div>
+      </WorkspaceBar>
 
       {menu && (
         <div className="grid-context" style={{ left: menu.x, top: menu.y }}>

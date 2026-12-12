@@ -94,7 +94,8 @@ herstelpunt gemaakt, bereikbaar via **Openen → Herstelpunt vóór import**.
 Mislukte lokale writes worden zichtbaar gemeld. Onleesbare hersteldata wordt
 niet automatisch verwijderd.
 
-Schemas 1.0 en 1.1 worden expliciet naar 1.2 genormaliseerd. Bestaande IDs en
+De toepassing migreert schema’s 1.0, 1.1 en 1.2 bij het openen naar schema 1.3.
+De applicatieversie (1.2.0) staat los van de schemaversie. Bestaande IDs en
 relaties blijven behouden. Bekende velden en relaties worden gevalideerd;
 onbekende recordvelden, collecties en bestandsmetadata blijven behouden bij
 import, bewerking, export en lokaal herstel. Onbekende schemaversies blokkeren.

@@ -2,7 +2,7 @@
 
 ## Huidige situatie
 
-Versie 1.1 gebruikt een lokaal JSON-bestand als draagbare opslagadapter en
+De toepassing gebruikt een lokaal JSON-bestand als draagbare opslagadapter en
 IndexedDB voor sessieherstel. De React-UI werkt tegen application services,
 genormaliseerde domain state en repository-/gatewaycontracten.
 

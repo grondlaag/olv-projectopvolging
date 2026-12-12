@@ -216,7 +216,7 @@ describe("overlegwerkruimte", () => {
       ),
     ).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: /^Verwerken/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Overleg \d/ }))
     expect(window.location.hash).toContain("modus=process")
     fireEvent.click(screen.getByLabelText(/Anna/))
     expect(

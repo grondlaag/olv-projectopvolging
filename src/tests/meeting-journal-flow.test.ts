@@ -79,7 +79,7 @@ function setup() {
 }
 
 describe("vrije overlegagenda en doorlopend journaal", () => {
-  it("deelt een hoofdstukkop over verschillende clusters en toont alle open acties", () => {
+  it("deelt een hoofdstukkop over verschillende clusters en toont alleen open acties op de agenda", () => {
     const { state, meeting } = setup()
     const groups = buildMeetingDetailModel(
       state,
@@ -109,6 +109,9 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
       state.records.actions
         .filter(
           (action) =>
+            journal.blocks.some(
+              (block) => block.item.objectId === action.objectId,
+            ) &&
             action.audit.active &&
             !["Afgerond", "Geannuleerd"].includes(action.status),
         )
@@ -304,4 +307,26 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
       ),
     ).toThrow("definitief")
   })
+})
+
+it("blokkeert een verouderd verslag tot de nieuwe bijdrage gecontroleerd is", () => {
+  const { service, state, meeting, agenda } = setup()
+  const draft = service.saveDraftReport(state, meeting.id)
+  expect(service.isDraftCurrent(draft.state, meeting.id)).toBe(true)
+  const late = new ProjectJournalService().executeMeetingComposer(
+    draft.state,
+    agenda[0]!.id,
+    "/besluit Laatste beslissing",
+  )
+  expect(service.isDraftCurrent(late.state, meeting.id)).toBe(false)
+  expect(() => service.finalizeReport(late.state, meeting.id)).toThrow(
+    "Concept verouderd",
+  )
+  const refreshed = service.saveDraftReport(late.state, meeting.id)
+  const final = service.finalizeReport(refreshed.state, meeting.id)
+  expect(
+    final.state.records.reportItems.some((i) =>
+      i.textSnapshot.includes("Laatste beslissing"),
+    ),
+  ).toBe(true)
 })

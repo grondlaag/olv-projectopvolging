@@ -67,6 +67,7 @@ export interface AgendaMeetingLink {
 }
 
 export interface AgendaSchedulingModel {
+  series: readonly Meeting[]
   availableMeetings: readonly Meeting[]
   scheduledMeetings: readonly AgendaMeetingLink[]
 }
@@ -582,5 +583,18 @@ export function buildAgendaSchedulingModel(
         left.title.localeCompare(right.title, "nl"),
     )
 
-  return { availableMeetings, scheduledMeetings }
+  const parents = new Set(
+    state.records.meetings
+      .filter((m) => m.audit.active)
+      .map((m) => m.sourceMeetingId),
+  )
+  const series = state.records.meetings.filter(
+    (m) =>
+      m.audit.active &&
+      m.cadence &&
+      !parents.has(m.id) &&
+      (m.status === "Definitief" || m.date < fromDate) &&
+      isAgendaObjectInMeetingScope(m, objectType, objectId, references(state)),
+  )
+  return { availableMeetings, scheduledMeetings, series }
 }

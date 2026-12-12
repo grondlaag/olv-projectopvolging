@@ -37,6 +37,7 @@ export const meetingFormSchema = z
       ),
     chairActorId: optionalUuid,
     reporterActorId: optionalUuid,
+    cadence: z.enum(["", "week", "fortnight", "month"]).optional(),
     nextMeetingDate: optionalDate,
     participantActorIds: z.array(z.string()),
   })
@@ -74,6 +75,7 @@ export function meetingValuesToInput(values: MeetingFormValues): MeetingInput {
       ? { reporterActorId: values.reporterActorId as UUID }
       : {}),
     status: "Concept",
+    ...(values.cadence ? { cadence: values.cadence } : {}),
     ...(values.nextMeetingDate
       ? { nextMeetingDate: values.nextMeetingDate as LocalDate }
       : {}),

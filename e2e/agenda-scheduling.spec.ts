@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
 
@@ -83,4 +84,55 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
   const agenda = page.locator(".meeting-agenda--grouped")
   await expect(agenda).toContainText("PRJ-001 · Synthetisch renovatieproject")
   await expect(agenda).toContainText("TOP-001 Tijdelijke toegang")
+})
+
+test("vanuit het journaal klaarzetten voor een tweewekelijks overleg", async ({
+  page,
+}) => {
+  const data = JSON.parse(
+    await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
+  )
+  const project = data.records.projects[0]
+  await page.goto("/#/dashboard")
+  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "reeks.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  })
+  await dialog.getByRole("button", { name: "Bestand openen" }).click()
+  await page.goto("/#/meetings/new")
+  await page.getByLabel("Titel").fill("Bouwteam")
+  await page.getByLabel("Herhaling").selectOption("fortnight")
+  await page.getByLabel("Nummer").fill("BO-009")
+  await page.getByLabel("Datum").fill("2025-01-03")
+  await page.locator('select[name="scopeId"]').selectOption(project.id)
+  await page.getByRole("button", { name: "Overleg opslaan" }).click()
+  await expect(page.getByRole("heading", { name: "Bouwteam" })).toBeVisible()
+  const source = page.url()
+  await page.goto("/#/projects/" + project.id)
+  await page
+    .getByRole("button", {
+      name: "Tijdelijke toegang verplaatsen",
+      exact: true,
+    })
+    .click()
+  await page.getByRole("button", { name: "Agenderen", exact: true }).click()
+  await page.getByRole("radio", { name: /Bouwteam/ }).check()
+  await page
+    .getByLabel("Reden of gewenste bespreking")
+    .fill("Toegang afstemmen")
+  await page.getByRole("button", { name: "Op agenda plaatsen" }).click()
+  await expect(page.getByText(/Klaargezet voor/)).toBeVisible()
+  await page.goto(source)
+  await page.getByRole("button", { name: "Overlegacties" }).click()
+  await page.getByRole("button", { name: "Vervolgoverleg maken" }).click()
+  await expect(page.getByLabel("Datum")).toHaveValue("2025-01-17")
+  await expect(page.getByLabel("Nummer")).toHaveValue("BO-010")
+  await page.getByRole("button", { name: "Overleg opslaan" }).click()
+  await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(1)
+  await expect(page.locator(".meeting-agenda-groups")).toContainText(
+    "Toegang afstemmen",
+  )
 })

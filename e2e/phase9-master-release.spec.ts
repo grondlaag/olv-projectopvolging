@@ -173,7 +173,7 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     .getByLabel("Bronrecord")
     .selectOption({ label: "T-001 · Façade en medische toegang" })
   await panel.getByRole("button", { name: "Agendapunt opslaan" }).click()
-  await page.getByRole("button", { name: /^Verwerken/ }).click()
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
   const meetingComposer = page.getByLabel(
     "Nieuwe bijdrage aan Façade en medische toegang",
   )
@@ -240,7 +240,9 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     .click()
   await page.getByRole("searchbox", { name: "Zoeken" }).fill("OV-REL-09")
   await page.getByRole("button", { name: "Release werfoverleg openen" }).click()
-  await page.getByRole("button", { name: /^Verslag/ }).click()
+  await expect(page.getByRole("button", { name: /^Verslag \d/ })).toHaveClass(
+    "is-active",
+  )
   await expect(page.getByText("Historisch vastgelegd")).toBeVisible()
   await expect(
     page.getByText("De route wordt opgenomen in het uitvoeringsdossier."),

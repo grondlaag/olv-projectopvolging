@@ -1,5 +1,10 @@
 // @vitest-environment node
 
+import {
+  followingDate,
+  followingNumber,
+} from "../application/queries/meeting-series"
+import { JsonDataFileGateway } from "../infrastructure/json"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
@@ -531,10 +536,17 @@ describe("verwerking, bronrecords en rapporthistoriek", () => {
 
   it("maakt een nieuwe integer verslagversie en behoudt versie 1 intact", () => {
     const { meeting, action } = processedMeeting()
-    const finalized = service.finalizeReport(action.state, meeting.record.id, {
-      now,
-      createUuid,
-    })
+    const finalized = service.finalizeReport(
+      service.saveDraftReport(action.state, meeting.record.id, {
+        now,
+        createUuid,
+      }).state,
+      meeting.record.id,
+      {
+        now,
+        createUuid,
+      },
+    )
     const previousItems = structuredClone(
       finalized.state.indices.reportItemsByReport.get(finalized.record.id),
     )
@@ -556,10 +568,17 @@ describe("verwerking, bronrecords en rapporthistoriek", () => {
 
   it("blokkeert dubbele verslagversies aan de Excel-importgrens", () => {
     const { meeting, action } = processedMeeting()
-    const finalized = service.finalizeReport(action.state, meeting.record.id, {
-      now,
-      createUuid,
-    })
+    const finalized = service.finalizeReport(
+      service.saveDraftReport(action.state, meeting.record.id, {
+        now,
+        createUuid,
+      }).state,
+      meeting.record.id,
+      {
+        now,
+        createUuid,
+      },
+    )
     const records = structuredClone(finalized.state.records)
     records.reports.push({
       ...finalized.record,
@@ -662,10 +681,17 @@ describe("fase-8 Excelroundtrip", () => {
       },
       { now, createUuid },
     )
-    const final = service.finalizeReport(action.state, meeting.record.id, {
-      now,
-      createUuid,
-    })
+    const final = service.finalizeReport(
+      service.saveDraftReport(action.state, meeting.record.id, {
+        now,
+        createUuid,
+      }).state,
+      meeting.record.id,
+      {
+        now,
+        createUuid,
+      },
+    )
     const revision = service.createRevision(
       final.state,
       meeting.record.id,
@@ -707,4 +733,50 @@ describe("fase-8 Excelroundtrip", () => {
       reimported.state.indices.actionsByMeeting.get(meeting.record.id),
     ).toHaveLength(1)
   }, 30_000)
+})
+
+it("bewaart de wachtrij in JSON en neemt elk agendapunt één keer over", async () => {
+  const source = service.createMeeting(
+    createPortfolioTestSession().state,
+    meetingInput({ cadence: "fortnight" }),
+  )
+  const id = source.record.id
+  const input = {
+    title: "Toegang",
+    objectType: "Topic",
+    objectId: testIds.topicCritical,
+    discussionStatus: "Doorgeschoven",
+  } as const
+  const agenda = service.saveAgendaItem(source.state, id, input)
+  const queued = service.queueNext(agenda.state, id, input)
+  expect(() => service.queueNext(queued, id, input)).toThrow()
+  const gateway = new JsonDataFileGateway()
+  const file = await gateway.export(queued)
+  const loaded = await gateway.importText(file.text, "reeks.json")
+  expect(loaded.hasBlockingIssues).toBe(false)
+  expect(loaded.state.indices.meetingById.get(id)?.nextAgenda).toHaveLength(1)
+  const nextInput = meetingInput({
+    sourceMeetingId: id,
+    cadence: "fortnight",
+    date: "2026-08-24" as LocalDate,
+  })
+  const result = service.createMeeting(loaded.state, nextInput)
+  expect(result.state.indices.meetingById.get(id)?.nextAgenda).toBeUndefined()
+  expect(
+    result.state.indices.agendaItemsByMeeting.get(result.record.id),
+  ).toHaveLength(1)
+  expect(() => service.createMeeting(result.state, nextInput)).toThrow(
+    "al een vervolg",
+  )
+  const biweekly = { ...source.record }
+  delete biweekly.nextMeetingDate
+  expect(followingDate(biweekly, "")).toEqual("2026-08-24")
+  expect(followingNumber("BO-009")).toBe("BO-010")
+  const monthly = {
+    ...source.record,
+    date: "2028-01-31" as LocalDate,
+    cadence: "month" as const,
+  }
+  delete monthly.nextMeetingDate
+  expect(followingDate(monthly, "")).toBe("2028-02-29")
 })

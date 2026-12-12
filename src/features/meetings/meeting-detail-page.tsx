@@ -25,9 +25,7 @@ import {
   EmptyState,
   ErrorState,
   FavoriteButton,
-  KpiStrip,
   OverflowMenu,
-  PageHeader,
 } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
 import {
@@ -399,7 +397,6 @@ export function MeetingDetailPage() {
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
-  const dirty = useAppStore((state) => state.dirty)
   const requestedMode = searchParameters.get("modus")
   const mode: MeetingMode =
     requestedMode === "process" || requestedMode === "report"
@@ -447,9 +444,14 @@ export function MeetingDetailPage() {
     ? session.state.indices.meetingById.get(meeting.sourceMeetingId)
     : undefined
   const frozen = meeting.status === "Definitief"
-  const savedInNavigation = Boolean(
-    (location.state as { saved?: boolean } | null)?.saved,
+  const following = session.state.records.meetings.find(
+    (m) => m.audit.active && m.sourceMeetingId === meeting.id,
   )
+  const stale =
+    mode === "report" &&
+    !frozen &&
+    model.selectedReport?.status === "Concept" &&
+    !meetingService.isDraftCurrent(session.state, meeting.id)
 
   function commit(message: string, nextPanel?: DetailPanel) {
     setStatusMessage(message)
@@ -514,6 +516,7 @@ export function MeetingDetailPage() {
   }
 
   function saveDraft() {
+    setConfirmFinalize(false)
     try {
       const latest = useAppStore.getState().session!.state
       const result = meetingService.saveDraftReport(latest, meeting.id)
@@ -583,122 +586,77 @@ export function MeetingDetailPage() {
 
   return (
     <article className={`meeting-detail meeting-detail--${mode}`}>
-      <nav className="meeting-breadcrumb" aria-label="Kruimelpad">
-        <Link to="/meetings">Overleg</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{meeting.number ?? meeting.title}</span>
-      </nav>
-      <PageHeader
-        eyebrow={`${meeting.type}${meeting.number ? ` · ${meeting.number}` : ""}`}
-        title={meeting.title}
-        description={`${formatLocalDate(meeting.date)} · ${model.scopeLabel}`}
-        actions={
-          <>
-            {!frozen ? (
-              <Button
-                onClick={() =>
-                  navigate(
-                    withReturnTo(
-                      `/meetings/${meeting.id}/edit`,
-                      currentAppRoute(location),
-                    ),
-                  )
-                }
-              >
-                Overleg bewerken
-              </Button>
-            ) : (
-              <Badge tone="success">Historisch vastgelegd</Badge>
-            )}
-            <OverflowMenu label="Overlegacties">
-              <Button
-                variant="tertiary"
-                onClick={() =>
-                  navigate(`/meetings/new?vervolgVan=${meeting.id}`)
-                }
-              >
-                Vervolgoverleg maken
-              </Button>
-              <FavoriteButton
-                route={`/meetings/${meeting.id}`}
-                label={meeting.title}
-                kind="Overleg"
-              />
-            </OverflowMenu>
-          </>
-        }
-      />
-
-      {sourceMeeting ? (
-        <p className="meeting-source-link">
-          Vervolg op{" "}
-          <Link to={`/meetings/${sourceMeeting.id}`}>
-            {sourceMeeting.title}
-          </Link>
-        </p>
-      ) : null}
-
-      {dirty || savedInNavigation || statusMessage ? (
-        <div className="meeting-session-status" role="status">
-          <strong>
-            {statusMessage || "Bewaard in lokale sessie · back-up nodig"}
-          </strong>
+      <header className="meeting-line">
+        <Link to="/meetings" aria-label="Terug naar overleg">
+          ←
+        </Link>
+        <div>
+          <h1>{meeting.title}</h1>
           <small>
-            De wijziging blijft lokaal tot het volgende JSON-bestand wordt
-            opgeslagen.
+            {meeting.number && meeting.number + " · "}
+            {formatLocalDate(meeting.date)} · {model.scopeLabel}
+            {meeting.cadence &&
+              " · " +
+                {
+                  week: "Wekelijks",
+                  fortnight: "Tweewekelijks",
+                  month: "Maandelijks",
+                }[meeting.cadence]}
           </small>
         </div>
-      ) : null}
-
-      {mode !== "process" && (
-        <KpiStrip
-          className="meeting-summary"
-          ariaLabel="Overlegkern"
-          items={[
-            {
-              id: "status",
-              label: "Status",
-              value: (
-                <Badge tone={frozen ? "success" : "info"}>
-                  {meeting.status}
-                </Badge>
-              ),
-            },
-            { id: "scope", label: "Scope", value: meeting.scopeType },
-            {
-              id: "chair",
-              label: "Voorzitter",
-              value: model.chair?.displayName ?? "—",
-            },
-            {
-              id: "reporter",
-              label: "Verslaggever",
-              value: model.reporter?.displayName ?? "—",
-            },
-            {
-              id: "next",
-              label: "Volgend overleg",
-              value: formatLocalDate(meeting.nextMeetingDate),
-            },
-          ]}
-        />
+        {frozen && <Badge tone="success">Historisch vastgelegd</Badge>}
+        <OverflowMenu label="Overlegacties">
+          {!frozen && (
+            <Button
+              variant="tertiary"
+              onClick={() =>
+                navigate(
+                  withReturnTo(
+                    "/meetings/" + meeting.id + "/edit",
+                    currentAppRoute(location),
+                  ),
+                )
+              }
+            >
+              Overleg bewerken
+            </Button>
+          )}
+          <Button
+            variant="tertiary"
+            onClick={() =>
+              navigate(
+                following
+                  ? "/meetings/" + following.id
+                  : "/meetings/new?vervolgVan=" + meeting.id,
+              )
+            }
+          >
+            {following ? "Vervolgoverleg openen" : "Vervolgoverleg maken"}
+          </Button>
+          <FavoriteButton
+            route={`/meetings/${meeting.id}`}
+            label={meeting.title}
+            kind="Overleg"
+          />
+        </OverflowMenu>
+      </header>
+      {statusMessage && (
+        <div className="meeting-notice" role="status">
+          {statusMessage}
+        </div>
       )}
-
-      {mode === "prepare" ? (
-        <CustomFieldDetails entity="meetings" recordId={meeting.id} />
-      ) : null}
       <nav className="meeting-mode-nav" aria-label="Overlegmodus">
         <button
           className={mode === "prepare" ? "is-active" : ""}
           onClick={() => selectMode("prepare")}
         >
-          Voorbereiden <span>{model.agenda.length}</span>
+          Agenda <span>{model.agenda.length}</span>
         </button>
         <button
           className={mode === "process" ? "is-active" : ""}
           onClick={() => selectMode("process")}
         >
-          Verwerken <span>{model.decisions.length + model.actions.length}</span>
+          Overleg <span>{model.decisions.length + model.actions.length}</span>
         </button>
         <button
           className={mode === "report" ? "is-active" : ""}
@@ -708,7 +666,14 @@ export function MeetingDetailPage() {
         </button>
       </nav>
 
-      {mode === "prepare" || (mode === "report" && model.selectedReport) ? (
+      {stale && (
+        <p role="alert" className="meeting-notice">
+          Concept verouderd. Actualiseer en controleer het verslag vóór het
+          delen.
+        </p>
+      )}
+      {mode === "prepare" ||
+      (mode === "report" && model.selectedReport && !stale) ? (
         <div className="meeting-document-actions" aria-label="Documentuitvoer">
           <span>{mode === "prepare" ? "Agenda delen" : "Verslag delen"}</span>
           <Button
@@ -749,45 +714,86 @@ export function MeetingDetailPage() {
       {mode === "prepare" ? (
         <div className="meeting-workspace">
           <main>
-            <section className="meeting-section">
-              <header>
-                <div>
-                  <span>Uitgenodigd</span>
-                  <h2>Deelnemers</h2>
-                </div>
-                <strong>{model.participants.length}</strong>
-              </header>
-              {model.participants.length ? (
-                <ul className="meeting-participants">
-                  {model.participants.map(({ participant, actor }) => (
-                    <li key={participant.id}>
-                      <span>
-                        <strong>
-                          {actor?.displayName ?? "Onbekende actor"}
-                        </strong>
-                        <small>
-                          {participant.role ??
-                            actor?.organization ??
-                            actor?.type}
-                        </small>
-                      </span>
-                      <Badge
-                        tone={participant.attended ? "success" : "neutral"}
-                      >
-                        {participant.attended
-                          ? "Aanwezig"
-                          : "Nog niet geregistreerd"}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyState
-                  title="Nog geen deelnemers"
-                  description="Voeg deelnemers toe via Overleg bewerken."
-                />
+            <details className="meeting-meta">
+              <summary>
+                Details · {model.participants.length} deelnemers
+                {meeting.nextAgenda?.length
+                  ? " · " + meeting.nextAgenda.length + " in wachtrij"
+                  : ""}
+              </summary>
+              <p>
+                Voorzitter · {model.chair?.displayName ?? "—"} · Verslaggever ·{" "}
+                {model.reporter?.displayName ?? "—"} · Volgend overleg ·{" "}
+                {formatLocalDate(meeting.nextMeetingDate)}
+              </p>
+              {sourceMeeting && (
+                <p>
+                  Vervolg op{" "}
+                  <Link to={"/meetings/" + sourceMeeting.id}>
+                    {sourceMeeting.title}
+                  </Link>
+                </p>
               )}
-            </section>
+              <CustomFieldDetails entity="meetings" recordId={meeting.id} />
+              {meeting.nextAgenda?.map((item) => (
+                <p key={item.id}>
+                  {item.title} · {item.reason}{" "}
+                  <Button
+                    variant="tertiary"
+                    onClick={() =>
+                      replaceDomainState(
+                        meetingService.unqueue(
+                          useAppStore.getState().session!.state,
+                          meeting.id,
+                          item.id,
+                        ),
+                      )
+                    }
+                  >
+                    Uit wachtrij halen
+                  </Button>
+                </p>
+              ))}
+              <section className="meeting-section">
+                <header>
+                  <div>
+                    <span>Uitgenodigd</span>
+                    <h2>Deelnemers</h2>
+                  </div>
+                  <strong>{model.participants.length}</strong>
+                </header>
+                {model.participants.length ? (
+                  <ul className="meeting-participants">
+                    {model.participants.map(({ participant, actor }) => (
+                      <li key={participant.id}>
+                        <span>
+                          <strong>
+                            {actor?.displayName ?? "Onbekende actor"}
+                          </strong>
+                          <small>
+                            {participant.role ??
+                              actor?.organization ??
+                              actor?.type}
+                          </small>
+                        </span>
+                        <Badge
+                          tone={participant.attended ? "success" : "neutral"}
+                        >
+                          {participant.attended
+                            ? "Aanwezig"
+                            : "Nog niet geregistreerd"}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState
+                    title="Nog geen deelnemers"
+                    description="Voeg deelnemers toe via Overleg bewerken."
+                  />
+                )}
+              </section>
+            </details>
             <MeetingAgendaPreparation
               model={model}
               frozen={frozen}
@@ -868,7 +874,10 @@ export function MeetingDetailPage() {
                       ? "Concept actualiseren"
                       : "Conceptverslag maken"}
                   </Button>
-                  <Button onClick={() => setConfirmFinalize(true)}>
+                  <Button
+                    disabled={!!stale || !model.selectedReport}
+                    onClick={() => setConfirmFinalize(true)}
+                  >
                     Definitief maken
                   </Button>
                 </>
@@ -882,7 +891,7 @@ export function MeetingDetailPage() {
               )}
             </div>
           </header>
-          {confirmFinalize && !frozen ? (
+          {confirmFinalize && !frozen && !stale ? (
             <div className="meeting-inline-confirm" role="alert">
               <div>
                 <strong>Verslag definitief maken?</strong>

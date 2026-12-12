@@ -173,6 +173,11 @@ test("fase 9 productiepreview blijft rustig, responsive en toetsenbordbruikbaar"
       if (surface.name === "portfolio") {
         await expect(page.locator(".kpi-strip")).toHaveCount(0)
         await expect(page.locator(".sheet-foot")).toContainText("projecten")
+      } else if (surface.name === "meetings") {
+        await expect(page.locator(".kpi-strip")).toHaveCount(0)
+        await expect(page.locator(".meeting-line")).toContainText(
+          "Nieuw overleg",
+        )
       } else await expect(page.locator(".kpi-strip")).toBeVisible()
       if (surface.name === "portfolio") {
         await expect(

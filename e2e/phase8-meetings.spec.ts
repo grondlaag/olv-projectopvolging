@@ -68,7 +68,7 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
   })
   await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(2)
 
-  await page.getByRole("button", { name: /^Verwerken/ }).click()
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
   await page.locator(".meeting-process-attendance summary").click()
   await page.getByRole("checkbox").first().check()
   await expect(
@@ -157,7 +157,9 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
     .getByRole("link", { name: "Overleg" })
     .click()
   await page.getByRole("button", { name: "Fase 8 werfoverleg openen" }).click()
-  await page.getByRole("button", { name: /^Verslag/ }).click()
+  await expect(page.getByRole("button", { name: /^Verslag \d/ })).toHaveClass(
+    "is-active",
+  )
   await expect(
     page.getByRole("heading", { name: "Verslag versie 1" }),
   ).toBeVisible()

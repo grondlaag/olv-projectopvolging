@@ -21,6 +21,7 @@ interface AgendaSchedulePanelProps {
   objectType: Extract<AgendaObjectType, "Project" | "Topic">
   objectId: UUID
   sourceLabel: string
+  initialReason?: string
   onClose: () => void
   onSaved: (message: string) => void
 }
@@ -29,6 +30,7 @@ export function AgendaSchedulePanel({
   objectType,
   objectId,
   sourceLabel,
+  initialReason = "",
   onClose,
   onSaved,
 }: AgendaSchedulePanelProps) {
@@ -36,7 +38,7 @@ export function AgendaSchedulePanel({
   const session = useAppStore((state) => state.session)!
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const [meetingId, setMeetingId] = useState("")
-  const [reason, setReason] = useState("")
+  const [reason, setReason] = useState(initialReason)
   const [error, setError] = useState("")
   const model = useMemo(
     () =>
@@ -49,6 +51,8 @@ export function AgendaSchedulePanel({
     [objectId, objectType, session],
   )
 
+  const canSchedule =
+    model.availableMeetings.length > 0 || model.series.length > 0
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!meetingId) {
@@ -58,14 +62,23 @@ export function AgendaSchedulePanel({
     const latest = useAppStore.getState().session?.state
     if (!latest) return
     try {
-      const result = meetingService.saveAgendaItem(latest, meetingId as UUID, {
+      const input = {
         title: sourceLabel,
         reason,
         discussionStatus: "Te bespreken",
         objectType,
         objectId,
-      })
-      replaceDomainState(result.state)
+      } as const
+      if (meetingId.startsWith("next:")) {
+        replaceDomainState(
+          meetingService.queueNext(latest, meetingId.slice(5) as UUID, input),
+        )
+        onSaved("Klaargezet voor het volgende overleg")
+        return
+      }
+      replaceDomainState(
+        meetingService.saveAgendaItem(latest, meetingId as UUID, input).state,
+      )
       onSaved("Ingepland voor overleg in de lokale sessie")
     } catch (cause) {
       setError(
@@ -120,9 +133,34 @@ export function AgendaSchedulePanel({
           </section>
         ) : null}
 
-        {model.availableMeetings.length ? (
+        {canSchedule ? (
           <fieldset className="agenda-schedule-panel__choices">
-            <legend>Kies een gepland overleg</legend>
+            <legend>Kies een overleg</legend>
+            {model.series.map((m) => {
+              const queued = m.nextAgenda?.some(
+                (item) =>
+                  item.objectId === objectId && item.objectType === objectType,
+              )
+              return (
+                <label key={m.id}>
+                  <input
+                    type="radio"
+                    name="meetingId"
+                    disabled={queued}
+                    value={"next:" + m.id}
+                    checked={meetingId === "next:" + m.id}
+                    onChange={(e) => setMeetingId(e.target.value)}
+                  />
+                  <span>
+                    <strong>{m.title}</strong>
+                    <small>
+                      {queued ? "Al in wachtrij" : "Volgend overleg · wachtrij"}{" "}
+                      · na {formatLocalDate(m.date)}
+                    </small>
+                  </span>
+                </label>
+              )
+            })}
             {model.availableMeetings.map((meeting, index) => (
               <label key={meeting.id}>
                 <input
@@ -159,7 +197,7 @@ export function AgendaSchedulePanel({
           </div>
         )}
 
-        {model.availableMeetings.length ? (
+        {canSchedule ? (
           <label>
             <span>Reden of gewenste bespreking</span>
             <textarea
@@ -181,7 +219,7 @@ export function AgendaSchedulePanel({
           <Button variant="tertiary" onClick={onClose}>
             Annuleren
           </Button>
-          {model.availableMeetings.length ? (
+          {canSchedule ? (
             <Button type="submit">Op agenda plaatsen</Button>
           ) : null}
         </footer>

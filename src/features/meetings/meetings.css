@@ -1786,3 +1786,138 @@
     flex-direction: column;
   }
 }
+.meeting-detail {
+  padding: 8px 14px 48px;
+  min-width: 0;
+}
+.meeting-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 0;
+}
+.meeting-line h1 {
+  margin: 0;
+  font-size: clamp(17px, 2vw, 22px);
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+}
+.meeting-line > a {
+  text-decoration: none;
+  font-size: 20px;
+  color: inherit;
+  padding: 5px;
+}
+.meeting-line small,
+.meeting-meta {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+}
+.meeting-line > div:first-of-type,
+.meetings-page .meeting-line small {
+  flex: 1;
+  min-width: 0;
+}
+.meeting-detail .meeting-mode-nav {
+  gap: 18px;
+  margin: 6px 0 10px;
+  overflow: visible;
+}
+.meeting-mode-nav button {
+  padding: 8px 0;
+  gap: 4px;
+  font-size: 13px;
+}
+.meeting-notice {
+  font-size: 12px;
+  padding: 4px 8px;
+  background: var(--color-brand-pale);
+  overflow-wrap: anywhere;
+}
+.meeting-meta summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+.meeting-meta p {
+  overflow-wrap: anywhere;
+}
+.meetings-page .meeting-table :is(td, th) {
+  padding: 6px 9px;
+  vertical-align: middle;
+}
+.meetings-page .meeting-table[data-density="compact"] td {
+  padding-block: 3px;
+}
+.meeting-table th button {
+  font: inherit;
+  text-transform: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.meeting-table tbody tr {
+  cursor: pointer;
+}
+.meeting-table td small,
+.meeting-table td button small {
+  display: inline;
+  margin: 0 0 0 6px;
+}
+.meeting-table td button {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.meeting-table td button strong {
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .meeting-detail {
+    padding: 4px 6px 60px;
+  }
+  .meeting-line {
+    gap: 4px;
+  }
+  .meeting-line h1 {
+    font-size: 16px;
+  }
+  .meeting-detail .meeting-mode-nav {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .meeting-detail .meeting-document-actions > span,
+  .meeting-extra {
+    display: none;
+  }
+  .meeting-detail .meeting-document-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .meetings-page .meeting-table :is(td, th) {
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+  .meeting-table td button small {
+    display: block;
+    margin: 2px 0 0;
+  }
+  .meeting-table td button {
+    font-size: 12px;
+  }
+  .meeting-table time {
+    white-space: nowrap;
+  }
+  .meeting-detail .meeting-journal-point {
+    padding: 6px;
+  }
+}
+@media print {
+  .meeting-line,
+  .meeting-notice,
+  .meeting-meta {
+    display: none;
+  }
+}

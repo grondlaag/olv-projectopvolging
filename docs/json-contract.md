@@ -278,3 +278,7 @@ DecisionRequest ondersteunt ook rechtstreeks Project. Bestaande koppelingen
 via Update, Action en Topic blijven geldig. Oudere appversies tonen de nieuwe
 projectvragen, foto's en volgorde mogelijk niet. Gebruik dezelfde recente
 appversie voor de hele ploeg. De envelope en verplichte velden blijven gelijk.
+
+## Overlegreeksen volgens ADR 023
+
+Optionele velden op `meetings[]` zijn `cadence` (`week`, `fortnight`, `month`) en `nextAgenda` (lijst met `id`, `objectType` Project of Topic, `objectId`, `title` en optionele `reason`). De bron moet binnen de scope passen en mag maar eenmaal voorkomen in dezelfde wachtrij. De reeks volgt `sourceMeetingId`. Ontbrekende frequentie betekent eenmalig. Import maakt geen reeksen op basis van titels aan.

@@ -18,6 +18,7 @@ import {
   TopicComposer,
   type JournalSelection,
 } from "./project-journal"
+import { AgendaSchedulePanel } from "../meetings/agenda-schedule-panel"
 import { Photos } from "./photo"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import { Collapsible } from "../../design-system/components"
@@ -59,6 +60,7 @@ export function JournalBoard({
     }
   })
   const [inserting, insert] = useState<UUID | "end" | null>(null)
+  const [schedule, setSchedule] = useState<{ source: UUID; reason: string }>()
   const [menu, setMenu] = useState<UUID>()
   const [undo, setUndo] = useState<{ before: State; after: State }>()
   const [drafts, setDrafts] = useState<UUID[]>([])
@@ -269,7 +271,7 @@ export function JournalBoard({
       </button>
     )
   }
-  function controls(item: Drag, source: UUID) {
+  function controls(item: Drag, source: UUID, reason = "") {
     if (menu !== item.id) return null
     const index = order.indexOf(source)
     return (
@@ -320,6 +322,14 @@ export function JournalBoard({
               ))}
           </select>
         )}
+        <button
+          onClick={() => {
+            setSchedule({ source, reason })
+            setMenu(undefined)
+          }}
+        >
+          Agenderen
+        </button>
         <button
           onClick={async () => {
             try {
@@ -456,7 +466,7 @@ export function JournalBoard({
         <div key={key} className="entry-wrap">
           {!closed && handle(item, title)}
           {children}
-          {controls(item, id)}
+          {controls(item, id, title)}
         </div>
       )
     }
@@ -611,6 +621,23 @@ export function JournalBoard({
       aria-label="Projectjournaal"
     >
       <UnsavedFormDialog blocker={blocker} />
+      {schedule && (
+        <AgendaSchedulePanel
+          objectType={schedule.source === project ? "Project" : "Topic"}
+          objectId={schedule.source}
+          initialReason={schedule.reason}
+          sourceLabel={
+            schedule.source === project
+              ? w.project.title
+              : state.indices.topicById.get(schedule.source)!.title
+          }
+          onClose={() => setSchedule(undefined)}
+          onSaved={(msg) => {
+            setSchedule(undefined)
+            onStatus(msg)
+          }}
+        />
+      )}
       {undo && undo.after === state && (
         <button
           className="board-undo"

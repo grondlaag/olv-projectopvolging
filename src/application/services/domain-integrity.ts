@@ -766,6 +766,27 @@ export function validateDomainIntegrity(
         meeting.id,
       )
     }
+    const pending = new Set<string>()
+    for (const entry of meeting.nextAgenda ?? []) {
+      const key = entry.objectType + ":" + entry.objectId
+      if (
+        !meeting.cadence ||
+        pending.has(key) ||
+        validateAgendaObjectScope(
+          meeting,
+          entry.objectType,
+          entry.objectId,
+          meetingReferences,
+        ).length
+      )
+        add(
+          "meetings",
+          "data.meeting.queue",
+          "Ongeldig of dubbel punt voor volgend overleg.",
+          meeting.id,
+        )
+      pending.add(key)
+    }
     if (meeting.sourceMeetingId) {
       const source = meetings.get(meeting.sourceMeetingId)
       if (

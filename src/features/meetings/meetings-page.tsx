@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
   buildMeetingListItems,
@@ -11,14 +11,13 @@ import {
   Button,
   EmptyState,
   FilterPanel,
-  KpiStrip,
   PageHeader,
   SavedViewsControl,
   TableDisplayControl,
 } from "../../design-system/components"
 import { useWorkspacePreferences } from "../../app/preferences/workspace-preferences"
 import { meetingScopeTypes, meetingStatuses } from "../../domain"
-import { formatLocalDate } from "../../utils"
+import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import "./meetings.css"
 
 const meetingTableColumns = [
@@ -70,9 +69,23 @@ export function MeetingsPage() {
     () => (session ? buildMeetingListItems(session.state) : []),
     [session],
   )
+  const [sort, setSort] = useState<"auto" | "asc" | "desc" | "title">("auto")
+  const today = todayAsLocalDate()
   const filtered = useMemo(
-    () => filterMeetingListItems(items, filters),
-    [filters, items],
+    () =>
+      [...filterMeetingListItems(items, filters)].sort(
+        ({ meeting: a }, { meeting: b }) => {
+          if (sort === "title") return a.title.localeCompare(b.title, "nl")
+          const delta = a.date.localeCompare(b.date)
+          if (sort !== "auto") return sort === "asc" ? delta : -delta
+          const next = (date: string, status: string) =>
+            date >= today && status === "Concept"
+          const first = next(a.date, a.status),
+            second = next(b.date, b.status)
+          return first === second ? (first ? delta : -delta) : first ? -1 : 1
+        },
+      ),
+    [filters, items, sort, today],
   )
   const types = useMemo(
     () => [...new Set(items.map((item) => item.meeting.type))].sort(),
@@ -184,55 +197,13 @@ export function MeetingsPage() {
 
   return (
     <div className="meetings-page workspace-page">
-      <PageHeader
-        eyebrow="Samenwerking"
-        title="Overleg"
-        description="Rustige voorbereiding, agenda, besluitvorming, actieopvolging en versievaste verslaghistoriek."
-        actions={
-          <Button onClick={() => navigate("/meetings/new")}>
-            + Nieuw overleg
-          </Button>
-        }
-      />
-
-      <KpiStrip
-        ariaLabel="Overlegoverzicht"
-        items={[
-          {
-            id: "visible",
-            label: "Zichtbare overlegmomenten",
-            value: filtered.length,
-            supportingText: `van ${items.length} overlegmomenten`,
-          },
-          {
-            id: "agenda",
-            label: "Agendapunten",
-            value: filtered.reduce(
-              (total, item) => total + item.agendaCount,
-              0,
-            ),
-            supportingText: "binnen huidige selectie",
-          },
-          {
-            id: "reports",
-            label: "Verslagen",
-            value: filtered.reduce(
-              (total, item) => total + item.reportCount,
-              0,
-            ),
-            supportingText: "vastgelegde versies",
-          },
-          {
-            id: "drafts",
-            label: "Niet definitief",
-            value: filtered.filter(
-              (item) => item.meeting.status !== "Definitief",
-            ).length,
-            supportingText: "nog in opvolging",
-          },
-        ]}
-      />
-
+      <header className="meeting-line">
+        <h1>Overleg</h1>
+        <small>{filtered.length}</small>
+        <Button onClick={() => navigate("/meetings/new")}>
+          + Nieuw overleg
+        </Button>
+      </header>
       <FilterPanel
         activeFilters={activeFilters}
         onClear={resetFilters}
@@ -327,12 +298,36 @@ export function MeetingsPage() {
           >
             <thead>
               <tr>
-                <th>Datum</th>
-                <th>Overleg</th>
-                {!hiddenColumns.has("scope") ? <th>Scope</th> : null}
-                {!hiddenColumns.has("chair") ? <th>Voorzitter</th> : null}
+                <th>
+                  <button
+                    onClick={() =>
+                      setSort(
+                        sort === "asc"
+                          ? "desc"
+                          : sort === "desc"
+                            ? "auto"
+                            : "asc",
+                      )
+                    }
+                  >
+                    Datum {sort === "asc" ? "↑" : sort === "desc" ? "↓" : "↕"}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    onClick={() => setSort(sort === "title" ? "auto" : "title")}
+                  >
+                    Overleg {sort === "title" ? "↑" : ""}
+                  </button>
+                </th>
+                {!hiddenColumns.has("scope") ? (
+                  <th className="meeting-extra">Scope</th>
+                ) : null}
+                {!hiddenColumns.has("chair") ? (
+                  <th className="meeting-extra">Voorzitter</th>
+                ) : null}
                 {!hiddenColumns.has("participants") ? (
-                  <th>Deelnemers</th>
+                  <th className="meeting-extra">Deelnemers</th>
                 ) : null}
                 {!hiddenColumns.has("agenda") ? <th>Agenda</th> : null}
                 {!hiddenColumns.has("status") ? <th>Status</th> : null}
@@ -340,34 +335,51 @@ export function MeetingsPage() {
             </thead>
             <tbody>
               {filtered.map((item) => (
-                <tr key={item.meeting.id}>
+                <tr
+                  key={item.meeting.id}
+                  onClick={() =>
+                    navigate(
+                      "/meetings/" +
+                        item.meeting.id +
+                        (item.meeting.status === "Definitief"
+                          ? "?modus=report"
+                          : ""),
+                    )
+                  }
+                >
                   <td>
                     <time>{formatLocalDate(item.meeting.date)}</time>
                   </td>
                   <td>
                     <button
                       type="button"
-                      onClick={() => navigate(`/meetings/${item.meeting.id}`)}
+
                       aria-label={`${item.meeting.title} openen`}
                     >
                       <strong>{item.meeting.title}</strong>
                       <small>
                         {item.meeting.number ? `${item.meeting.number} · ` : ""}
                         {item.meeting.type}
+                        {item.meeting.cadence ? " · ↻" : ""}
+                        {item.meeting.nextAgenda?.length
+                          ? " · " + item.meeting.nextAgenda.length + " wachtend"
+                          : ""}
                       </small>
                     </button>
                   </td>
                   {!hiddenColumns.has("scope") ? (
-                    <td>
+                    <td className="meeting-extra">
                       <strong>{item.meeting.scopeType}</strong>
                       <small>{item.scopeLabel}</small>
                     </td>
                   ) : null}
                   {!hiddenColumns.has("chair") ? (
-                    <td>{item.chair?.displayName ?? "—"}</td>
+                    <td className="meeting-extra">
+                      {item.chair?.displayName ?? "—"}
+                    </td>
                   ) : null}
                   {!hiddenColumns.has("participants") ? (
-                    <td>{item.participantCount}</td>
+                    <td className="meeting-extra">{item.participantCount}</td>
                   ) : null}
                   {!hiddenColumns.has("agenda") ? (
                     <td>{item.agendaCount}</td>

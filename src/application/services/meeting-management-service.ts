@@ -46,6 +46,7 @@ export interface MeetingInput {
   chairActorId?: UUID
   reporterActorId?: UUID
   status: MeetingStatus
+  cadence?: Meeting["cadence"]
   nextMeetingDate?: LocalDate
   participants: readonly MeetingParticipantInput[]
 }
@@ -250,6 +251,7 @@ function normalizedMeetingInput(input: MeetingInput) {
     ...(input.sourceMeetingId
       ? { sourceMeetingId: input.sourceMeetingId }
       : {}),
+    ...(input.cadence ? { cadence: input.cadence } : {}),
     type: input.type.trim(),
     scopeType: input.scopeType,
     ...(input.scopeId ? { scopeId: input.scopeId } : {}),
@@ -392,7 +394,7 @@ function reportSnapshots(
     entry: JournalEntryView,
     source: Pick<AgendaItem, "objectType" | "objectId">,
   ) => {
-    if (emitted.has(entry.id)) return
+    if (emitted.has(entry.id) || !isNewMeetingEntry(entry, meeting.id)) return
     emitted.add(entry.id)
     const label = {
       update: "Update",
@@ -439,7 +441,6 @@ function reportSnapshots(
       `${item.order}. ${item.title}`,
       [
         item.reason ? `Aanleiding: ${item.reason}` : "",
-        item.notes ?? "",
         `Bespreekstatus: ${item.discussionStatus}`,
       ]
         .filter(Boolean)
@@ -451,12 +452,18 @@ function reportSnapshots(
     )
     for (const entry of block.projectEntries) addEntry(entry, item)
     for (const topic of block.topics) {
+      if (
+        item.objectType === "Project" &&
+        !newTopics.has(topic.topic.id) &&
+        !topic.entries.some((entry) => isNewMeetingEntry(entry, meeting.id))
+      )
+        continue
       const source = { objectType: "Topic" as const, objectId: topic.topic.id }
       add(
         "Journaal",
         "Topic",
         `${topic.topic.code} · ${topic.topic.title}`,
-        topic.topic.context ?? "",
+        "",
         source,
       )
       snapshots.at(-1)!.isNewInMeeting = newTopics.has(topic.topic.id)
@@ -573,6 +580,57 @@ export class MeetingManagementService {
     return { state: next, record: next.indices.agendaItemById.get(item.id)! }
   }
 
+  queueNext(
+    state: NormalizedDomainState,
+    meetingId: UUID,
+    input: AgendaItemInput,
+  ): NormalizedDomainState {
+    const records = cloneDomainCollections(state.records)
+    const meeting = records.meetings.find((m) => m.id === meetingId)
+    if (
+      !meeting?.audit.active ||
+      !meeting.cadence ||
+      !input.title.trim() ||
+      records.meetings.some(
+        (m) => m.audit.active && m.sourceMeetingId === meetingId,
+      ) ||
+      validateAgendaObjectScope(
+        meeting,
+        input.objectType,
+        input.objectId,
+        scopeReferences(state),
+      ).length ||
+      meeting.nextAgenda?.some(
+        (item) =>
+          item.objectType === input.objectType &&
+          item.objectId === input.objectId,
+      )
+    )
+      throw new MeetingManagementError([
+        {
+          field: "agenda",
+          message: "Dit punt staat al klaar of past niet in de reeks.",
+        },
+      ])
+    const { objectType, objectId, title, reason } = input
+    ;(meeting.nextAgenda ??= []).push({
+      id: defaultUuid(),
+      objectType,
+      objectId,
+      title,
+      ...(reason?.trim() ? { reason: reason.trim() } : {}),
+    })
+    return normalizeDomainState(records)
+  }
+
+  unqueue(state: NormalizedDomainState, meetingId: UUID, id: UUID) {
+    const records = cloneDomainCollections(state.records)
+    const meeting = records.meetings.find((m) => m.id === meetingId)
+    if (meeting?.nextAgenda)
+      meeting.nextAgenda = meeting.nextAgenda.filter((item) => item.id !== id)
+    return normalizeDomainState(records)
+  }
+
   createMeeting(
     state: NormalizedDomainState,
     input: MeetingInput,
@@ -598,6 +656,27 @@ export class MeetingManagementService {
       createUuid,
     )
     if (input.sourceMeetingId) {
+      const source = records.meetings.find(
+        (m) => m.id === input.sourceMeetingId,
+      )!
+      if (
+        source.cadence &&
+        records.meetings.some(
+          (m) =>
+            m.id !== meeting.id &&
+            m.audit.active &&
+            m.sourceMeetingId === source.id,
+        )
+      )
+        throw new MeetingManagementError([
+          { field: "date", message: "Dit overleg heeft al een vervolg." },
+        ])
+      if (source.cadence && meeting.date <= source.date)
+        throw new MeetingManagementError([
+          { field: "date", message: "Kies een datum na het vorige overleg." },
+        ])
+      const queued = source.nextAgenda ?? []
+      delete source.nextAgenda
       const carriedItems = (
         state.indices.agendaItemsByMeeting.get(input.sourceMeetingId) ?? []
       ).filter(
@@ -607,14 +686,19 @@ export class MeetingManagementService {
           (item.objectType === "Project" || item.objectType === "Topic") &&
           Boolean(item.objectId),
       )
+      const unique = new Map(
+        [...carriedItems.sort((a, b) => a.order - b.order), ...queued].map(
+          (item) => [item.objectType + ":" + item.objectId, item],
+        ),
+      )
       records.agendaItems.push(
-        ...carriedItems.map((item, index): AgendaItem => ({
+        ...[...unique.values()].map((item, index): AgendaItem => ({
           id: createUuid(),
           meetingId: meeting.id,
           order: index + 1,
           title: item.title,
           ...(item.reason ? { reason: item.reason } : {}),
-          ...(item.notes ? { notes: item.notes } : {}),
+
           objectType: item.objectType as "Project" | "Topic",
           objectId: item.objectId!,
           discussionStatus: "Te bespreken",
@@ -633,6 +717,19 @@ export class MeetingManagementService {
   ): MeetingMutationResult<Meeting> {
     const existing = ensureConceptMeeting(state, meetingId)
     validateMeetingInput(state, input, meetingId)
+    if (
+      existing.nextAgenda?.length &&
+      (!input.cadence ||
+        input.scopeType !== existing.scopeType ||
+        input.scopeId !== existing.scopeId)
+    )
+      throw new MeetingManagementError([
+        {
+          field: "cadence",
+          message:
+            "Verwijder eerst de wachtende agendapunten om de reeks te stoppen of de scope te wijzigen.",
+        },
+      ])
     const now = options.now ?? new Date()
     const createUuid = options.createUuid ?? defaultUuid
     const actorId = state.records.config[0]?.currentActorId
@@ -646,6 +743,7 @@ export class MeetingManagementService {
       "number",
       "chairActorId",
       "reporterActorId",
+      "cadence",
       "nextMeetingDate",
       "sourceMeetingId",
     ] as const) {
@@ -872,21 +970,57 @@ export class MeetingManagementService {
     return { state: normalizeDomainState(records), record: report }
   }
 
+  isDraftCurrent(state: NormalizedDomainState, meetingId: UUID): boolean {
+    const meeting = state.indices.meetingById.get(meetingId)
+    const draft = state.indices.reportsByMeeting
+      .get(meetingId)
+      ?.find((report) => report.status === "Concept")
+    if (!meeting || !draft) return false
+    const saved = [
+      ...(state.indices.reportItemsByReport.get(draft.id) ?? []),
+    ].sort((a, b) => a.order - b.order)
+    const fresh = reportSnapshots(
+      state,
+      meeting,
+      draft.id,
+      new Date(),
+      draft.authorActorId,
+      () => draft.id,
+    )
+    return (
+      fresh.length === saved.length &&
+      fresh.every((item, i) => {
+        const previous = saved[i]!
+        return (
+          item.order === previous.order &&
+          item.section === previous.section &&
+          item.contentType === previous.contentType &&
+          item.objectId === previous.objectId &&
+          item.objectType === previous.objectType &&
+          item.isNewInMeeting === previous.isNewInMeeting &&
+          item.titleSnapshot === previous.titleSnapshot &&
+          item.textSnapshot === previous.textSnapshot
+        )
+      })
+    )
+  }
+
   finalizeReport(
     state: NormalizedDomainState,
     meetingId: UUID,
     options: MeetingMutationOptions = {},
   ): MeetingMutationResult<Report> {
-    let workingState = state
-    let draft = (state.indices.reportsByMeeting.get(meetingId) ?? []).find(
+    const draft = (state.indices.reportsByMeeting.get(meetingId) ?? []).find(
       (report) => report.status === "Concept",
     )
-    if (!draft) {
-      const result = this.saveDraftReport(state, meetingId, options)
-      workingState = result.state
-      draft = result.record
-    }
-    const meeting = ensureConceptMeeting(workingState, meetingId)
+    if (!draft || !this.isDraftCurrent(state, meetingId))
+      throw new MeetingManagementError([
+        {
+          field: "report",
+          message: "Concept verouderd. Actualiseer en controleer het verslag.",
+        },
+      ])
+    const meeting = ensureConceptMeeting(state, meetingId)
     const now = options.now ?? new Date()
     const actorId = draft.authorActorId
     const status = draft.version === 1 ? "Definitief" : "Gereviseerd"
@@ -896,9 +1030,9 @@ export class MeetingManagementService {
       finalDate: todayAsLocalDate(now) as LocalDate,
       audit: updateAudit(draft.audit, now, actorId),
     }
-    const records = cloneDomainCollections(workingState.records)
+    const records = cloneDomainCollections(state.records)
     const reportIndex = records.reports.findIndex(
-      (item) => item.id === draft!.id,
+      (item) => item.id === draft.id,
     )
     records.reports[reportIndex] = report
     const meetingIndex = records.meetings.findIndex(

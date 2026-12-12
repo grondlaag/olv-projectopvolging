@@ -339,6 +339,18 @@ const meetingSchema = z
     chairActorId: uuidSchema.optional(),
     reporterActorId: uuidSchema.optional(),
     status: z.enum(meetingStatuses),
+    cadence: z.enum(["week", "fortnight", "month"]).optional(),
+    nextAgenda: z
+      .array(
+        z.object({
+          id: uuidSchema,
+          objectType: z.enum(["Topic", "Project"]),
+          objectId: uuidSchema,
+          title: z.string().trim().min(1),
+          reason: z.string().optional(),
+        }),
+      )
+      .optional(),
     nextMeetingDate: localDateSchema.optional(),
   })
   .passthrough()

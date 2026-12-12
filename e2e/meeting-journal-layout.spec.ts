@@ -118,7 +118,7 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
   const agendaPdf = page.waitForEvent("download")
   await page.getByRole("button", { name: "Agenda PDF", exact: true }).click()
   await (await agendaPdf).saveAs("test-results/meeting-agenda-layout.pdf")
-  await page.getByRole("button", { name: /^Verwerken/ }).click()
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
   await expect(
     page.getByRole("navigation", { name: "Agenda tijdens overleg" }),
   ).not.toBeVisible()
@@ -154,7 +154,7 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
   await expect(
     actions.getByText(/Nieuwe actie voor de verantwoordelijke/),
   ).toBeVisible()
-  await expect(actions.getByText(/Open actie buiten de agenda/)).toBeVisible()
+  await expect(actions.getByText(/Open actie buiten de agenda/)).toHaveCount(0)
   await expect(
     actions.getByLabel("Verantwoordelijke", { exact: true }),
   ).toHaveValue("")
@@ -194,7 +194,7 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
       } else
         await page
           .getByRole("button", {
-            name: mode === "prepare" ? /^Voorbereiden/ : /^Verwerken/,
+            name: mode === "prepare" ? /^Agenda \d/ : /^Overleg \d/,
           })
           .click()
       await page.evaluate(() => {
@@ -224,6 +224,24 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
       ).toBe(true)
     }
   }
+  await expect(page.locator(".meeting-report-stream")).not.toContainText(
+    "Bestaande historiek vóór het overleg",
+  )
+  await expect(page.locator(".meeting-report-stream")).not.toContainText(
+    "Open actie buiten de agenda",
+  )
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
+  await composer.fill("Laatste inhoudelijke correctie")
+  await composer.press("Enter")
+  await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  await expect(
+    page.getByRole("button", { name: "Definitief maken" }),
+  ).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Verslag PDF" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Concept actualiseren" }).click()
+  await expect(page.locator(".meeting-report-stream")).toContainText(
+    "Laatste inhoudelijke correctie",
+  )
   const reportPdf = page.waitForEvent("download")
   await page.getByRole("button", { name: "Verslag PDF", exact: true }).click()
   await (await reportPdf).saveAs("test-results/meeting-report-layout.pdf")

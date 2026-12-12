@@ -1,3 +1,7 @@
+import {
+  followingDate,
+  followingNumber,
+} from "../../application/queries/meeting-series"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
 import {
   fieldsFor,
@@ -63,6 +67,7 @@ function meetingValues(
   participantActorIds: readonly UUID[],
 ): MeetingFormValues {
   return {
+    cadence: meeting.cadence ?? "",
     type: meeting.type,
     scopeType: meeting.scopeType,
     scopeId: meeting.scopeId ?? "",
@@ -170,9 +175,9 @@ export function MeetingFormPage() {
               followUpSource,
               sourceParticipants.map((item) => item.actorId),
             ),
-            number: "",
+            number: followingNumber(followUpSource.number),
             title: followUpSource.title,
-            date: followUpSource.nextMeetingDate ?? todayAsLocalDate(),
+            date: followingDate(followUpSource, todayAsLocalDate()),
             nextMeetingDate: "",
           }
         : initialScopeType && initialScopeExists
@@ -293,6 +298,10 @@ export function MeetingFormPage() {
         : {}),
       participants: input.participants.map((participant) => ({
         ...participant,
+        role:
+          (meeting ? existingParticipants : sourceParticipants).find(
+            (p) => p.actorId === participant.actorId,
+          )?.role ?? "",
         attended: attendedByActor.get(participant.actorId) ?? false,
       })),
     }
@@ -363,7 +372,7 @@ export function MeetingFormPage() {
         }
         description={
           followUpSource
-            ? "Scope, deelnemers en niet-afgeronde agendapunten worden meegenomen; het bronoverleg blijft ongewijzigd."
+            ? "Scope, deelnemers, doorgeschoven en wachtende punten worden overgenomen."
             : "Leg context en deelnemers rustig vast. De agenda wordt daarna in het overlegdossier opgebouwd."
         }
       />
@@ -376,14 +385,19 @@ export function MeetingFormPage() {
           </Link>
           <small>
             {
-              (
-                session.state.indices.agendaItemsByMeeting.get(
-                  followUpSource.id,
-                ) ?? []
-              ).filter(
-                (item) =>
-                  item.audit.active && item.discussionStatus !== "Besproken",
-              ).length
+              new Set(
+                [
+                  ...(
+                    session.state.indices.agendaItemsByMeeting.get(
+                      followUpSource.id,
+                    ) ?? []
+                  ).filter(
+                    (i) =>
+                      i.audit.active && i.discussionStatus === "Doorgeschoven",
+                  ),
+                  ...(followUpSource.nextAgenda ?? []),
+                ].map((i) => i.objectType + ":" + i.objectId),
+              ).size
             }{" "}
             open agendapunten worden na opslaan opnieuw klaargezet.
           </small>
@@ -435,6 +449,15 @@ export function MeetingFormPage() {
               {errors.title ? (
                 <small role="alert">{errors.title.message}</small>
               ) : null}
+            </label>
+            <label>
+              <span>Herhaling</span>
+              <select {...register("cadence")}>
+                <option value="">Eenmalig</option>
+                <option value="week">Wekelijks</option>
+                <option value="fortnight">Om de twee weken</option>
+                <option value="month">Maandelijks</option>
+              </select>
             </label>
             <label>
               <span>Datum</span>

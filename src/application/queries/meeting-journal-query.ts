@@ -101,8 +101,16 @@ export function buildMeetingJournal(
     projectEntries.forEach((entry) => seenEntries.add(entry.id))
     return { item, context, workspace, topics, projectEntries }
   })
+  const targets = new Set(
+    agenda.map((item) => item.objectType + ":" + item.objectId),
+  )
+  for (const id of seenTopics) targets.add("Topic:" + id)
   const actions = state.records.actions.filter(
-    (action) => action.audit.active && isActionOpen(action),
+    (action) =>
+      isActionOpen(action) &&
+      (action.sourceMeetingId === meetingId ||
+        targets.has(action.objectType + ":" + action.objectId) ||
+        (action.objectType === "Meeting" && action.objectId === meetingId)),
   )
   const newTopicIds = new Set(
     state.records.evidence

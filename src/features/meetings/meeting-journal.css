@@ -374,3 +374,25 @@
     margin-inline: 0;
   }
 }
+.meeting-journal-point__header {
+  padding-block: 4px;
+  gap: 6px;
+  align-items: center;
+}
+.meeting-journal-point__header > label > span {
+  display: none;
+}
+.meeting-journal-point__header > label select {
+  padding: 6px;
+}
+.meeting-journal-point__header > .button {
+  font-size: 12px;
+}
+.meeting-continuous-workspace .meeting-process-attendance:not([open]) {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.meeting-points-disclosure:not([open]) > summary {
+  padding: 4px 8px;
+  font-size: 13px;
+}

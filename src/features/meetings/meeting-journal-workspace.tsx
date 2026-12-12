@@ -413,12 +413,14 @@ export function MeetingProcessingWorkspace({
             </section>
           ))}
         {!journal.actionOwnerGroups.length && (
-          <p>Geen openstaande acties in het bestand.</p>
+          <p>Geen openstaande acties voor deze agenda.</p>
         )}
       </section>
       {!frozen && model.agenda.length > 0 && (
         <div className="meeting-report-callout">
-          <p>Journaal en alle openstaande acties opnemen in het verslag.</p>
+          <p>
+            Verslag met nieuwe bijdragen en openstaande acties van deze agenda.
+          </p>
           <Button onClick={onBuildReport}>Conceptverslag opbouwen</Button>
         </div>
       )}

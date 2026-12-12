@@ -262,6 +262,14 @@ export interface Meeting extends AuditedEntity {
   chairActorId?: UUID
   reporterActorId?: UUID
   status: MeetingStatus
+  cadence?: "week" | "fortnight" | "month"
+  nextAgenda?: {
+    id: UUID
+    objectType: "Topic" | "Project"
+    objectId: UUID
+    title: string
+    reason?: string
+  }[]
   nextMeetingDate?: LocalDate
 }
 

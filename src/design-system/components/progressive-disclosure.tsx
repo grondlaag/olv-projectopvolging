@@ -60,6 +60,8 @@ export interface ActiveFilter {
 }
 
 export interface FilterPanelProps {
+  quick?: ReactNode
+  views?: ReactNode
   children: ReactNode
   activeFilters?: readonly ActiveFilter[]
   actions?: ReactNode
@@ -69,6 +71,8 @@ export interface FilterPanelProps {
 }
 
 export function FilterPanel({
+  quick,
+  views,
   children,
   activeFilters = [],
   actions,
@@ -81,6 +85,8 @@ export function FilterPanel({
       className={`filter-panel ${className}`.trim()}
       aria-label="Filters"
     >
+      {quick && <div className="module-quick">{quick}</div>}
+      {views && <div className="module-views">{views}</div>}
       <Collapsible
         title="Filters"
         summary={`${activeFilters.length} actief`}

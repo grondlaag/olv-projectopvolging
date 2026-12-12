@@ -756,3 +756,9 @@ Snel invoegen, actieselectie en versiehistoriek klappen lokaal open. Focus toont
 ## Compacte navigatie
 
 Portfolio, project en overleg delen de bestandsknop en opslagactie. De projectnaam of overlegnaam blijft boven de inhoud staan. Project en overleg gebruiken dezelfde tabtypografie en gele markering. De knoppen voor kopiëren en PDF staan naast de overlegmodi. De kopieerknop behoudt op mobiele schermen een toegankelijke naam. De versiekeuze verschijnt vanaf twee versies. Bij een actueel concept verdwijnt de overbodige actualisatieknop. Vanuit het overleg opent de projectnaam de gekoppelde journaalcontext.
+
+## Werkbalk en filters van de overzichten
+
+De bovenste balk toont de modulenaam, de lokale hoofdactie en de globale bediening. Op een telefoon opent het vergrootglas de globale zoekopdracht. Het zoekveld onder de kengetallen doorzoekt alleen de huidige lijst. Bij Planning en Budget staat daar de projectkeuze. Extra criteria staan onder Filters. Actieve criteria blijven zichtbaar wanneer de gebruiker de filtersectie sluit.
+
+Op smalle schermen staan de kengetallen in twee kolommen. De weergavekeuze schuift onder de zoekregel. Instellingen gebruikt een keuzelijst voor de categorie. De Gantt en brede tabellen mogen intern schuiven, de volledige pagina blijft binnen de schermbreedte.

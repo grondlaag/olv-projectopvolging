@@ -25,7 +25,11 @@ export interface GlobalSearchResult {
 }
 
 function normalized(value: string): string {
-  return value.toLocaleLowerCase("nl").normalize("NFKD").replace(/\p{M}/gu, "")
+  const lower = value.toLowerCase()
+  // De vaste scheiding tussen code en titel (·) blijft gelijk bij NFKD.
+  return /[^\p{ASCII}·]/u.test(lower)
+    ? lower.normalize("NFKD").replace(/\p{M}/gu, "")
+    : lower
 }
 
 function topicRoute(topic: Topic): string {
@@ -137,16 +141,24 @@ export function buildGlobalSearchResults(
 ): readonly GlobalSearchResult[] {
   const query = normalized(rawQuery.trim())
   if (query.length < 2) return []
+  if (limit <= 0) return []
   const results: GlobalSearchResult[] = []
   const add = (result: GlobalSearchResult) => {
-    if (
-      results.length < limit &&
-      normalized(result.searchableText).includes(query)
-    )
-      results.push(result)
+    if (normalized(result.searchableText).includes(query)) results.push(result)
+  }
+  // Veel bijdragen delen dezelfde projectnaam. Houd de cache lokaal bij deze zoekopdracht.
+  const contexts = new Map<string, string>()
+  function matchesWithContext(text: string, context: string) {
+    let suffix = contexts.get(context)
+    if (suffix === undefined) {
+      suffix = normalized(context)
+      contexts.set(context, suffix)
+    }
+    return (normalized(text) + " " + suffix).includes(query)
   }
 
   for (const project of state.records.projects) {
+    if (results.length >= limit) return results
     if (!project.audit.active) continue
     const chapter = state.indices.chapterById.get(project.chapterId)
     const cluster = project.clusterId
@@ -173,6 +185,7 @@ export function buildGlobalSearchResults(
     })
   }
   for (const cluster of state.records.clusters) {
+    if (results.length >= limit) return results
     if (!cluster.audit.active) continue
     add({
       id: `cluster:${cluster.id}`,
@@ -186,6 +199,7 @@ export function buildGlobalSearchResults(
     })
   }
   for (const topic of state.records.topics) {
+    if (results.length >= limit) return results
     if (!topic.audit.active) continue
     add({
       id: `topic:${topic.id}`,
@@ -197,8 +211,10 @@ export function buildGlobalSearchResults(
     })
   }
 
+  if (results.length >= limit) return results
   const currents = currentUpdateIds(state)
   for (const update of state.records.updates) {
+    if (results.length >= limit) return results
     if (!update.audit.active) continue
     const context = updateContext(state, update)
     if (!context) continue
@@ -208,26 +224,32 @@ export function buildGlobalSearchResults(
         : currents.has(update.id)
           ? "Actuele stand"
           : "Update"
-    add({
+    const text = `${update.type} ${update.text}`
+    if (!matchesWithContext(text, context.context)) continue
+    results.push({
       id: `update:${update.id}`,
       type,
       title: update.text,
       ...context,
-      searchableText: `${update.type} ${update.text} ${context.context}`,
+      searchableText: `${text} ${context.context}`,
     })
   }
   for (const action of state.records.actions) {
+    if (results.length >= limit) return results
     if (!action.audit.active) continue
     const context = actionContext(state, action)
-    add({
+    const text = `${action.code} ${action.title} ${action.description ?? ""} ${action.status}`
+    if (!matchesWithContext(text, context.context)) continue
+    results.push({
       id: `action:${action.id}`,
       type: "Actie",
       title: `${action.code} · ${action.title}`,
       ...context,
-      searchableText: `${action.code} ${action.title} ${action.description ?? ""} ${action.status} ${context.context}`,
+      searchableText: `${text} ${context.context}`,
     })
   }
   for (const meeting of state.records.meetings) {
+    if (results.length >= limit) return results
     if (!meeting.audit.active) continue
     const context = meetingContext(state, meeting)
     add({
@@ -241,6 +263,7 @@ export function buildGlobalSearchResults(
   }
 
   for (const actor of state.records.actors) {
+    if (results.length >= limit) return results
     add({
       id: `actor:${actor.id}`,
       type: "Actor",
@@ -250,18 +273,22 @@ export function buildGlobalSearchResults(
       searchableText: `${actor.displayName} ${actor.organization ?? ""} ${actor.role ?? ""} ${actor.email ?? ""}`,
     })
   }
+  if (results.length >= limit) return results
   for (const item of [
     ...state.records.planning,
     ...state.records.projectPhases,
     ...state.records.milestones,
   ]) {
+    if (results.length >= limit) return results
     if (!item.audit.active) continue
     const project = state.indices.projectById.get(item.projectId)
     const title = "title" in item ? item.title : item.name
     const context = project
       ? `${project.code} · ${project.title}`
       : "Projectplanning"
-    add({
+    const text = `${title} ${item.status}`
+    if (!matchesWithContext(text, context)) continue
+    results.push({
       id: `planning:${item.id}`,
       type:
         "date" in item || ("isMilestone" in item && item.isMilestone)
@@ -270,10 +297,11 @@ export function buildGlobalSearchResults(
       title,
       context,
       route: `/planning?project=${item.projectId}&inspect=${item.id}`,
-      searchableText: `${title} ${item.status} ${context}`,
+      searchableText: `${text} ${context}`,
     })
   }
   for (const evidence of state.records.evidence) {
+    if (results.length >= limit) return results
     if (!evidence.audit.active || !evidence.urlOrReference) continue
     add({
       id: `evidence:${evidence.id}`,

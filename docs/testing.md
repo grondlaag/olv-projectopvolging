@@ -293,3 +293,9 @@ De test in `e2e/journal-camera.spec.ts` gebruikt een gesimuleerde camera op 390 
 ## Dossieromzettingen
 
 De synthetische tests in `src/tests/dossier-conversion.test.ts` controleren onder meer heropening, dubbele codes, financiële en planningskoppelingen, P-000, conceptagenda's en definitieve rapporten. De browserproef in `e2e/dossier-conversion.spec.ts` doorloopt voorstellen, annuleren en bevestigen in beide richtingen. De synthetische taakafhankelijkheid is in deze positieve proef verwijderd. Een afzonderlijke negatieve test controleert dat een gesplitste afhankelijkheid de omzetting blokkeert.
+
+## Regressie van de compacte overzichten
+
+`e2e/workspace-hardening.spec.ts` controleert overzichten bij 1440, 768 en 390 pixels. De extra proef bij 320 pixels wist een actief filter, opent globaal zoeken, controleert de focus en het resultaat en zoekt een actor via de mobiele categorieknop. Controleer daarnaast de wissel tussen projectinspectie en Gantt na het laden van de editor.
+
+Gebruik voor een snelheidsvergelijking de synthetische gegevens uit `scripts/performance-audit.ts`. Wissel de oude en de nieuwe zoekfunctie af in hetzelfde proces, sla twee opwarmrondes over en vergelijk de mediaan van zeven metingen. Controleer dat de volledige resultaten en hun volgorde overeenkomen. Vergelijk zowel een brede term (`project`, 18 treffers met de standaardlimiet) als een specifieke code (`TOP-500-10`, 8 treffers). Tel voor de initiële JavaScript-grootte de onbewerkte bytes van de scripts en modulepreloads uit de gebouwde index.

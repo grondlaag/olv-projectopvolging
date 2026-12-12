@@ -1,6 +1,25 @@
 import type { ReactNode } from "react"
 import "./components.css"
+import { WorkspaceBar } from "./workspace-bar"
 
+export function ModuleHeading({
+  title,
+  children,
+  className = "",
+}: {
+  title: string
+  children?: ReactNode
+  className?: string
+}) {
+  return (
+    <WorkspaceBar>
+      <div className={"module-heading " + className}>
+        <h1>{title}</h1>
+        {children}
+      </div>
+    </WorkspaceBar>
+  )
+}
 export interface PageHeaderProps {
   eyebrow?: string
   title: string

@@ -48,7 +48,7 @@ import {
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { ActionContextSection } from "../actions/action-sections"
 import { TopicTimingPanel } from "../planning/topic-timing-panel"
-import { InlineActorPanel } from "../projects/project-form-page"
+import { InlineActorPanel } from "../projects/inline-actor-panel"
 import { AgendaSchedulePanel } from "../meetings/agenda-schedule-panel"
 import {
   ConversationComposer,

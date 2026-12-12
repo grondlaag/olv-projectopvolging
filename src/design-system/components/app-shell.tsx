@@ -1,5 +1,6 @@
+import { LoadingState } from "./feedback-state"
 import { WorkspaceSlot } from "./workspace-slot"
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import {
   restoreDataSession,
@@ -17,6 +18,7 @@ import { AppHeader } from "./app-header"
 import { MainNavigation } from "./main-navigation"
 import "./shell.css"
 import "./workspace-bar.css"
+import "./module.css"
 
 function workspaceLinkForPath(state: NormalizedDomainState, pathname: string) {
   const topicMatch = pathname.match(
@@ -148,7 +150,9 @@ export function AppShell() {
         <MainNavigation />
         <main className="app-shell__main" id="main-content" tabIndex={-1}>
           <WorkspaceSlot value={slot}>
-            <Outlet />
+            <Suspense fallback={<LoadingState label="Werkruimte laden…" />}>
+              <Outlet />
+            </Suspense>
           </WorkspaceSlot>
         </main>
       </div>

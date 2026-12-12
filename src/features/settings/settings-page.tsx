@@ -1,3 +1,4 @@
+import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
 import {
   fieldsFor,
@@ -24,6 +25,7 @@ import {
   EmptyState,
   KpiStrip,
   PageHeader,
+  ModuleHeading,
   SearchableSelect,
 } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
@@ -74,18 +76,6 @@ const tabs: readonly { key: SettingsTab; label: string }[] = [
   { key: "fields", label: "Velden" },
   { key: "data", label: "Gegevensbestand" },
 ]
-
-function applyErrors<T extends FieldValues>(
-  issues: readonly { path: PropertyKey[]; message: string }[],
-  setError: UseFormSetError<T>,
-) {
-  for (const issue of issues) {
-    const field = issue.path[0]
-    if (typeof field === "string") {
-      setError(field as FieldPath<T>, { message: issue.message })
-    }
-  }
-}
 
 function mutationError<T extends FieldValues>(
   error: unknown,
@@ -175,7 +165,7 @@ function ChapterForm({
   })
   const submit = handleSubmit((values) => {
     const parsed = chapterSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyErrors(parsed.error.issues, setError)
+    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
     const state = useAppStore.getState().session?.state
     if (!state) return
     try {
@@ -284,7 +274,7 @@ function ClusterForm({
   })
   const submit = handleSubmit((values) => {
     const parsed = clusterSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyErrors(parsed.error.issues, setError)
+    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
     const state = useAppStore.getState().session?.state
     if (!state) return
     try {
@@ -415,7 +405,7 @@ export function ActorForm({
   })
   const submit = handleSubmit((values) => {
     const parsed = actorSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyErrors(parsed.error.issues, setError)
+    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
     const state = useAppStore.getState().session?.state
     if (!state) return
     try {
@@ -544,7 +534,7 @@ function ChoiceForm({
   })
   const submit = handleSubmit((values) => {
     const parsed = choiceSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyErrors(parsed.error.issues, setError)
+    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
     const state = useAppStore.getState().session?.state
     if (!state) return
     try {
@@ -638,7 +628,7 @@ function GeneralSettings() {
   })
   const submit = handleSubmit((values) => {
     const parsed = generalSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyErrors(parsed.error.issues, setError)
+    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
     try {
       const result = service.updateGeneral(
         useAppStore.getState().session!.state,
@@ -707,6 +697,7 @@ export function SettingsPage() {
   const [searchParameters, setSearchParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
   const dirty = useAppStore((state) => state.dirty)
+  const [actorSearch, setActorSearch] = useState("")
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const markSaved = useAppStore((state) => state.markSaved)
   const requestedTab = searchParameters.get("tab")
@@ -783,18 +774,15 @@ export function SettingsPage() {
     }
   }
 
+  const visibleActors = actors.filter((a) =>
+    [a.displayName, a.email, a.organization, a.role]
+      .join(" ")
+      .toLowerCase()
+      .includes(actorSearch.trim().toLowerCase()),
+  )
   return (
     <div className="settings-page workspace-page">
-      <PageHeader
-        eyebrow="Beheer"
-        title="Instellingen"
-        description="Beheer de organisatiestructuur, actoren, keuzelijsten en lokale gegevensbron op één plaats."
-        actions={
-          <Badge tone={dirty ? "warning" : "success"}>
-            {dirty ? "Nog opslaan" : "Opgeslagen"}
-          </Badge>
-        }
-      />
+      <ModuleHeading title="Instellingen" />
       <KpiStrip
         ariaLabel="Beheersamenvatting"
         items={[
@@ -826,6 +814,18 @@ export function SettingsPage() {
           },
         ]}
       />
+      <select
+        aria-label="Instellingencategorie"
+        className="settings-picker"
+        value={tab}
+        onChange={(e) => selectTab(e.target.value as SettingsTab)}
+      >
+        {tabs.map((item) => (
+          <option key={item.key} value={item.key}>
+            {item.label}
+          </option>
+        ))}
+      </select>
       <div
         className="settings-tabs"
         role="tablist"
@@ -970,9 +970,20 @@ export function SettingsPage() {
                   + Actor
                 </Button>
               </div>
+              <input
+                className="actor-search"
+                type="search"
+                aria-label="Actoren zoeken"
+                value={actorSearch}
+                onChange={(e) => setActorSearch(e.target.value)}
+                placeholder="Zoek naam, organisatie, rol of e-mail…"
+              />
+              {!visibleActors.length && !!actors.length && (
+                <p role="status">Geen overeenkomende actoren.</p>
+              )}
               {actors.length ? (
                 <div className="settings-list">
-                  {actors.map((actor) => (
+                  {visibleActors.map((actor) => (
                     <article key={actor.id}>
                       <div>
                         <strong>{actor.displayName}</strong>

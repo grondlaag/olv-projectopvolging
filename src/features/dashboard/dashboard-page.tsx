@@ -8,6 +8,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  ModuleHeading,
 } from "../../design-system/components"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
@@ -83,11 +84,9 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page workspace-page">
-      <PageHeader
-        eyebrow="Dagelijkse opvolging"
-        title="Mijn werk"
-        description="Werk je acties bij, bekijk waar aandacht nodig is en bereid je volgend overleg voor."
-      />
+      <ModuleHeading title="Mijn werk">
+        {currentActor && <small>{currentActor.displayName}</small>}
+      </ModuleHeading>
 
       {statusMessage ? (
         <p className="dashboard-status" role="status">

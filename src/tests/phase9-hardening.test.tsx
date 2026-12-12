@@ -70,6 +70,10 @@ describe("fase 9 zoek-, fout- en indexhardening", () => {
     expect(buildGlobalSearchResults(state, "topicactie")).toEqual(
       expect.arrayContaining([expect.objectContaining({ type: "Actie" })]),
     )
+    expect(buildGlobalSearchResults(state, "PATIENTENZONE", 1)).toEqual(
+      buildGlobalSearchResults(state, "patiëntenzone").slice(0, 1),
+    )
+    expect(buildGlobalSearchResults(state, "renovatie", 0)).toEqual([])
     expect(buildGlobalSearchResults(state, "patiëntenzone")).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "Actuele stand" }),

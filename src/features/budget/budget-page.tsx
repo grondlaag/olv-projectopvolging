@@ -13,6 +13,7 @@ import {
   FilterPanel,
   KpiStrip,
   PageHeader,
+  ModuleHeading,
   SavedViewsControl,
 } from "../../design-system/components"
 import {
@@ -42,10 +43,16 @@ const overviewTypes: readonly BudgetType[] = [
   "Betaling",
 ]
 
-function factualTypeTotal(records: readonly BudgetRecord[], type: BudgetType) {
-  return records
-    .filter((record) => record.type === type && record.status !== "Geannuleerd")
-    .reduce((total, record) => total + record.amountCents, 0)
+function factualTotals(records: readonly BudgetRecord[]) {
+  const amounts = new Map<BudgetType, number>()
+  for (const record of records) {
+    if (record.audit.active && record.status !== "Geannuleerd")
+      amounts.set(
+        record.type,
+        (amounts.get(record.type) ?? 0) + record.amountCents,
+      )
+  }
+  return amounts
 }
 
 function formatPortfolioAmount(amountCents: number) {
@@ -57,12 +64,13 @@ function FinancialTypeSummary({
 }: {
   records: readonly BudgetRecord[]
 }) {
+  const amounts = factualTotals(records)
   return (
     <dl className="budget-type-summary">
       {overviewTypes.map((type) => (
         <div key={type}>
           <dt>{type === "Goedgekeurd budget" ? "Budget" : type}</dt>
-          <dd>{formatPortfolioAmount(factualTypeTotal(records, type))}</dd>
+          <dd>{formatPortfolioAmount(amounts.get(type) ?? 0)}</dd>
         </div>
       ))}
     </dl>
@@ -119,6 +127,23 @@ export function BudgetPage() {
     [filters, grouping, session],
   )
 
+  const totals = useMemo(
+    () => factualTotals(session?.state.records.budgets ?? []),
+    [session?.state],
+  )
+  const chapters = useMemo(() => {
+    const groups = new Map<
+      UUID,
+      NonNullable<typeof model>["projectRows"][number][]
+    >()
+    for (const row of model?.projectRows ?? []) {
+      const id = row.project.chapterId
+      const group = groups.get(id)
+      if (group) group.push(row)
+      else groups.set(id, [row])
+    }
+    return groups
+  }, [model])
   if (!session || !model) {
     return (
       <div className="budget-page">
@@ -179,9 +204,6 @@ export function BudgetPage() {
     setSearchParameters(parameters, { replace: true })
   }
 
-  const allPortfolioRecords = session.state.records.budgets.filter(
-    (record) => record.audit.active,
-  )
   const activeFilters = [
     ...(filters.chapterId
       ? [
@@ -241,25 +263,38 @@ export function BudgetPage() {
 
   return (
     <div className="budget-page workspace-page">
-      <PageHeader
-        eyebrow="Financieel portfolio"
-        title="Budget"
-        description={`Directe financiële feiten uit ${session.fileName}.`}
-      />
+      <ModuleHeading title="Budget" />
 
       <KpiStrip
         ariaLabel="Financiële portefeuilletotalen"
         items={overviewTypes.map((type) => ({
           id: type,
           label: type === "Goedgekeurd budget" ? "Budget" : type,
-          value: formatPortfolioAmount(
-            factualTypeTotal(allPortfolioRecords, type),
-          ),
+          value: formatPortfolioAmount(totals.get(type) ?? 0),
           supportingText: "alle projecten",
         }))}
       />
 
       <FilterPanel
+        quick={
+          <label>
+            <span>Project</span>
+            <select
+              aria-label="Projectfilter"
+              value={filters.projectId ?? ""}
+              onChange={(event) =>
+                updateFilter("projectId", event.target.value as UUID | "")
+              }
+            >
+              <option value="">Alle projecten</option>
+              {session.state.records.projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.code} · {project.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
         activeFilters={activeFilters}
         onClear={resetFilters}
         actions={<SavedViewsControl page="budget" />}
@@ -301,23 +336,7 @@ export function BudgetPage() {
               ))}
           </select>
         </label>
-        <label>
-          <span>Project</span>
-          <select
-            aria-label="Projectfilter"
-            value={filters.projectId ?? ""}
-            onChange={(event) =>
-              updateFilter("projectId", event.target.value as UUID | "")
-            }
-          >
-            <option value="">Alle projecten</option>
-            {session.state.records.projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.code} · {project.title}
-              </option>
-            ))}
-          </select>
-        </label>
+
         <label>
           <span>Projectstatus</span>
           <select
@@ -390,9 +409,7 @@ export function BudgetPage() {
           {session.state.records.chapters
             .map((chapter) => ({
               chapter,
-              rows: model.projectRows.filter(
-                (row) => row.project.chapterId === chapter.id,
-              ),
+              rows: chapters.get(chapter.id) ?? [],
             }))
             .filter((group) => group.rows.length)
             .map(({ chapter, rows }) => {
@@ -450,28 +467,31 @@ export function BudgetPage() {
                               </tr>
                             </thead>
                             <tbody>
-                              {clusterRows.map((row) => (
-                                <tr key={row.project.id}>
-                                  <td>
-                                    <Link
-                                      to={`/projects/${row.project.id}/budget`}
-                                    >
-                                      <strong>{row.project.code}</strong> ·{" "}
-                                      {row.project.title}
-                                    </Link>
-                                  </td>
-                                  {overviewTypes.map((type) => (
-                                    <td
-                                      className="budget-table__amount"
-                                      key={type}
-                                    >
-                                      {formatPortfolioAmount(
-                                        factualTypeTotal(row.records, type),
-                                      )}
+                              {clusterRows.map((row) => {
+                                const amounts = factualTotals(row.records)
+                                return (
+                                  <tr key={row.project.id}>
+                                    <td>
+                                      <Link
+                                        to={`/projects/${row.project.id}/budget`}
+                                      >
+                                        <strong>{row.project.code}</strong> ·{" "}
+                                        {row.project.title}
+                                      </Link>
                                     </td>
-                                  ))}
-                                </tr>
-                              ))}
+                                    {overviewTypes.map((type) => (
+                                      <td
+                                        className="budget-table__amount"
+                                        key={type}
+                                      >
+                                        {formatPortfolioAmount(
+                                          amounts.get(type) ?? 0,
+                                        )}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                )
+                              })}
                             </tbody>
                           </table>
                         </div>

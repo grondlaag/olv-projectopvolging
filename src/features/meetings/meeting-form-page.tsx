@@ -37,7 +37,7 @@ import {
   type UUID,
 } from "../../domain"
 import { todayAsLocalDate } from "../../utils"
-import { InlineActorPanel } from "../projects/project-form-page"
+import { InlineActorPanel } from "../projects/inline-actor-panel"
 import {
   meetingFormSchema,
   meetingValuesToInput,

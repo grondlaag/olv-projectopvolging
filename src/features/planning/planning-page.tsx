@@ -15,6 +15,7 @@ import {
   EmptyState,
   FilterPanel,
   PageHeader,
+  ModuleHeading,
   SavedViewsControl,
 } from "../../design-system/components"
 import {
@@ -95,6 +96,14 @@ export function PlanningPage() {
     () => summarizePortfolioPlanning(model, today),
     [model, today],
   )
+  const planningState = session?.state
+  const periods = useMemo(
+    () =>
+      planningState
+        ? buildResourceCapacity(planningState, undefined, capacityGranularity)
+        : [],
+    [planningState, capacityGranularity],
+  )
   const capacity = useMemo(() => {
     if (!session) return []
     const visibleProjectIds = new Set(
@@ -105,11 +114,7 @@ export function PlanningPage() {
       ),
     )
     const selectedResourceId = filters.resourceId || filters.roleId
-    return buildResourceCapacity(
-      session.state,
-      undefined,
-      capacityGranularity,
-    ).flatMap((period) => {
+    return periods.flatMap((period) => {
       if (selectedResourceId && period.resource.id !== selectedResourceId)
         return []
       const breakdown = period.breakdown.filter((item) =>
@@ -131,7 +136,7 @@ export function PlanningPage() {
         },
       ]
     })
-  }, [capacityGranularity, filters.resourceId, filters.roleId, model, session])
+  }, [periods, filters.resourceId, filters.roleId, model, session])
   const rows = useMemo(() => {
     const result: PlanningDisplayRow[] = []
     for (const chapter of model) {
@@ -419,24 +424,11 @@ export function PlanningPage() {
 
   return (
     <div className="planning-page workspace-page">
-      <PageHeader
-        eyebrow="Tijd"
-        title="Planning"
-        description="Eén uitklapbare portfoliostructuur met de tijdslijn er direct naast."
-        actions={
-          <div className="planning-header-actions">
-            <span className="planning-result-count">
-              <strong>{summary.totalProjects}</strong> projecten
-            </span>
-            <Button
-              variant="secondary"
-              onClick={() => setNewResourceOpen(true)}
-            >
-              + Asset
-            </Button>
-          </div>
-        }
-      />
+      <ModuleHeading title="Planning">
+        <Button variant="secondary" onClick={() => setNewResourceOpen(true)}>
+          + Asset
+        </Button>
+      </ModuleHeading>
       <section
         className="planning-summary planning-summary--portfolio kpi-strip"
         aria-label="Samenvatting portfolioplanning"
@@ -469,6 +461,43 @@ export function PlanningPage() {
         </div>
       </section>
       <FilterPanel
+        quick={
+          <label>
+            <span>Project</span>
+            <select
+              value={filters.projectId}
+              onChange={(event) =>
+                patchFilters({ projectId: event.target.value })
+              }
+            >
+              <option value="">Alle projecten</option>
+              {projects.map((project) => (
+                <option value={project.id} key={project.id}>
+                  {project.code} · {project.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
+        views={
+          <fieldset className="planning-view-switch">
+            <legend>Weergave</legend>
+            <Button
+              aria-pressed={view === "planning"}
+              variant={view === "planning" ? "primary" : "tertiary"}
+              onClick={() => selectView("planning")}
+            >
+              Planning
+            </Button>
+            <Button
+              aria-pressed={view === "capacity"}
+              variant={view === "capacity" ? "primary" : "tertiary"}
+              onClick={() => selectView("capacity")}
+            >
+              Capaciteit
+            </Button>
+          </fieldset>
+        }
         activeFilters={activeFilters}
         onClear={resetFilters}
         actions={<SavedViewsControl page="planning" />}
@@ -509,22 +538,7 @@ export function PlanningPage() {
             ))}
           </select>
         </label>
-        <label>
-          <span>Project</span>
-          <select
-            value={filters.projectId}
-            onChange={(event) =>
-              patchFilters({ projectId: event.target.value })
-            }
-          >
-            <option value="">Alle</option>
-            {projects.map((project) => (
-              <option value={project.id} key={project.id}>
-                {project.code} · {project.title}
-              </option>
-            ))}
-          </select>
-        </label>
+
         <label>
           <span>Planningstatus</span>
           <select
@@ -621,30 +635,36 @@ export function PlanningPage() {
           <span>Alleen over tijd</span>
         </label>
       </FilterPanel>
-      <section
-        className="planning-resources"
-        aria-labelledby="planning-resources-title"
-      >
-        <div>
-          <span>Resourcemanagement</span>
-          <h2 id="planning-resources-title">Projectomvang in portefeuille</h2>
-          <p>
-            Indicatieve gelijktijdige vraag op basis van de gekozen
-            XS–XXL-omvang; geen personeelsplanning.
-          </p>
-        </div>
-        <div className="planning-resources__scale">
-          {projectSizes.map((size) => (
-            <div key={size}>
-              <span>{size}</span>
-              <strong>{summary.sizeCounts[size]}</strong>
-              <small>
-                {projectSizeFte[size].toLocaleString("nl-BE")} VTE/project
-              </small>
-            </div>
-          ))}
-        </div>
-      </section>
+      <details className="size-disclosure">
+        <summary>
+          Projectomvang · {summary.totalProjects} projecten ·{" "}
+          {summary.indicativeFte.toLocaleString("nl-BE")} VTE indicatief
+        </summary>
+        <section
+          className="planning-resources"
+          aria-labelledby="planning-resources-title"
+        >
+          <div>
+            <span>Resourcemanagement</span>
+            <h2 id="planning-resources-title">Projectomvang in portefeuille</h2>
+            <p>
+              Indicatieve gelijktijdige vraag op basis van de gekozen
+              XS–XXL-omvang; geen personeelsplanning.
+            </p>
+          </div>
+          <div className="planning-resources__scale">
+            {projectSizes.map((size) => (
+              <div key={size}>
+                <span>{size}</span>
+                <strong>{summary.sizeCounts[size]}</strong>
+                <small>
+                  {projectSizeFte[size].toLocaleString("nl-BE")} VTE/project
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
+      </details>
       {model.length ? (
         <>
           <section
@@ -660,21 +680,7 @@ export function PlanningPage() {
                     : "Portfoliocapaciteit"}
                 </h2>
               </div>
-              <fieldset className="planning-view-switch">
-                <legend>Weergave</legend>
-                <Button
-                  variant={view === "planning" ? "primary" : "tertiary"}
-                  onClick={() => selectView("planning")}
-                >
-                  Planning
-                </Button>
-                <Button
-                  variant={view === "capacity" ? "primary" : "tertiary"}
-                  onClick={() => selectView("capacity")}
-                >
-                  Capaciteit
-                </Button>
-              </fieldset>
+
               {view === "planning" ? (
                 <fieldset className="planning-zoom">
                   <legend>Zoom</legend>
@@ -751,12 +757,6 @@ export function PlanningPage() {
                         {resources.length} actieve personen, rollen en assets
                       </small>
                     </div>
-                    <Button
-                      variant="secondary"
-                      onClick={() => setNewResourceOpen(true)}
-                    >
-                      + Asset
-                    </Button>
                   </header>
                   {resources.length ? (
                     <div className="planning-asset-register__items">

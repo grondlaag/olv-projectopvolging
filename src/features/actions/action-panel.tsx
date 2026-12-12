@@ -1,3 +1,4 @@
+import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
 import {
   fieldsFor,
@@ -6,13 +7,7 @@ import {
 import type { CustomFieldValues } from "../../domain"
 import { useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom"
-import {
-  useForm,
-  useWatch,
-  type FieldPath,
-  type FieldValues,
-  type UseFormSetError,
-} from "react-hook-form"
+import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import {
   ActionManagementError,
   ActionManagementService,
@@ -49,18 +44,6 @@ import "./actions.css"
 const actionService = new ActionManagementService()
 const projectService = new ProjectManagementService()
 const journalService = new ProjectJournalService()
-
-function applyZodErrors<T extends FieldValues>(
-  issues: readonly { path: PropertyKey[]; message: string }[],
-  setError: UseFormSetError<T>,
-): void {
-  for (const issue of issues) {
-    const field = issue.path[0]
-    if (typeof field === "string") {
-      setError(field as FieldPath<T>, { message: issue.message })
-    }
-  }
-}
 
 function actionValues(action?: Action): ActionFormValues {
   return {

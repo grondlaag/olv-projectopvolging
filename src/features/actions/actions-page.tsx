@@ -23,6 +23,7 @@ import {
   FilterPanel,
   KpiStrip,
   PageHeader,
+  ModuleHeading,
   SavedViewsControl,
   TableDisplayControl,
 } from "../../design-system/components"
@@ -249,6 +250,20 @@ export function ActionsPage() {
   const items = useMemo(
     () => (session ? buildActionListItems(session.state) : []),
     [session],
+  )
+  const todayKey = todayAsLocalDate()
+  const counts = useMemo(
+    () =>
+      items.reduce(
+        (sum, { action }) => {
+          if (isActionOpen(action)) sum.open++
+          if (isActionOverdue(action, todayKey)) sum.overdue++
+          if (action.status === "Wacht op beslissing") sum.waiting++
+          return sum
+        },
+        { open: 0, overdue: 0, waiting: 0 },
+      ),
+    [items, todayKey],
   )
   const filtered = useMemo(
     () => filterActionListItems(items, filters, todayAsLocalDate()),
@@ -543,12 +558,7 @@ export function ActionsPage() {
 
   return (
     <div className="actions-page workspace-page">
-      <PageHeader
-        eyebrow="Opvolging"
-        title="Acties"
-        description="Eén werklijst voor eigenaarschap, deadlines en beslissingen over alle contexten."
-        actions={<Badge tone="info">{visible.length} zichtbaar</Badge>}
-      />
+      <ModuleHeading title="Acties" />
 
       <KpiStrip
         ariaLabel="Actieoverzicht"
@@ -562,24 +572,20 @@ export function ActionsPage() {
           {
             id: "open",
             label: "Open",
-            value: items.filter((item) => isActionOpen(item.action)).length,
+            value: counts.open,
             supportingText: "alle contexten",
           },
           {
             id: "overdue",
             label: "Achterstallig",
-            value: items.filter((item) =>
-              isActionOverdue(item.action, todayAsLocalDate()),
-            ).length,
+            value: counts.overdue,
             supportingText: "aandacht vereist",
             tone: "attention",
           },
           {
             id: "waiting",
             label: "Wacht op beslissing",
-            value: items.filter(
-              (item) => item.action.status === "Wacht op beslissing",
-            ).length,
+            value: counts.waiting,
             supportingText: "open besluitvorming",
           },
         ]}
@@ -592,6 +598,38 @@ export function ActionsPage() {
       ) : null}
 
       <FilterPanel
+        quick={
+          <label>
+            <span>Zoeken</span>
+            <input
+              type="search"
+              value={filters.search}
+              onChange={(event) => updateFilter("search", event.target.value)}
+              placeholder="Zoek actie of project…"
+            />
+          </label>
+        }
+        views={
+          <div className="actions-toolbar">
+            <fieldset>
+              <legend>Weergave</legend>
+              <Button
+                aria-pressed={view === "list"}
+                variant={view === "list" ? "secondary" : "tertiary"}
+                onClick={() => selectView("list")}
+              >
+                Lijst
+              </Button>
+              <Button
+                aria-pressed={view === "owner"}
+                variant={view === "owner" ? "secondary" : "tertiary"}
+                onClick={() => selectView("owner")}
+              >
+                Per eigenaar
+              </Button>
+            </fieldset>
+          </div>
+        }
         activeFilters={activeFilters}
         onClear={resetFilters}
         actions={
@@ -622,15 +660,7 @@ export function ActionsPage() {
             </Button>
           ))}
         </fieldset>
-        <label>
-          <span>Zoeken</span>
-          <input
-            type="search"
-            value={filters.search}
-            onChange={(event) => updateFilter("search", event.target.value)}
-            placeholder="Titel, code, project of context"
-          />
-        </label>
+
         <label>
           <span>Eigenaar</span>
           <select
@@ -729,24 +759,6 @@ export function ActionsPage() {
           </select>
         </label>
       </FilterPanel>
-
-      <div className="actions-toolbar">
-        <fieldset>
-          <legend>Weergave</legend>
-          <Button
-            variant={view === "list" ? "secondary" : "tertiary"}
-            onClick={() => selectView("list")}
-          >
-            Lijst
-          </Button>
-          <Button
-            variant={view === "owner" ? "secondary" : "tertiary"}
-            onClick={() => selectView("owner")}
-          >
-            Per eigenaar
-          </Button>
-        </fieldset>
-      </div>
 
       {visibleSelectedIds.size ? (
         <section className="actions-bulk-bar" aria-label="Bulkacties">

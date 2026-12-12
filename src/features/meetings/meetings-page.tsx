@@ -12,6 +12,7 @@ import {
   EmptyState,
   FilterPanel,
   PageHeader,
+  ModuleHeading,
   SavedViewsControl,
   TableDisplayControl,
 } from "../../design-system/components"
@@ -197,14 +198,24 @@ export function MeetingsPage() {
 
   return (
     <div className="meetings-page workspace-page">
-      <header className="meeting-line">
-        <h1>Overleg</h1>
+      <ModuleHeading className="meeting-line" title="Overleg">
         <small>{filtered.length}</small>
         <Button onClick={() => navigate("/meetings/new")}>
           + Nieuw overleg
         </Button>
-      </header>
+      </ModuleHeading>
       <FilterPanel
+        quick={
+          <label>
+            <span>Zoeken</span>
+            <input
+              type="search"
+              value={filters.search}
+              onChange={(event) => setFilter("search", event.target.value)}
+              placeholder="Zoek overleg…"
+            />
+          </label>
+        }
         activeFilters={activeFilters}
         onClear={resetFilters}
         actions={
@@ -217,15 +228,6 @@ export function MeetingsPage() {
           </>
         }
       >
-        <label>
-          <span>Zoeken</span>
-          <input
-            type="search"
-            value={filters.search}
-            onChange={(event) => setFilter("search", event.target.value)}
-            placeholder="Titel, nummer, type of scope"
-          />
-        </label>
         <label>
           <span>Type</span>
           <select
@@ -413,13 +415,6 @@ export function MeetingsPage() {
             items.length
               ? "Verruim de filters om andere overlegmomenten te zien."
               : "Maak het eerste overleg aan en bouw daarna de agenda op."
-          }
-          action={
-            !items.length ? (
-              <Button onClick={() => navigate("/meetings/new")}>
-                + Nieuw overleg
-              </Button>
-            ) : undefined
           }
         />
       )}

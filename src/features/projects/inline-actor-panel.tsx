@@ -1,0 +1,156 @@
+import { useForm, type FieldPath } from "react-hook-form"
+import { flushSync } from "react-dom"
+import {
+  ProjectManagementError,
+  ProjectManagementService,
+} from "../../application/services"
+import { useAppStore } from "../../app/state/app-store"
+import { Button } from "../../design-system/components"
+import { useEscapeKey } from "../../design-system/patterns"
+import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
+import { actorTypes, type Actor } from "../../domain"
+import {
+  actorFormSchema,
+  actorValuesToInput,
+  type ActorFormValues,
+} from "./project-form-schema"
+import "./project-form-page.css"
+const projectManagementService = new ProjectManagementService()
+export interface InlineActorPanelProps {
+  onClose: () => void
+  onSaved: (actor: Actor) => void
+  contextLabel?: string
+  selectionDescription?: string
+}
+
+export function InlineActorPanel({
+  onClose,
+  onSaved,
+  contextLabel = "In projectcontext",
+  selectionDescription = "De nieuwe actor wordt meteen als projectcoördinator geselecteerd.",
+}: InlineActorPanelProps) {
+  useEscapeKey(onClose)
+  const replaceDomainState = useAppStore((state) => state.replaceDomainState)
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ActorFormValues>({
+    defaultValues: {
+      displayName: "",
+      type: "Intern",
+      email: "",
+      organization: "",
+      role: "",
+      active: true,
+    },
+  })
+
+  const submit = handleSubmit((values) => {
+    const parsed = actorFormSchema.safeParse(values)
+    if (!parsed.success) {
+      applyZodErrors(parsed.error.issues, setError)
+      return
+    }
+    const state = useAppStore.getState().session?.state
+    if (!state) return
+    try {
+      const result = projectManagementService.createActor(
+        state,
+        actorValuesToInput(parsed.data),
+      )
+      flushSync(() => replaceDomainState(result.state))
+      onSaved(result.record)
+    } catch (error) {
+      if (error instanceof ProjectManagementError) {
+        for (const issue of error.issues) {
+          setError(issue.field as FieldPath<ActorFormValues>, {
+            message: issue.message,
+          })
+        }
+      }
+    }
+  })
+
+  return (
+    <aside
+      className="project-inline-panel"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="new-actor-title"
+    >
+      <header>
+        <div>
+          <span>{contextLabel}</span>
+          <h2 id="new-actor-title">Nieuwe actor</h2>
+        </div>
+        <Button
+          variant="tertiary"
+          onClick={onClose}
+          aria-label="Actorpaneel sluiten"
+        >
+          Sluiten
+        </Button>
+      </header>
+      <p>{selectionDescription}</p>
+      <form onSubmit={(event) => void submit(event)} noValidate>
+        <label>
+          <span>Naam</span>
+          <input
+            {...register("displayName")}
+            aria-invalid={Boolean(errors.displayName)}
+          />
+          {errors.displayName ? (
+            <small role="alert">{errors.displayName.message}</small>
+          ) : null}
+        </label>
+        <label>
+          <span>Type</span>
+          <select {...register("type")}>
+            {actorTypes.map((type) => (
+              <option key={type}>{type}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>
+            E-mail <em>optioneel</em>
+          </span>
+          <input
+            type="email"
+            {...register("email")}
+            aria-invalid={Boolean(errors.email)}
+          />
+          {errors.email ? (
+            <small role="alert">{errors.email.message}</small>
+          ) : null}
+        </label>
+        <label>
+          <span>
+            Organisatie <em>optioneel</em>
+          </span>
+          <input {...register("organization")} />
+        </label>
+        <label>
+          <span>
+            Rol <em>optioneel</em>
+          </span>
+          <input {...register("role")} />
+        </label>
+        <label className="project-inline-panel__checkbox">
+          <input type="checkbox" {...register("active")} />
+          <span>Actor is actief</span>
+        </label>
+        <div className="project-inline-panel__actions">
+          <Button type="submit" disabled={isSubmitting}>
+            Actor opslaan
+          </Button>
+          <Button variant="tertiary" onClick={onClose}>
+            Annuleren
+          </Button>
+        </div>
+      </form>
+    </aside>
+  )
+}

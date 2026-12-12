@@ -1,10 +1,6 @@
+import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { flushSync } from "react-dom"
-import {
-  useForm,
-  type FieldPath,
-  type FieldValues,
-  type UseFormSetError,
-} from "react-hook-form"
+import { useForm, type FieldPath } from "react-hook-form"
 import {
   BudgetManagementError,
   BudgetManagementService,
@@ -39,18 +35,6 @@ const conciseBudgetTypes = [
   "Meerwerk",
   "Minwerk",
 ] as const
-
-function applyZodErrors<T extends FieldValues>(
-  issues: readonly { path: PropertyKey[]; message: string }[],
-  setError: UseFormSetError<T>,
-): void {
-  for (const issue of issues) {
-    const field = issue.path[0]
-    if (typeof field === "string") {
-      setError(field as FieldPath<T>, { message: issue.message })
-    }
-  }
-}
 
 interface NewBudgetPanelProps {
   projectId: UUID

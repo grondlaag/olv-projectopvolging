@@ -366,3 +366,7 @@ Alle overige persoonlijke voorkeuren blijven lokaal. Zie
 ## Dossierwerkruimte
 
 De applicatieshell stelt de actieve werkbalk beschikbaar via de React-context WorkspaceSlot. Portfolio, project en overleg plaatsen hun eigen bediening via WorkspaceBar in die ene balk. Zonder slot wordt de inhoud lokaal weergegeven. De gemeenschappelijke stijlen staan in het designsysteem. Dossieromzettingen worden voorbereid in de applicatieservice dossier-conversion. De dialoog toont het voorstel en controleert de sessie bij bevestiging. Zie ADR 025.
+
+## Compacte overzichten
+
+Zie [ADR 026](decisions/ADR-026-compacte-werkruimte.md) voor de gedeelde kop, het laden per route en de levensduur van de zoekcache. Nieuwe overzichtspagina's houden hun filterstatus bij de bestaande query en plaatsen hun kop via ModuleHeading. De projecteditor en het inline actorpaneel zijn afzonderlijke modules. Projecten, acties, budget en instellingen gebruiken dezelfde foutkoppeling in `design-system/patterns/apply-form-errors.ts`.

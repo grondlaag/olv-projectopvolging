@@ -158,7 +158,7 @@ describe("planningwerkruimte", () => {
       )!
     fireEvent.click(projectRecordButton)
     expect(
-      screen.getByRole("dialog", { name: "Projecteigenschappen" }),
+      await screen.findByRole("dialog", { name: "Projecteigenschappen" }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Titel")).toHaveValue(
       "Renovatie verpleegafdeling",

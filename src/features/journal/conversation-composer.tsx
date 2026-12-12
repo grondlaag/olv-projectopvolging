@@ -22,7 +22,7 @@ import {
   type UUID,
 } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
-import { InlineActorPanel } from "../projects/project-form-page"
+import { InlineActorPanel } from "../projects/inline-actor-panel"
 import "./conversation.css"
 
 const updateService = new UpdateManagementService()

@@ -10,7 +10,7 @@ import {
 import type { LocalDate, Project, UUID } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { MarkdownContent } from "../journal/markdown-content"
-import { InlineActorPanel } from "./project-form-page"
+import { InlineActorPanel } from "./inline-actor-panel"
 
 const updates = new UpdateManagementService()
 

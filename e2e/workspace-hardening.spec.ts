@@ -52,7 +52,7 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
         window.location.hash = hash
       }, `#/${route}`)
       await expect(
-        page.locator("main h1, .dossier-bar h1").first(),
+        page.locator("main h1, .dossier-bar h1, .module-heading h1").first(),
       ).toBeVisible()
       expect(
         await page.evaluate(
@@ -102,7 +102,9 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
   await expect(
     page.getByRole("button", { name: "Sessie herstellen" }),
   ).toHaveCount(0)
-  await expect(page.locator("main h1, .dossier-bar h1").first()).toBeVisible()
+  await expect(
+    page.locator("main h1, .dossier-bar h1, .module-heading h1").first(),
+  ).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -195,4 +197,53 @@ test("opslaan, bestandsversies en directe topiclinks behouden context", async ({
       .getByRole("dialog")
       .getByRole("link", { name: "Extern bestand openen" }),
   ).toHaveAttribute("href", "https://example.com/vergunning-v2.pdf")
+})
+
+test("mobiele werkbalk houdt zoeken, filters en actorbeheer bereikbaar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto("/#/actions")
+  await page
+    .getByRole("button", { name: "JSON openen", exact: true })
+    .first()
+    .click()
+  const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
+  await dialog
+    .locator('input[type="file"]')
+    .setInputFiles(resolve("src/tests/fixtures/json/small-valid.json"))
+  await dialog.getByRole("button", { name: "Bestand openen" }).click()
+  await page.evaluate(() => {
+    window.location.hash = "#/actions"
+  })
+  const quick = page.getByPlaceholder("Zoek actie of project…")
+  await expect(quick).toBeInViewport()
+  await quick.fill("geen resultaat")
+  const filters = page.getByRole("region", { name: "Filters" })
+  await filters.locator("summary").click()
+  await filters.getByRole("button", { name: "Alle filters wissen" }).click()
+  await expect(quick).toHaveValue("")
+  await page.getByRole("button", { name: "Zoek in alle dossiers" }).click()
+  const search = page.getByRole("combobox", { name: "Globaal zoeken" })
+  await expect(search).toBeFocused()
+  await search.fill("renovatie")
+  await expect(
+    page.getByRole("option", { name: /Synthetisch renovatieproject/ }).first(),
+  ).toBeInViewport()
+  await search.press("Escape")
+  await page.evaluate(() => {
+    window.location.hash = "#/settings"
+  })
+  await page
+    .getByLabel("Instellingencategorie", { exact: true })
+    .selectOption("actors")
+  const actors = page.getByLabel("Actoren zoeken")
+  await actors.fill("ontbreekt")
+  await expect(page.getByText("Geen overeenkomende actoren.")).toBeVisible()
+  await actors.fill("TEST")
+  await expect(
+    page
+      .locator(".settings-list strong")
+      .filter({ hasText: "Testcoördinator" }),
+  ).toBeVisible()
 })

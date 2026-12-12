@@ -59,6 +59,11 @@ export function AppHeader({
   const dirty = useAppStore((state) => state.dirty)
   const loadedFileName = useAppStore((state) => state.loadedFileName)
   const session = useAppStore((state) => state.session)
+  const modulePage =
+    !!session &&
+    /^\/(dashboard|actions|planning|budget|meetings|settings)\/?$/.test(
+      location.pathname,
+    )
   const compact =
     !!session &&
     (location.pathname.replace(/\/$/, "") === "/portfolio" ||
@@ -68,10 +73,14 @@ export function AppHeader({
       ) &&
         !location.pathname.startsWith("/projects/new")))
   useEffect(() => {
-    if (!compact || !saveFeedback.startsWith("Bestand gedownload")) return
+    if (
+      (!compact && !modulePage) ||
+      !saveFeedback.startsWith("Bestand gedownload")
+    )
+      return
     const id = window.setTimeout(() => setSaveFeedback(""), 3200)
     return () => window.clearTimeout(id)
-  }, [compact, saveFeedback])
+  }, [compact, modulePage, saveFeedback])
   const download = useRef<HTMLButtonElement>(null)
   const lastSavedAt = useAppStore((state) => state.lastSavedAt)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
@@ -342,6 +351,8 @@ export function AppHeader({
   function searchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
       setSearchOpen(false)
+      if (modulePage)
+        document.querySelector<HTMLButtonElement>(".module-search")?.focus()
       if (compact)
         document
           .querySelector<HTMLInputElement>(".context-search input")
@@ -368,9 +379,24 @@ export function AppHeader({
     }
   }
 
+  const fileStatus = !session
+    ? "Geen bestand geopend"
+    : dirty
+      ? "Back-up nodig"
+      : lastSavedAt
+        ? "Bestand gedownload"
+        : "Bestand geopend"
   return (
-    <header className={compact ? "app-header workspace-bar" : "app-header"}>
-      {compact ? (
+    <header
+      className={
+        modulePage
+          ? "app-header workspace-bar module-bar"
+          : compact
+            ? "app-header workspace-bar"
+            : "app-header"
+      }
+    >
+      {compact || modulePage ? (
         <>
           <button
             type="button"
@@ -392,14 +418,16 @@ export function AppHeader({
           >
             <strong>{loadedFileName ?? "Projectopvolging"}</strong>
             <small>
-              {dirty
-                ? "Back-up nodig"
-                : lastSavedAt
-                  ? "Bestand gedownload"
-                  : "Bestand geopend"}
+              {compact
+                ? fileStatus
+                : dirty
+                  ? "Wijzigingen nog niet gedownload"
+                  : lastSavedAt
+                    ? "Laatste versie gedownload"
+                    : "Nog geen download"}
             </small>
             <button
-              aria-label="JSON openen"
+              aria-label={modulePage ? "Ander bestand openen" : "JSON openen"}
               onClick={() => setImportPanelOpen(true)}
             >
               Bestand openen
@@ -433,6 +461,19 @@ export function AppHeader({
             <strong>Projectopvolging</strong>
           </div>
         </div>
+      )}
+      {modulePage && (
+        <button
+          className="module-search"
+          type="button"
+          aria-label="Zoek in alle dossiers"
+          onClick={() => {
+            setSearchOpen(true)
+            requestAnimationFrame(() => searchInput.current?.focus())
+          }}
+        >
+          <Icon name="search" />
+        </button>
       )}
       <form
         className={"app-header__search" + (searchOpen ? " searching" : "")}
@@ -538,6 +579,7 @@ export function AppHeader({
         >
           <Button
             variant="secondary"
+            aria-label="Nieuw"
             aria-expanded={quickCreateOpen}
             aria-haspopup="menu"
             onClick={() => {
@@ -545,7 +587,7 @@ export function AppHeader({
               setQuickCreateOpen((open) => !open)
             }}
           >
-            <Icon name="plus" /> Nieuw
+            <Icon name="plus" /> <span>Nieuw</span>
           </Button>
           {quickCreateOpen ? (
             <div className="app-header__quick-menu" role="menu">
@@ -613,13 +655,7 @@ export function AppHeader({
               <Badge
                 tone={!session ? "neutral" : dirty ? "warning" : "success"}
               >
-                {!session
-                  ? "Geen bestand geopend"
-                  : dirty
-                    ? "Back-up nodig"
-                    : lastSavedAt
-                      ? "Bestand gedownload"
-                      : "Bestand geopend"}
+                {fileStatus}
               </Badge>
             </span>
             <Button

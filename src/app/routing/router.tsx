@@ -1,16 +1,32 @@
-import { lazy, Suspense } from "react"
+import { lazy } from "react"
 import { createHashRouter, Navigate } from "react-router-dom"
-import {
-  AppShell,
-  ErrorState,
-  LoadingState,
-} from "../../design-system/components"
+import { AppShell, ErrorState } from "../../design-system/components"
 import { DashboardPage } from "../../features/dashboard/dashboard-page"
-import { PortfolioPage } from "../../features/portfolio/portfolio-page"
-import { ProjectFormPage } from "../../features/projects/project-form-page"
-import { ProjectWorkspacePage } from "../../features/projects/project-journal-workspace-page"
-import { ClusterTopicsPage } from "../../features/clusters/cluster-topics-page"
-import { ActionsPage } from "../../features/actions/actions-page"
+const PortfolioPage = lazy(() =>
+  import("../../features/portfolio/portfolio-page").then((m) => ({
+    default: m.PortfolioPage,
+  })),
+)
+const ProjectFormPage = lazy(() =>
+  import("../../features/projects/project-form-page").then((m) => ({
+    default: m.ProjectFormPage,
+  })),
+)
+const ProjectWorkspacePage = lazy(() =>
+  import("../../features/projects/project-journal-workspace-page").then(
+    (m) => ({ default: m.ProjectWorkspacePage }),
+  ),
+)
+const ClusterTopicsPage = lazy(() =>
+  import("../../features/clusters/cluster-topics-page").then((m) => ({
+    default: m.ClusterTopicsPage,
+  })),
+)
+const ActionsPage = lazy(() =>
+  import("../../features/actions/actions-page").then((m) => ({
+    default: m.ActionsPage,
+  })),
+)
 
 const SettingsPage = lazy(() =>
   import("../../features/settings/settings-page").then((module) => ({
@@ -94,21 +110,11 @@ export function createAppRouter() {
         },
         {
           path: "projects/:projectId/planning",
-          element: (
-            <Suspense
-              fallback={<LoadingState label="Projectplanning laden…" />}
-            >
-              <ProjectPlanningPage />
-            </Suspense>
-          ),
+          element: <ProjectPlanningPage />,
         },
         {
           path: "projects/:projectId/budget",
-          element: (
-            <Suspense fallback={<LoadingState label="Projectbudget laden…" />}>
-              <ProjectBudgetPage />
-            </Suspense>
-          ),
+          element: <ProjectBudgetPage />,
         },
         {
           path: "projects/:projectId",
@@ -156,63 +162,31 @@ export function createAppRouter() {
         },
         {
           path: "planning",
-          element: (
-            <Suspense fallback={<LoadingState label="Planning laden…" />}>
-              <PlanningPage />
-            </Suspense>
-          ),
+          element: <PlanningPage />,
         },
         {
           path: "budget",
-          element: (
-            <Suspense fallback={<LoadingState label="Budget laden…" />}>
-              <BudgetPage />
-            </Suspense>
-          ),
+          element: <BudgetPage />,
         },
         {
           path: "meetings",
-          element: (
-            <Suspense fallback={<LoadingState label="Overleg laden…" />}>
-              <MeetingsPage />
-            </Suspense>
-          ),
+          element: <MeetingsPage />,
         },
         {
           path: "meetings/new",
-          element: (
-            <Suspense
-              fallback={<LoadingState label="Overlegformulier laden…" />}
-            >
-              <MeetingFormPage />
-            </Suspense>
-          ),
+          element: <MeetingFormPage />,
         },
         {
           path: "meetings/:meetingId/edit",
-          element: (
-            <Suspense
-              fallback={<LoadingState label="Overlegformulier laden…" />}
-            >
-              <MeetingFormPage />
-            </Suspense>
-          ),
+          element: <MeetingFormPage />,
         },
         {
           path: "meetings/:meetingId",
-          element: (
-            <Suspense fallback={<LoadingState label="Overlegdossier laden…" />}>
-              <MeetingDetailPage />
-            </Suspense>
-          ),
+          element: <MeetingDetailPage />,
         },
         {
           path: "settings",
-          element: (
-            <Suspense fallback={<LoadingState label="Instellingen laden…" />}>
-              <SettingsPage />
-            </Suspense>
-          ),
+          element: <SettingsPage />,
         },
         { path: "*", element: <NotFoundPage /> },
       ],

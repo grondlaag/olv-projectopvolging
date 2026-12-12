@@ -128,7 +128,7 @@ Richtwaarden:
 
 | Element     |  Grootte | Gewicht |
 | ----------- | -------: | ------: |
-| Paginatitel | 28–34 px |     600 |
+| Paginatitel | 22–26 px |     600 |
 | Sectietitel | 18–22 px |     600 |
 | Subsectie   | 15–17 px |     600 |
 | Body        | 14–16 px |     400 |
@@ -183,11 +183,11 @@ Geen plan-pin.
 De shell volgt het Grondlaag-werkbankmodel:
 
 - papierkleur als canvas en verhoogd wit voor de compacte header;
-- een vaste beige navigatiekolom op desktop;
-- een lokaal SVG-icoon plus zichtbaar label per bestemming;
-- een gele actieve bestemming met zwarte tekst en een harde, subtiele offset;
+- een inklapbare beige navigatiekolom op desktop;
+- een lokaal SVG-icoon en een toegankelijke naam per bestemming;
+- een gele actieve bestemming met zwarte tekst;
 - recente dossiers onder de primaire navigatie en Instellingen vast onderaan;
-- op tablet een smalle iconenrail en op mobiel een horizontale navigatiestrook.
+- op tablet en mobiel een horizontale navigatiestrook.
 
 Elke route gebruikt dezelfde basisopbouw: `WorkspacePage` voor de
 contentbreedte, optioneel `ViewBar` voor weergave/filteracties en
@@ -218,7 +218,7 @@ Bevat:
 - productnaam;
 - geopend JSON-gegevensbestand;
 - dirty indicator;
-- duidelijke acties **Openen** en **Back-up downloaden**, met toegankelijke
+- duidelijke acties **Openen** en **Downloaden**, met toegankelijke
   namen die JSON expliciet benoemen;
 - globale zoekfunctie;
 - eventueel current actor.
@@ -558,10 +558,23 @@ Respecteer `prefers-reduced-motion`.
 
 ## Uniform werkruimte- en inspectorcontract
 
-De hoofdwerkruimtes staan op desktop in een compacte horizontale navigatie
-onder de applicatieheader. Daardoor krijgen brede informatiewerkruimtes zoals
-Gantt, capaciteit, portfolio en budget de volledige inhoudsbreedte. Op smallere
-schermen blijft de navigatie horizontaal bereikbaar.
+Boven 64 rem staat de navigatie naast het werkvlak. De knop Werkruimtes
+schakelt tussen tekst met pictogrammen (11 rem) en enkel pictogrammen
+(3,75 rem). Deze keuze blijft in de lokale werkruimtevoorkeuren en verandert
+de gegevensset niet. Tot en met 64 rem staan de zes hoofdbestemmingen en
+Instellingen in één vaste rij. Op de smalste schermen blijven de toegankelijke
+namen en de actieve markering behouden. De bovenrand van vaste panelen volgt
+de gedeelde variabele `--workspace-top`.
+
+In Portfolio staan Filters en Weergave en kolommen naast elkaar zolang er
+plaats is. Op kleine schermen blijven de vier kerncijfers zichtbaar zonder
+de bijkomende uitleg. De tabel scrolt afzonderlijk en de groepskoppen blijven
+bij horizontaal scrollen bereikbaar. De breedteregels gelden uitsluitend
+binnen de portfoliotabel omdat de agenda dezelfde hoofdstukklassen gebruikt.
+
+Het menu Nieuw opent ook met N. Gebruik de pijltjes, Home en End om een
+keuze te maken en Escape om terug te keren naar de knop. Bij een klik of
+focuswissel buiten het menu sluiten de keuzelijst en de zoeksuggesties.
 
 Binnen een werkruimte opent één klik op een herkenbaar record standaard een
 floating eigenschappenpaneel rechts. De onderliggende selectie, filters,
@@ -641,3 +654,10 @@ eigen velden hebben een compacte lijst en expliciete editor. Portfolio gebruikt
 ‘Weergave en kolommen’ als aanvullende inklapbare bediening. Kolomvolgorde
 ondersteunt slepen én gelabelde verplaatsknoppen. Dynamische gridbreedtes volgen
 de zichtbare kolommen; de tabel kan horizontaal scrollen. Zie ADR-021.
+
+## Capaciteitstabel
+
+De week- of maandkolommen scrollen binnen de capaciteitstabel. De eerste
+kolom met de assetnaam blijft links in beeld. Kop en datarijen delen één
+kolomdefinitie en hetzelfde aantal periodes. De volledige pagina behoudt
+de breedte van het scherm.

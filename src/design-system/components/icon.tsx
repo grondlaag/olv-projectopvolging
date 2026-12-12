@@ -12,8 +12,12 @@ export type IconName =
   | "plus"
   | "open"
   | "download"
+  | "panel"
+  | "recent"
 
 const paths: Record<IconName, string> = {
+  panel: "M3 4h18v16H3zM9 4v16",
+  recent: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
   dashboard: "M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z",
   portfolio: "M3 7h18v13H3zM8 7V4h8v3M3 12h18",
   actions: "M4 12l5 5L20 6",

@@ -183,6 +183,18 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     fullPage: true,
   })
 
+  const board = page.getByRole("table", { name: "Capaciteit per week" })
+  const asset = board.getByRole("rowheader").first()
+  const originalLeft = (await asset.boundingBox())!.x
+  await board.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth
+  })
+  expect(await board.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  expect((await asset.boundingBox())!.x).toBeCloseTo(originalLeft, 0)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width)
+
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "JSON opslaan" }).click()
   const download = await downloadPromise

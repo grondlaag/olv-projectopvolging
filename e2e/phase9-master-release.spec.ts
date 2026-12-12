@@ -11,6 +11,7 @@ async function openDataFile(page: Page, path: string) {
     timeout: 25_000,
   })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
+  await expect(dialog).toBeHidden()
 }
 
 async function navigateWithinApp(page: Page, route: string) {

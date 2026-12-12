@@ -92,10 +92,22 @@
   --shadow-focus: 0 0 0 3px rgb(242 217 107 / 55%);
 
   --control-height-sm: 2rem;
-  --control-height-md: 2.75rem;
+  --control-height-md: 2.25rem;
   --breakpoint-tablet: 48rem;
   --breakpoint-desktop: 72rem;
-  --header-height: 3.75rem;
-  --navigation-width: 14rem;
+  --header-height: 3.25rem;
+  --workspace-top: var(--header-height);
+  --navigation-width: 11rem;
   --content-max-width: 96rem;
+}
+
+@media (max-width: 64rem) {
+  :root {
+    --workspace-top: 3rem;
+  }
+}
+@media (pointer: coarse) {
+  :root {
+    --control-height-md: 2.75rem;
+  }
 }

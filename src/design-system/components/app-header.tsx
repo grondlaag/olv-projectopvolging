@@ -49,6 +49,7 @@ export function AppHeader() {
   const [saveFeedback, setSaveFeedback] = useState("")
   const [quickCreateOpen, setQuickCreateOpen] = useState(false)
   const [keyboardHelpOpen, setKeyboardHelpOpen] = useState(false)
+  const createContainer = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const deferredSearch = useDeferredValue(search)
   const dirty = useAppStore((state) => state.dirty)
@@ -179,6 +180,13 @@ export function AppHeader() {
   }, [location, session])
 
   useEffect(() => {
+    function closeOutside(event: Event) {
+      if (!(event.target instanceof Node)) return
+      if (!searchInput.current?.form?.contains(event.target))
+        setSearchOpen(false)
+      if (!createContainer.current?.contains(event.target))
+        setQuickCreateOpen(false)
+    }
     function focusSearch(event: globalThis.KeyboardEvent) {
       const target = event.target
       const isTextInput =
@@ -200,7 +208,9 @@ export function AppHeader() {
         !isTextInput
       ) {
         event.preventDefault()
+        setSearchOpen(false)
         setQuickCreateOpen(true)
+        createContainer.current?.querySelector("button")?.focus()
       } else if (event.key === "?" && !isTextInput) {
         event.preventDefault()
         setKeyboardHelpOpen(true)
@@ -211,8 +221,42 @@ export function AppHeader() {
       }
     }
     window.addEventListener("keydown", focusSearch)
-    return () => window.removeEventListener("keydown", focusSearch)
+    document.addEventListener("pointerdown", closeOutside)
+    document.addEventListener("focusin", closeOutside)
+    return () => {
+      window.removeEventListener("keydown", focusSearch)
+      document.removeEventListener("pointerdown", closeOutside)
+      document.removeEventListener("focusin", closeOutside)
+    }
   }, [])
+
+  function createKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!quickCreateOpen) return
+    if (event.key === "Escape") {
+      event.currentTarget.querySelector("button")?.focus()
+      return
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]',
+      ),
+    )
+    if (!items.length) return
+    event.preventDefault()
+    const index = items.findIndex((item) => item === document.activeElement)
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : event.key === "ArrowDown"
+            ? (index + 1) % items.length
+            : index <= 0
+              ? items.length - 1
+              : index - 1
+    items[next]?.focus()
+  }
 
   function openResult(route: string) {
     setSearchOpen(false)
@@ -221,6 +265,7 @@ export function AppHeader() {
   }
 
   function openCreateRoute(route: string) {
+    setSearchOpen(false)
     setQuickCreateOpen(false)
     navigate(route, { state: { returnTo: location.pathname } })
   }
@@ -298,8 +343,7 @@ export function AppHeader() {
           OLV
         </span>
         <div className="app-header__brand-copy">
-          <strong>OLV Projectopvolging</strong>
-          <span>Projectportfolio</span>
+          <strong>Projectopvolging</strong>
         </div>
       </div>
 
@@ -314,7 +358,8 @@ export function AppHeader() {
             ref={searchInput}
             id="global-search"
             value={search}
-            placeholder="Zoek project, topic, actie of overleg…"
+            placeholder="Zoek project, actie, topic…"
+            aria-keyshortcuts="Control+k Meta+k"
             role="combobox"
             aria-expanded={searchOpen}
             aria-controls="global-search-results"
@@ -332,6 +377,7 @@ export function AppHeader() {
               setSearchOpen(true)
             }}
           />
+          <kbd aria-hidden="true">Ctrl K</kbd>
           <Button variant="tertiary" type="submit" aria-label="Zoeken">
             <Icon name="search" />
           </Button>
@@ -390,12 +436,19 @@ export function AppHeader() {
       </form>
 
       <div className="app-header__session" aria-label="Gegevenssessie">
-        <div className="app-header__quick-create">
+        <div
+          ref={createContainer}
+          className="app-header__quick-create"
+          onKeyDown={createKeyDown}
+        >
           <Button
             variant="secondary"
             aria-expanded={quickCreateOpen}
             aria-haspopup="menu"
-            onClick={() => setQuickCreateOpen((open) => !open)}
+            onClick={() => {
+              setSearchOpen(false)
+              setQuickCreateOpen((open) => !open)
+            }}
           >
             <Icon name="plus" /> Nieuw
           </Button>
@@ -455,19 +508,22 @@ export function AppHeader() {
         </span>
         <Button
           variant="tertiary"
+          title="JSON openen"
           aria-label="JSON openen"
           onClick={() => setImportPanelOpen(true)}
         >
           <Icon name="open" />
-          Openen
+          <span>Openen</span>
         </Button>
         <Button
+          variant={dirty ? "primary" : "secondary"}
+          title="JSON downloaden"
           aria-label="JSON opslaan"
           onClick={() => void saveDataFile()}
           disabled={!session || saving || session.hasBlockingIssues}
         >
           <Icon name="download" />
-          {saving ? "Downloaden…" : "Bestand downloaden"}
+          <span>{saving ? "Downloaden…" : "Downloaden"}</span>
         </Button>
       </div>
       {saveFeedback ? (

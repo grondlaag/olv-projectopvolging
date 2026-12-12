@@ -93,7 +93,10 @@
 }
 
 .capacity-board {
-  min-width: max-content;
+  --asset-width: clamp(9rem, 27vw, 18rem);
+  min-width: 0;
+  max-width: 100%;
+  scroll-padding-inline-start: var(--asset-width);
   overflow-x: auto;
 }
 
@@ -150,7 +153,8 @@
 
 .capacity-board__row {
   display: grid;
-  grid-template-columns: 18rem repeat(
+  min-width: calc(var(--asset-width) + var(--capacity-periods, 12) * 7rem);
+  grid-template-columns: var(--asset-width) repeat(
       var(--capacity-periods, 12),
       minmax(7rem, 1fr)
     );
@@ -185,6 +189,14 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.capacity-board__row > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-surface-soft);
+  overflow-wrap: anywhere;
 }
 
 .capacity-board__resource {
@@ -863,7 +875,7 @@
 .planning-panel {
   position: fixed;
   z-index: 30;
-  top: calc(var(--header-height) + 3.5rem);
+  top: var(--workspace-top);
   right: 0;
   bottom: 0;
   width: min(31rem, 96vw);

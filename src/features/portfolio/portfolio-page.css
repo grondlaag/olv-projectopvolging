@@ -9,7 +9,7 @@
 
 .portfolio-page__result-count strong {
   color: var(--color-brand-deep);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
 }
 
 .portfolio-page__actions {
@@ -166,7 +166,7 @@
 
 .portfolio-tree {
   min-width: 100%;
-  width: max-content;
+  width: min-content;
   border-bottom: var(--border-thin);
 }
 
@@ -202,14 +202,14 @@
 }
 
 .portfolio-chapter {
-  margin-top: var(--space-6);
+  margin-top: var(--space-2);
 }
 
 .portfolio-chapter > summary {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--color-brand-primary);
   background: var(--color-brand-pale);
   cursor: pointer;
@@ -251,7 +251,7 @@ details:not([open]) > summary .portfolio-disclosure::before {
 }
 
 .portfolio-chapter h2 {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
 }
 
 .portfolio-cluster__heading {
@@ -259,7 +259,7 @@ details:not([open]) > summary .portfolio-disclosure::before {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-bottom: var(--border-thin);
   cursor: pointer;
   list-style: none;
@@ -270,13 +270,13 @@ details:not([open]) > summary .portfolio-disclosure::before {
 }
 
 .portfolio-cluster h3 {
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
 }
 
 .portfolio-row--project {
   width: 100%;
-  min-height: 4rem;
-  padding: var(--space-2) var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-3);
   border: 0;
   border-bottom: var(--border-thin);
   color: var(--color-ink);
@@ -354,7 +354,7 @@ details:not([open]) > summary .portfolio-disclosure::before {
 }
 
 .portfolio-view-controls {
-  margin-block: var(--space-4);
+  min-width: 0;
 }
 .portfolio-view-controls > summary {
   cursor: pointer;
@@ -363,4 +363,113 @@ details:not([open]) > summary .portfolio-disclosure::before {
 .portfolio-row > span {
   overflow-wrap: anywhere;
   min-width: 0;
+}
+
+.portfolio-page > .page-header {
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.portfolio-page .kpi-strip > div {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 var(--space-3);
+  align-items: center;
+  min-height: 3.75rem;
+}
+.portfolio-page .kpi-strip dd {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.portfolio-page .kpi-strip dt {
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.portfolio-page .kpi-strip small {
+  font-size: var(--font-size-xs);
+}
+.portfolio-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: start;
+  font-size: var(--font-size-sm);
+}
+.portfolio-tools .filter-panel {
+  flex: 1;
+  min-width: min(100%, 11rem);
+}
+.portfolio-tools .filter-panel:has(details[open]),
+.portfolio-view-controls[open] {
+  flex-basis: 100%;
+}
+.portfolio-tools .collapsible > summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-1);
+}
+.portfolio-tools .collapsible__summary {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+}
+.portfolio-view-controls > summary {
+  min-height: calc(var(--control-height-md) + 2px);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 48rem) {
+  .portfolio-page .kpi-strip > div {
+    min-height: 2.5rem;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
+  .portfolio-page .kpi-strip small {
+    display: none;
+  }
+  .portfolio-page .kpi-strip dd {
+    font-size: 1rem;
+  }
+  .portfolio-page .kpi-strip dt {
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .portfolio-tools .filter-panel {
+    min-width: 8rem;
+  }
+  .portfolio-tools .collapsible > summary,
+  .portfolio-view-controls > summary {
+    padding-inline: var(--space-1);
+    gap: 2px;
+    font-size: var(--font-size-xs);
+  }
+  .portfolio-view-controls > summary {
+    line-height: 1.75;
+  }
+  .portfolio-page .page-header__eyebrow {
+    display: none;
+  }
+  .portfolio-page .page-header__actions .button {
+    padding-inline: var(--space-2);
+  }
+}
+.portfolio-table-scroll {
+  container-type: inline-size;
+}
+.portfolio-tree .portfolio-chapter > summary,
+.portfolio-tree .portfolio-cluster__heading {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  max-width: 100%;
+}
+.portfolio-tree .portfolio-cluster h3,
+.portfolio-tree .portfolio-chapter h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.portfolio-tree .portfolio-cluster__heading small {
+  flex: none;
 }

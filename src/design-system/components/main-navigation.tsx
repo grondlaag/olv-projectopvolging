@@ -1,7 +1,8 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { NavLink } from "react-router-dom"
 import {
   toggleFavoriteWorkspaceLink,
+  toggleNavigation,
   useWorkspacePreferences,
 } from "../../app/preferences/workspace-preferences"
 import { Icon, type IconName } from "./icon"
@@ -18,7 +19,27 @@ const navigationItems = [
 
 export function MainNavigation() {
   const quickLinksRef = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    function closeLinks(event: Event) {
+      const links = quickLinksRef.current
+      if (
+        links?.open &&
+        event.target instanceof Node &&
+        !links.contains(event.target)
+      )
+        links.open = false
+    }
+    document.addEventListener("pointerdown", closeLinks)
+    document.addEventListener("focusin", closeLinks)
+    return () => {
+      document.removeEventListener("pointerdown", closeLinks)
+      document.removeEventListener("focusin", closeLinks)
+    }
+  }, [])
   const preferences = useWorkspacePreferences()
+  const toggleLabel = preferences.navigationCollapsed
+    ? "Navigatie uitklappen"
+    : "Navigatie inklappen"
   const favoriteLinks = preferences.links.filter((item) => item.favorite)
   const quickLinks = [
     ...favoriteLinks,
@@ -26,9 +47,27 @@ export function MainNavigation() {
   ].slice(0, 5)
 
   return (
-    <div className="main-navigation">
-      <nav aria-label="Hoofdnavigatie" className="main-navigation__primary">
-        <p className="main-navigation__label">Werkruimtes</p>
+    <div
+      className="main-navigation"
+      data-collapsed={preferences.navigationCollapsed}
+    >
+      <button
+        className="main-navigation__toggle"
+        type="button"
+        onClick={toggleNavigation}
+        aria-label={toggleLabel}
+        title={toggleLabel}
+        aria-expanded={!preferences.navigationCollapsed}
+        aria-controls="workspace-nav"
+      >
+        <Icon name="panel" />
+        <span>Werkruimtes</span>
+      </button>
+      <nav
+        id="workspace-nav"
+        aria-label="Hoofdnavigatie"
+        className="main-navigation__primary"
+      >
         <ul className="main-navigation__list">
           {navigationItems.map((item) => (
             <li key={item.to}>
@@ -37,9 +76,11 @@ export function MainNavigation() {
                   `main-navigation__link${isActive ? " main-navigation__link--active" : ""}`
                 }
                 to={item.to}
+                aria-label={item.label}
+                title={item.label}
               >
                 <Icon name={item.icon as IconName} />
-                {item.label}
+                <span>{item.label}</span>
               </NavLink>
             </li>
           ))}
@@ -47,9 +88,19 @@ export function MainNavigation() {
       </nav>
 
       {quickLinks.length ? (
-        <details className="main-navigation__quick" ref={quickLinksRef}>
-          <summary>
-            Snel bereikbaar <span>{quickLinks.length}</span>
+        <details
+          className="main-navigation__quick"
+          ref={quickLinksRef}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.currentTarget.open = false
+              event.currentTarget.querySelector("summary")?.focus()
+            }
+          }}
+        >
+          <summary aria-label="Snel bereikbaar" title="Snel bereikbaar">
+            <Icon name="recent" />
+            <span>Snel bereikbaar</span> <small>{quickLinks.length}</small>
           </summary>
           <nav aria-label="Snel bereikbaar">
             <ul>
@@ -92,9 +143,11 @@ export function MainNavigation() {
             `main-navigation__link${isActive ? " main-navigation__link--active" : ""}`
           }
           to="/settings"
+          aria-label="Instellingen"
+          title="Instellingen"
         >
           <Icon name="settings" />
-          Instellingen
+          <span>Instellingen</span>
         </NavLink>
       </nav>
     </div>

@@ -26,3 +26,61 @@ test("de technische navigatie blijft bruikbaar op een smal scherm", async ({
   await expect(page.getByRole("link", { name: "Portfolio" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Budget" })).toBeVisible()
 })
+
+test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/#/portfolio")
+  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles("src/tests/fixtures/json/small-valid.json")
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  await page.getByRole("link", { name: "Portfolio", exact: true }).click()
+  const table = page.getByRole("region", { name: "Projecttabel" })
+  await expect(table).toBeVisible()
+  const original = await table.evaluate((el) => el.clientWidth)
+  const row = page.locator(".portfolio-row--project").first()
+  expect((await row.boundingBox())!.y).toBeLessThan(500)
+  await page.getByRole("button", { name: "Navigatie inklappen" }).click()
+  expect(await table.evaluate((el) => el.clientWidth)).toBeGreaterThan(original)
+  await expect(page.getByText("Bestand geopend", { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(
+    page.getByRole("button", { name: "Navigatie uitklappen" }),
+  ).toHaveAttribute("aria-expanded", "false")
+  await page.getByRole("link", { name: "Mijn werk" }).click()
+  await page.keyboard.press("Control+k")
+  await expect(
+    page.getByRole("combobox", { name: "Globaal zoeken" }),
+  ).toBeFocused()
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click()
+  await expect(page.getByRole("listbox")).toBeHidden()
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByRole("menuitem").first()).toBeFocused()
+  await page.keyboard.press("ArrowUp")
+  await expect(page.getByRole("menuitem").last()).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(
+    page.getByRole("button", { name: "Nieuw", exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press("n")
+  await page.getByRole("link", { name: "Planning", exact: true }).click()
+  await expect(page.getByRole("menu")).toBeHidden()
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 820 })
+    await expect(
+      page.getByRole("button", { name: "Navigatie uitklappen" }),
+    ).toBeHidden()
+    for (const link of await page
+      .getByRole("navigation", { name: "Hoofdnavigatie" })
+      .getByRole("link")
+      .all())
+      await expect(link).toBeInViewport({ ratio: 1 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+  }
+})

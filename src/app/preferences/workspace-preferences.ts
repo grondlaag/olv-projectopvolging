@@ -28,12 +28,14 @@ export interface TablePreference {
 }
 
 interface WorkspacePreferences {
+  navigationCollapsed: boolean
   savedViews: readonly SavedWorkspaceView[]
   links: readonly WorkspaceLink[]
   tables: Readonly<Record<string, TablePreference>>
 }
 
 const defaultPreferences: WorkspacePreferences = {
+  navigationCollapsed: false,
   savedViews: [],
   links: [],
   tables: {},
@@ -92,6 +94,7 @@ function readPreferences(): WorkspacePreferences {
         )
       : {}
     return {
+      navigationCollapsed: parsed.navigationCollapsed === true,
       savedViews: Array.isArray(parsed.savedViews)
         ? parsed.savedViews.filter(isSavedWorkspaceView)
         : [],
@@ -134,6 +137,10 @@ export function useWorkspacePreferences(): WorkspacePreferences {
     () => snapshot,
     () => snapshot,
   )
+}
+
+export function toggleNavigation() {
+  publish({ ...snapshot, navigationCollapsed: !snapshot.navigationCollapsed })
 }
 
 export function saveWorkspaceView(

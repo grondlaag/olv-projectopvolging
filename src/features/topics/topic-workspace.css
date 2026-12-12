@@ -502,7 +502,7 @@
 .topic-panel {
   position: fixed;
   z-index: 20;
-  top: calc(var(--header-height) + 3.5rem);
+  top: var(--workspace-top);
   right: 0;
   bottom: 0;
   width: min(30rem, 94vw);

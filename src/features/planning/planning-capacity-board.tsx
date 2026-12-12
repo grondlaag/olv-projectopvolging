@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import type {
   CapacityGranularity,
   ResourceCapacityPeriod,
@@ -44,15 +45,13 @@ export function PlanningCapacityBoard({
   return (
     <div
       className="capacity-board"
+      style={{ "--capacity-periods": months.length } as CSSProperties}
       role="table"
       aria-label={`Capaciteit per ${granularity === "week" ? "week" : "maand"}`}
     >
       <div
         className="capacity-board__row capacity-board__row--header"
         role="row"
-        style={{
-          gridTemplateColumns: `18rem repeat(${months.length}, minmax(7rem, 1fr))`,
-        }}
       >
         <span role="columnheader">Asset</span>
         {months.map((month) => (
@@ -66,14 +65,7 @@ export function PlanningCapacityBoard({
         ))}
       </div>
       {resources.map((resource) => (
-        <div
-          className="capacity-board__row"
-          role="row"
-          key={resource.id}
-          style={{
-            gridTemplateColumns: `18rem repeat(${months.length}, minmax(7rem, 1fr))`,
-          }}
-        >
+        <div className="capacity-board__row" role="row" key={resource.id}>
           <div role="rowheader" className="capacity-board__resource-header">
             <button
               className="capacity-board__resource"

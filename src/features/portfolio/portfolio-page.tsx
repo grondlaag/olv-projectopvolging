@@ -166,7 +166,11 @@ function PortfolioWorkspace() {
   const gridStyle = {
     "--portfolio-columns": visibleColumns
       .map((c) =>
-        c === "project" ? "minmax(16rem, 2fr)" : "minmax(8rem, 1fr)",
+        c === "project"
+          ? "minmax(15rem, 2.4fr)"
+          : ["topics", "actions", "overdue"].includes(c)
+            ? "minmax(4rem, 0.6fr)"
+            : "minmax(7rem, 1fr)",
       )
       .join(" "),
   } as CSSProperties
@@ -327,7 +331,7 @@ function PortfolioWorkspace() {
       <PageHeader
         eyebrow="Projectstructuur"
         title="Portfolio"
-        description="Hoofdstuk → cluster → project. Klik één keer op een projectregel om het dossier te openen."
+
         actions={
           <div className="portfolio-page__actions">
             <Button onClick={() => navigate("/projects/new")}>
@@ -373,157 +377,165 @@ function PortfolioWorkspace() {
         ]}
       />
 
-      <FilterPanel
-        activeFilters={activeFilters}
-        onClear={() => {
-          updateFilters(defaultPortfolioFilters)
-          setView({ ...view, customFilters: {} })
-        }}
-        actions={
-          <div className="filter-panel__presets" aria-label="Snelle selecties">
-            <span>Snelle selecties</span>
-            <Button
-              variant="tertiary"
-              disabled={!currentActorId}
-              onClick={() =>
-                updateFilters({
-                  ...defaultPortfolioFilters,
-                  coordinatorActorId: currentActorId ?? "",
-                })
-              }
+      <div className="portfolio-tools">
+        <FilterPanel
+          activeFilters={activeFilters}
+          onClear={() => {
+            updateFilters(defaultPortfolioFilters)
+            setView({ ...view, customFilters: {} })
+          }}
+          actions={
+            <div
+              className="filter-panel__presets"
+              aria-label="Snelle selecties"
             >
-              Mijn projecten
-            </Button>
-            <Button
-              variant="tertiary"
-              onClick={() =>
-                updateFilters({
-                  ...defaultPortfolioFilters,
-                  clusterId: "without-cluster",
-                })
-              }
-            >
-              Zonder cluster
-            </Button>
-            <Button
-              variant="tertiary"
-              onClick={() => updateFilters(defaultPortfolioFilters)}
-            >
-              Alle open projecten
-            </Button>
-          </div>
-        }
-      >
-        <label>
-          <span>Zoekterm</span>
-          <input
-            type="search"
-            value={filters.search}
-            placeholder="Code, titel, site of coördinator"
-            onChange={(event) => updateFilters({ search: event.target.value })}
-          />
-        </label>
-        <label>
-          <span>Projecten</span>
-          <select
-            value={filters.scope}
-            onChange={(event) =>
-              updateFilters({ scope: event.target.value as PortfolioScope })
-            }
-          >
-            <option value="open">Open</option>
-            <option value="closed">Gesloten</option>
-            <option value="all">Alles</option>
-          </select>
-        </label>
-        <FilterSelect
-          label="Hoofdstuk"
-          value={filters.chapterId}
-          options={filterOptions.chapters.map((item) => ({
-            value: item.id,
-            label: item.title,
-          }))}
-          onChange={(chapterId) => updateFilters({ chapterId, clusterId: "" })}
-        />
-        <FilterSelect
-          label="Cluster"
-          value={filters.clusterId}
-          options={[
-            { value: "without-cluster", label: "Zonder cluster" },
-            ...filterOptions.clusters
-              .filter(
-                (item) =>
-                  !filters.chapterId || item.chapterId === filters.chapterId,
-              )
-              .map((item) => ({ value: item.id, label: item.title })),
-          ]}
-          onChange={(clusterId) => updateFilters({ clusterId })}
-        />
-        <FilterSelect
-          label="Status"
-          value={filters.status}
-          options={filterOptions.statuses.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(status) => updateFilters({ status })}
-        />
-        <FilterSelect
-          label="Fase"
-          value={filters.phase}
-          options={filterOptions.phases.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(phase) => updateFilters({ phase })}
-        />
-        <FilterSelect
-          label="Site"
-          value={filters.site}
-          options={filterOptions.sites.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(site) => updateFilters({ site })}
-        />
-        <FilterSelect
-          label="Locatie"
-          value={filters.location}
-          options={filterOptions.locations.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(location) => updateFilters({ location })}
-        />
-        <FilterSelect
-          label="Afdeling"
-          value={filters.department}
-          options={filterOptions.departments.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(department) => updateFilters({ department })}
-        />
-        <FilterSelect
-          label="Projectcoördinator"
-          value={filters.coordinatorActorId}
-          options={filterOptions.coordinators.map((item) => ({
-            value: item.id,
-            label: item.displayName,
-          }))}
-          onChange={(coordinatorActorId) =>
-            updateFilters({ coordinatorActorId })
+              <span>Snelle selecties</span>
+              <Button
+                variant="tertiary"
+                disabled={!currentActorId}
+                onClick={() =>
+                  updateFilters({
+                    ...defaultPortfolioFilters,
+                    coordinatorActorId: currentActorId ?? "",
+                  })
+                }
+              >
+                Mijn projecten
+              </Button>
+              <Button
+                variant="tertiary"
+                onClick={() =>
+                  updateFilters({
+                    ...defaultPortfolioFilters,
+                    clusterId: "without-cluster",
+                  })
+                }
+              >
+                Zonder cluster
+              </Button>
+              <Button
+                variant="tertiary"
+                onClick={() => updateFilters(defaultPortfolioFilters)}
+              >
+                Alle open projecten
+              </Button>
+            </div>
           }
+        >
+          <label>
+            <span>Zoekterm</span>
+            <input
+              type="search"
+              value={filters.search}
+              placeholder="Code, titel, site of coördinator"
+              onChange={(event) =>
+                updateFilters({ search: event.target.value })
+              }
+            />
+          </label>
+          <label>
+            <span>Projecten</span>
+            <select
+              value={filters.scope}
+              onChange={(event) =>
+                updateFilters({ scope: event.target.value as PortfolioScope })
+              }
+            >
+              <option value="open">Open</option>
+              <option value="closed">Gesloten</option>
+              <option value="all">Alles</option>
+            </select>
+          </label>
+          <FilterSelect
+            label="Hoofdstuk"
+            value={filters.chapterId}
+            options={filterOptions.chapters.map((item) => ({
+              value: item.id,
+              label: item.title,
+            }))}
+            onChange={(chapterId) =>
+              updateFilters({ chapterId, clusterId: "" })
+            }
+          />
+          <FilterSelect
+            label="Cluster"
+            value={filters.clusterId}
+            options={[
+              { value: "without-cluster", label: "Zonder cluster" },
+              ...filterOptions.clusters
+                .filter(
+                  (item) =>
+                    !filters.chapterId || item.chapterId === filters.chapterId,
+                )
+                .map((item) => ({ value: item.id, label: item.title })),
+            ]}
+            onChange={(clusterId) => updateFilters({ clusterId })}
+          />
+          <FilterSelect
+            label="Status"
+            value={filters.status}
+            options={filterOptions.statuses.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(status) => updateFilters({ status })}
+          />
+          <FilterSelect
+            label="Fase"
+            value={filters.phase}
+            options={filterOptions.phases.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(phase) => updateFilters({ phase })}
+          />
+          <FilterSelect
+            label="Site"
+            value={filters.site}
+            options={filterOptions.sites.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(site) => updateFilters({ site })}
+          />
+          <FilterSelect
+            label="Locatie"
+            value={filters.location}
+            options={filterOptions.locations.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(location) => updateFilters({ location })}
+          />
+          <FilterSelect
+            label="Afdeling"
+            value={filters.department}
+            options={filterOptions.departments.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(department) => updateFilters({ department })}
+          />
+          <FilterSelect
+            label="Projectcoördinator"
+            value={filters.coordinatorActorId}
+            options={filterOptions.coordinators.map((item) => ({
+              value: item.id,
+              label: item.displayName,
+            }))}
+            onChange={(coordinatorActorId) =>
+              updateFilters({ coordinatorActorId })
+            }
+          />
+        </FilterPanel>
+
+        <PortfolioViewControls
+          view={{ ...view, filters: { ...filters } }}
+          fields={customFields}
+          onChange={setView}
+          onSelect={chooseView}
         />
-      </FilterPanel>
-
-      <PortfolioViewControls
-        view={{ ...view, filters: { ...filters } }}
-        fields={customFields}
-        onChange={setView}
-        onSelect={chooseView}
-      />
-
+      </div>
       {groups.length ? (
         <div
           className="portfolio-table-scroll"
@@ -589,7 +601,10 @@ function PortfolioWorkspace() {
                           />
                           <h3>{clusterGroup.title}</h3>
                           <small>
-                            {clusterGroup.projects.length} projecten
+                            {clusterGroup.projects.length}{" "}
+                            {clusterGroup.projects.length === 1
+                              ? "project"
+                              : "projecten"}
                           </small>
                           {clusterGroup.cluster ? (
                             <Button

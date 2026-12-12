@@ -1,7 +1,7 @@
 .project-inspector {
   position: fixed;
   z-index: 30;
-  top: calc(var(--header-height) + 3.5rem);
+  top: var(--workspace-top);
   right: 0;
   bottom: 0;
   width: min(34rem, 96vw);
@@ -15,8 +15,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-strong);
   background: var(--color-brand-pale);
 }
@@ -54,13 +54,13 @@
 .project-form-page--inspector .project-form-page__workspace {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
 }
 
 .project-form-page--inspector .project-form {
   width: 100%;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .project-form-page--inspector .project-form > section {
@@ -76,7 +76,7 @@
 }
 
 .project-form-page--inspector .project-form__section-heading {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .project-form-page--inspector .project-form__footer {

@@ -119,7 +119,7 @@
 .settings-drawer {
   position: fixed;
   z-index: 30;
-  top: calc(var(--header-height) + 3.5rem);
+  top: var(--workspace-top);
   right: 0;
   bottom: 0;
   display: grid;

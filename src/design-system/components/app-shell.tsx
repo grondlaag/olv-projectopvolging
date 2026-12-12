@@ -141,8 +141,8 @@ export function AppShell() {
           </Button>
         </section>
       ) : null}
-      <MainNavigation />
       <div className="app-shell__body">
+        <MainNavigation />
         <main className="app-shell__main" id="main-content" tabIndex={-1}>
           <Outlet />
         </main>

@@ -744,3 +744,7 @@ Klik of tik op de greep voor Verplaatsen naar of Kopieer link. Bij topics
 kan je ook Omhoog en Omlaag kiezen. Ongedaan maken blijft tien seconden
 beschikbaar zolang er geen nieuwe gegevenswijziging volgt. Het vergrootglas
 opent zoeken en filters voor open acties of beslissingen en vragen.
+
+## Live overleg
+
+De vaste puntenbalk opent de agenda en toont de positie en het actieve punt. Gebruik de pijlen of Alt + ↑ en Alt + ↓ om rechtstreeks te navigeren. De compacte invoer biedt standaard Update. Het typemenu opent Actie, Beslissing, Beslissing nodig of Document. De camera blijft direct bereikbaar. Enter bewaart de bijdrage in de sessie, Shift + Enter voegt een regel toe en Ctrl + S downloadt het gegevensbestand. Bij niet-bewaarde invoer verschijnt een waarschuwing voor het verlaten van de tab. Zie ADR-023.

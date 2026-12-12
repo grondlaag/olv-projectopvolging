@@ -1,10 +1,8 @@
+import { LiveEntries, MeetingNavigator } from "./live-journal"
 import { useMemo, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import type { MeetingDetailModel } from "../../application/queries"
-import {
-  buildMeetingJournal,
-  isNewMeetingEntry,
-} from "../../application/queries/meeting-journal-query"
+import { buildMeetingJournal } from "../../application/queries/meeting-journal-query"
 import { MeetingManagementService } from "../../application/services"
 import {
   agendaDiscussionStatuses,
@@ -13,8 +11,6 @@ import {
 } from "../../domain"
 import { Button, EmptyState } from "../../design-system/components"
 import {
-  JournalEntryRow,
-  TopicComposer,
   topicDisplayId,
   type JournalSelection,
 } from "../journal/project-journal"
@@ -45,6 +41,24 @@ export function MeetingProcessingWorkspace({
     () => buildMeetingJournal(state, model.meeting.id),
     [state, model.meeting.id],
   )
+  const files = useMemo(() => {
+    const index = new Map<UUID, typeof state.records.evidence>()
+    for (const file of state.records.evidence) {
+      if (
+        !file.audit.active ||
+        file.type !== "Document" ||
+        !["Topic", "Project"].includes(file.objectType)
+      )
+        continue
+      const list = index.get(file.objectId) ?? []
+      list.push(file)
+      index.set(file.objectId, list)
+    }
+    return index
+  }, [state])
+  const previous = model.meeting.sourceMeetingId
+    ? state.indices.meetingById.get(model.meeting.sourceMeetingId)
+    : undefined
   const [selection, setSelection] = useState<JournalSelection>()
   const [ownerId, setOwnerId] = useState("")
   const [newTopicParent, setNewTopicParent] = useState<{
@@ -97,26 +111,13 @@ export function MeetingProcessingWorkspace({
           ))}
         </div>
       </details>
-      <details className="meeting-points-disclosure">
-        <summary>Te bespreken punten ({model.agenda.length})</summary>
-        <nav
-          className="meeting-journal-index"
-          aria-label="Agenda tijdens overleg"
-        >
-          {model.agenda.map((item) => (
-            <button
-              key={item.id}
-              onClick={() =>
-                document
-                  .getElementById(`meeting-point-${item.id}`)
-                  ?.scrollIntoView({ block: "start" })
-              }
-            >
-              {item.order}. {item.title}
-            </button>
-          ))}
-        </nav>
-      </details>
+      <MeetingNavigator agenda={model.agenda} />
+      {previous && (
+        <small className="live-since">
+          Sinds {formatLocalDate(previous.date)} · {previous.title} · open
+          punten en laatste context
+        </small>
+      )}
       <section
         className="meeting-continuous-journal project-journal"
         aria-label="Overlegjournaal"
@@ -128,6 +129,7 @@ export function MeetingProcessingWorkspace({
           ) => (
             <section
               key={item.id}
+              tabIndex={-1}
               id={`meeting-point-${item.id}`}
               className="meeting-journal-point"
               aria-label={item.title}
@@ -147,7 +149,11 @@ export function MeetingProcessingWorkspace({
                     journal.blocks[blockIndex - 1]?.context.project?.id !==
                       context.project?.id) && (
                     <small>
-                      {[context.cluster?.title, context.project?.title]
+                      {[
+                        context.cluster?.title,
+                        context.project &&
+                          context.project.code + " · " + context.project.title,
+                      ]
                         .filter(Boolean)
                         .join(" \u00b7 ")}
                     </small>
@@ -215,22 +221,29 @@ export function MeetingProcessingWorkspace({
               </header>
 
               {item.notes && <MarkdownContent>{item.notes}</MarkdownContent>}
-              {projectEntries.map((entry) => (
-                <article
-                  key={entry.id}
-                  className={
-                    isNewMeetingEntry(entry, model.meeting.id)
-                      ? "meeting-entry-new"
-                      : ""
-                  }
+              {item.objectType === "Project" && context.project && (
+                <section
+                  className="journal-topic general-live"
+                  aria-label={"T-000 · " + context.project.title}
                 >
-                  <small>
-                    {formatLocalDate(entry.date)} ·{" "}
-                    {entry.createdBy?.displayName}
-                  </small>
-                  <MarkdownContent>{entry.content}</MarkdownContent>
-                </article>
-              ))}
+                  <h3>T-000 · Algemeen</h3>
+                  <LiveEntries
+                    meeting={model.meeting}
+                    agendaId={item.id}
+                    project={context.project.id}
+                    topic={{
+                      id: context.project.id,
+                      title: "Algemeen · " + context.project.title,
+                      priority: "Normaal",
+                    }}
+                    entries={projectEntries}
+                    files={files.get(context.project.id) ?? []}
+                    selection={selection}
+                    onSelect={setSelection}
+                    onMessage={onMessage}
+                  />
+                </section>
+              )}
               {topics.map((topic) => (
                 <section
                   key={topic.topic.id}
@@ -273,61 +286,28 @@ export function MeetingProcessingWorkspace({
                   {topic.topic.context && (
                     <MarkdownContent>{topic.topic.context}</MarkdownContent>
                   )}
-                  {topic.entries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className={
-                        isNewMeetingEntry(entry, model.meeting.id)
-                          ? "meeting-entry-new"
-                          : ""
-                      }
-                    >
-                      {isNewMeetingEntry(entry, model.meeting.id) && (
-                        <strong className="meeting-entry-new__label">
-                          Nieuw in dit overleg
-                        </strong>
-                      )}
-                      {frozen ? (
-                        <article className="meeting-readonly-entry">
-                          <small>{formatLocalDate(entry.date)}</small>
-                          <MarkdownContent>{entry.content}</MarkdownContent>
-                        </article>
-                      ) : (
-                        <JournalEntryRow
-                          entry={entry}
-                          meetingId={model.meeting.id}
-                          topicId={topic.topic.id}
-                          selected={
-                            selection?.kind === "entry" &&
-                            selection.entryId === entry.id
-                          }
-                          onSelect={setSelection}
-                          onMutation={onMessage}
-                        />
-                      )}
-                    </div>
-                  ))}
-                  {!topic.entries.length && (
-                    <p className="journal-topic__empty">
-                      Nog geen bijdragen. Schrijf hieronder de eerste update.
-                    </p>
-                  )}
-                  {!frozen && (
-                    <TopicComposer
-                      topic={topic}
-                      agendaItemId={item.id}
-                      onMutation={onMessage}
-                    />
-                  )}
+                  <LiveEntries
+                    meeting={model.meeting}
+                    agendaId={item.id}
+                    project={topic.topic.projectId}
+                    topic={topic.topic}
+                    entries={topic.entries}
+                    files={files.get(topic.topic.id) ?? []}
+                    selection={selection}
+                    onSelect={setSelection}
+                    onMessage={onMessage}
+                  />
                 </section>
               ))}
-              {!topics.length && !projectEntries.length && (
-                <p>
-                  {workspace
-                    ? "Dit bronjournaal staat al bij een eerder agendapunt, of bevat nog geen topics."
-                    : "Deze historische bron kan worden bekeken via Agendapunt bewerken."}
-                </p>
-              )}
+              {item.objectType !== "Project" &&
+                !topics.length &&
+                !projectEntries.length && (
+                  <p>
+                    {workspace
+                      ? "Dit bronjournaal staat al bij een eerder agendapunt, of bevat nog geen topics."
+                      : "Deze historische bron kan worden bekeken via Agendapunt bewerken."}
+                  </p>
+                )}
               {!frozen && context.project && (
                 <Button
                   variant="tertiary"

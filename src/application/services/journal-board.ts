@@ -1,4 +1,5 @@
-import { z } from "zod"
+import { layout } from "../queries/journal-layout"
+export { layout }
 import type {
   UUID,
   DateTime,
@@ -18,33 +19,6 @@ import { EvidenceManagementService } from "./evidence-management-service"
 import { ProjectJournalService } from "./project-journal-service"
 import { todayAsLocalDate } from "../../utils"
 
-const layoutSchema = z.object({
-  order: z.array(z.string().uuid()),
-  pins: z.array(z.string().uuid()),
-})
-export function layout(state: State, project: UUID, ids: UUID[]) {
-  const saved = state.records.evidence.find(
-    (e) =>
-      e.audit.active &&
-      e.type === "JournalLayout" &&
-      e.objectType === "Project" &&
-      e.objectId === project,
-  )
-  let data
-  try {
-    data = layoutSchema.parse(JSON.parse(saved?.description ?? "{}"))
-  } catch {
-    data = { order: [], pins: [] }
-  }
-  const pins = new Set(data.pins as UUID[])
-  const order = [
-    ...new Set([
-      ...(data.order as UUID[]).filter((id) => ids.includes(id)),
-      ...ids,
-    ]),
-  ].sort((a, b) => Number(pins.has(b)) - Number(pins.has(a)))
-  return { order, pins, saved }
-}
 function audit(state: State) {
   const now = new Date().toISOString() as DateTime
   const actor = state.records.config[0]?.currentActorId
@@ -187,7 +161,7 @@ export type ContributionKind =
   "action" | "update" | "decision" | "decision_request" | "document"
 export function contribute(
   state: State,
-  project: UUID,
+  project: UUID | undefined,
   target: UUID,
   kind: ContributionKind,
   text: string,
@@ -197,6 +171,7 @@ export function contribute(
     priority: Priority
     reference: string
     photo: string
+    agendaItemId?: UUID | undefined
     current: boolean
   },
 ) {
@@ -204,12 +179,20 @@ export function contribute(
     objectType: target === project ? ("Project" as const) : ("Topic" as const),
     objectId: target,
   }
-  const date = todayAsLocalDate() as LocalDate
+  const agenda = data.agendaItemId
+    ? state.indices.agendaItemById.get(data.agendaItemId)
+    : undefined
+  const date =
+    (agenda && state.indices.meetingById.get(agenda.meetingId)?.date) ??
+    (todayAsLocalDate() as LocalDate)
+  if (project && !state.indices.projectById.get(project)?.audit.active)
+    throw Error("Project niet gevonden.")
+  if (!project && !agenda) throw Error("Geen project of overleg gekozen.")
   const topic = state.indices.topicById.get(target)
   if (
     target !== project &&
     (!topic?.audit.active ||
-      topic.status !== "Open" ||
+      (!agenda && topic.status !== "Open") ||
       topic.projectId !== project)
   )
     throw Error("Kies een open topic.")
@@ -255,13 +238,21 @@ export function contribute(
               ...(actor ? { authorActorId: actor } : {}),
               ...(data.current ? { makeCurrent: true } : {}),
             })
-  if (!data.photo) return result.state
+  const linked = data.agendaItemId
+    ? new ProjectJournalService().linkMeetingContribution(
+        result.state,
+        data.agendaItemId,
+        result.record!.id,
+        "Bijdrage toegevoegd",
+      ).state
+    : result.state
+  if (!data.photo) return linked
   if (
     !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(data.photo) ||
     data.photo.length > 1600000
   )
     throw Error("Ongeldige of te grote foto.")
-  return files.save(result.state, {
+  return files.save(linked, {
     objectType:
       kind === "action"
         ? "Action"

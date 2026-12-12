@@ -405,13 +405,13 @@ function reportSnapshots(
     add(
       entry.type === "decision" ? "Beslissingen" : "Journaal",
       label,
-      `${label} · ${entry.date}`,
+      `${label} · ${meeting.date}`,
       entry.content +
         (entry.owner ? `\nVerantwoordelijke: ${entry.owner.displayName}` : "") +
         (entry.dueDate ? `\nDeadline: ${entry.dueDate}` : ""),
       source,
     )
-    snapshots.at(-1)!.isNewInMeeting = isNewMeetingEntry(entry, meeting.id)
+    snapshots.at(-1)!.isNewInMeeting = true
   }
   let previousContext: (typeof journal.blocks)[number]["context"] | undefined
   for (const block of journal.blocks) {

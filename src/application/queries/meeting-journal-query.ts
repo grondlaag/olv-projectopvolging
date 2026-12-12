@@ -1,5 +1,6 @@
 import type { AgendaItem, UUID } from "../../domain"
 import type { NormalizedDomainState } from "../services/domain-state"
+import { layout } from "./journal-layout"
 import { buildAgendaItemContext } from "./meeting-query"
 import {
   buildProjectJournalWorkspace,
@@ -92,6 +93,19 @@ export function buildMeetingJournal(
       topics.push(topic)
       topic.entries.forEach((entry) => seenEntries.add(entry.id))
     }
+    if (projectId && item.objectType === "Project") {
+      const { order } = layout(
+        state,
+        projectId,
+        topics.filter((t) => t.topic.status === "Open").map((t) => t.topic.id),
+      )
+      const rank = new Map(order.map((id, i) => [id, i]))
+      topics.sort(
+        (a, b) =>
+          (rank.get(a.topic.id) ?? order.length) -
+          (rank.get(b.topic.id) ?? order.length),
+      )
+    }
     const projectEntries =
       item.objectType === "Project"
         ? (workspace?.projectEntries ?? []).filter(
@@ -129,4 +143,34 @@ export function buildMeetingJournal(
       buildActionListItems(state, actions),
     ),
   }
+}
+
+// A meeting link takes precedence over the time a backdated entry was typed.
+export function compactMeetingEntries(
+  entries: readonly JournalEntryView[],
+  meetingId: UUID,
+  previous?: { id: UUID; date: string },
+) {
+  const recent = entries.filter((entry) => {
+    if (isNewMeetingEntry(entry, meetingId)) return true
+    if (
+      entry.requestStatus === "pending" ||
+      (entry.type === "action" &&
+        entry.status !== "Afgerond" &&
+        entry.status !== "Geannuleerd")
+    )
+      return true
+    return (
+      previous &&
+      !isNewMeetingEntry(entry, previous.id) &&
+      entry.date >= previous.date
+    )
+  })
+  const visible = new Set(recent)
+  const last = entries.find(
+    (entry) =>
+      !visible.has(entry) &&
+      (entry.type === "decision" || entry.type === "update"),
+  )
+  return last ? [...recent, last] : recent
 }

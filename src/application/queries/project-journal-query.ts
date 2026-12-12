@@ -200,7 +200,10 @@ function actionEntry(
     content: action.title,
     createdAt: action.audit.createdAt,
     updatedAt: action.audit.updatedAt,
-    date: action.audit.createdAt.slice(0, 10) as LocalDate,
+    date:
+      (action.sourceMeetingId &&
+        state.indices.meetingById.get(action.sourceMeetingId)?.date) ||
+      (action.audit.createdAt.slice(0, 10) as LocalDate),
     ...(createdBy ? { createdBy } : {}),
     ...(owner ? { owner } : {}),
     ...(action.deadline ? { dueDate: action.deadline } : {}),

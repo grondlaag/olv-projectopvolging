@@ -285,3 +285,7 @@ Controleer op een echte telefoon en laptop via HTTPS ook weigeren van
 toestemming, camera starten, draaien, annuleren en een foto kiezen. Gebruik
 een neutraal object. Controleer met een lange titel en het schermtoetsenbord
 dat onderwerp en verzendknop bereikbaar blijven.
+
+## Overlegjournaal
+
+De test in `e2e/journal-camera.spec.ts` gebruikt een gesimuleerde camera op 390 px en controleert navigatie, conceptbescherming, invoer in T-000, actiedeadline, vraag, beslissing en de terugkeer naar het project na JSON-heropening. Foto's blijven buiten de verslagtekst. Controleer bij ingebruikname ook de cameratoestemming en opname op een echte telefoon. `src/tests/meeting-journal-flow.test.ts` controleert de compacte historiek bij een vervolgoverleg.

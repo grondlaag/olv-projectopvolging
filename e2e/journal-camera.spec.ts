@@ -1,36 +1,11 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 
 test("foto, invoegpositie, vastzetten en verplaatsen blijven bewaard", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: {
-        getUserMedia: async () => {
-          const canvas = document.createElement("canvas")
-          canvas.width = 640
-          canvas.height = 480
-          const pen = canvas.getContext("2d")!
-          const media = canvas.captureStream(10)
-          const timer = setInterval(() => {
-            if (!media.active) {
-              clearInterval(timer)
-              document.body.dataset.stopped = "yes"
-              return
-            }
-            pen.fillStyle = "#c8dfe2"
-            pen.fillRect(0, 0, 640, 480)
-            pen.fillStyle = "#506274"
-            pen.fillRect(150, 100, 340, 380)
-          }, 60)
-          return media
-        },
-      },
-    })
-  })
+  await simulateCamera(page)
   const base = JSON.parse(
     await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
   )
@@ -104,4 +79,155 @@ test("foto, invoegpositie, vastzetten en verplaatsen blijven bewaard", async ({
     topics.nth(1).getByLabel("Losmaken Tijdelijke toegang"),
   ).toBeVisible()
   await expect(topics.nth(2).locator(".photo-link img")).toBeVisible()
+})
+
+async function simulateCamera(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          const canvas = document.createElement("canvas")
+          canvas.width = 640
+          canvas.height = 480
+          const pen = canvas.getContext("2d")!
+          const media = canvas.captureStream(10)
+          const timer = setInterval(() => {
+            if (!media.active) {
+              clearInterval(timer)
+              document.body.dataset.stopped = "yes"
+              return
+            }
+            pen.fillStyle = "#c8dfe2"
+            pen.fillRect(0, 0, 640, 480)
+            pen.fillStyle = "#506274"
+            pen.fillRect(150, 100, 340, 380)
+          }, 60)
+          return media
+        },
+      },
+    })
+  })
+}
+
+test("live overleg · algemeen, navigatie, camera en terugkeer naar project", async ({
+  page,
+}) => {
+  await simulateCamera(page)
+  const base = JSON.parse(
+    await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
+  )
+  const r = base.records
+  const project = r.projects[0],
+    topic = r.topics[0],
+    audit = project.audit
+  const meetingId = "da500000-0000-4000-8000-000000000001"
+  const date = "2026-10-19"
+  r.meetings.push({
+    id: meetingId,
+    scopeType: "Portfolio",
+    title: "Bouwoverleg",
+    type: "Bouwoverleg",
+    date,
+    status: "Concept",
+    chairActorId: r.actors[0].id,
+    audit,
+  })
+  for (const [index, source] of [project, topic].entries()) {
+    r.agendaItems.push({
+      id: "da500000-0000-4000-8000-00000000001" + index,
+      meetingId,
+      objectType: index ? "Topic" : "Project",
+      objectId: source.id,
+      title: source.title,
+      order: index + 1,
+      discussionStatus: "Te bespreken",
+      audit,
+    })
+  }
+  await page.goto("/#/dashboard")
+  async function load(buffer: Buffer) {
+    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
+    await dialog.locator("input[type=file]").setInputFiles({
+      name: "overleg.json",
+      mimeType: "application/json",
+      buffer,
+    })
+    await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+    await dialog.getByRole("button", { name: "Bestand openen" }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await load(Buffer.from(JSON.stringify(base)))
+  await page.goto("/#/meetings/" + meetingId + "?modus=process")
+  await page.setViewportSize({ width: 390, height: 844 })
+  const general = page.locator(".general-live")
+  const input = general.locator("textarea").first()
+  await input.fill("Plaatsbezoek inkom")
+  await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  await page.getByRole("button", { name: "Verder bewerken" }).click()
+  await expect(input).toHaveValue("Plaatsbezoek inkom")
+  await general.getByLabel("Foto toevoegen").click()
+  await page.getByRole("button", { name: "Camera starten" }).click()
+  await page.getByRole("button", { name: "Foto maken" }).click()
+  await expect(general.getByAltText("Gekozen foto")).toBeVisible()
+  await input.press("Control+Enter")
+  await expect(general.locator(".photo-link img")).toBeVisible()
+  await general.getByLabel("Soort bijdrage").click()
+  await general.getByRole("menuitem", { name: "Actie", exact: true }).click()
+  await general.getByLabel("Tegen").fill("2026-10-30")
+  await input.fill("Afstemmen met aannemer")
+  await input.press("Enter")
+  await input.fill("/v Opstelling goedkeuren?")
+  await input.press("Enter")
+  await expect(
+    general.getByText("Opstelling goedkeuren?", { exact: true }),
+  ).toBeVisible()
+  await page.getByLabel("Volgend agendapunt").click()
+  await expect(page.locator(".meeting-journal-point").nth(1)).toBeFocused()
+  await page.keyboard.press("Alt+ArrowUp")
+  await expect(page.locator(".meeting-journal-point").first()).toBeFocused()
+  await input.fill("/b Inkom blijft bereikbaar")
+  await input.press("Enter")
+  await expect(
+    general.getByText("Inkom blijft bereikbaar", { exact: true }),
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Conceptverslag opbouwen" }).click()
+  const report = page.locator(".meeting-report-stream")
+  await expect(report).toContainText("Inkom blijft bereikbaar")
+  await expect(report).toContainText("Opstelling goedkeuren?")
+  await expect(report).toContainText("2026-10-30")
+  await expect(report.locator("img")).toHaveCount(0)
+  await page.setViewportSize({ width: 1400, height: 950 })
+  const download = page.waitForEvent("download")
+  await page.keyboard.press("Control+s")
+  const bytes = await readFile(await (await download).path())
+  const saved = JSON.parse(bytes.toString()).records
+  expect(
+    saved.actions.find(
+      (a: { title: string }) => a.title === "Afstemmen met aannemer",
+    ),
+  ).toMatchObject({
+    objectId: project.id,
+    objectType: "Project",
+    sourceMeetingId: meetingId,
+    deadline: "2026-10-30",
+  })
+  expect(
+    saved.updates.find(
+      (a: { text: string }) => a.text === "Plaatsbezoek inkom",
+    ),
+  ).toMatchObject({
+    objectId: project.id,
+    objectType: "Project",
+    date,
+    meetingId,
+  })
+  expect(saved.topics).toHaveLength(r.topics.length)
+  await load(bytes)
+  await page.goto("/#/projects/" + project.id)
+  const first = page.locator(".journal-board .journal-topic").first()
+  await expect(first).toContainText("T-000")
+  await expect(first).toContainText("Inkom blijft bereikbaar")
+  await expect(first.locator(".photo-link img")).toBeVisible()
 })

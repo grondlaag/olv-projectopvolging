@@ -74,6 +74,7 @@ export function JournalEntryRow({
   const [content, setContent] = useState(entry.content)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const date = dateParts(entry.createdAt)
+  const effective = dateParts(entry.date + "T12:00:00")
   const pending = entry.requestStatus === "pending"
   const late =
     entry.dueDate &&
@@ -185,9 +186,18 @@ export function JournalEntryRow({
           select()
       }}
     >
-      <time dateTime={entry.createdAt} className="journal-entry__date">
-        <strong>{date.day}</strong>
-        <span>{date.time}</span>
+      <time
+        dateTime={entry.date}
+        title={
+          "Ingevoerd op " +
+          formatLocalDate(entry.createdAt.slice(0, 10)) +
+          " · " +
+          date.time
+        }
+        className="journal-entry__date"
+      >
+        <strong>{effective.day}</strong>
+        {effective.day === date.day && <span>{date.time}</span>}
       </time>
       <span className="journal-entry__timeline" aria-hidden="true">
         <span />
@@ -361,6 +371,7 @@ export function TopicComposer({
   onMutation: (message: string, error?: boolean) => void
   agendaItemId?: UUID
 }) {
+  const extended = !!(project || agendaItemId)
   const [photo, setPhoto] = useState("")
   const [doc, setDoc] = useState(false)
   const [reference, setReference] = useState("")
@@ -398,22 +409,20 @@ export function TopicComposer({
     if (!value.trim() && !photo) return
     try {
       const state = useAppStore.getState().session!.state
-      const commands = {
-        update: "/update",
-        action: "/actie",
-        decision: "/besluit",
-        decision_request: "/beslissing-nodig",
-      }
       if (
-        project &&
-        (!value.startsWith("/") || photo || doc || project === topic.topic.id)
+        agendaItemId ||
+        (project &&
+          (!value.startsWith("/") ||
+            photo ||
+            doc ||
+            project === topic.topic.id))
       ) {
         const opt = (key: string) =>
           options.current?.querySelector<HTMLInputElement | HTMLSelectElement>(
             '[name="' + key + '"]',
           )?.value
         const slash =
-          /^\/(a|actie|b|besluit|v|beslissing-nodig|d|document|update)\s+(.+)$/s.exec(
+          /^\/(a|actie|b|besluit|beslissing|v|beslissing-nodig|d|document|update)\s+(.+)$/s.exec(
             value,
           )
         const shorthand: Record<string, JournalEntryType | "document"> = {
@@ -421,12 +430,17 @@ export function TopicComposer({
           actie: "action",
           b: "decision",
           besluit: "decision",
+          beslissing: "decision",
           v: "decision_request",
           "beslissing-nodig": "decision_request",
           d: "document",
           document: "document",
           update: "update",
         }
+        if (agendaItemId && value.startsWith("/") && !slash)
+          throw Error(
+            "Gebruik /update, /actie, /besluit, /beslissing-nodig of /document met tekst.",
+          )
         const next = contribute(
           state,
           project,
@@ -434,9 +448,16 @@ export function TopicComposer({
           doc ? "document" : slash ? shorthand[slash[1]!]! : type,
           slash?.[2] || value.trim() || "Foto",
           {
-            actor: (opt("actor") as UUID) || undefined,
+            agendaItemId,
+            actor:
+              (opt("actor") as UUID) ||
+              (slash && shorthand[slash[1]!] === "action" && type !== "action"
+                ? topic.topic.ownerActorId
+                : undefined),
             deadline: (opt("deadline") as LocalDate) || undefined,
-            priority: (opt("priority") || "Normaal") as Priority,
+            priority: (opt("priority") ||
+              topic.topic.priority ||
+              "Normaal") as Priority,
             reference,
             photo,
             current: !!options.current?.querySelector("input:checked"),
@@ -447,17 +468,9 @@ export function TopicComposer({
         setReference("")
         setDoc(false)
       } else {
-        const result = agendaItemId
-          ? journalService.executeMeetingComposer(
-              state,
-              agendaItemId,
-              value.startsWith("/") ? value : `${commands[type]} ${value}`,
-              {},
-              topic.topic.id,
-            )
-          : value.startsWith("/")
-            ? journalService.executeComposer(state, topic.topic.id, value)
-            : journalService.addEntry(state, topic.topic.id, type, value)
+        const result = value.startsWith("/")
+          ? journalService.executeComposer(state, topic.topic.id, value)
+          : journalService.addEntry(state, topic.topic.id, type, value)
         replaceDomainState(result.state)
       }
       const current = options.current?.querySelector<HTMLInputElement>(
@@ -469,7 +482,7 @@ export function TopicComposer({
       setPreview(false)
       setMentionMenuOpen(false)
       onMutation("Bijdrage toegevoegd")
-      if (project) textareaRef.current?.focus()
+      if (extended) textareaRef.current?.focus()
     } catch (error) {
       onMutation(
         error instanceof Error ? error.message : "Toevoegen mislukt",
@@ -478,7 +491,7 @@ export function TopicComposer({
     }
   }
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (project && event.key === "Escape") {
+    if (extended && event.key === "Escape") {
       if ((!value && !photo && !reference) || confirm("Concept verwijderen?")) {
         setPhoto("")
         setValue("")
@@ -568,13 +581,13 @@ export function TopicComposer({
         value={value}
         aria-label={`Nieuwe bijdrage aan ${topic.topic.title}`}
         placeholder={
-          project
+          extended
             ? "＋ Schrijf een bijdrage…"
             : "Schrijf een update, actie of beslissing..."
         }
         onChange={(event) => {
           const nextValue = event.target.value
-          if (project && /^\/[abvd] $/.test(nextValue)) {
+          if (extended && /^\/[abvd] $/.test(nextValue)) {
             setDoc(nextValue === "/d ")
             setType(
               nextValue === "/a "
@@ -623,7 +636,7 @@ export function TopicComposer({
                   {label}
                 </button>
               ))}
-              {project && (
+              {extended && (
                 <button
                   type="button"
                   role="menuitem"
@@ -640,7 +653,7 @@ export function TopicComposer({
             </div>
           ) : null}
         </div>
-        {project && <Camera photo={photo} set={setPhoto} />}
+        {extended && <Camera photo={photo} set={setPhoto} />}
         <button
           type="button"
           onClick={openMentions}
@@ -674,7 +687,7 @@ export function TopicComposer({
           →
         </button>
       </div>
-      {project && (
+      {extended && (
         <div
           className="contribution-options"
           ref={options}

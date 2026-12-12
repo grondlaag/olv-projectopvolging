@@ -7,7 +7,10 @@ import {
 } from "../application/services"
 import { buildMeetingDetailModel } from "../application/queries"
 import { buildMeetingAgendaHierarchy } from "../application/queries/meeting-query"
-import { buildMeetingJournal } from "../application/queries/meeting-journal-query"
+import {
+  buildMeetingJournal,
+  compactMeetingEntries,
+} from "../application/queries/meeting-journal-query"
 import { JsonDataFileGateway } from "../infrastructure/json"
 import {
   buildMeetingDocument,
@@ -329,4 +332,38 @@ it("blokkeert een verouderd verslag tot de nieuwe bijdrage gecontroleerd is", ()
       i.textSnapshot.includes("Laatste beslissing"),
     ),
   ).toBe(true)
+})
+
+it("houdt nieuwe bijdragen, laatste context en open acties zichtbaar sinds het bronoverleg", () => {
+  const { state, meeting, agenda } = setup()
+  const service = new ProjectJournalService()
+  const current = service.executeMeetingComposer(
+    state,
+    agenda[0]!.id,
+    "Vandaag",
+  )
+  const row = buildMeetingJournal(
+    current.state,
+    meeting.id,
+  ).blocks[0]!.topics[0]!.entries.find((e) => e.content === "Vandaag")!
+  const previous = { id: crypto.randomUUID() as UUID, date: "2026-09-01" }
+  const historic = {
+    ...row,
+    source: { ...row.source, meetingId: previous.id },
+    date: "2026-09-01" as LocalDate,
+  }
+  const older = { ...historic, date: "2026-07-12" as LocalDate, content: "oud" }
+  const action = { ...older, type: "action" as const, status: "Open" as const }
+  const changed = {
+    ...older,
+    date: "2026-09-07" as LocalDate,
+    source: { ...row.source, meetingId: crypto.randomUUID() as UUID },
+  }
+  expect(
+    compactMeetingEntries(
+      [row, changed, historic, older, action],
+      meeting.id,
+      previous,
+    ),
+  ).toEqual([row, changed, action, historic])
 })

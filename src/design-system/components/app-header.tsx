@@ -628,6 +628,7 @@ export function AppHeader() {
             </Button>
             <Button
               variant={dirty ? "primary" : "secondary"}
+              ref={download}
               title="JSON downloaden"
               aria-label="JSON opslaan"
               onClick={() => void saveDataFile()}

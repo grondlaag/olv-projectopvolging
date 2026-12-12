@@ -457,8 +457,6 @@ export class ProjectJournalService {
       )
     }
 
-    const now = options.now ?? new Date()
-    const actorId = activeActorId(state)
     const created = this.addEntry(
       state,
       topic.id,
@@ -466,9 +464,50 @@ export class ProjectJournalService {
       command.content,
       options,
     )
-    const record = created.record as Update | Action | Evidence | undefined
-    if (!record) throw new Error("De bijdrage kon niet worden aangemaakt.")
-    const records = cloneDomainCollections(created.state.records)
+    if (!created.record) throw Error("Geen bijdrage gevonden.")
+    return this.linkMeetingContribution(
+      created.state,
+      agendaItemId,
+      (created.record as { id: UUID }).id,
+      created.message,
+      options,
+    )
+  }
+
+  linkMeetingContribution(
+    state: NormalizedDomainState,
+    agendaItemId: UUID,
+    recordId: UUID,
+    message: string,
+    options: JournalMutationOptions = {},
+  ): JournalMutationResult {
+    const agendaItem = state.indices.agendaItemById.get(agendaItemId)
+    if (!agendaItem?.audit.active) throw Error("Agendapunt niet gevonden.")
+    const meeting = state.indices.meetingById.get(agendaItem.meetingId)
+    if (!meeting?.audit.active || meeting.status === "Definitief")
+      throw Error("Dit overleg kan niet meer worden gewijzigd.")
+    const record =
+      state.indices.updateById.get(recordId) ??
+      state.indices.actionById.get(recordId) ??
+      state.records.evidence.find((e) => e.id === recordId)
+    if (!record?.audit.active) throw Error("Geen bijdrage gevonden.")
+    const topic =
+      record.objectType === "Topic"
+        ? state.indices.topicById.get(record.objectId)
+        : undefined
+    const projectId =
+      record.objectType === "Project" ? record.objectId : topic?.projectId
+    if (
+      !agendaItem.objectId ||
+      (agendaItem.objectType === "Topic"
+        ? topic?.id !== agendaItem.objectId
+        : agendaItem.objectType !== "Project" ||
+          projectId !== agendaItem.objectId)
+    )
+      throw Error("Deze bijdrage hoort niet bij het agendapunt.")
+    const now = options.now ?? new Date()
+    const actorId = activeActorId(state)
+    const records = cloneDomainCollections(state.records)
     const updateIndex = records.updates.findIndex(
       (item) => item.id === record.id,
     )
@@ -503,9 +542,7 @@ export class ProjectJournalService {
     }
 
     const payload: MeetingLinkPayload = {
-      ...(topic.projectId
-        ? { projectId: topic.projectId }
-        : { clusterId: topic.clusterId! }),
+      ...(projectId ? { projectId } : { clusterId: topic!.clusterId! }),
       meetingId: meeting.id,
       agendaItemId: agendaItem.id,
       meetingDate: meeting.date,
@@ -530,7 +567,7 @@ export class ProjectJournalService {
         nextState.indices.updateById.get(record.id) ??
         nextState.indices.actionById.get(record.id) ??
         nextState.records.evidence.find((item) => item.id === record.id),
-      message: created.message,
+      message,
     }
   }
 

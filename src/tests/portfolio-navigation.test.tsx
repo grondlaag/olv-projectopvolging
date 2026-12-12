@@ -61,7 +61,10 @@ describe("portfolio- en projectnavigatie", () => {
         name: "Beleidsproject energie",
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText("Actieve topics")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Journaal/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     router.dispose()
   })
 })

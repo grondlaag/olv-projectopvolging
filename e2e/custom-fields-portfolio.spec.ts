@@ -57,8 +57,9 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await expect(
     page.getByRole("heading", { name: "Veldentest", exact: true }),
   ).toBeVisible()
-  await expect(page.getByText("001-AB", { exact: true })).toBeVisible()
   const projectUrl = page.url()
+  await page.getByRole("link", { name: "Overzicht", exact: true }).click()
+  await expect(page.getByText("001-AB", { exact: true })).toBeVisible()
   await page.getByRole("link", { name: /^Journaal/ }).click()
   await page
     .getByRole("button", { name: /Nieuw topic/ })
@@ -119,7 +120,9 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     fullPage: true,
   })
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(row).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "PRJ-CUSTOM Veldentest journaal openen" }),
+  ).toBeVisible()
   const headingBounds = await page
     .getByLabel("Portfolio weergaven")
     .boundingBox()
@@ -180,5 +183,6 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   ).toBeVisible()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await expect(page).toHaveURL(projectUrl)
+  await page.getByRole("link", { name: "Overzicht", exact: true }).click()
   await expect(page.getByText("002-CD", { exact: true })).toBeVisible()
 })

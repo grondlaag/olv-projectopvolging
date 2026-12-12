@@ -113,6 +113,36 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
   await add("Vraag", "Goedkeuring alternatieve vloerafwerking")
   await entry.getByLabel("Gevraagd aan").selectOption({ index: 2 })
   await save()
+  await expect(page.getByRole("link", { name: /^Journaal/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  await expect(page.locator(".entry-options [role=status]")).toHaveCount(0)
+  await page.mouse.move(1, 1)
+  await page.screenshot({ path: "test-results/journal.png" })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: "test-results/journal-mobile.png" })
+  await expect(page.locator(".journal-topic").first()).toBeInViewport()
+  await expect(page.locator(".dossier-meta")).toBeHidden()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390)
+  const topic = page.locator(".journal-topic").first()
+  await topic.getByLabel("Topic inklappen").click()
+  await expect(topic.locator(".journal-composer")).toBeHidden()
+  await topic.getByLabel("Topic uitklappen").click()
+  await expect(topic.locator(".journal-composer")).toBeVisible()
+  await page.getByLabel("Meer projectweergaven").selectOption("documents")
+  await page.getByRole("link", { name: /^Journaal/ }).click()
+  await page
+    .getByLabel("Nieuwe bijdrage", { exact: true })
+    .selectOption("Actie")
+  await expect(entry).toBeVisible()
+  await entry.getByLabel("Inhoud").focus()
+  await page.keyboard.press("Escape")
+  await expect(entry).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole("link", { name: "Overzicht", exact: true }).click()
   const rows = page.locator(".register-scroll tbody tr")
   await expect(rows).toHaveCount(10)
   await expect(rows.nth(9)).toBeInViewport({ ratio: 0.99 })
@@ -194,7 +224,10 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
   await expect(
     page.getByRole("dialog", { name: "JSON-gegevensbestand" }),
   ).toBeHidden()
-  await page.evaluate((id) => (location.hash = "/projects/" + id), base.id)
+  await page.evaluate(
+    (id) => (location.hash = "/projects/" + id + "/dashboard"),
+    base.id,
+  )
   await expect(progress).toHaveValue("52")
   await expect(page.getByLabel("Status van Inkom controleren")).toHaveValue(
     "Bezig",

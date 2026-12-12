@@ -639,12 +639,22 @@ function TopicSection({
   onSelect: (selection: JournalSelection) => void
   onMutation: (message: string, error?: boolean) => void
 }) {
+  const [folded, setFolded] = useState(false)
   const started = model.topic.audit.createdAt.slice(0, 10)
   return (
     <section
       className={`journal-topic${selection?.topicId === model.topic.id ? " has-selection" : ""}`}
     >
       <header className="journal-topic__heading">
+        <button
+          type="button"
+          className="topic-fold"
+          aria-label={folded ? "Topic uitklappen" : "Topic inklappen"}
+          aria-expanded={!folded}
+          onClick={() => setFolded(!folded)}
+        >
+          {folded ? "›" : "⌄"}
+        </button>
         <button
           type="button"
           className="journal-topic__header"
@@ -668,34 +678,37 @@ function TopicSection({
           · Gestart op {formatLocalDate(started as never)}
         </div>
       </header>
-      {model.topic.context.trim() ? (
-        <div className="journal-topic__empty">
-          <MarkdownContent>{model.topic.context}</MarkdownContent>
+      <div hidden={folded}>
+        {model.topic.context.trim() &&
+        model.topic.context.trim() !== model.topic.title.trim() ? (
+          <div className="journal-topic__empty">
+            <MarkdownContent>{model.topic.context}</MarkdownContent>
+          </div>
+        ) : null}
+        <div className="journal-topic__entries">
+          {model.entries.length ? (
+            model.entries.map((entry) => (
+              <JournalEntryRow
+                key={entry.id}
+                entry={entry}
+                topicId={model.topic.id}
+                selected={
+                  selection?.kind === "entry" && selection.entryId === entry.id
+                }
+                onSelect={onSelect}
+                onMutation={onMutation}
+              />
+            ))
+          ) : (
+            <p className="journal-topic__empty">
+              Nog geen bijdragen. Schrijf hieronder de eerste update.
+            </p>
+          )}
         </div>
-      ) : null}
-      <div className="journal-topic__entries">
-        {model.entries.length ? (
-          model.entries.map((entry) => (
-            <JournalEntryRow
-              key={entry.id}
-              entry={entry}
-              topicId={model.topic.id}
-              selected={
-                selection?.kind === "entry" && selection.entryId === entry.id
-              }
-              onSelect={onSelect}
-              onMutation={onMutation}
-            />
-          ))
-        ) : (
-          <p className="journal-topic__empty">
-            Nog geen bijdragen. Schrijf hieronder de eerste update.
-          </p>
-        )}
+        {model.topic.status === "Open" ? (
+          <TopicComposer topic={model} onMutation={onMutation} />
+        ) : null}
       </div>
-      {model.topic.status === "Open" ? (
-        <TopicComposer topic={model} onMutation={onMutation} />
-      ) : null}
     </section>
   )
 }
@@ -771,13 +784,6 @@ export function ProjectJournal({
 }) {
   return (
     <main className="project-journal" aria-label="Projectjournaal">
-      {projectActions?.length && onSelectProjectAction ? (
-        <ProjectActionsWithoutTopic
-          actions={projectActions}
-          selectedActionId={selectedProjectActionId}
-          onSelect={onSelectProjectAction}
-        />
-      ) : null}
       {workspace.activeTopics.map((topic) => (
         <TopicSection
           key={topic.topic.id}
@@ -787,6 +793,13 @@ export function ProjectJournal({
           onMutation={onMutation}
         />
       ))}
+      {projectActions?.length && onSelectProjectAction ? (
+        <ProjectActionsWithoutTopic
+          actions={projectActions}
+          selectedActionId={selectedProjectActionId}
+          onSelect={onSelectProjectAction}
+        />
+      ) : null}
       {workspace.closedTopics.length ? (
         <Collapsible
           className="closed-topics"

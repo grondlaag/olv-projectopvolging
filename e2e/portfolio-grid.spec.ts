@@ -212,6 +212,14 @@ test("120 projecten in één bewerkbaar portfolio", async ({ page }) => {
   await page.locator(".context-search").click()
   await page.getByLabel("Zoekterm").fill("P-001")
   await expect(mobile).toHaveCount(1)
+  await mobile.first().click()
+  await expect(page.getByRole("link", { name: /^Journaal/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  await page.getByLabel("Terug naar portfolio").click()
+  await expect(mobile).toHaveCount(1)
+  await expect(page.getByLabel("Zoekterm")).toHaveValue("P-001")
   await page.getByLabel("Zoekterm").press("Escape")
   await expect(mobile).toHaveCount(120)
   await mode.click()

@@ -31,7 +31,8 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
   await expect(
     page.getByRole("heading", { level: 1, name: "Dagelijkse opvolging" }),
   ).toBeVisible()
-  await expect(page).toHaveURL(/#\/projects\/[^/?]+$/)
+  await page.getByRole("link", { name: "Overzicht", exact: true }).click()
+  await expect(page).toHaveURL(/#\/projects\/[^/?]+\/dashboard$/)
   const projectUrl = page.url()
   const current = page.getByRole("region", { name: "Actuele stand" })
   await current.getByRole("button", { name: "Stand vastleggen" }).click()

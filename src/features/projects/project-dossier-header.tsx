@@ -16,8 +16,8 @@ import { portfolioReturn } from "../portfolio/portfolio-return"
 import "./project-dossier-header.css"
 
 const tabs = {
-  dashboard: "Overzicht",
   journal: "Journaal",
+  dashboard: "Overzicht",
   actions: "Acties",
   planning: "Planning",
   budget: "Budget",
@@ -25,7 +25,7 @@ const tabs = {
 }
 export type ProjectDossierTab = keyof typeof tabs
 function path(id: string, tab: string) {
-  return "/projects/" + id + (tab === "dashboard" ? "" : "/" + tab)
+  return "/projects/" + id + (tab === "journal" ? "" : "/" + tab)
 }
 
 export function ProjectDossierHeader({
@@ -157,7 +157,7 @@ export function ProjectDossierHeader({
           Bestandsverwijzing toevoegen
         </RecordInspectorTrigger>
         <FavoriteButton
-          route={path(project.id, "dashboard")}
+          route={path(project.id, "journal")}
           label={project.code + " · " + project.title}
           kind="Project"
         />
@@ -165,7 +165,7 @@ export function ProjectDossierHeader({
     </div>
   )
   return (
-    <div className="project-dossier-header" ref={attach}>
+    <div className="project-dossier-header" data-tab={activeTab} ref={attach}>
       {slot ? createPortal(bar, slot) : bar}
       <nav
         className="project-dossier-header__tabs"
@@ -179,21 +179,37 @@ export function ProjectDossierHeader({
             aria-label={key === "documents" ? "Documenten" : undefined}
             aria-current={key === activeTab ? "page" : undefined}
           >
-            {key === "documents" ? (
-              <>
-                <span className="full-doc">Documenten</span>
-                <span className="short-doc" aria-hidden="true">
-                  Docs
-                </span>
-              </>
-            ) : (
-              label
-            )}
+            {label}
             {key === "journal" && openTopicCount !== undefined && (
               <span>{openTopicCount}</span>
             )}
           </Link>
         ))}
+        <select
+          className="mobile-tabs"
+          aria-label="Meer projectweergaven"
+          value={
+            ["planning", "budget", "documents"].includes(activeTab)
+              ? activeTab
+              : ""
+          }
+          onChange={(e) =>
+            navigate(path(project.id, e.target.value), {
+              state: location.state,
+            })
+          }
+        >
+          <option value="" disabled>
+            Meer
+          </option>
+          {Object.entries(tabs)
+            .slice(3)
+            .map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+        </select>
       </nav>
       <div
         className="dossier-meta"

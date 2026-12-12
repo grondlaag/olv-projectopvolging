@@ -159,6 +159,7 @@ test("opslaan, bestandsversies en directe topiclinks behouden context", async ({
   await page.evaluate((hash) => {
     window.location.hash = hash
   }, `#/projects/${project.id}`)
+  await page.getByRole("link", { name: "Overzicht", exact: true }).click()
   await page.getByText("Dossierdetails", { exact: true }).click()
   await page
     .getByRole("button", { name: "Bestandsverwijzing toevoegen", exact: true })

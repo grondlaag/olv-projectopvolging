@@ -337,9 +337,9 @@ export function PortfolioGrid({
     list.scrollLeft = back.left
     restored.current = true
   })
-  function inspect(id: UUID) {
+  function inspect(id: UUID, direct = false) {
     const list = grid.current ?? mobileList.current
-    openProject(id, {
+    const portfolio: PortfolioReturn = {
       dataset,
       route: "/portfolio" + (query.size ? "?" + query : ""),
       ids: (kanban ? filtered : visible).map((r) => r.project.id),
@@ -350,7 +350,9 @@ export function PortfolioGrid({
       exceptions: [...exceptions],
       kanban,
       filters: fieldFilter,
-    })
+    }
+    if (direct) navigate("/projects/" + id, { state: { portfolio } })
+    else openProject(id, portfolio)
   }
   const indices = new Map(visible.map((r, i) => [r.project.id, i]))
   const checked = visible.filter((r) => selected.has(r.project.id))
@@ -1197,12 +1199,12 @@ export function PortfolioGrid({
               <button
                 className="mobile-row"
                 key={line.row.project.id}
-                onClick={() => inspect(line.row.project.id)}
+                onClick={() => inspect(line.row.project.id, true)}
                 aria-label={
                   line.row.project.code +
                   " " +
                   line.row.project.title +
-                  " eigenschappen openen"
+                  " journaal openen"
                 }
               >
                 <strong>

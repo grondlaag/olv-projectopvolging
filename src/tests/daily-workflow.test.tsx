@@ -41,15 +41,13 @@ describe("dagelijkse projectopvolging", () => {
         name: /Renovatie verpleegafdeling/,
       }),
     )
-    expect(
-      await screen.findByRole("region", { name: "Actuele stand" }),
-    ).toBeVisible()
+    expect(await screen.findByRole("link", { name: /^Journaal/ })).toBeVisible()
     expect(window.location.hash).toBe(`#/projects/${testIds.projectOne}`)
     router.dispose()
   })
 
   it("bewaart opeenvolgende statusmomenten, beschermt conceptinvoer en overleeft JSON-heropening", async () => {
-    window.location.hash = `#/projects/${testIds.projectOne}`
+    window.location.hash = `#/projects/${testIds.projectOne}/overview`
     const router = createAppRouter()
     render(<RouterProvider router={router} />)
     const before = structuredClone(

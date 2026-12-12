@@ -688,7 +688,7 @@ Op 390 × 844 moeten twaalf volledige projecten zichtbaar zijn.
 
 - Structuur toont hoofdstuk, cluster, project en onderwerp via niveau 1 tot 4.
   Tabel toont projecten zonder groepering. Op een telefoon vervangt een
-  korte lijst de tabel. Tik op een project om het dossier te inspecteren.
+  korte lijst de tabel. Tik op een project om het journaal te openen.
 - Klik op de code voor het dossier. Klik op een cel en typ om de inhoud te
   vervangen. F2 bewerkt de waarde. Escape annuleert. Enter gaat omlaag en
   Tab naar rechts. Gebruik Shift voor de omgekeerde richting.
@@ -716,9 +716,15 @@ Alt + ← en Alt + → volgen de oorspronkelijke rijvolgorde. Terug naar portfol
 herstelt de weergave, filters en scrollpositie. Bij rechtstreeks openen zonder
 selectie ontbreekt deze navigatiecontext.
 
-Overzicht, Journaal, Acties, Planning, Budget en Documenten delen de projectkop.
-Status en coördinator blijven ook op smalle schermen zichtbaar. Meer toont de
-overige projectvelden. Op het overzicht staan beslisvragen, actuele stand en
+Het project opent in Journaal. De bestaande links naar specifieke topics,
+bijdragen en het overzicht blijven werken. Met de pijl naast de topiccode klap
+je bijdragen in of uit. De titel opent de eigenschappen. De projectacties
+zonder topic en de mijlpalen staan onder de actieve topics.
+
+Op een telefoon staan Journaal, Overzicht en Acties bovenaan. Meer bevat
+Planning, Budget en Documenten. In het journaal staan alleen de zoekbalk en
+**+ Nieuw** boven de inhoud. Tik in een invoerveld om opmaak en verzendknop te
+tonen. Via Overzicht kan je de projectvelden wijzigen. Op het overzicht staan beslisvragen, actuele stand en
 open acties vooraan. Acties zonder deadline blijven zichtbaar. Dezelfde acties
 zijn in het register bewerkbaar met eigenaar, deadline, prioriteit en status.
 

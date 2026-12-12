@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -268,7 +268,9 @@ export function ProjectEntry({
   workspace: w,
   overview,
   newTopic,
+  search,
 }: {
+  search?: ReactNode
   workspace: ProjectJournalWorkspace
   overview: boolean
   newTopic: () => void
@@ -336,6 +338,30 @@ export function ProjectEntry({
               + {k}
             </button>
           ))}
+          {search && (
+            <button type="button" onClick={newTopic}>
+              + Nieuw topic
+            </button>
+          )}
+          {search}
+          <select
+            className="mobile-new"
+            aria-label="Nieuwe bijdrage"
+            value=""
+            onChange={(e) =>
+              e.target.value === "Topic"
+                ? newTopic()
+                : setEntry({ kind: e.target.value as Kind })
+            }
+          >
+            <option value="" disabled>
+              + Nieuw
+            </option>
+            {kinds.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+            <option>Topic</option>
+          </select>
           {message && <span role="status">{message}</span>}
         </div>
       )}

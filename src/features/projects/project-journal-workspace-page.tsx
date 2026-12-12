@@ -22,7 +22,6 @@ import {
   Collapsible,
   EmptyState,
   ErrorState,
-  ViewBar,
   WorkspaceGrid,
   WorkspacePage,
 } from "../../design-system/components"
@@ -498,19 +497,38 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
         activeTab={view}
         openTopicCount={workspace.activeTopics.length}
         actions={
-          <Button variant="tertiary" onClick={() => setAgendaPanelOpen(true)}>
-            Project bespreken op overleg
-          </Button>
-        }
-        primaryAction={
-          view === "journal" ? (
-            <Button onClick={() => setShowNewTopic(true)}>+ Nieuw topic</Button>
-          ) : null
+          <>
+            <Button variant="tertiary" onClick={() => setAgendaPanelOpen(true)}>
+              Project bespreken op overleg
+            </Button>
+            {view === "journal" && (
+              <Button
+                variant="tertiary"
+                onClick={() =>
+                  setDensity(density === "compact" ? "comfortable" : "compact")
+                }
+              >
+                {density === "compact" ? "Ruime weergave" : "Compacte weergave"}
+              </Button>
+            )}
+          </>
         }
       />
       <ProjectEntry
         workspace={workspace}
         overview={view === "dashboard"}
+        search={
+          view === "journal" && (
+            <input
+              className="journal-find"
+              type="search"
+              aria-label="Journaal filteren"
+              placeholder="Zoek in journaal…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )
+        }
         newTopic={() => setShowNewTopic(true)}
       />
       {showNewTopic && (
@@ -536,53 +554,6 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
         <Dashboard workspace={workspace} />
       ) : (
         <>
-          {planningJournal.length ? (
-            <details className="milestone-list">
-              <summary>
-                Planning en mijlpalen · {planningJournal.length}
-              </summary>
-              <section
-                className="project-dashboard__section"
-                aria-label="Planning in het journaal"
-              >
-                <ul>
-                  {planningJournal.map((item) => (
-                    <li key={item.id}>
-                      <Link state={location.state} to={item.route}>
-                        {item.title}
-                      </Link>
-                      <small>{item.detail}</small>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </details>
-          ) : null}
-          <ViewBar
-            primary={
-              <label className="journal-density">
-                <span>Weergave</span>
-                <select
-                  value={density}
-                  onChange={(event) =>
-                    setDensity(event.target.value as typeof density)
-                  }
-                >
-                  <option value="compact">Compact</option>
-                  <option value="comfortable">Ruim</option>
-                </select>
-              </label>
-            }
-          >
-            <label className="journal-search">
-              <span className="sr-only">Journaal filteren</span>
-              <input
-                value={query}
-                placeholder="Filter topics en inhoud"
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-          </ViewBar>
           <WorkspaceGrid
             className={`journal-workspace journal-workspace--${density}`}
             inspector={
@@ -620,19 +591,28 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               >
                 <div>
                   <small>
-                    Projectniveau ·{" "}
-                    {entry.type === "decision" ? "Beslissing" : "Update"} ·{" "}
-                    {entry.date}
+                    {formatLocalDate(entry.date)} ·{" "}
+                    {entry.type === "decision"
+                      ? "Beslissing"
+                      : entry.content.startsWith("Beslissingsvraag · ")
+                        ? "Beslissingsvraag"
+                        : "Update"}
+                    {entry.createdBy && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <RecordInspectorTrigger
+                          type="actor"
+                          id={entry.createdBy.id}
+                        >
+                          {entry.createdBy.displayName}
+                        </RecordInspectorTrigger>
+                      </>
+                    )}
                   </small>
-                  <MarkdownContent>{entry.content}</MarkdownContent>
-                  {entry.createdBy ? (
-                    <RecordInspectorTrigger
-                      type="actor"
-                      id={entry.createdBy.id}
-                    >
-                      {entry.createdBy.displayName}
-                    </RecordInspectorTrigger>
-                  ) : null}
+                  <MarkdownContent>
+                    {entry.content.replace(/^Beslissingsvraag · /, "")}
+                  </MarkdownContent>
                 </div>
               </article>
             ))}
@@ -665,6 +645,28 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               />
             )}
           </WorkspaceGrid>
+          {planningJournal.length ? (
+            <details className="milestone-list">
+              <summary>
+                Planning en mijlpalen · {planningJournal.length}
+              </summary>
+              <section
+                className="project-dashboard__section"
+                aria-label="Planning in het journaal"
+              >
+                <ul>
+                  {planningJournal.map((item) => (
+                    <li key={item.id}>
+                      <Link state={location.state} to={item.route}>
+                        {item.title}
+                      </Link>
+                      <small>{item.detail}</small>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </details>
+          ) : null}
         </>
       )}
       {agendaPanelOpen ? (

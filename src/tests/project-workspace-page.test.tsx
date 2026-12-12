@@ -14,7 +14,7 @@ describe("projectwerkruimte met zes weergaven", () => {
     })
   })
 
-  it("toont Overzicht, Journaal, Planning en Budget met de actuele stand voorop", async () => {
+  it("toont het journaal eerst en de actuele stand op Overzicht", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}`
     render(<RouterProvider router={createAppRouter()} />)
 
@@ -26,13 +26,15 @@ describe("projectwerkruimte met zes weergaven", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label") ?? link.textContent),
     ).toEqual([
-      "Overzicht",
       "Journaal1",
+      "Overzicht",
       "Acties",
       "Planning",
       "Budget",
       "Documenten",
     ])
+    fireEvent.click(screen.getByRole("link", { name: "Overzicht" }))
+    await screen.findByRole("region", { name: "Actuele stand" })
     expect(
       screen.getByRole("heading", { name: /Actieve topics/ }),
     ).toBeInTheDocument()

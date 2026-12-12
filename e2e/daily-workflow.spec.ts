@@ -55,9 +55,11 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
   await page
     .getByRole("button", { name: "Topic toevoegen", exact: true })
     .click()
-  const topic = page
-    .locator(".journal-topic")
-    .filter({ hasText: "Toegankelijkheid" })
+  const topic = page.getByRole("region", {
+    name: "Toegankelijkheid",
+    exact: true,
+  })
+  await topic.getByLabel("Nieuwe bijdrage aan Toegankelijkheid").focus()
   await topic.getByLabel("Soort bijdrage").click()
   await topic.getByRole("menuitem", { name: "Actie", exact: true }).click()
   const composer = topic.getByLabel("Nieuwe bijdrage aan Toegankelijkheid")

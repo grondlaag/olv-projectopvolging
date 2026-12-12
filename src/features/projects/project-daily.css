@@ -466,7 +466,9 @@
 }
 .journal-workspace
   .project-journal
-  .journal-composer:not(:focus-within):has(textarea:placeholder-shown)
+  .journal-composer:not([data-hold]):not(:focus-within):has(
+    textarea:placeholder-shown
+  )
   .journal-markdown-toolbar {
   display: none;
 }
@@ -546,7 +548,9 @@
   }
   .journal-workspace
     .project-journal
-    .journal-composer:not(:focus-within):has(textarea:placeholder-shown)
+    .journal-composer:not([data-hold]):not(:focus-within):has(
+      textarea:placeholder-shown
+    )
     .journal-composer__controls {
     display: none;
   }

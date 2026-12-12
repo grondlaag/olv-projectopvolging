@@ -45,7 +45,15 @@ async function assertAccessibleSurface(page: Page) {
   expect(unnamedButtons).toBe(0)
   expect(unlabelledFields).toBe(0)
   expect(hasDocumentOverflow, JSON.stringify(overflowSources)).toBe(false)
-  await expect(page.getByRole("button", { name: "JSON opslaan" })).toBeVisible()
+  if (
+    (await page.locator(".project-dossier-header").count()) &&
+    page.viewportSize()!.width <= 640
+  )
+    await expect(page.getByLabel("Bestandsmenu")).toBeVisible()
+  else
+    await expect(
+      page.getByRole("button", { name: "JSON opslaan" }),
+    ).toBeVisible()
 }
 
 async function navigateWithinApp(page: Page, route: string) {

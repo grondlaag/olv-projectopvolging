@@ -1,3 +1,4 @@
+import { Photos } from "../journal/photo"
 import { InlineDate } from "./inline-date"
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
@@ -227,7 +228,7 @@ export function Documents({
   const files = state.records.evidence.filter(
     (e) =>
       e.audit.active &&
-      e.urlOrReference &&
+      (e.urlOrReference || e.type === "Document") &&
       ((e.objectType === "Project" && e.objectId === w.project.id) ||
         (e.objectType === "Topic" && topics.has(e.objectId))),
   )
@@ -246,6 +247,7 @@ export function Documents({
           <RecordInspectorTrigger type="evidence" id={f.id}>
             {f.title}
           </RecordInspectorTrigger>
+          <Photos id={f.id} />
           <span>{topics.get(f.objectId) ?? "Project"}</span>
           <small>{formatLocalDate(f.date)}</small>
         </div>

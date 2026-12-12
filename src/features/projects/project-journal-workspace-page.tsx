@@ -2,7 +2,7 @@ import { ProjectEntry } from "./project-entry"
 import { Register, Documents } from "./project-register"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { MarkdownContent } from "../journal/markdown-content"
+import { JournalBoard } from "../journal/board"
 import {
   Link,
   useLocation,
@@ -29,10 +29,7 @@ import type { LocalDate, UUID } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { ActionPanel } from "../actions/action-panel"
 import { JournalPropertiesPanel } from "../journal/journal-properties-panel"
-import {
-  ProjectJournal,
-  type JournalSelection,
-} from "../journal/project-journal"
+import { type JournalSelection } from "../journal/project-journal"
 import { AgendaSchedulePanel } from "../meetings/agenda-schedule-panel"
 import "../journal/project-journal.css"
 import { ProjectCurrentStatus } from "./project-current-status"
@@ -393,9 +390,16 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
     UUID | undefined
   >()
   const [message, setMessage] = useState<{ text: string; error?: boolean }>()
+  useEffect(() => {
+    if (!message || message.error) return
+    const timer = setTimeout(() => setMessage(undefined), 1800)
+    return () => clearTimeout(timer)
+  }, [message])
   const [showNewTopic, setShowNewTopic] = useState(false)
   const [agendaPanelOpen, setAgendaPanelOpen] = useState(false)
   const [density, setDensity] = useState<"compact" | "comfortable">("compact")
+  const [mode, setMode] = useState("")
+  const [find, setFind] = useState(false)
   const [query, setQuery] = useState("")
   const workspace = useMemo(
     () =>
@@ -444,21 +448,6 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
   }
   const setStatus = (text: string, error = false) =>
     setMessage({ text, ...(error ? { error } : {}) })
-  const visibleWorkspace = query.trim()
-    ? {
-        ...workspace,
-        activeTopics: workspace.activeTopics.filter((item) =>
-          `${item.topic.code} ${item.topic.title} ${item.entries.map((entry) => entry.content).join(" ")}`
-            .toLocaleLowerCase("nl")
-            .includes(query.trim().toLocaleLowerCase("nl")),
-        ),
-        closedTopics: workspace.closedTopics.filter((item) =>
-          `${item.topic.code} ${item.topic.title} ${item.entries.map((entry) => entry.content).join(" ")}`
-            .toLocaleLowerCase("nl")
-            .includes(query.trim().toLocaleLowerCase("nl")),
-        ),
-      }
-    : workspace
   const selectedEntry =
     selection?.kind === "entry"
       ? [...workspace.activeTopics, ...workspace.closedTopics]
@@ -470,32 +459,37 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
         (topic) => topic.topic.id === selection.topicId,
       )
     : undefined
-  const visibleEntries = workspace.projectEntries.filter(
-    (entry) =>
-      entry.type !== "action" &&
-      (!query.trim() ||
-        entry.content
-          .toLocaleLowerCase("nl")
-          .includes(query.trim().toLocaleLowerCase("nl"))),
-  )
-
-  const projectActions = workspace.projectEntries.filter(
-    (entry) => entry.type === "action",
-  )
-  const visibleProjectActions = query.trim()
-    ? projectActions.filter((entry) =>
-        `${entry.content} ${entry.owner?.displayName ?? ""} ${entry.status ?? ""}`
-          .toLocaleLowerCase("nl")
-          .includes(query.trim().toLocaleLowerCase("nl")),
-      )
-    : projectActions
-
   return (
     <WorkspacePage className="project-workspace-page">
       <ProjectDossierHeader
         project={workspace.project}
         activeTab={view}
-        openTopicCount={workspace.activeTopics.length}
+        tools={
+          view === "journal" && (
+            <button
+              className="journal-lens"
+              aria-label="Zoeken en filteren"
+              aria-expanded={find}
+              onClick={() => {
+                setFind(!find)
+                setMode("")
+                setQuery("")
+              }}
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l6 6" />
+              </svg>
+            </button>
+          )
+        }
         actions={
           <>
             <Button variant="tertiary" onClick={() => setAgendaPanelOpen(true)}>
@@ -514,23 +508,35 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
           </>
         }
       />
-      <ProjectEntry
-        workspace={workspace}
-        overview={view === "dashboard"}
-        search={
-          view === "journal" && (
+      {view === "journal" ? (
+        find && (
+          <div className="board-search">
             <input
-              className="journal-find"
               type="search"
+              autoFocus
               aria-label="Journaal filteren"
               placeholder="Zoek in journaal…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-          )
-        }
-        newTopic={() => setShowNewTopic(true)}
-      />
+            <select
+              aria-label="Bijdragen filteren"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
+              <option value="">Alles</option>
+              <option value="actions">Open acties</option>
+              <option value="decisions">Beslissingen en vragen</option>
+            </select>
+          </div>
+        )
+      ) : (
+        <ProjectEntry
+          workspace={workspace}
+          overview={view === "dashboard"}
+          newTopic={() => setShowNewTopic(true)}
+        />
+      )}
       {showNewTopic && (
         <NewTopicBar
           projectId={workspace.project.id}
@@ -583,67 +589,21 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               ) : undefined
             }
           >
-            {visibleEntries.map((entry) => (
-              <article
-                key={entry.id}
-                id={`journal-entry-${entry.id}`}
-                className={`project-level-entry${selectedEntryId === entry.id ? " is-selected" : ""}`}
-              >
-                <div>
-                  <small>
-                    {formatLocalDate(entry.date)} ·{" "}
-                    {entry.type === "decision"
-                      ? "Beslissing"
-                      : entry.content.startsWith("Beslissingsvraag · ")
-                        ? "Beslissingsvraag"
-                        : "Update"}
-                    {entry.createdBy && (
-                      <>
-                        {" "}
-                        ·{" "}
-                        <RecordInspectorTrigger
-                          type="actor"
-                          id={entry.createdBy.id}
-                        >
-                          {entry.createdBy.displayName}
-                        </RecordInspectorTrigger>
-                      </>
-                    )}
-                  </small>
-                  <MarkdownContent>
-                    {entry.content.replace(/^Beslissingsvraag · /, "")}
-                  </MarkdownContent>
-                </div>
-              </article>
-            ))}
-            {visibleWorkspace.activeTopics.length ||
-            visibleWorkspace.closedTopics.length ||
-            visibleProjectActions.length ? (
-              <ProjectJournal
-                workspace={visibleWorkspace}
-                selection={selection}
-                projectActions={visibleProjectActions}
-                selectedProjectActionId={selectedProjectActionId}
-                onSelect={(nextSelection) => {
-                  setSelectedProjectActionId(undefined)
-                  setSelection(nextSelection)
-                }}
-                onSelectProjectAction={(actionId) => {
-                  setSelection(undefined)
-                  setSelectedProjectActionId(actionId)
-                }}
-                onMutation={setStatus}
-              />
-            ) : visibleEntries.length ? null : (
-              <EmptyState
-                title={query ? "Geen topics gevonden" : "Geen actieve topics"}
-                description={
-                  query
-                    ? "Pas de filter aan."
-                    : "Voeg hierboven rechtstreeks een bijdrage toe of maak een topic."
-                }
-              />
-            )}
+            <JournalBoard
+              w={workspace}
+              selection={selection}
+              query={query}
+              mode={mode}
+              onStatus={setStatus}
+              onSelect={(s) => {
+                setSelectedProjectActionId(undefined)
+                setSelection(s)
+              }}
+              onAction={(id) => {
+                setSelection(undefined)
+                setSelectedProjectActionId(id)
+              }}
+            />
           </WorkspaceGrid>
           {planningJournal.length ? (
             <details className="milestone-list">

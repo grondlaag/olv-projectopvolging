@@ -716,19 +716,31 @@ Alt + ← en Alt + → volgen de oorspronkelijke rijvolgorde. Terug naar portfol
 herstelt de weergave, filters en scrollpositie. Bij rechtstreeks openen zonder
 selectie ontbreekt deze navigatiecontext.
 
-Het project opent in Journaal. De bestaande links naar specifieke topics,
-bijdragen en het overzicht blijven werken. Met de pijl naast de topiccode klap
-je bijdragen in of uit. De titel opent de eigenschappen. De projectacties
-zonder topic en de mijlpalen staan onder de actieve topics.
+Het project opent in Journaal. De projectnaam en code blijven zichtbaar.
+De titel opent het projectformulier. Kies Acties of Overzicht voor het
+register en de projectvelden. Meer bevat Planning, Budget en Documenten.
+Op telefoons bevat de onderste balk Mijn werk, Portfolio, Acties, Overleg en
+Meer. De gekleurde stip op het OLV-menu geeft aan dat er nog een back-up
+nodig is. Via dit menu kan je het JSON-bestand downloaden.
 
-Op een telefoon staan Journaal, Overzicht en Acties bovenaan. Meer bevat
-Planning, Budget en Documenten. In het journaal staan alleen de zoekbalk en
-**+ Nieuw** boven de inhoud. Tik in een invoerveld om opmaak en verzendknop te
-tonen. Via Overzicht kan je de projectvelden wijzigen. Op het overzicht staan beslisvragen, actuele stand en
-open acties vooraan. Acties zonder deadline blijven zichtbaar. Dezelfde acties
-zijn in het register bewerkbaar met eigenaar, deadline, prioriteit en status.
+T-000 Algemene projectopvolging bevat de bijdragen op projectniveau.
+Klik op de pijl om een topic in te klappen. De titel van een gewoon topic
+opent de eigenschappen. De punaise houdt een topic boven de overige topics.
+De volgorde en pinnen reizen mee met JSON. Inklappen blijft lokaal.
 
-Een update, actie, beslissing, vraag of documentverwijzing kan rechtstreeks op
-het project of onder een topic worden vastgelegd. Ctrl + Enter bewaart de invoer.
-Een beantwoorde vraag behoudt de oorspronkelijke vraag en verwijst naar de
-beslissing. Documenten zijn verwijzingen. Ctrl + S downloadt het JSON-bestand.
+Beweeg tussen twee topics of onder het laatste topic en klik op de plus.
+Op smalle schermen is de plus zichtbaar. T opent een nieuwe topicregel.
+Enter bewaart de titel. Escape annuleert. Topiccodes blijven stabiel.
+
+Tik op Schrijf een bijdrage in het gewenste topic. Update is de standaard.
+Via de typekeuze of /a, /b, /v en /d gevolgd door een spatie kies je actie,
+beslissing, beslissingsvraag of document. @ opent de personenlijst. Enter
+of Ctrl + Enter verstuurt, Shift + Enter voegt een regel toe. De camera
+biedt een livebeeld na toestemming en een bestandskiezer. Controleer de
+miniatuur voor het versturen. Klik op een bewaarde foto om ze te downloaden.
+
+Sleep de greep van een bijdrage naar een open topic binnen het project.
+Klik of tik op de greep voor Verplaatsen naar of Kopieer link. Bij topics
+kan je ook Omhoog en Omlaag kiezen. Ongedaan maken blijft tien seconden
+beschikbaar zolang er geen nieuwe gegevenswijziging volgt. Het vergrootglas
+opent zoeken en filters voor open acties of beslissingen en vragen.

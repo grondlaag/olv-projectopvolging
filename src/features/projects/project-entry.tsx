@@ -1,12 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
-import {
-  ActionManagementService,
-  ProjectJournalService,
-  UpdateManagementService,
-} from "../../application/services"
-import { EvidenceManagementService } from "../../application/services/evidence-management-service"
+import { ProjectJournalService } from "../../application/services"
+import { contribute } from "../../application/services/journal-board"
+import { Camera } from "../journal/photo"
 import type { ProjectJournalWorkspace } from "../../application/queries/project-journal-query"
 import {
   priorities,
@@ -14,7 +11,7 @@ import {
   type Priority,
   type LocalDate,
 } from "../../domain"
-import { formatLocalDate, todayAsLocalDate } from "../../utils"
+import { formatLocalDate } from "../../utils"
 import {
   UnsavedFormDialog,
   useUnsavedFormGuard,
@@ -38,12 +35,15 @@ function EntryForm({
   const request = w.pendingDecisionRequests.find(
     (r) => r.evidence.id === entry.requestId,
   )
+  const [photo, setPhoto] = useState("")
   const [kind, setKind] = useState(entry.kind)
   const [text, setText] = useState("")
   const [ref, setRef] = useState("")
   const [error, setError] = useState("")
   const [topic, setTopic] = useState(request?.topic?.id ?? "")
-  const { blocker } = useUnsavedFormGuard(!!(text.trim() || ref.trim()))
+  const { blocker } = useUnsavedFormGuard(
+    !!(text.trim() || ref.trim() || photo),
+  )
   const task = kind === "Actie",
     ask = kind === "Vraag",
     doc = kind === "Document"
@@ -55,7 +55,7 @@ function EntryForm({
   )?.id
   function cancel() {
     if (
-      !(text.trim() || ref.trim()) ||
+      !(text.trim() || ref.trim() || photo) ||
       window.confirm("Niet-bewaarde invoer verwijderen?")
     )
       close()
@@ -64,8 +64,7 @@ function EntryForm({
     const data = new FormData(form)
     const store = useAppStore.getState(),
       state = store.session!.state
-    const value = text.trim(),
-      date = todayAsLocalDate() as LocalDate
+    const value = text.trim() || (photo ? "Foto" : "")
     const actor = data.get("actor") as UUID,
       deadline = data.get("deadline") as LocalDate
     const context = {
@@ -89,51 +88,30 @@ function EntryForm({
           value,
         ).state
       } else if (entry.requestId) throw Error("Deze vraag is niet meer open.")
-      else if (task)
-        next = new ActionManagementService().createAction(state, {
-          ...context,
-          title: value,
-          ownerActorId: actor,
-          priority: data.get("priority") as Priority,
-          status: "Open",
-          ...(deadline ? { deadline } : {}),
-        }).state
-      else if (doc) {
-        if (!ref.trim()) throw Error("Vul een koppeling of bestandspad in.")
-        next = new EvidenceManagementService().save(state, {
-          ...context,
-          title: value,
-          type: "Document",
-          urlOrReference: ref.trim(),
-          date,
-        }).state
-      } else if (ask) {
-        const base = topic
-          ? undefined
-          : new UpdateManagementService().addUpdate(state, {
-              ...context,
-              text: "Beslissingsvraag · " + value,
-              type: "Notitie",
-              date,
-            })
-        next = journal.addDecisionRequest(
-          base?.state ?? state,
+      else
+        next = contribute(
+          state,
           w.project.id,
-          base ? "Update" : "Topic",
-          base?.record.id ?? context.objectId,
+          context.objectId,
+          (
+            {
+              Update: "update",
+              Actie: "action",
+              Vraag: "decision_request",
+              Beslissing: "decision",
+              Document: "document",
+            } as const
+          )[kind],
           value,
-          [actor],
-          deadline || undefined,
-        ).state
-      } else
-        next = new UpdateManagementService().addUpdate(state, {
-          ...context,
-          text: value,
-          type: kind === "Beslissing" ? "Beslissing" : "Update",
-          date,
-          authorActorId: actor,
-          ...(data.get("current") ? { makeCurrent: true } : {}),
-        }).state
+          {
+            actor,
+            priority: data.get("priority") as Priority,
+            deadline,
+            reference: ref,
+            photo,
+            current: !!data.get("current"),
+          },
+        )
       store.replaceDomainState(next)
       close(kind + " opgeslagen")
     } catch (err) {
@@ -183,7 +161,7 @@ function EntryForm({
                   : kind + " schrijven…"
             }
             autoFocus
-            required
+            required={!photo}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
@@ -196,10 +174,11 @@ function EntryForm({
         </div>
         {!request && (
           <div>
+            <Camera photo={photo} set={setPhoto} />
             <label>
               Onderwerp
               <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-                <option value="">Projectniveau</option>
+                <option value="">T-000 · Algemene projectopvolging</option>
                 {w.activeTopics.map((t) => (
                   <option key={t.topic.id} value={t.topic.id}>
                     {t.topic.title}
@@ -211,7 +190,7 @@ function EntryForm({
               <input
                 placeholder="URL of bestandspad"
                 aria-label="Bestandsverwijzing"
-                required
+                required={!photo}
                 value={ref}
                 onChange={(e) => setRef(e.target.value)}
               />
@@ -268,9 +247,7 @@ export function ProjectEntry({
   workspace: w,
   overview,
   newTopic,
-  search,
 }: {
-  search?: ReactNode
   workspace: ProjectJournalWorkspace
   overview: boolean
   newTopic: () => void
@@ -328,40 +305,13 @@ export function ProjectEntry({
         />
       ) : (
         <div className="entry-options">
-          {kinds.map((k) => (
-            <button
-              type="button"
-              key={k}
-              aria-label={k + " toevoegen"}
-              onClick={() => setEntry({ kind: k })}
-            >
-              + {k}
-            </button>
-          ))}
-          {search && (
-            <button type="button" onClick={newTopic}>
-              + Nieuw topic
-            </button>
-          )}
-          {search}
-          <select
-            className="mobile-new"
-            aria-label="Nieuwe bijdrage"
-            value=""
-            onChange={(e) =>
-              e.target.value === "Topic"
-                ? newTopic()
-                : setEntry({ kind: e.target.value as Kind })
-            }
+          <button
+            type="button"
+            className="single-add"
+            onClick={() => setEntry({ kind: "Update" })}
           >
-            <option value="" disabled>
-              + Nieuw
-            </option>
-            {kinds.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-            <option>Topic</option>
-          </select>
+            ＋ Nieuwe bijdrage
+          </button>
           {message && <span role="status">{message}</span>}
         </div>
       )}

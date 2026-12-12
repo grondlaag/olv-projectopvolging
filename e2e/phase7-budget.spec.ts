@@ -27,10 +27,7 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
     })
     .click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
-  await page
-    .getByRole("navigation", { name: "Projectdossierweergave" })
-    .getByRole("link", { name: "Budget" })
-    .click()
+  await page.getByLabel("Meer projectweergaven").selectOption("budget")
   await expect(
     page.getByRole("heading", { name: "Synthetisch renovatieproject" }),
   ).toBeVisible()
@@ -117,10 +114,7 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
   await properties.getByText("Planning en budget").click()
   await expect(properties).toContainText("Budgetrecords")
   await expect(properties).toContainText("2")
-  await page
-    .getByRole("navigation", { name: "Projectdossierweergave" })
-    .getByRole("link", { name: "Budget" })
-    .click()
+  await page.getByLabel("Meer projectweergaven").selectOption("budget")
   await expect(page.getByText("E2E topicgekoppeld meerwerk")).toBeVisible()
 
   await page
@@ -205,10 +199,7 @@ test("fase-7-hoofdflow beheert budget, correctiehistorie en JSON-roundtrip lokaa
     })
     .click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
-  await page
-    .getByRole("navigation", { name: "Projectdossierweergave" })
-    .getByRole("link", { name: "Budget" })
-    .click()
+  await page.getByLabel("Meer projectweergaven").selectOption("budget")
   await expect(page.getByText("E2E goedgekeurd budget")).toBeVisible()
   await expect(approvedRow.getByText(/€\s?950\.000,00/)).toBeVisible()
   await expect(

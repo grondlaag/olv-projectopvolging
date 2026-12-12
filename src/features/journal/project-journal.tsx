@@ -3,16 +3,17 @@ import type {
   JournalEntryType,
   JournalEntryView,
   ProjectJournalTopic,
-  ProjectJournalWorkspace,
 } from "../../application/queries"
 import {
   journalCommands,
   ProjectJournalService,
 } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
-import { Collapsible } from "../../design-system/components"
+import { Camera, Photos } from "./photo"
+import { contribute } from "../../application/services/journal-board"
+import { priorities, type LocalDate, type Priority } from "../../domain"
 import type { UUID } from "../../domain"
-import { formatLocalDate } from "../../utils"
+import { todayAsLocalDate, formatLocalDate } from "../../utils"
 import { MarkdownContent } from "./markdown-content"
 import { Link } from "react-router-dom"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
@@ -73,6 +74,13 @@ export function JournalEntryRow({
   const [content, setContent] = useState(entry.content)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const date = dateParts(entry.createdAt)
+  const pending = entry.requestStatus === "pending"
+  const late =
+    entry.dueDate &&
+    entry.dueDate < todayAsLocalDate() &&
+    entry.status !== "Afgerond" &&
+    entry.status !== "Geannuleerd" &&
+    (entry.type === "action" || pending)
   const save = () => {
     if (content.trim() === entry.content.trim()) {
       setEditing(false)
@@ -159,6 +167,8 @@ export function JournalEntryRow({
   return (
     <article
       id={`journal-entry-${entry.id}`}
+      role="button"
+      aria-label={entry.content}
       className={`journal-entry journal-entry--${entry.type}${selected ? " is-selected" : ""}${entry.status === "Afgerond" || entry.completed ? " is-completed" : ""}`}
       tabIndex={0}
       onClick={(event) => {
@@ -183,7 +193,20 @@ export function JournalEntryRow({
         <span />
       </span>
       <div className="journal-entry__content">
-        {entry.type !== "update" ? (
+        {entry.type === "action" && !meetingId ? (
+          <button
+            type="button"
+            className="journal-entry__label journal-entry__label--action"
+            onClick={complete}
+            disabled={
+              entry.status === "Afgerond" || entry.status === "Geannuleerd"
+            }
+            aria-label={`Actie ${entry.content} voltooien`}
+            title={entry.status}
+          >
+            Actie
+          </button>
+        ) : entry.type !== "update" ? (
           <span
             className={`journal-entry__label journal-entry__label--${entry.type}`}
           >
@@ -192,7 +215,9 @@ export function JournalEntryRow({
               : entry.type === "action"
                 ? "↗ "
                 : "△ "}
-            {journalTypeLabels[entry.type]}
+            {entry.type === "decision_request" && !pending
+              ? "Vraag afgehandeld"
+              : journalTypeLabels[entry.type]}
           </span>
         ) : null}
         {editing ? (
@@ -229,9 +254,17 @@ export function JournalEntryRow({
             ) : (
               "Nog niet toegewezen"
             )}
-            {entry.dueDate ? ` · tegen ${formatLocalDate(entry.dueDate)}` : ""}
+            {entry.dueDate ? (
+              <span className={late ? "due-late" : ""}>
+                {" "}
+                · tegen {formatLocalDate(entry.dueDate)}
+              </span>
+            ) : (
+              ""
+            )}
           </p>
         ) : null}
+        <Photos id={entry.id} />
         {entry.meetingLinks
           .filter((link) => link.meeting?.id !== meetingId)
           .map((link) =>
@@ -250,7 +283,7 @@ export function JournalEntryRow({
         className="journal-entry__actions"
         onClick={(event) => event.stopPropagation()}
       >
-        {entry.type === "action" && entry.status !== "Afgerond" ? (
+        {meetingId && entry.type === "action" && entry.status !== "Afgerond" ? (
           <button
             type="button"
             onClick={complete}
@@ -316,11 +349,22 @@ export function TopicComposer({
   topic,
   onMutation,
   agendaItemId,
+  project,
 }: {
-  topic: ProjectJournalTopic
+  project?: UUID
+  topic: {
+    topic: Pick<
+      ProjectJournalTopic["topic"],
+      "id" | "title" | "priority" | "ownerActorId"
+    >
+  }
   onMutation: (message: string, error?: boolean) => void
   agendaItemId?: UUID
 }) {
+  const [photo, setPhoto] = useState("")
+  const [doc, setDoc] = useState(false)
+  const [reference, setReference] = useState("")
+  const options = useRef<HTMLDivElement>(null)
   const [value, setValue] = useState("")
   const [type, setType] = useState<JournalEntryType>("update")
   const [typeMenuOpen, setTypeMenuOpen] = useState(false)
@@ -351,7 +395,7 @@ export function TopicComposer({
       )
     : actors
   const submit = () => {
-    if (!value.trim()) return
+    if (!value.trim() && !photo) return
     try {
       const state = useAppStore.getState().session!.state
       const commands = {
@@ -360,23 +404,72 @@ export function TopicComposer({
         decision: "/besluit",
         decision_request: "/beslissing-nodig",
       }
-      const result = agendaItemId
-        ? journalService.executeMeetingComposer(
-            state,
-            agendaItemId,
-            value.startsWith("/") ? value : `${commands[type]} ${value}`,
-            {},
-            topic.topic.id,
+      if (
+        project &&
+        (!value.startsWith("/") || photo || doc || project === topic.topic.id)
+      ) {
+        const opt = (key: string) =>
+          options.current?.querySelector<HTMLInputElement | HTMLSelectElement>(
+            '[name="' + key + '"]',
+          )?.value
+        const slash =
+          /^\/(a|actie|b|besluit|v|beslissing-nodig|d|document|update)\s+(.+)$/s.exec(
+            value,
           )
-        : value.startsWith("/")
-          ? journalService.executeComposer(state, topic.topic.id, value)
-          : journalService.addEntry(state, topic.topic.id, type, value)
-      replaceDomainState(result.state)
+        const shorthand: Record<string, JournalEntryType | "document"> = {
+          a: "action",
+          actie: "action",
+          b: "decision",
+          besluit: "decision",
+          v: "decision_request",
+          "beslissing-nodig": "decision_request",
+          d: "document",
+          document: "document",
+          update: "update",
+        }
+        const next = contribute(
+          state,
+          project,
+          topic.topic.id,
+          doc ? "document" : slash ? shorthand[slash[1]!]! : type,
+          slash?.[2] || value.trim() || "Foto",
+          {
+            actor: (opt("actor") as UUID) || undefined,
+            deadline: (opt("deadline") as LocalDate) || undefined,
+            priority: (opt("priority") || "Normaal") as Priority,
+            reference,
+            photo,
+            current: !!options.current?.querySelector("input:checked"),
+          },
+        )
+        replaceDomainState(next)
+        setPhoto("")
+        setReference("")
+        setDoc(false)
+      } else {
+        const result = agendaItemId
+          ? journalService.executeMeetingComposer(
+              state,
+              agendaItemId,
+              value.startsWith("/") ? value : `${commands[type]} ${value}`,
+              {},
+              topic.topic.id,
+            )
+          : value.startsWith("/")
+            ? journalService.executeComposer(state, topic.topic.id, value)
+            : journalService.addEntry(state, topic.topic.id, type, value)
+        replaceDomainState(result.state)
+      }
+      const current = options.current?.querySelector<HTMLInputElement>(
+        "input[name=current]",
+      )
+      if (current) current.checked = false
       setValue("")
       setType("update")
       setPreview(false)
       setMentionMenuOpen(false)
-      onMutation(result.message)
+      onMutation("Bijdrage toegevoegd")
+      if (project) textareaRef.current?.focus()
     } catch (error) {
       onMutation(
         error instanceof Error ? error.message : "Toevoegen mislukt",
@@ -385,7 +478,24 @@ export function TopicComposer({
     }
   }
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (project && event.key === "Escape") {
+      if ((!value && !photo && !reference) || confirm("Concept verwijderen?")) {
+        setPhoto("")
+        setValue("")
+        setType("update")
+        setDoc(false)
+        setReference("")
+        setMentionMenuOpen(false)
+        setTypeMenuOpen(false)
+        textareaRef.current?.blur()
+      }
+      return
+    }
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
       event.preventDefault()
       submit()
     }
@@ -437,6 +547,10 @@ export function TopicComposer({
         ? `${value.slice(0, at)}@${displayName} `
         : `${value}${value && !value.endsWith(" ") ? " " : ""}@${displayName} `
     setValue(nextValue)
+    const actor = actors.find((a) => a.displayName === displayName)
+    const owner =
+      options.current?.querySelector<HTMLSelectElement>("select[name=actor]")
+    if (actor && owner) owner.value = actor.id
     setMentionMenuOpen(false)
     requestAnimationFrame(() => {
       textareaRef.current?.focus()
@@ -444,15 +558,36 @@ export function TopicComposer({
     })
   }
   return (
-    <div className="journal-composer">
+    <div
+      className="journal-composer"
+      data-draft={!!(value || photo || reference || doc || type !== "update")}
+    >
       <textarea
         ref={textareaRef}
         rows={1}
         value={value}
         aria-label={`Nieuwe bijdrage aan ${topic.topic.title}`}
-        placeholder="Schrijf een update, actie of beslissing..."
+        placeholder={
+          project
+            ? "＋ Schrijf een bijdrage…"
+            : "Schrijf een update, actie of beslissing..."
+        }
         onChange={(event) => {
           const nextValue = event.target.value
+          if (project && /^\/[abvd] $/.test(nextValue)) {
+            setDoc(nextValue === "/d ")
+            setType(
+              nextValue === "/a "
+                ? "action"
+                : nextValue === "/b "
+                  ? "decision"
+                  : nextValue === "/v "
+                    ? "decision_request"
+                    : "update",
+            )
+            setValue("")
+            return
+          }
           setValue(nextValue)
           setMentionMenuOpen(/(?:^|\s)@[^\s@]*$/.test(nextValue))
           setPreview(false)
@@ -469,7 +604,7 @@ export function TopicComposer({
             title="Soort bijdrage kiezen"
             onClick={() => setTypeMenuOpen((open) => !open)}
           >
-            {journalTypeLabels[type]}⌄
+            {doc ? "Document" : journalTypeLabels[type]}⌄
           </button>
           {typeMenuOpen ? (
             <div role="menu" className="journal-type-menu__items">
@@ -479,16 +614,33 @@ export function TopicComposer({
                   role="menuitem"
                   key={value}
                   onClick={() => {
+                    setDoc(false)
                     setType(value as JournalEntryType)
+                    textareaRef.current?.focus()
                     setTypeMenuOpen(false)
                   }}
                 >
                   {label}
                 </button>
               ))}
+              {project && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setDoc(true)
+                    setType("update")
+                    setTypeMenuOpen(false)
+                    textareaRef.current?.focus()
+                  }}
+                >
+                  Document
+                </button>
+              )}
             </div>
           ) : null}
         </div>
+        {project && <Camera photo={photo} set={setPhoto} />}
         <button
           type="button"
           onClick={openMentions}
@@ -522,6 +674,72 @@ export function TopicComposer({
           →
         </button>
       </div>
+      {project && (
+        <div
+          className="contribution-options"
+          ref={options}
+          key={type + (doc ? "doc" : "")}
+        >
+          {doc ? (
+            <input
+              aria-label="Bestandsverwijzing"
+              placeholder="URL of bestandspad"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          ) : (
+            <>
+              {type !== "update" && (
+                <label>
+                  {type === "action"
+                    ? "Eigenaar"
+                    : type === "decision"
+                      ? "Beslist door"
+                      : "Gevraagd aan"}{" "}
+                  <select
+                    name="actor"
+                    defaultValue={
+                      type === "action" ? (topic.topic.ownerActorId ?? "") : ""
+                    }
+                  >
+                    <option value="">
+                      {type === "decision_request"
+                        ? "Niet toegewezen"
+                        : "Huidige gebruiker"}
+                    </option>
+                    {actors.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {(type === "action" || type === "decision_request") && (
+                <label>
+                  Tegen <input type="date" name="deadline" />
+                </label>
+              )}
+              {type === "action" && (
+                <label>
+                  Prioriteit{" "}
+                  <select name="priority" defaultValue={topic.topic.priority}>
+                    {priorities.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {type === "update" && project === topic.topic.id && (
+                <label>
+                  <input type="checkbox" name="current" /> Actuele stand
+                  bijwerken
+                </label>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="journal-markdown-toolbar" aria-label="Markdown opmaak">
         <button
           type="button"
@@ -625,208 +843,5 @@ export function TopicComposer({
         </div>
       ) : null}
     </div>
-  )
-}
-
-function TopicSection({
-  model,
-  selection,
-  onSelect,
-  onMutation,
-}: {
-  model: ProjectJournalTopic
-  selection?: JournalSelection | undefined
-  onSelect: (selection: JournalSelection) => void
-  onMutation: (message: string, error?: boolean) => void
-}) {
-  const [folded, setFolded] = useState(false)
-  const started = model.topic.audit.createdAt.slice(0, 10)
-  return (
-    <section
-      className={`journal-topic${selection?.topicId === model.topic.id ? " has-selection" : ""}`}
-    >
-      <header className="journal-topic__heading">
-        <button
-          type="button"
-          className="topic-fold"
-          aria-label={folded ? "Topic uitklappen" : "Topic inklappen"}
-          aria-expanded={!folded}
-          onClick={() => setFolded(!folded)}
-        >
-          {folded ? "›" : "⌄"}
-        </button>
-        <button
-          type="button"
-          className="journal-topic__header"
-          onClick={() => onSelect({ kind: "topic", topicId: model.topic.id })}
-        >
-          <span className="journal-topic__identity">
-            <strong>{topicDisplayId(model.topic)}</strong>
-            <b>{model.topic.title}</b>
-          </span>
-        </button>
-        <div className="journal-topic__metadata">
-          <span className="status-dot" aria-hidden="true" />{" "}
-          {model.topic.status} · {model.topic.priority} ·{" "}
-          {model.owner ? (
-            <RecordInspectorTrigger type="actor" id={model.owner.id}>
-              {model.owner.displayName}
-            </RecordInspectorTrigger>
-          ) : (
-            "Niet toegewezen"
-          )}{" "}
-          · Gestart op {formatLocalDate(started as never)}
-        </div>
-      </header>
-      <div hidden={folded}>
-        {model.topic.context.trim() &&
-        model.topic.context.trim() !== model.topic.title.trim() ? (
-          <div className="journal-topic__empty">
-            <MarkdownContent>{model.topic.context}</MarkdownContent>
-          </div>
-        ) : null}
-        <div className="journal-topic__entries">
-          {model.entries.length ? (
-            model.entries.map((entry) => (
-              <JournalEntryRow
-                key={entry.id}
-                entry={entry}
-                topicId={model.topic.id}
-                selected={
-                  selection?.kind === "entry" && selection.entryId === entry.id
-                }
-                onSelect={onSelect}
-                onMutation={onMutation}
-              />
-            ))
-          ) : (
-            <p className="journal-topic__empty">
-              Nog geen bijdragen. Schrijf hieronder de eerste update.
-            </p>
-          )}
-        </div>
-        {model.topic.status === "Open" ? (
-          <TopicComposer topic={model} onMutation={onMutation} />
-        ) : null}
-      </div>
-    </section>
-  )
-}
-
-function ProjectActionsWithoutTopic({
-  actions,
-  selectedActionId,
-  onSelect,
-}: {
-  actions: readonly JournalEntryView[]
-  selectedActionId?: UUID | undefined
-  onSelect: (actionId: UUID) => void
-}) {
-  if (!actions.length) return null
-  return (
-    <section
-      className="journal-project-actions"
-      aria-labelledby="journal-project-actions-title"
-    >
-      <header>
-        <div>
-          <span>Projectniveau</span>
-          <h2 id="journal-project-actions-title">Acties zonder topic</h2>
-        </div>
-        <strong>{actions.length}</strong>
-      </header>
-      <p>
-        Deze acties horen rechtstreeks bij het project. Selecteer een actie om
-        dezelfde eigenschappen als in de actielijst te bewerken.
-      </p>
-      <ul>
-        {actions.map((action) => (
-          <li key={action.id}>
-            <button
-              type="button"
-              className={selectedActionId === action.id ? "is-selected" : ""}
-              onClick={() => onSelect(action.id)}
-            >
-              <span>
-                <strong>{action.content}</strong>
-                <small>{action.owner?.displayName ?? "Niet toegewezen"}</small>
-              </span>
-              <span>{action.status}</span>
-              <time dateTime={action.dueDate}>
-                {action.dueDate
-                  ? formatLocalDate(action.dueDate)
-                  : "Geen deadline"}
-              </time>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-export function ProjectJournal({
-  workspace,
-  selection,
-  projectActions,
-  selectedProjectActionId,
-  onSelect,
-  onSelectProjectAction,
-  onMutation,
-}: {
-  workspace: ProjectJournalWorkspace
-  selection?: JournalSelection | undefined
-  projectActions?: readonly JournalEntryView[] | undefined
-  selectedProjectActionId?: UUID | undefined
-  onSelect: (selection: JournalSelection) => void
-  onSelectProjectAction?: ((actionId: UUID) => void) | undefined
-  onMutation: (message: string, error?: boolean) => void
-}) {
-  return (
-    <main className="project-journal" aria-label="Projectjournaal">
-      {workspace.activeTopics.map((topic) => (
-        <TopicSection
-          key={topic.topic.id}
-          model={topic}
-          selection={selection}
-          onSelect={onSelect}
-          onMutation={onMutation}
-        />
-      ))}
-      {projectActions?.length && onSelectProjectAction ? (
-        <ProjectActionsWithoutTopic
-          actions={projectActions}
-          selectedActionId={selectedProjectActionId}
-          onSelect={onSelectProjectAction}
-        />
-      ) : null}
-      {workspace.closedTopics.length ? (
-        <Collapsible
-          className="closed-topics"
-          open={
-            selection &&
-            workspace.closedTopics.some(
-              (item) => item.topic.id === selection.topicId,
-            )
-              ? true
-              : undefined
-          }
-          title={`${workspace.closedTopics.length} gesloten topics`}
-          summary="Historiek blijft beschikbaar"
-        >
-          <div className="closed-topics__list">
-            {workspace.closedTopics.map((topic) => (
-              <TopicSection
-                key={topic.topic.id}
-                model={topic}
-                selection={selection}
-                onSelect={onSelect}
-                onMutation={onMutation}
-              />
-            ))}
-          </div>
-        </Collapsible>
-      ) : null}
-    </main>
   )
 }

@@ -27,6 +27,7 @@ export interface JournalEntryView {
   date: LocalDate
   createdBy?: Actor
   owner?: Actor
+  requestStatus?: DecisionRequestPayload["status"]
   dueDate?: LocalDate
   status?: Action["status"]
   priority?: Action["priority"]
@@ -48,7 +49,7 @@ export interface DecisionRequestPayload {
 export interface DecisionRequestView {
   evidence: Evidence
   projectId?: UUID
-  parentType: "Topic" | "Update" | "Action"
+  parentType: "Project" | "Topic" | "Update" | "Action"
   parentId: UUID
   question: string
   requestedFrom: readonly Actor[]
@@ -130,6 +131,7 @@ export function decisionRequestsForProject(
     )
       return []
     if (
+      evidence.objectType !== "Project" &&
       evidence.objectType !== "Topic" &&
       evidence.objectType !== "Update" &&
       evidence.objectType !== "Action"
@@ -291,6 +293,7 @@ function decisionRequestEntry(
     id: request.evidence.id,
     type: "decision_request",
     content: request.question,
+    requestStatus: request.status,
     createdAt: request.evidence.audit.createdAt,
     updatedAt: request.evidence.audit.updatedAt,
     date: (request.evidence.date ??
@@ -473,7 +476,13 @@ export function buildProjectJournalWorkspace(
     project,
     activeTopics: topics.filter((topic) => topic.topic.status === "Open"),
     closedTopics: topics.filter((topic) => topic.topic.status !== "Open"),
-    projectEntries: sortEntries([...projectUpdates, ...projectActions]),
+    projectEntries: sortEntries([
+      ...projectUpdates,
+      ...projectActions,
+      ...requests
+        .filter((r) => r.parentType === "Project" && r.parentId === projectId)
+        .map((r) => decisionRequestEntry(state, r)),
+    ]),
     openActions,
     pendingDecisionRequests,
     recentDecisions,

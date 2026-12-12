@@ -137,6 +137,28 @@ export function MainNavigation() {
         </details>
       ) : null}
 
+      <button
+        type="button"
+        className="global-more"
+        popoverTarget="global-extra"
+      >
+        •••<span>Meer</span>
+      </button>
+      <div
+        id="global-extra"
+        popover="auto"
+        onClick={(e) => e.currentTarget.hidePopover()}
+      >
+        {[
+          ["/planning", "Planning"],
+          ["/budget", "Budget"],
+          ["/settings", "Instellingen"],
+        ].map(([to, label]) => (
+          <NavLink key={to} to={to!}>
+            {label}
+          </NavLink>
+        ))}
+      </div>
       <nav className="main-navigation__settings" aria-label="Beheer">
         <NavLink
           className={({ isActive }) =>

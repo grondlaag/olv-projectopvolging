@@ -52,7 +52,7 @@ test("P2 persoonlijke werkruimte en contextacties", async ({ page }) => {
     .getByRole("link", { name: "Acties" })
     .click()
   await expect(
-    page.getByRole("button", { name: /P2 contextactie/ }),
+    page.getByRole("row").getByRole("button", { name: /P2 contextactie/ }),
   ).toBeVisible()
 
   await page

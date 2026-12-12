@@ -27,10 +27,7 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     })
     .click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
-  await page
-    .getByRole("navigation", { name: "Projectdossierweergave" })
-    .getByRole("link", { name: "Planning" })
-    .click()
+  await page.getByLabel("Meer projectweergaven").selectOption("planning")
   await page
     .locator(".planning-gantt__labels")
     .getByRole("button", { name: /Tijdelijke toegang realiseren/ })
@@ -48,8 +45,8 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
   await expect(
     page
       .getByRole("navigation", { name: "Projectdossierweergave" })
-      .getByRole("link", { name: "Planning" }),
-  ).toHaveAttribute("aria-current", "page")
+      .getByLabel("Meer projectweergaven"),
+  ).toHaveValue("planning")
   await expect(
     page.getByRole("heading", { name: "Project-Gantt" }),
   ).toBeVisible()
@@ -223,10 +220,7 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     })
     .click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
-  await page
-    .getByRole("navigation", { name: "Projectdossierweergave" })
-    .getByRole("link", { name: "Planning" })
-    .click()
+  await page.getByLabel("Meer projectweergaven").selectOption("planning")
   /* Geen nieuw vrij mijlpaalrecord na roundtrip.
   await expect(
     page

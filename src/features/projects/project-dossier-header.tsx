@@ -17,8 +17,8 @@ import "./project-dossier-header.css"
 
 const tabs = {
   journal: "Journaal",
-  dashboard: "Overzicht",
   actions: "Acties",
+  dashboard: "Overzicht",
   planning: "Planning",
   budget: "Budget",
   documents: "Documenten",
@@ -33,12 +33,13 @@ export function ProjectDossierHeader({
   activeTab,
   actions,
   primaryAction,
-  openTopicCount,
+  tools,
 }: {
   project: Project
   activeTab: ProjectDossierTab
   actions?: ReactNode
   primaryAction?: ReactNode
+  tools?: ReactNode
   openTopicCount?: number
 }) {
   const navigate = useNavigate(),
@@ -135,13 +136,47 @@ export function ProjectDossierHeader({
           </button>
         </div>
       )}
-      <code>{project.code}</code>
-      <h1 title={project.title}>{project.title}</h1>
-      <small className="project-location">
-        {chapter?.title} · {cluster?.title ?? "Zonder cluster"}
-      </small>
+      <div className="project-identity">
+        <small>
+          {project.code} · {chapter?.title} ·{" "}
+          {cluster?.title ?? "Zonder cluster"}
+        </small>
+        <h1 title={project.title}>
+          <Link
+            state={location.state}
+            to={withReturnTo(
+              path(project.id, "edit"),
+              currentAppRoute(location),
+            )}
+          >
+            {project.title}
+          </Link>
+        </h1>
+      </div>
       {primaryAction}
       <OverflowMenu label="Projectacties">
+        {index >= 0 && (
+          <div className="move-siblings">
+            <Button
+              disabled={!prev}
+              onClick={() =>
+                prev &&
+                navigate(path(prev, activeTab), { state: location.state })
+              }
+            >
+              Vorig project
+            </Button>
+            <Button
+              disabled={!next}
+              onClick={() =>
+                next &&
+                navigate(path(next, activeTab), { state: location.state })
+              }
+            >
+              Volgend project
+            </Button>
+          </div>
+        )}
         <Button
           variant="tertiary"
           onClick={() =>
@@ -180,9 +215,6 @@ export function ProjectDossierHeader({
             aria-current={key === activeTab ? "page" : undefined}
           >
             {label}
-            {key === "journal" && openTopicCount !== undefined && (
-              <span>{openTopicCount}</span>
-            )}
           </Link>
         ))}
         <select
@@ -210,6 +242,7 @@ export function ProjectDossierHeader({
               </option>
             ))}
         </select>
+        {tools}
       </nav>
       <div
         className="dossier-meta"

@@ -26,9 +26,9 @@ describe("projectwerkruimte met zes weergaven", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label") ?? link.textContent),
     ).toEqual([
-      "Journaal1",
-      "Overzicht",
+      "Journaal",
       "Acties",
+      "Overzicht",
       "Planning",
       "Budget",
       "Documenten",
@@ -62,6 +62,7 @@ describe("projectwerkruimte met zes weergaven", () => {
     expect(
       screen.getByRole("button", { name: /T-001.*Toegang spoed/ }),
     ).toBeVisible()
+    fireEvent.click(screen.getByLabelText("Zoeken en filteren"))
     fireEvent.change(screen.getByLabelText("Journaal filteren"), {
       target: { value: "niet-bestaand-topic" },
     })
@@ -122,14 +123,14 @@ describe("projectwerkruimte met zes weergaven", () => {
     render(<RouterProvider router={createAppRouter()} />)
 
     const section = await screen.findByRole("region", {
-      name: "Acties zonder topic",
+      name: "Algemene projectopvolging",
     })
     expect(
       within(section).getByText("Achterstallige actie"),
     ).toBeInTheDocument()
 
     fireEvent.click(
-      within(section).getByRole("button", { name: /Achterstallige actie/ }),
+      within(section).getByRole("button", { name: "Achterstallige actie" }),
     )
     const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
     expect(within(panel).getByLabelText("Titel")).toHaveValue(

@@ -970,8 +970,8 @@ export class ProjectJournalService {
       }
     } else {
       const requestParent = request
-        ? request.objectType === "Topic"
-          ? { objectType: "Topic" as const, objectId: request.objectId }
+        ? request.objectType === "Topic" || request.objectType === "Project"
+          ? { objectType: request.objectType, objectId: request.objectId }
           : request.objectType === "Update"
             ? state.indices.updateById.get(request.objectId)
             : request.objectType === "Action"
@@ -1043,12 +1043,15 @@ export class ProjectJournalService {
         converted = {
           id: newId,
           objectType:
-            objectType === "Topic"
-              ? "Topic"
+            objectType === "Topic" || objectType === "Project"
+              ? objectType
               : activeAction
                 ? "Action"
                 : "Update",
-          objectId: objectType === "Topic" ? objectId : entryId,
+          objectId:
+            objectType === "Topic" || objectType === "Project"
+              ? objectId
+              : entryId,
           type: "DecisionRequest",
           title: content,
           description: JSON.stringify({
@@ -1109,6 +1112,16 @@ export class ProjectJournalService {
         else if (targetType !== "decision_request")
           (converted as Update).meetingId = sourceMeetingId
       }
+      for (const item of records.evidence)
+        if (item.type === "JournalPhoto" && item.objectId === entryId) {
+          item.objectId = converted.id
+          item.objectType =
+            targetType === "action"
+              ? "Action"
+              : targetType === "decision_request"
+                ? "Evidence"
+                : "Update"
+        }
       for (const link of meetingLinks) {
         records.evidence.push({
           ...link,
@@ -1478,7 +1491,7 @@ export class ProjectJournalService {
   addDecisionRequest(
     state: NormalizedDomainState,
     projectId: UUID | undefined,
-    parentType: "Topic" | "Update" | "Action",
+    parentType: "Project" | "Topic" | "Update" | "Action",
     parentId: UUID,
     question: string,
     requestedFromIds: readonly UUID[],
@@ -1545,9 +1558,13 @@ export class ProjectJournalService {
     if (
       !topicId &&
       (!payload.projectId ||
-        request.objectType !== "Update" ||
-        source?.objectType !== "Project" ||
-        source.objectId !== payload.projectId)
+        !(
+          (request.objectType === "Project" &&
+            request.objectId === payload.projectId) ||
+          (request.objectType === "Update" &&
+            source?.objectType === "Project" &&
+            source.objectId === payload.projectId)
+        ))
     )
       throw Error("Geen geldige projectvraag.")
     const decision = topicId

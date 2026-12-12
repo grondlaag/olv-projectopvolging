@@ -276,3 +276,12 @@ kolomkeuze en -volgorde, opgeslagen filters, sortering, groepering en JSON-herst
 Desktop- en mobiele screenshots gebruiken uitsluitend synthetische data.
 Portfolioweergaven wijzigen nu wel de operationele JSON en dirty state; de
 bestaande tests voor lokale voorkeuren van andere pagina's blijven geldig.
+
+### Projectjournaal op telefoon
+
+De automatische cameratestroute gebruikt een synthetische videostream en
+controleert stoppen, herschikken, ongedaan maken en export/herimport.
+Controleer op een echte telefoon en laptop via HTTPS ook weigeren van
+toestemming, camera starten, draaien, annuleren en een foto kiezen. Gebruik
+een neutraal object. Controleer met een lange titel en het schermtoetsenbord
+dat onderwerp en verzendknop bereikbaar blijven.

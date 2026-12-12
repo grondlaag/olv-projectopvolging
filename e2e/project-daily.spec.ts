@@ -96,23 +96,29 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
   const entry = page.getByRole("form", { name: "Projectinvoer" })
   async function add(type: string, content: string) {
     await page
-      .getByRole("button", { name: type + " toevoegen", exact: true })
+      .getByRole("button", { name: "＋ Nieuwe bijdrage", exact: true })
       .click()
+    await entry.getByLabel("Type invoer").selectOption(type)
     await entry.getByLabel("Inhoud").fill(content)
   }
   async function save() {
     await entry.getByLabel("Inhoud").press("Control+Enter")
     await expect(entry).toHaveCount(0)
   }
-  await add(
-    "Update",
+  const baseTopic = page.locator(".journal-topic").first()
+  const input = baseTopic.locator(".journal-composer textarea")
+  await input.fill(
     "Binnenafwerking gestart. De toegang tot het dagcentrum blijft tijdens de werken open.",
   )
-  await entry.getByLabel("Actuele stand bijwerken").check()
-  await save()
-  await add("Vraag", "Goedkeuring alternatieve vloerafwerking")
-  await entry.getByLabel("Gevraagd aan").selectOption({ index: 2 })
-  await save()
+  await baseTopic.getByLabel("Actuele stand bijwerken").check()
+  await input.press("Control+Enter")
+  await input.fill("Goedkeuring alternatieve vloerafwerking")
+  await baseTopic.getByLabel("Soort bijdrage").click()
+  await baseTopic.getByRole("menuitem", { name: "Beslissing nodig" }).click()
+  await baseTopic.getByLabel("Gevraagd aan").selectOption({ index: 2 })
+  await input.press("Control+Enter")
+  await input.blur()
+  await expect(page.locator(".journal-message")).toHaveCount(0)
   await expect(page.getByRole("link", { name: /^Journaal/ })).toHaveAttribute(
     "aria-current",
     "page",
@@ -134,13 +140,9 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
   await expect(topic.locator(".journal-composer")).toBeVisible()
   await page.getByLabel("Meer projectweergaven").selectOption("documents")
   await page.getByRole("link", { name: /^Journaal/ }).click()
-  await page
-    .getByLabel("Nieuwe bijdrage", { exact: true })
-    .selectOption("Actie")
-  await expect(entry).toBeVisible()
-  await entry.getByLabel("Inhoud").focus()
-  await page.keyboard.press("Escape")
-  await expect(entry).toHaveCount(0)
+  await input.focus()
+  await expect(baseTopic.getByLabel("Foto toevoegen")).toBeVisible()
+  await input.press("Escape")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole("link", { name: "Overzicht", exact: true }).click()
   const rows = page.locator(".register-scroll tbody tr")
@@ -185,7 +187,7 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
     .getByLabel("Bestandsverwijzing")
     .fill("https://example.test/plan.pdf")
   await save()
-  await page.getByRole("link", { name: "Documenten", exact: true }).click()
+  await page.getByLabel("Meer projectweergaven").selectOption("documents")
   await expect(page.getByText("Inplantingsplan")).toBeVisible()
   await page.getByLabel("Terug naar portfolio").click()
   await expect(page.getByLabel("Zoekterm")).toHaveValue("Noord")

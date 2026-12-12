@@ -260,3 +260,21 @@ Verplichte nieuwe velden maken bestaande records zonder waarde niet corrupt.
 Schema 1.2 wordt expliciet naar 1.3 gemigreerd: alleen envelope- en
 Config-schemaversie wijzigen. Nieuwe configuratie is optioneel; er worden geen
 waarden geraden. Berekende velden en formules zijn niet ondersteund.
+
+### Projectjournaal en foto's (ADR 022)
+
+De bestaande evidencecollectie bevat drie optionele typen.
+
+- JournalLayout verwijst naar Project. De beschrijving bevat JSON met
+  order en pins als UUID-lijsten. Onleesbare voorkeuren vallen terug op de
+  normale volgorde.
+- JournalMove verwijst naar Project. De beschrijving bevat from, to en ids.
+  Een bestemming gelijk aan het project-ID betekent T-000.
+- JournalPhoto verwijst naar Update, Action of Evidence (vraag of document).
+  De beschrijving bevat een JPEG als data-URL met maximaal 1.600.000 tekens.
+  Nieuwe foto's worden naar maximaal 1440 pixels aan de langste zijde geschaald.
+
+DecisionRequest ondersteunt ook rechtstreeks Project. Bestaande koppelingen
+via Update, Action en Topic blijven geldig. Oudere appversies tonen de nieuwe
+projectvragen, foto's en volgorde mogelijk niet. Gebruik dezelfde recente
+appversie voor de hele ploeg. De envelope en verplichte velden blijven gelijk.

@@ -40,7 +40,15 @@ function agendaLines(model: MeetingDetailModel) {
         { text: group.label, level: 2 as const },
         ...group.items.flatMap((item) => [
           {
-            text: `${item.order}. ${item.title} [${item.discussionStatus}]`,
+            text: [
+              `${item.order}. ${item.title} [${item.discussionStatus}]`,
+              item.section,
+              item.purpose,
+              item.minutes ? item.minutes + " min" : "",
+              item.recurring ? "Vast" : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
             level: 0 as const,
           },
           ...(item.reason
@@ -82,6 +90,14 @@ function reportLines(model: MeetingDetailModel) {
     if (item.section === "Acties" && item.contentType !== owner) {
       owner = item.contentType
       lines.push({ text: owner, level: 2 })
+    }
+    if (model.meeting.reportStyle === "table" && item.entryId) {
+      lines.push({
+        text: [item.titleSnapshot, item.textSnapshot].join("  |  "),
+        level: 0,
+        bold: !!item.isNewInMeeting,
+      })
+      continue
     }
     const previous = model.selectedReportItems[index - 1]
     if (!(

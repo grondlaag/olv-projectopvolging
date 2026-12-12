@@ -113,7 +113,7 @@ export function buildDashboardModel(
   return {
     kpis: {
       activeProjects: state.records.projects.filter(
-        (project) => !isProjectClosed(project.status),
+        (project) => !project.systemInbox && !isProjectClosed(project.status),
       ).length,
       openTopics: openTopics.length,
       criticalTopics: openTopics.filter((topic) => topic.priority === "Kritiek")
@@ -154,7 +154,8 @@ export function buildDashboardModel(
       .filter((update) => update.type === "Beslissing")
       .sort((left, right) => right.date.localeCompare(left.date))
       .slice(0, 5),
-    recentlyChangedProjects: [...state.records.projects]
+    recentlyChangedProjects: state.records.projects
+      .filter((p) => !p.systemInbox)
       .sort((left, right) =>
         right.audit.updatedAt.localeCompare(left.audit.updatedAt),
       )

@@ -52,6 +52,10 @@ export interface MeetingInput {
 }
 
 export interface AgendaItemInput {
+  section?: string
+  purpose?: string
+  minutes?: number
+  recurring?: boolean
   title: string
   reason?: string
   notes?: string
@@ -379,6 +383,8 @@ function reportSnapshots(
   )
 
   const journal = buildMeetingJournal(state, meeting.id)
+  const excluded = new Set(meeting.omittedEntries)
+  const included = new Set(meeting.includedEntries)
   const emitted = new Set<UUID>()
   const newTopics = new Set(
     state.records.evidence
@@ -394,7 +400,12 @@ function reportSnapshots(
     entry: JournalEntryView,
     source: Pick<AgendaItem, "objectType" | "objectId">,
   ) => {
-    if (emitted.has(entry.id) || !isNewMeetingEntry(entry, meeting.id)) return
+    if (
+      excluded.has(entry.id) ||
+      emitted.has(entry.id) ||
+      (!included.has(entry.id) && !isNewMeetingEntry(entry, meeting.id))
+    )
+      return
     emitted.add(entry.id)
     const label = {
       update: "Update",
@@ -405,13 +416,14 @@ function reportSnapshots(
     add(
       entry.type === "decision" ? "Beslissingen" : "Journaal",
       label,
-      `${label} · ${meeting.date}`,
+      `${label} · ${isNewMeetingEntry(entry, meeting.id) ? meeting.date : entry.date}`,
       entry.content +
         (entry.owner ? `\nVerantwoordelijke: ${entry.owner.displayName}` : "") +
         (entry.dueDate ? `\nDeadline: ${entry.dueDate}` : ""),
       source,
     )
-    snapshots.at(-1)!.isNewInMeeting = true
+    snapshots.at(-1)!.entryId = entry.id
+    snapshots.at(-1)!.isNewInMeeting = isNewMeetingEntry(entry, meeting.id)
   }
   let previousContext: (typeof journal.blocks)[number]["context"] | undefined
   for (const block of journal.blocks) {
@@ -438,8 +450,9 @@ function reportSnapshots(
     add(
       "Agenda",
       "Agendapunt",
-      `${item.order}. ${item.title}`,
+      `${item.order}. ${item.section ? item.section + " · " : ""}${item.title}`,
       [
+        item.purpose ?? "",
         item.reason ? `Aanleiding: ${item.reason}` : "",
         `Bespreekstatus: ${item.discussionStatus}`,
       ]
@@ -455,7 +468,11 @@ function reportSnapshots(
       if (
         item.objectType === "Project" &&
         !newTopics.has(topic.topic.id) &&
-        !topic.entries.some((entry) => isNewMeetingEntry(entry, meeting.id))
+        !topic.entries.some(
+          (entry) =>
+            !excluded.has(entry.id) &&
+            (included.has(entry.id) || isNewMeetingEntry(entry, meeting.id)),
+        )
       )
         continue
       const source = { objectType: "Topic" as const, objectId: topic.topic.id }
@@ -472,7 +489,12 @@ function reportSnapshots(
   }
   // Older meeting contributions may predate agenda links; keep them in the report.
   for (const update of state.indices.updatesByMeeting.get(meeting.id) ?? []) {
-    if (!update.audit.active || emitted.has(update.id)) continue
+    if (
+      !update.audit.active ||
+      excluded.has(update.id) ||
+      emitted.has(update.id)
+    )
+      continue
     add(
       update.type === "Beslissing" ? "Beslissingen" : "Updates",
       update.type,
@@ -483,10 +505,12 @@ function reportSnapshots(
       ) ?? meeting.title,
       update.text,
     )
+    snapshots.at(-1)!.entryId = update.id
     snapshots.at(-1)!.isNewInMeeting = true
   }
   for (const group of journal.actionOwnerGroups) {
     for (const { action, contextLabel } of group.actions) {
+      if (excluded.has(action.id)) continue
       add(
         "Acties",
         group.owner?.displayName ?? "Onbekende actor",
@@ -502,6 +526,7 @@ function reportSnapshots(
           .join("\n"),
         { objectType: "Action", objectId: action.id },
       )
+      snapshots.at(-1)!.entryId = action.id
       snapshots.at(-1)!.isNewInMeeting = action.sourceMeetingId === meeting.id
     }
   }
@@ -675,6 +700,11 @@ export class MeetingManagementService {
         throw new MeetingManagementError([
           { field: "date", message: "Kies een datum na het vorige overleg." },
         ])
+      if (source.reportStyle) meeting.reportStyle = source.reportStyle
+      if (source.ignoreActions)
+        meeting.ignoreActions = [...source.ignoreActions]
+      if (source.followActions)
+        meeting.followActions = [...source.followActions]
       const queued = source.nextAgenda ?? []
       delete source.nextAgenda
       const carriedItems = (
@@ -682,7 +712,7 @@ export class MeetingManagementService {
       ).filter(
         (item) =>
           item.audit.active &&
-          item.discussionStatus === "Doorgeschoven" &&
+          (item.discussionStatus === "Doorgeschoven" || item.recurring) &&
           (item.objectType === "Project" || item.objectType === "Topic") &&
           Boolean(item.objectId),
       )
@@ -697,6 +727,16 @@ export class MeetingManagementService {
           meetingId: meeting.id,
           order: index + 1,
           title: item.title,
+          ...("recurring" in item && item.recurring ? { recurring: true } : {}),
+          ...("purpose" in item && item.purpose
+            ? { purpose: item.purpose }
+            : {}),
+          ...("section" in item && item.section
+            ? { section: item.section }
+            : {}),
+          ...("minutes" in item && item.minutes
+            ? { minutes: item.minutes }
+            : {}),
           ...(item.reason ? { reason: item.reason } : {}),
 
           objectType: item.objectType as "Project" | "Topic",
@@ -829,6 +869,10 @@ export class MeetingManagementService {
         existing?.order ??
         Math.max(0, ...siblings.map((item) => item.order)) + 1,
       title: input.title.trim(),
+      ...(input.section?.trim() ? { section: input.section.trim() } : {}),
+      ...(input.purpose ? { purpose: input.purpose } : {}),
+      ...(input.minutes ? { minutes: input.minutes } : {}),
+      ...(input.recurring ? { recurring: true } : {}),
       ...(reason ? { reason } : {}),
       ...(notes ? { notes } : {}),
       ...(input.objectType ? { objectType: input.objectType } : {}),
@@ -992,6 +1036,7 @@ export class MeetingManagementService {
       fresh.every((item, i) => {
         const previous = saved[i]!
         return (
+          item.entryId === previous.entryId &&
           item.order === previous.order &&
           item.section === previous.section &&
           item.contentType === previous.contentType &&

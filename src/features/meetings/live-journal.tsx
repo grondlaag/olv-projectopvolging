@@ -1,3 +1,4 @@
+import { Outcome } from "./workflow"
 import { useEffect, useRef, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -69,6 +70,9 @@ export function LiveEntries({
       )}
       {(expanded ? entries : compact).map((entry) => {
         const fresh = isNewMeetingEntry(entry, meeting.id)
+        const resolution = meeting.outcomes?.find(
+          (x) => x.requestId === entry.id,
+        )
         return (
           <div key={entry.id} className={fresh ? "meeting-entry-new" : ""}>
             {fresh && (
@@ -101,6 +105,15 @@ export function LiveEntries({
                 }
                 onMutation={onMessage}
               />
+            )}
+            {!frozen && entry.requestStatus === "pending" && (
+              <Outcome agendaId={agendaId} requestId={entry.id} />
+            )}
+            {resolution && (
+              <small>
+                {resolution.kind === "answer" ? "Beantwoord" : "Beslist"}
+                {resolution.actionId ? " · vervolgactie aangemaakt" : ""}
+              </small>
             )}
             {general && detail === entry.id && (
               <div className="general-detail">
@@ -143,6 +156,17 @@ export function MeetingNavigator({
 }) {
   const nav = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
+  const [focus, setFocus] = useState(false)
+  useEffect(() => {
+    const points = nav.current?.parentElement?.querySelectorAll<HTMLElement>(
+      ".meeting-journal-point",
+    )
+    points?.forEach(
+      (el, i) =>
+        (el.hidden = focus && i !== Math.min(active, agenda.length - 1)),
+    )
+    return () => points?.forEach((el) => (el.hidden = false))
+  }, [active, focus, agenda])
   const hasAgenda = agenda.length > 0
   const [dirty, setDirty] = useState(false)
   const { blocker } = useUnsavedFormGuard(dirty)
@@ -153,6 +177,7 @@ export function MeetingNavigator({
     if (!node) return
     const menu = nav.current?.querySelector("details")
     if (menu) menu.open = false
+    node.hidden = false
     setActive(index)
     node.focus({ preventScroll: true })
     node.scrollIntoView({ block: "start" })
@@ -161,6 +186,7 @@ export function MeetingNavigator({
     const root = nav.current?.parentElement
     if (!root) return
     const track = () => {
+      if (root.querySelector(".meeting-journal-point[hidden]")) return
       const points = Array.from(
         root.querySelectorAll<HTMLElement>(".meeting-journal-point"),
       )
@@ -217,6 +243,13 @@ export function MeetingNavigator({
     <>
       <UnsavedFormDialog blocker={blocker} />
       <div className="live-navigation" ref={nav}>
+        <button
+          type="button"
+          aria-pressed={focus}
+          onClick={() => setFocus(!focus)}
+        >
+          {focus ? "Alles" : "Focus"}
+        </button>
         <details className="meeting-points-disclosure">
           <summary>
             <span>Te bespreken punten ({agenda.length})</span>

@@ -115,6 +115,18 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
   await expect(page.locator(".meeting-report-stream")).toContainText(
     "Testcoördinator",
   )
+  await page
+    .locator(".meeting-report-stream section")
+    .filter({
+      hasText: "De technische toegangsvariant is definitief goedgekeurd.",
+    })
+    .getByRole("button", { name: "Bron bewerken" })
+    .click()
+  await page.getByLabel("Brontekst").fill("De toegangsvariant is bevestigd.")
+  await page.getByRole("button", { name: "Bron opslaan" }).click()
+  await expect(page.locator(".meeting-report-stream")).toContainText(
+    "De toegangsvariant is bevestigd.",
+  )
   const reportPdfPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "Verslag PDF" }).click()
   const reportPdf = await reportPdfPromise
@@ -163,8 +175,6 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
   await expect(
     page.getByRole("heading", { name: "Verslag versie 1" }),
   ).toBeVisible()
-  await expect(
-    page.getByText("De technische toegangsvariant is definitief goedgekeurd."),
-  ).toBeVisible()
+  await expect(page.getByText("De toegangsvariant is bevestigd.")).toBeVisible()
   await expect(page.getByText("Historisch vastgelegd")).toBeVisible()
 })

@@ -567,3 +567,108 @@
     display: none;
   }
 }
+.workflow,
+.workflow form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-block: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.workflow details[open],
+details.workflow[open],
+.workflow textarea,
+.workflow form,
+.workflow small {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.workflow summary,
+.workflow button,
+.source-edit {
+  cursor: pointer;
+  color: var(--color-primary, #00534b);
+  font-weight: 550;
+  font-size: 13px;
+}
+.workflow button,
+.source-edit,
+.workflow input:not([type="checkbox"]),
+.workflow select,
+.workflow textarea {
+  font: inherit;
+  border: var(--border-thin);
+  background: var(--color-surface);
+  border-radius: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  min-height: 32px;
+}
+.workflow button:hover,
+.source-edit:hover,
+.live-navigation button[aria-pressed="true"] {
+  background: #e2f2ef;
+}
+.workflow-list {
+  display: grid;
+  max-height: 42vh;
+  gap: 7px;
+  overflow: auto;
+  padding: 8px 0;
+}
+.workflow-list label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.workflow pre {
+  white-space: pre-wrap;
+  font: inherit;
+}
+.workflow textarea {
+  width: 100%;
+  resize: vertical;
+}
+.source-edit {
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.live-navigation > button[aria-pressed] {
+  width: auto;
+  font-size: 13px;
+}
+.meeting-journal-point[hidden] {
+  display: none;
+}
+@media (min-width: 740px) {
+  .meeting-report-stream[data-style="table"]
+    > section:has(.source-edit, .markdown-content) {
+    display: grid;
+    grid-template-columns: minmax(140px, 27%) minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 14px;
+    border-bottom: var(--border-thin);
+  }
+  .meeting-report-stream[data-style="table"] > section > :is(h2, h3, form) {
+    grid-column: 1/-1;
+  }
+  .meeting-report-stream[data-style="table"]
+    > section
+    > :is(.source-edit, .meeting-entry-new__label) {
+    grid-column: 2;
+    justify-self: start;
+    order: 3;
+  }
+}
+@media print {
+  .workflow,
+  .source-edit {
+    display: none !important;
+  }
+}

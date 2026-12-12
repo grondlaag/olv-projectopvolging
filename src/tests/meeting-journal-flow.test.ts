@@ -19,6 +19,16 @@ import {
 import { createPortfolioTestSession, testIds } from "./test-data"
 import type { LocalDate, UUID } from "../domain"
 
+import {
+  archiveAgenda,
+  closeMeeting,
+  editMinutes,
+  insertSubject,
+  progressNote,
+  requestOutcome,
+  reviseMeeting,
+} from "../application/services/meeting-workflow"
+
 function setup() {
   const service = new MeetingManagementService()
   const records = structuredClone(createPortfolioTestSession().state.records)
@@ -366,4 +376,154 @@ it("houdt nieuwe bijdragen, laatste context en open acties zichtbaar sinds het b
       previous,
     ),
   ).toEqual([row, changed, action, historic])
+})
+
+describe("overleg van voorbereiding tot opvolging", () => {
+  it("neemt vaste punten en open vragen elk één keer mee zonder privénotities", () => {
+    const { service, state, meeting, agenda } = setup()
+    const first = agenda[0]!
+    const recurring = service.saveAgendaItem(
+      state,
+      meeting.id,
+      {
+        objectType: "Topic",
+        objectId: first.objectId!,
+        title: first.title,
+        discussionStatus: "Besproken",
+        recurring: true,
+        minutes: 15,
+        notes: "Privé",
+      },
+      first.id,
+    )
+    const journal = new ProjectJournalService()
+    const one = journal.executeMeetingComposer(
+      recurring.state,
+      first.id,
+      "/beslissing-nodig Eerste vraag?",
+    )
+    const two = journal.executeMeetingComposer(
+      one.state,
+      agenda[1]!.id,
+      "/beslissing-nodig Tweede vraag?",
+    )
+    const closed = closeMeeting(two.state, meeting.id, "2026-09-22", true)
+    const following = closed.records.meetings.find(
+      (x) => x.sourceMeetingId === meeting.id,
+    )!
+    const points = closed.indices.agendaItemsByMeeting.get(following.id)!
+    expect(points).toHaveLength(2)
+    expect(points[0]).toMatchObject({
+      recurring: true,
+      minutes: 15,
+      discussionStatus: "Te bespreken",
+    })
+    expect(points[0]?.notes).toBeUndefined()
+    expect(() => closeMeeting(closed, meeting.id, "2026-09-23", true)).toThrow()
+  })
+  it("voegt varia tussen twee punten in en bewaart de eerste agenda bij heropenen", async () => {
+    const { state, meeting, agenda } = setup()
+    const saved = archiveAgenda(state, meeting.id, "Oorspronkelijke agenda")
+    const inserted = insertSubject(
+      saved,
+      meeting.id,
+      "Losse vraag",
+      "new:",
+      agenda[0]!.id,
+    )
+    const again = insertSubject(
+      inserted.state,
+      meeting.id,
+      "Volgende vraag",
+      "new:",
+    )
+    expect(
+      again.state.records.projects.filter((x) => x.systemInbox),
+    ).toHaveLength(1)
+    expect(
+      buildMeetingJournal(again.state, meeting.id).blocks[1]!.item.id,
+    ).toBe(inserted.id)
+    const gateway = new JsonDataFileGateway()
+    const file = await gateway.export(again.state)
+    expect(file.text).toContain("Oorspronkelijke agenda")
+    expect(file.text).toContain("systemInbox")
+    const read = await gateway.importText(file.text, "agenda.json")
+    expect(read.hasBlockingIssues, JSON.stringify(read.issues)).toBe(false)
+  })
+  it.each(["answer", "decision"] as const)(
+    "verwerkt %s met actie, correctie, notitie en vervolg",
+    async (kind) => {
+      const { service, state, meeting, agenda } = setup()
+      const created = new ProjectJournalService().executeMeetingComposer(
+        state,
+        agenda[0]!.id,
+        "/beslissing-nodig Voorstel?",
+      )
+      const request = created.state.records.evidence.find(
+        (x) => x.title === "Voorstel?",
+      )!
+      const done = requestOutcome(
+        created.state,
+        agenda[0]!.id,
+        request.id,
+        kind,
+        "Bevestigd",
+        "Bestel",
+        testIds.actorOne,
+        "2026-09-10",
+      )
+      const link = done.indices.meetingById.get(meeting.id)!.outcomes![0]!
+      expect(done.indices.updateById.get(link.responseId)?.type).toBe(
+        kind === "answer" ? "Update" : "Beslissing",
+      )
+      const noted = progressNote(
+        done,
+        meeting.id,
+        link.actionId!,
+        "In voorbereiding",
+      )
+      const draft = service.saveDraftReport(noted, meeting.id)
+      const item = draft.state.indices.reportItemsByReport
+        .get(draft.record.id)!
+        .find((x) => x.entryId === link.responseId)!
+      const changed = editMinutes(
+        draft.state,
+        meeting.id,
+        item,
+        "Aanpassing\n".repeat(90),
+      )
+      expect(
+        changed.indices.updateById.get(link.responseId)?.text,
+      ).toHaveLength(989)
+      expect(() =>
+        editMinutes(changed, meeting.id, item, "Verouderd"),
+      ).toThrow()
+      const hidden = reviseMeeting(
+        changed,
+        meeting.id,
+        { omittedEntries: [link.actionId!] },
+        true,
+      )
+      expect(
+        hidden.records.reportItems.some((x) => x.entryId === link.actionId),
+      ).toBe(false)
+      const next = closeMeeting(hidden, meeting.id, "2026-09-22", true)
+      const following = next.records.meetings.find(
+        (x) => x.sourceMeetingId === meeting.id,
+      )!
+      expect(
+        buildMeetingJournal(next, following.id)
+          .actionOwnerGroups.flatMap((g) => g.actions)
+          .some((x) => x.action.id === link.actionId),
+      ).toBe(true)
+      const final = service.finalizeReport(next, meeting.id)
+      expect(() =>
+        reviseMeeting(final.state, meeting.id, { reportStyle: "table" }),
+      ).toThrow()
+      const gateway = new JsonDataFileGateway()
+      const file = await gateway.export(final.state)
+      const read = await gateway.importText(file.text, "verslag.json")
+      expect(read.hasBlockingIssues, JSON.stringify(read.issues)).toBe(false)
+    },
+  )
 })

@@ -130,6 +130,7 @@ export function buildPortfolioRows(
   }
 
   return state.records.projects.flatMap((project) => {
+    if (project.systemInbox) return []
     const chapter = state.indices.chapterById.get(project.chapterId)
     if (!chapter) return []
     const cluster = project.clusterId

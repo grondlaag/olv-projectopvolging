@@ -1,3 +1,4 @@
+import { QuickSubject, Review, EditSource } from "./workflow"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { MarkdownContent } from "../journal/markdown-content"
 import { useMemo, useState } from "react"
@@ -62,6 +63,10 @@ type DetailPanel =
 function agendaDefaults(item?: AgendaItem): AgendaItemFormValues {
   return {
     title: item?.title ?? "",
+    section: item?.section ?? "",
+    purpose: item?.purpose ?? "",
+    minutes: String(item?.minutes || ""),
+    recurring: !!item?.recurring,
     reason: item?.reason ?? "",
     notes: item?.notes ?? "",
     discussionStatus: item?.discussionStatus ?? "Te bespreken",
@@ -96,9 +101,18 @@ function objectLabel(
   return item ? `${item.code} · ${item.title}` : "Onbekende actie"
 }
 
-function MeetingReportHierarchy({ model }: { model: MeetingDetailModel }) {
+function MeetingReportHierarchy({
+  model,
+  editable,
+}: {
+  model: MeetingDetailModel
+  editable: boolean
+}) {
   return (
-    <div className="meeting-report-items meeting-report-stream">
+    <div
+      data-style={model.meeting.reportStyle}
+      className="meeting-report-items meeting-report-stream"
+    >
       <p>
         <strong>
           Vetgedrukte bijdragen zijn nieuw opgenomen tijdens dit overleg.
@@ -129,6 +143,9 @@ function MeetingReportHierarchy({ model }: { model: MeetingDetailModel }) {
             </strong>
           )}
           <MarkdownContent>{item.textSnapshot}</MarkdownContent>
+          {editable && item.entryId && (
+            <EditSource id={model.meeting.id} item={item} />
+          )}
         </section>
       ))}
     </div>
@@ -303,6 +320,34 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
             ) : null}
           </label>
         </fieldset>
+        <div className="workflow">
+          <label>
+            Rubriek
+            <input {...register("section")} />
+          </label>
+          <label>
+            Doel
+            <select {...register("purpose")}>
+              <option value="">Kies doel</option>
+              {[
+                "Info",
+                "Bespreking",
+                "Afstemming",
+                "Beslissing",
+                "Opvolging",
+              ].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Minuten
+            <input type="number" min="0" max="1440" {...register("minutes")} />
+          </label>
+          <label>
+            <input type="checkbox" {...register("recurring")} /> Vast agendapunt
+          </label>
+        </div>
         <label>
           <span>
             Notities <em>optioneel</em>
@@ -459,6 +504,17 @@ export function MeetingDetailPage() {
   }
 
   function selectMode(nextMode: MeetingMode) {
+    if (
+      nextMode === "report" &&
+      model &&
+      !frozen &&
+      !model.selectedReport &&
+      model.agenda.length &&
+      !document.querySelector('[data-draft="true"],.journal-entry textarea')
+    ) {
+      saveDraft()
+      return
+    }
     const parameters = new URLSearchParams(searchParameters)
     if (nextMode === "prepare") parameters.delete("modus")
     else parameters.set("modus", nextMode)
@@ -714,6 +770,7 @@ export function MeetingDetailPage() {
       {mode === "prepare" ? (
         <div className="meeting-workspace">
           <main>
+            {!frozen && <QuickSubject model={model} prepare />}{" "}
             <details className="meeting-meta">
               <summary>
                 Details · {model.participants.length} deelnemers
@@ -856,7 +913,20 @@ export function MeetingDetailPage() {
           onEditAgenda={(item) => setPanel({ type: "agenda", item })}
         />
       ) : (
-        <div className="meeting-report-area">
+        <div
+          className="meeting-report-area"
+          onClickCapture={(event) => {
+            const editor = event.currentTarget.querySelector<HTMLFormElement>(
+              "form[data-source-editor]",
+            )
+            if (editor && !editor.contains(event.target as Node)) {
+              event.preventDefault()
+              event.stopPropagation()
+              editor.querySelector("textarea")?.focus()
+              setStatusMessage("Sla eerst de bron op of annuleer de bewerking.")
+            }
+          }}
+        >
           <header className="meeting-report-toolbar">
             <div>
               <span>Verslaghistoriek</span>
@@ -891,6 +961,9 @@ export function MeetingDetailPage() {
               )}
             </div>
           </header>
+          {!frozen && !stale && model.selectedReport?.status === "Concept" && (
+            <Review model={model} />
+          )}{" "}
           {confirmFinalize && !frozen && !stale ? (
             <div className="meeting-inline-confirm" role="alert">
               <div>
@@ -973,7 +1046,14 @@ export function MeetingDetailPage() {
                 </div>
               </dl>
               {model.selectedReportItems.length ? (
-                <MeetingReportHierarchy model={model} />
+                <MeetingReportHierarchy
+                  model={model}
+                  editable={
+                    !frozen &&
+                    !stale &&
+                    model.selectedReport?.status === "Concept"
+                  }
+                />
               ) : (
                 <EmptyState
                   title="Leeg conceptverslag"

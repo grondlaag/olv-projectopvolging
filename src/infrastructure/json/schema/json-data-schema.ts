@@ -82,6 +82,7 @@ const clusterSchema = z
 
 const projectSchema = z
   .object({
+    systemInbox: z.boolean().optional(),
     ...audited,
     chapterId: uuidSchema,
     clusterId: uuidSchema.optional(),
@@ -339,6 +340,44 @@ const meetingSchema = z
     chairActorId: uuidSchema.optional(),
     reporterActorId: uuidSchema.optional(),
     status: z.enum(meetingStatuses),
+    omittedEntries: z.array(uuidSchema).optional(),
+    includedEntries: z.array(uuidSchema).optional(),
+    followActions: z.array(uuidSchema).optional(),
+    ignoreActions: z.array(uuidSchema).optional(),
+    agendaVersions: z
+      .array(
+        z.object({
+          id: uuidSchema,
+          createdAt: dateTimeSchema,
+          text: z.string(),
+        }),
+      )
+      .optional(),
+    edits: z
+      .array(
+        z.object({
+          id: uuidSchema,
+          sourceId: uuidSchema,
+          before: z.string(),
+          after: z.string(),
+          at: dateTimeSchema,
+          actorId: uuidSchema,
+        }),
+      )
+      .optional(),
+    outcomes: z
+      .array(
+        z.object({
+          id: uuidSchema,
+          requestId: uuidSchema,
+          responseId: uuidSchema,
+          kind: z.enum(["answer", "decision"]),
+          actionId: uuidSchema.optional(),
+        }),
+      )
+      .optional(),
+    reportStyle: z.enum(["text", "table"]).optional(),
+    endedAt: dateTimeSchema.optional(),
     cadence: z.enum(["week", "fortnight", "month"]).optional(),
     nextAgenda: z
       .array(
@@ -375,6 +414,10 @@ const agendaItemSchema = z
     notes: z.string().optional(),
     objectType: z.enum(agendaObjectTypes).optional(),
     objectId: uuidSchema.optional(),
+    purpose: z.string().optional(),
+    section: z.string().optional(),
+    minutes: z.number().int().min(0).max(1440).optional(),
+    recurring: z.boolean().optional(),
     discussionStatus: z.enum(agendaDiscussionStatuses),
   })
   .passthrough()
@@ -394,6 +437,7 @@ const reportSchema = z
 
 const reportItemSchema = z
   .object({
+    entryId: uuidSchema.optional(),
     isNewInMeeting: z.boolean().optional(),
     ...audited,
     reportId: uuidSchema,

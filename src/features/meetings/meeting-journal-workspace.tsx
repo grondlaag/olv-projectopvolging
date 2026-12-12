@@ -1,3 +1,4 @@
+import { QuickSubject, ActionFollow } from "./workflow"
 import { LiveEntries, MeetingNavigator } from "./live-journal"
 import { useMemo, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
@@ -111,6 +112,7 @@ export function MeetingProcessingWorkspace({
           ))}
         </div>
       </details>
+      {!frozen && <QuickSubject model={model} />}
       <MeetingNavigator agenda={model.agenda} />
       {previous && (
         <small className="live-since">
@@ -180,6 +182,17 @@ export function MeetingProcessingWorkspace({
                       {item.order}. {item.title}
                     </h2>
                   )}
+                  {item.section || item.purpose || item.minutes ? (
+                    <small>
+                      {[
+                        item.section,
+                        item.purpose,
+                        item.minutes ? item.minutes + " min" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  ) : null}
                 </div>
                 <label>
                   <span>Agendastatus</span>
@@ -386,6 +399,9 @@ export function MeetingProcessingWorkspace({
                     </div>
                     <span>
                       {action.status} · {formatLocalDate(action.deadline)}
+                      {!frozen && (
+                        <ActionFollow id={model.meeting.id} action={action} />
+                      )}
                     </span>
                   </li>
                 ))}

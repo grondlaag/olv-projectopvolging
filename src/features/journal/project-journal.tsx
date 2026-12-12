@@ -71,6 +71,12 @@ export function JournalEntryRow({
 }) {
   const [editing, setEditing] = useState(false)
   const [typeMenuOpen, setTypeMenuOpen] = useState(false)
+  const [full, setFull] = useState(false)
+  const long =
+    entry.content.length > 520 || entry.content.split("\n").length > 9
+  const notes = useAppStore((s) =>
+    s.session?.state.indices.updatesByObject.get("Action:" + entry.id),
+  )
   const [content, setContent] = useState(entry.content)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const date = dateParts(entry.createdAt)
@@ -252,7 +258,30 @@ export function JournalEntryRow({
             }}
           />
         ) : (
-          <MarkdownContent>{entry.content}</MarkdownContent>
+          <>
+            <MarkdownContent>
+              {long && !full
+                ? entry.content
+                    .slice(0, 420)
+                    .split("\n")
+                    .slice(0, 7)
+                    .join("\n") + "…"
+                : entry.content}
+            </MarkdownContent>
+            {long && (
+              <button type="button" onClick={() => setFull(!full)}>
+                {full ? "Inklappen" : "Lees verder"}
+              </button>
+            )}
+            {entry.type === "action" &&
+              notes
+                ?.filter((x) => x.audit.active)
+                .map((x) => (
+                  <p key={x.id}>
+                    {x.date} · {x.text}
+                  </p>
+                ))}
+          </>
         )}
         {entry.type === "action" || entry.type === "decision_request" ? (
           <p className="journal-entry__meta">
@@ -577,7 +606,12 @@ export function TopicComposer({
     >
       <textarea
         ref={textareaRef}
-        rows={1}
+        rows={Math.min(
+          14,
+          value
+            .split("\n")
+            .reduce((n, s) => n + Math.max(1, Math.ceil(s.length / 72)), 0),
+        )}
         value={value}
         aria-label={`Nieuwe bijdrage aan ${topic.topic.title}`}
         placeholder={

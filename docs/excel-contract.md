@@ -18,3 +18,5 @@ Nieuwe functionaliteit, documentatie en releaseacceptatie moeten uitsluitend het
 JSON-contract gebruiken. Een latere Excel-conversie moet expliciet worden
 opgestart, JSON als uitvoer leveren en semantisch tegen het JSON-contract worden
 getest.
+
+De synthetische regressieadapter bewaart de optionele UUID-kolom `bronbijdrage-guid` in `tblVerslagItems` voor de koppeling met de journaalbron. Voor de volledige overlegwerkstroom blijft JSON vereist.

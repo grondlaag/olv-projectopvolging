@@ -274,6 +274,10 @@ export class ProjectManagementService {
   ): ProjectMutationResult<Project> {
     validateProjectInput(state, input)
     const existing = state.indices.projectById.get(projectId)
+    if (existing?.systemInbox)
+      throw new ProjectManagementError([
+        { field: "project", message: "P-000 is een beschermd systeemproject." },
+      ])
     if (!existing) {
       throw new ProjectManagementError([
         { field: "project", message: "Project niet gevonden." },

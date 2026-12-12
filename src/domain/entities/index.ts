@@ -57,6 +57,7 @@ export interface Cluster extends AuditedEntity {
 }
 
 export interface Project extends AuditedEntity {
+  systemInbox?: boolean
   chapterId: UUID
   clusterId?: UUID
   code: string
@@ -252,6 +253,28 @@ export interface BudgetMutation extends AuditedEntity {
 }
 
 export interface Meeting extends AuditedEntity {
+  omittedEntries?: UUID[]
+  includedEntries?: UUID[]
+  followActions?: UUID[]
+  ignoreActions?: UUID[]
+  agendaVersions?: { id: UUID; createdAt: string; text: string }[]
+  edits?: {
+    id: UUID
+    sourceId: UUID
+    before: string
+    after: string
+    at: string
+    actorId: UUID
+  }[]
+  outcomes?: {
+    id: UUID
+    requestId: UUID
+    responseId: UUID
+    kind: "answer" | "decision"
+    actionId?: UUID
+  }[]
+  reportStyle?: "text" | "table"
+  endedAt?: string
   sourceMeetingId?: UUID
   type: string
   scopeType: MeetingScopeType
@@ -281,6 +304,10 @@ export interface MeetingParticipant extends AuditedEntity {
 }
 
 export interface AgendaItem extends AuditedEntity {
+  section?: string
+  purpose?: string
+  minutes?: number
+  recurring?: boolean
   meetingId: UUID
   order: number
   title: string
@@ -302,6 +329,7 @@ export interface Report extends AuditedEntity {
 }
 
 export interface ReportItem extends AuditedEntity {
+  entryId?: UUID
   isNewInMeeting?: boolean
   reportId: UUID
   order: number

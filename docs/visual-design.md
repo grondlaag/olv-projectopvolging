@@ -748,3 +748,7 @@ opent zoeken en filters voor open acties of beslissingen en vragen.
 ## Live overleg
 
 De vaste puntenbalk opent de agenda en toont de positie en het actieve punt. Gebruik de pijlen of Alt + ↑ en Alt + ↓ om rechtstreeks te navigeren. De compacte invoer biedt standaard Update. Het typemenu opent Actie, Beslissing, Beslissing nodig of Document. De camera blijft direct bereikbaar. Enter bewaart de bijdrage in de sessie, Shift + Enter voegt een regel toe en Ctrl + S downloadt het gegevensbestand. Bij niet-bewaarde invoer verschijnt een waarschuwing voor het verlaten van de tab. Zie ADR-023.
+
+## Overleg van agenda tot concept
+
+Snel invoegen, actieselectie en versiehistoriek klappen lokaal open. Focus toont één punt en behoudt de invoervelden bij het wisselen. Lange bijdragen groeien in het invoerveld en kunnen in de leesweergave worden uitgeklapt. Het verslag biedt tekst en op brede schermen een tabelindeling. Op smalle schermen staan bron en tekst onder elkaar. Bron bewerken benoemt het effect op het projectjournaal. De afdruk verbergt bewerkingsknoppen.

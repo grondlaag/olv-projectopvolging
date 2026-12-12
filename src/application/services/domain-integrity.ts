@@ -751,7 +751,48 @@ export function validateDomainIntegrity(
     }
   }
 
+  const questions = new Set(
+    records.evidence
+      .filter((e) => e.type === "DecisionRequest")
+      .map((e) => e.id),
+  )
+  const journalSource = (id: UUID) =>
+    updates.has(id) || actions.has(id) || questions.has(id)
+  const inboxes = records.projects.filter((p) => p.systemInbox)
+  for (const p of inboxes)
+    if (inboxes.length !== 1 || p.code !== "P-000" || !p.audit.active)
+      add(
+        "projects",
+        "data.inbox",
+        "Alleen één actief systeemproject P-000 is toegestaan.",
+        p.id,
+      )
   for (const meeting of records.meetings) {
+    if (
+      meeting.followActions?.some(
+        (id) => !actions.has(id) || meeting.ignoreActions?.includes(id),
+      ) ||
+      meeting.ignoreActions?.some((id) => !actions.has(id)) ||
+      meeting.includedEntries?.some(
+        (id) => !journalSource(id) || meeting.omittedEntries?.includes(id),
+      ) ||
+      meeting.omittedEntries?.some((id) => !journalSource(id)) ||
+      meeting.edits?.some(
+        (x) => !journalSource(x.sourceId) || !actors.has(x.actorId),
+      ) ||
+      meeting.outcomes?.some(
+        (x) =>
+          !questions.has(x.requestId) ||
+          !updates.has(x.responseId) ||
+          (x.actionId && !actions.has(x.actionId)),
+      )
+    )
+      add(
+        "meetings",
+        "data.meeting.workflow",
+        "Ongeldige bron, actor of tegenstrijdige overlegselectie.",
+        meeting.id,
+      )
     for (const problem of validateMeetingScope(meeting, meetingReferences)) {
       add("meetings", problem.code, problem.message, meeting.id)
     }
@@ -898,6 +939,7 @@ export function validateDomainIntegrity(
   for (const item of records.reportItems) {
     if (
       !reports.has(item.reportId) ||
+      (item.entryId && !journalSource(item.entryId)) ||
       (item.objectType &&
         item.objectId &&
         !knownObject(item.objectType, item.objectId))

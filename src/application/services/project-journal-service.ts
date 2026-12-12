@@ -1578,6 +1578,7 @@ export class ProjectJournalService {
     topicId: UUID | undefined,
     decisionText: string,
     options: JournalMutationOptions = {},
+    kind: "answer" | "decision" = "decision",
   ): JournalMutationResult {
     const request = state.records.evidence.find(
       (item) =>
@@ -1605,14 +1606,20 @@ export class ProjectJournalService {
     )
       throw Error("Geen geldige projectvraag.")
     const decision = topicId
-      ? this.addEntry(state, topicId, "decision", decisionText, options)
+      ? this.addEntry(
+          state,
+          topicId,
+          kind === "answer" ? "update" : "decision",
+          decisionText,
+          options,
+        )
       : new UpdateManagementService().addUpdate(
           state,
           {
             objectType: "Project",
             objectId: payload.projectId!,
             date: todayAsLocalDate(options.now) as LocalDate,
-            type: "Beslissing",
+            type: kind === "answer" ? "Update" : "Beslissing",
             text: decisionText,
           },
           options,

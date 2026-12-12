@@ -450,6 +450,7 @@ export const excelSchema: ExcelSchema = {
           defaultValue: "",
         }),
         column("nieuw-in-overleg", "isNewInMeeting", "boolean", optional),
+        column("bronbijdrage-guid", "entryId", "uuid", optional),
       ]),
     },
     {

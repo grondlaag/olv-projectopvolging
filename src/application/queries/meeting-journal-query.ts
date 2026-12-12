@@ -119,10 +119,21 @@ export function buildMeetingJournal(
     agenda.map((item) => item.objectType + ":" + item.objectId),
   )
   for (const id of seenTopics) targets.add("Topic:" + id)
+  const ancestors = new Set<UUID>()
+  let parent = meeting.sourceMeetingId
+  while (parent && !ancestors.has(parent)) {
+    ancestors.add(parent)
+    parent = state.indices.meetingById.get(parent)?.sourceMeetingId
+  }
+  const ignored = new Set(meeting.ignoreActions)
+  const follow = new Set(meeting.followActions)
   const actions = state.records.actions.filter(
     (action) =>
       isActionOpen(action) &&
-      (action.sourceMeetingId === meetingId ||
+      !ignored.has(action.id) &&
+      (follow.has(action.id) ||
+        !!(action.sourceMeetingId && ancestors.has(action.sourceMeetingId)) ||
+        action.sourceMeetingId === meetingId ||
         targets.has(action.objectType + ":" + action.objectId) ||
         (action.objectType === "Meeting" && action.objectId === meetingId)),
   )

@@ -183,15 +183,28 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   await expect(
     general.getByText("Opstelling goedkeuren?", { exact: true }),
   ).toBeVisible()
+  await page.getByRole("button", { name: "Focus", exact: true }).click()
+  await expect(page.locator(".meeting-journal-point").nth(1)).toBeHidden()
   await page.getByLabel("Volgend agendapunt").click()
   await expect(page.locator(".meeting-journal-point").nth(1)).toBeFocused()
   await page.keyboard.press("Alt+ArrowUp")
   await expect(page.locator(".meeting-journal-point").first()).toBeFocused()
+  await page.getByRole("button", { name: "Alles", exact: true }).click()
   await input.fill("/b Inkom blijft bereikbaar")
   await input.press("Enter")
   await expect(
     general.getByText("Inkom blijft bereikbaar", { exact: true }),
   ).toBeVisible()
+  await general.getByText("Vraag afhandelen").first().click()
+  await general.getByPlaceholder("Wat is afgesproken?").fill("Ja, akkoord")
+  await general.getByRole("button", { name: "Vraag afronden" }).click()
+  await expect(general.getByText("Ja, akkoord", { exact: true })).toBeVisible()
+  await page.getByText("＋ Snel invoegen").click()
+  await page.getByLabel("Onderwerp", { exact: true }).fill("Los aandachtspunt")
+  await page.getByRole("button", { name: "Invoegen", exact: true }).click()
+  await expect(page.locator(".meeting-journal-point").last()).toContainText(
+    "P-000",
+  )
   await page.getByRole("button", { name: "Conceptverslag opbouwen" }).click()
   const report = page.locator(".meeting-report-stream")
   await expect(report).toContainText("Inkom blijft bereikbaar")
@@ -223,7 +236,7 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
     date,
     meetingId,
   })
-  expect(saved.topics).toHaveLength(r.topics.length)
+  expect(saved.topics).toHaveLength(r.topics.length + 1)
   await load(bytes)
   await page.goto("/#/projects/" + project.id)
   const first = page.locator(".journal-board .journal-topic").first()

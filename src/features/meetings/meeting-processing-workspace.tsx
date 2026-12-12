@@ -186,6 +186,16 @@ export function MeetingAgendaPreparation({
                               <div className="meeting-agenda__content">
                                 <header>
                                   <strong>{item.title}</strong>
+                                  <small>
+                                    {[
+                                      item.section,
+                                      item.purpose,
+                                      item.minutes ? item.minutes + " min" : "",
+                                      item.recurring ? "Vast" : "",
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </small>
                                   <Badge
                                     tone={statusTone(item.discussionStatus)}
                                   >

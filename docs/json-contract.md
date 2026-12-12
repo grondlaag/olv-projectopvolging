@@ -282,3 +282,7 @@ appversie voor de hele ploeg. De envelope en verplichte velden blijven gelijk.
 ## Overlegreeksen volgens ADR 023
 
 Optionele velden op `meetings[]` zijn `cadence` (`week`, `fortnight`, `month`) en `nextAgenda` (lijst met `id`, `objectType` Project of Topic, `objectId`, `title` en optionele `reason`). De bron moet binnen de scope passen en mag maar eenmaal voorkomen in dezelfde wachtrij. De reeks volgt `sourceMeetingId`. Ontbrekende frequentie betekent eenmalig. Import maakt geen reeksen op basis van titels aan.
+
+## Overleg en verslagselectie (ADR 024)
+
+Optionele velden binnen de bestaande JSON-versie. Projecten kunnen `systemInbox` dragen voor één actief P-000. Agendapunten ondersteunen `section`, `purpose`, `minutes` (0 tot 1440) en `recurring`. Overleg bewaart desgewenst `agendaVersions`, `followActions`, `ignoreActions`, `includedEntries`, `omittedEntries`, `edits`, `outcomes`, `endedAt` en `reportStyle`. De selecties bevatten bron-ID's. Een bron mag niet tegelijk in beide lijsten van hetzelfde paar staan. Een verslagregel kan `entryId` naar een update, vraag of actie bevatten. Bestaande definitieve snapshots zonder bron blijven leesbaar. Oudere concepten kunnen eenmalig actualisatie vragen.

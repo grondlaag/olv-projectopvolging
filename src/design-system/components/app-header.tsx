@@ -55,6 +55,14 @@ export function AppHeader() {
   const dirty = useAppStore((state) => state.dirty)
   const loadedFileName = useAppStore((state) => state.loadedFileName)
   const session = useAppStore((state) => state.session)
+  const compact =
+    !!session && location.pathname.replace(/\/$/, "") === "/portfolio"
+  useEffect(() => {
+    if (!compact || !saveFeedback.startsWith("Bestand gedownload")) return
+    const id = window.setTimeout(() => setSaveFeedback(""), 3200)
+    return () => window.clearTimeout(id)
+  }, [compact, saveFeedback])
+  const download = useRef<HTMLButtonElement>(null)
   const lastSavedAt = useAppStore((state) => state.lastSavedAt)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const setPortfolioFilters = useAppStore((state) => state.setPortfolioFilters)
@@ -193,6 +201,15 @@ export function AppHeader() {
       const isTextInput =
         target instanceof HTMLElement &&
         target.matches("input, textarea, select, [contenteditable='true']")
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "s" &&
+        download.current
+      ) {
+        event.preventDefault()
+        download.current.click()
+        return
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault()
         searchInput.current?.focus()
@@ -315,6 +332,10 @@ export function AppHeader() {
   function searchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
       setSearchOpen(false)
+      if (compact)
+        document
+          .querySelector<HTMLInputElement>(".context-search input")
+          ?.focus()
       return
     }
     if (!searchResults.length) return
@@ -338,18 +359,73 @@ export function AppHeader() {
   }
 
   return (
-    <header className="app-header">
-      <div className="app-header__brand">
-        <span className="app-header__mark" aria-hidden="true">
-          OLV
-        </span>
-        <div className="app-header__brand-copy">
-          <strong>Projectopvolging</strong>
+    <header className={compact ? "app-header workspace-bar" : "app-header"}>
+      {compact ? (
+        <>
+          <button
+            type="button"
+            className="olv-file"
+            aria-label="Bestandsmenu"
+            title="Bestand en sneltoetsen"
+            popoverTarget="file-menu"
+          >
+            OLV
+          </button>
+          <div
+            popover="auto"
+            className="file-menu"
+            id="file-menu"
+            onClick={(e) => {
+              if ((e.target as Element).closest("button"))
+                e.currentTarget.hidePopover()
+            }}
+          >
+            <strong>{loadedFileName ?? "Projectopvolging"}</strong>
+            <small>
+              {dirty
+                ? "Back-up nodig"
+                : lastSavedAt
+                  ? "Bestand gedownload"
+                  : "Bestand geopend"}
+            </small>
+            <button
+              aria-label="JSON openen"
+              onClick={() => setImportPanelOpen(true)}
+            >
+              Bestand openen
+            </button>
+            <button
+              onClick={() => {
+                setSearchOpen(true)
+                requestAnimationFrame(() => searchInput.current?.focus())
+              }}
+            >
+              Overal zoeken <kbd>Ctrl K</kbd>
+            </button>
+            <button
+              disabled={saving || session.hasBlockingIssues}
+              onClick={() => void saveDataFile()}
+            >
+              JSON downloaden <kbd>Ctrl S</kbd>
+            </button>
+            <button onClick={() => setKeyboardHelpOpen(true)}>
+              Sneltoetsen <kbd>?</kbd>
+            </button>
+          </div>
+          <div id="sheet-slot" />
+        </>
+      ) : (
+        <div className="app-header__brand">
+          <span className="app-header__mark" aria-hidden="true">
+            OLV
+          </span>
+          <div className="app-header__brand-copy">
+            <strong>Projectopvolging</strong>
+          </div>
         </div>
-      </div>
-
+      )}
       <form
-        className="app-header__search"
+        className={"app-header__search" + (searchOpen ? " searching" : "")}
         onSubmit={submitSearch}
         role="search"
       >
@@ -361,6 +437,7 @@ export function AppHeader() {
             value={search}
             placeholder="Zoek project, actie, topic…"
             aria-keyshortcuts="Control+k Meta+k"
+            tabIndex={compact && !searchOpen ? -1 : 0}
             role="combobox"
             aria-expanded={searchOpen}
             aria-controls="global-search-results"
@@ -379,7 +456,12 @@ export function AppHeader() {
             }}
           />
           <kbd aria-hidden="true">Ctrl K</kbd>
-          <Button variant="tertiary" type="submit" aria-label="Zoeken">
+          <Button
+            variant="tertiary"
+            type="submit"
+            aria-label="Zoeken"
+            tabIndex={compact && !searchOpen ? -1 : 0}
+          >
             <Icon name="search" />
           </Button>
         </div>
@@ -439,7 +521,9 @@ export function AppHeader() {
       <div className="app-header__session" aria-label="Gegevenssessie">
         <div
           ref={createContainer}
-          className="app-header__quick-create"
+          className={
+            "app-header__quick-create" + (quickCreateOpen ? " creating" : "")
+          }
           onKeyDown={createKeyDown}
         >
           <Button
@@ -476,56 +560,79 @@ export function AppHeader() {
             </div>
           ) : null}
         </div>
-        <Button
-          variant="tertiary"
-          aria-label="Sneltoetsen tonen"
-          onClick={() => setKeyboardHelpOpen(true)}
-        >
-          ?
-        </Button>
-        <div className="app-header__session-copy sr-only">
-          <span className="app-header__file">
-            {loadedFileName ?? "Geen gegevensbestand geopend"}
-          </span>
-          <span className="app-header__export-time">
-            {lastSavedAt
-              ? `Bestand gedownload om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date(lastSavedAt))}`
-              : "Nog geen bestand gedownload"}
-          </span>
-        </div>
-        <span
-          className="app-header__status"
-          title={`${loadedFileName ?? "Geen gegevensbestand"}${currentActor ? ` · ${currentActor.displayName}` : ""}`}
-        >
-          <Badge tone={!session ? "neutral" : dirty ? "warning" : "success"}>
-            {!session
-              ? "Geen bestand geopend"
-              : dirty
-                ? "Back-up nodig"
-                : lastSavedAt
-                  ? "Bestand gedownload"
-                  : "Bestand geopend"}
-          </Badge>
-        </span>
-        <Button
-          variant="tertiary"
-          title="JSON openen"
-          aria-label="JSON openen"
-          onClick={() => setImportPanelOpen(true)}
-        >
-          <Icon name="open" />
-          <span>Openen</span>
-        </Button>
-        <Button
-          variant={dirty ? "primary" : "secondary"}
-          title="JSON downloaden"
-          aria-label="JSON opslaan"
-          onClick={() => void saveDataFile()}
-          disabled={!session || saving || session.hasBlockingIssues}
-        >
-          <Icon name="download" />
-          <span>{saving ? "Downloaden…" : "Downloaden"}</span>
-        </Button>
+        {compact ? (
+          <button
+            className={"save-grid" + (dirty ? " dirty" : "")}
+            ref={download}
+            onClick={() => void saveDataFile()}
+            title={
+              dirty
+                ? "Back-up nodig · JSON downloaden (Ctrl+S)"
+                : "JSON downloaden (Ctrl+S)"
+            }
+            aria-label="JSON opslaan"
+            disabled={saving || session.hasBlockingIssues}
+          >
+            <Icon name="download" />
+            {dirty && <span className="sr-only">Back-up nodig</span>}
+          </button>
+        ) : (
+          <>
+            {" "}
+            <Button
+              variant="tertiary"
+              aria-label="Sneltoetsen tonen"
+              onClick={() => setKeyboardHelpOpen(true)}
+            >
+              ?
+            </Button>
+            <div className="app-header__session-copy sr-only">
+              <span className="app-header__file">
+                {loadedFileName ?? "Geen gegevensbestand geopend"}
+              </span>
+              <span className="app-header__export-time">
+                {lastSavedAt
+                  ? `Bestand gedownload om ${new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date(lastSavedAt))}`
+                  : "Nog geen bestand gedownload"}
+              </span>
+            </div>
+            <span
+              className="app-header__status"
+              title={`${loadedFileName ?? "Geen gegevensbestand"}${currentActor ? ` · ${currentActor.displayName}` : ""}`}
+            >
+              <Badge
+                tone={!session ? "neutral" : dirty ? "warning" : "success"}
+              >
+                {!session
+                  ? "Geen bestand geopend"
+                  : dirty
+                    ? "Back-up nodig"
+                    : lastSavedAt
+                      ? "Bestand gedownload"
+                      : "Bestand geopend"}
+              </Badge>
+            </span>
+            <Button
+              variant="tertiary"
+              title="JSON openen"
+              aria-label="JSON openen"
+              onClick={() => setImportPanelOpen(true)}
+            >
+              <Icon name="open" />
+              <span>Openen</span>
+            </Button>
+            <Button
+              variant={dirty ? "primary" : "secondary"}
+              title="JSON downloaden"
+              aria-label="JSON opslaan"
+              onClick={() => void saveDataFile()}
+              disabled={!session || saving || session.hasBlockingIssues}
+            >
+              <Icon name="download" />
+              <span>{saving ? "Downloaden…" : "Downloaden"}</span>
+            </Button>
+          </>
+        )}
       </div>
       {saveFeedback ? (
         <p

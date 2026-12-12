@@ -19,6 +19,8 @@ export const labelOverrides: Record<string, string> = {
 type Layout = {
   widths: Record<string, number>
   height: number
+  pinned?: string[]
+  phone?: string[]
   order?: string[]
   sort?: string
   direction?: "asc" | "desc"
@@ -33,6 +35,16 @@ export function readLayout(key: string): Layout {
     if (!raw || ![26, 32, 40].includes(raw.height)) return empty
     return {
       height: raw.height,
+      pinned: Array.isArray(raw.pinned)
+        ? raw.pinned.filter((k: unknown) => typeof k === "string")
+        : [],
+      ...(Array.isArray(raw.phone)
+        ? {
+            phone: raw.phone
+              .filter((k: unknown) => typeof k === "string")
+              .slice(0, 3),
+          }
+        : {}),
       widths: Object.fromEntries(
         Object.entries(raw.widths ?? {}).filter(
           ([, v]) => typeof v === "number" && v >= 60 && v <= 560,

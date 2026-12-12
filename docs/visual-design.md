@@ -517,9 +517,9 @@ De applicatiekop combineert zoeken en handelen:
 - bestandsacties gebruiken menselijke labels “Openen” en “Back-up”, terwijl
   toegankelijke namen het JSON-karakter expliciet houden.
 
-Portfolio toont zoeken en scopes altijd. Detailfilters staan achter “Filters”,
-actieve keuzes blijven zichtbaar als verwijderbare chips en frequente selecties
-zijn beschikbaar als rustige presets.
+Portfolio toont één zoekveld. Op een telefoon opent het met het vergrootglas.
+Filters toont het aantal actieve criteria zodra er een filter is ingesteld.
+In het paneel staan de huidige keuzes en snelle selecties zoals Mijn projecten.
 
 Recente en favoriete dossiers staan achter de compacte actie **Snel bereikbaar**
 in de hoofdnavigatie. De popover toont maximaal vijf verticale regels,
@@ -527,9 +527,8 @@ favorieten eerst. Indien later meer regels worden toegelaten, scrolt uitsluitend
 de lijst verticaal. Horizontaal scrollen is hier niet toegestaan. De ster is een
 secundaire bediening en het volledige tekstlabel blijft het primaire klikdoel.
 
-Benoemde weergaven staan naast de filters die ze bewaren. Tabelinstellingen
-gebruiken één compacte popover voor rijhoogte en kolommen; verplichte
-identiteitskolommen kunnen niet worden verborgen. Een actieve bulkselectie toont
+Portfolio toont benoemde weergaven onder de werkruimtenaam. Kolommen en
+Weergave openen afzonderlijke panelen. Code en projectnaam blijven zichtbaar. Een actieve bulkselectie toont
 één sticky werkbalk boven de tabel met aantal, wijzigingsvelden, bevestigen en
 wissen. Selections mogen geen domeinmutatie veroorzaken vóór bevestiging.
 
@@ -566,9 +565,9 @@ Instellingen in één vaste rij. Op de smalste schermen blijven de toegankelijke
 namen en de actieve markering behouden. De bovenrand van vaste panelen volgt
 de gedeelde variabele `--workspace-top`.
 
-In Portfolio staan Filters en Weergave en kolommen naast elkaar zolang er
-plaats is. Op kleine schermen blijven de vier kerncijfers zichtbaar zonder
-de bijkomende uitleg. De tabel scrolt afzonderlijk en de groepskoppen blijven
+In Portfolio delen zoeken, Filters, Kolommen, Weergave en Project één
+werkbalk van 46 pixels. Kleine schermen gebruiken pictogrammen met toegankelijke
+namen en plaatsen de navigatie onderaan. De tabel scrolt afzonderlijk en de groepskoppen blijven
 bij horizontaal scrollen bereikbaar. De breedteregels gelden uitsluitend
 binnen de portfoliotabel omdat de agenda dezelfde hoofdstukklassen gebruikt.
 
@@ -651,7 +650,7 @@ verschijnen recordpanelen onderaan met scrollbare inhoud.
 Instellingen heeft nu zes categorieën, inclusief Velden. Dit vervangt de oudere
 richtlijn van maximaal vijf tabs. Vaste velden staan beschermd en ingeklapt;
 eigen velden hebben een compacte lijst en expliciete editor. Portfolio gebruikt
-‘Weergave en kolommen’ als aanvullende inklapbare bediening. Kolomvolgorde
+‘Kolommen’ voor rechtstreekse selectie. Kolomvolgorde
 ondersteunt slepen én gelabelde verplaatsknoppen. Dynamische gridbreedtes volgen
 de zichtbare kolommen; de tabel kan horizontaal scrollen. Zie ADR-021.
 
@@ -669,7 +668,23 @@ ingeklapt en respecteert een bestaande voorkeur. Bovenaan staan de bediening,
 zoekfunctie en filters. Aantallen en selectie staan onderaan. De kolomkoppen,
 selectievakjes, code en projectnaam blijven tijdens het scrollen zichtbaar.
 De rijhoogtes zijn 26, 32 en 40 pixels. Test de compacte stand op 1440 × 900
-met minstens 24 volledige projectrijen bij twee clusters van twaalf projecten.
+met minstens 27 volledige projectrijen bij clusters van twaalf projecten.
+Op 390 × 844 moeten twaalf volledige projecten zichtbaar zijn.
+
+- Klik op OLV voor bestanden, algemene zoekopdrachten en sneltoetsen.
+  Ctrl+K opent globaal zoeken. Ctrl+S downloadt het bestand. De oranje stip
+  bij het downloadpictogram geeft aan dat er wijzigingen zijn.
+- Portfolio bevat de weergaven Bouwoverleg, Directie en Aandachtspunten.
+  Aandachtspunten zet projecten met de meeste achterstallige acties bovenaan.
+  Teamplanning en Financieel openen de bestaande werkruimten.
+- Kolommen toont een doorzoekbare lijst. Aanvinken, slepen en vastzetten
+  werken direct. Rechtsklik op een kolomkop voor sorteren, filteren, vastzetten,
+  verbergen of een eigen veld. Herstel standaard herstelt de standaardkolommen,
+  breedtes en vastgezette kolommen. Op de telefoon bepaalt de selectie maximaal
+  drie velden voor de tweede regel.
+- Weergave bewaart kolommen, filters, sortering en groepering in de sessie.
+  Download de JSON om benoemde weergaven mee te nemen. Breedtes, vastgezette
+  kolommen, mobiele velden en rijhoogte worden per weergave lokaal bewaard.
 
 - Structuur toont hoofdstuk, cluster, project en onderwerp via niveau 1 tot 4.
   Tabel toont projecten zonder groepering. Op een telefoon vervangt een
@@ -682,7 +697,7 @@ met minstens 24 volledige projectrijen bij twee clusters van twaalf projecten.
   wijziging. Controleer het aantal cellen en projecten bij bevestiging.
   Eén ongeldige invoer blokkeert de hele reeks.
 - Sleep een vrije kolomkop om de volgorde te wijzigen of gebruik de pijlen
-  in Weergave en kolommen. Sleep de rand voor de breedte. De plus rechts
+  in Kolommen. Sleep de rand voor de breedte. De plus rechts
   maakt een eigen veld. Breedte en dichtheid zijn lokale voorkeuren.
 - Sleep in Kanban een project naar een andere status of gebruik de keuzelijst
   op de kaart. Fase, hoofdstuk en cluster blijven ongewijzigd.

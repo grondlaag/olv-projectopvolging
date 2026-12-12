@@ -46,6 +46,7 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
   expect((await row.boundingBox())!.y).toBeLessThan(500)
   await page.getByRole("button", { name: "Navigatie inklappen" }).click()
   expect(await table.evaluate((el) => el.clientWidth)).toBeGreaterThan(original)
+  await page.getByLabel("Bestandsmenu").click()
   await expect(page.getByText("Bestand geopend", { exact: true })).toBeVisible()
   await page.reload()
   await expect(

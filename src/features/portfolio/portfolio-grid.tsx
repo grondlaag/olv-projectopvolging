@@ -1,3 +1,8 @@
+import { createPortal } from "react-dom"
+import { Icon } from "../../design-system/components/icon"
+import { ColumnPicker } from "./column-picker"
+import { customization } from "../../application/services/customization-service"
+import "./workspace.css"
 import {
   Fragment,
   useEffect,
@@ -56,7 +61,10 @@ interface Props {
   search: string
   onSearch: (s: string) => void
   clear: () => void
+  presets: ReactNode
   children: ReactNode
+  settings: (filters: Record<string, string>) => ReactNode
+  chooseView: (id?: UUID) => void
 }
 type Cell = { id: UUID; key: string }
 type Section = {
@@ -120,13 +128,40 @@ export function PortfolioGrid({
   search,
   onSearch,
   clear,
+  presets,
   children,
+  settings,
+  chooseView,
 }: Props) {
   const navigate = useNavigate()
   const state = useAppStore((s) => s.session!.state)
   const replace = useAppStore((s) => s.replaceDomainState)
   const dataset = state.records.config[0]!.dataSetId
-  const pref = layoutKey(dataset)
+  const views = customization(state.records).portfolioViews
+  const saved = views.find((v) => v.id === view.id)
+  const [template] = useState(() => (!saved && view.name ? view.name : ""))
+  const pref =
+    layoutKey(dataset) +
+    (saved ? "." + saved.id : template ? "." + template : "")
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setSlot(document.getElementById("sheet-slot"))
+  }, [])
+  const closePanel = (id: string) => document.getElementById(id)?.hidePopover()
+  const [menu, setMenu] = useState<{ key: string; x: number; y: number }>()
+  useEffect(() => {
+    if (!menu) return
+    const close = () => setMenu(undefined)
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") close()
+    }
+    window.addEventListener("click", close)
+    window.addEventListener("keydown", escape)
+    return () => {
+      window.removeEventListener("click", close)
+      window.removeEventListener("keydown", escape)
+    }
+  }, [menu])
   const [layout, setLayout] = useState(() => readLayout(pref))
   const [level, setLevel] = useState(3)
   const [kanban, setKanban] = useState(false)
@@ -135,7 +170,13 @@ export function PortfolioGrid({
   const [active, setActive] = useState<Cell>()
   const [anchor, setAnchor] = useState<Cell>()
   const [editing, setEditing] = useState<Cell & { value: string }>()
-  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>({})
+  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(view.filters)
+        .filter(([k]) => k.startsWith("column.") && labels.has(k.slice(7)))
+        .map(([k, v]) => [k.slice(7), v]),
+    ),
+  )
   const [filterKey, setFilterKey] = useState("")
   const [error, setError] = useState("")
   const [context, setContext] = useState<{ x: number; y: number; cell: Cell }>()
@@ -169,21 +210,54 @@ export function PortfolioGrid({
     return () => window.removeEventListener("click", close)
   }, [context])
   useEffect(() => {
-    if (!view.name)
-      saveLayout(pref, {
-        ...layout,
-        order: view.columns,
-        sort: view.sortBy,
-        direction: view.sortDirection,
-      })
-  }, [pref, layout, view])
+    saveLayout(pref, {
+      ...layout,
+      order: view.columns,
+      sort: view.sortBy,
+      direction: view.sortDirection,
+    })
+  }, [layout, pref, view])
+  const available = [...labels.keys()].filter(
+    (k) => !["project", "code", "title"].includes(k),
+  )
+  const phone = (layout.phone ?? ["coordinator", "status"]).filter((k) =>
+    available.includes(k),
+  )
+  const free = view.columns.filter((k) => available.includes(k))
+  const pinned = free.filter((k) => layout.pinned?.includes(k))
   const cols = [
     "code",
     "title",
-    ...view.columns.filter(
-      (k) => !["project", "code", "title"].includes(k) && labels.has(k),
-    ),
+    ...pinned,
+    ...free.filter((k) => !pinned.includes(k)),
   ]
+  function changeColumns(next: string[]) {
+    setView({ ...view, columns: ["project", ...next] })
+    setFieldFilter(
+      Object.fromEntries(
+        Object.entries(fieldFilter).filter(([k]) =>
+          ["code", "title", ...next].includes(k),
+        ),
+      ),
+    )
+  }
+  function freeze(key: string) {
+    setLayout({
+      ...layout,
+      pinned: pinned.includes(key)
+        ? pinned.filter((k) => k !== key)
+        : [...pinned, key],
+    })
+  }
+  function sticky(k: string): CSSProperties | undefined {
+    if (!pinned.includes(k)) return
+    return {
+      position: "sticky",
+      left: cols
+        .slice(0, cols.indexOf(k))
+        .reduce((sum, c) => sum + width(c), 32),
+    }
+  }
   const title = (k: string) => labelOverrides[k] ?? labels.get(k) ?? k
   const width = (k: string) => layout.widths[k] ?? widths[k] ?? 128
   function resize(k: string, w: number) {
@@ -195,7 +269,6 @@ export function PortfolioGrid({
       },
     }
     setLayout(next)
-    saveLayout(pref, next)
   }
   const filtered = useMemo(
     () =>
@@ -602,80 +675,289 @@ export function PortfolioGrid({
         } as CSSProperties
       }
     >
-      <div className="sheet-tools">
-        <h1>Portfolio</h1>
-        <select
-          aria-label="Werkweergave"
-          value={mode}
-          onChange={(e) => switchMode(e.target.value)}
-        >
-          <option value="tree">Structuur</option>
-          <option value="flat">Tabel</option>
-          <option value="board">Kanban</option>
-          <option value="/planning">Planning</option>
-          <option value="/planning?weergave=capaciteit">Capaciteit</option>
-          <option value="/budget">Budget</option>
-          <option value="/dashboard">Dashboard</option>
-        </select>
-        {mode === "tree" && !small && (
-          <div className="levels">
-            {["Hoofdstukken", "Clusters", "Projecten", "Onderwerpen"].map(
-              (v, i) => (
+      <h1 className="sr-only">Portfolio</h1>
+      {slot &&
+        createPortal(
+          <div className="work-tools">
+            <button
+              className="switch-view"
+              popoverTarget="view-list"
+              aria-label="Portfolio weergaven"
+            >
+              Portfolio <span>{saved?.name ?? template}</span> ⌄
+            </button>
+            <div id="view-list" className="work-panel" popover="auto">
+              <strong>Weergaven</strong>
+              <div className="mode-buttons">
+                {[
+                  ["tree", "Structuur"],
+                  ["flat", "Tabel"],
+                  ["board", "Kanban"],
+                ].map(([key, name]) => (
+                  <button
+                    key={key}
+                    aria-pressed={mode === key}
+                    onClick={() => {
+                      switchMode(key!)
+                      closePanel("view-list")
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {mode === "tree" && (
+                <div className="level-list">
+                  {["Hoofdstukken", "Clusters", "Projecten", "Onderwerpen"]
+                    .slice(0, small ? 3 : 4)
+                    .map((v, i) => (
+                      <button
+                        key={v}
+                        aria-pressed={level === i + 1}
+                        aria-label={"Niveau " + (i + 1) + " · " + v}
+                        onClick={() => {
+                          setLevel(i + 1)
+                          setExceptions(new Set())
+                          closePanel("view-list")
+                        }}
+                      >
+                        {i + 1} · {v}
+                      </button>
+                    ))}
+                </div>
+              )}
+              <strong>Projectoverzicht</strong>
+              <button
+                onClick={() => {
+                  chooseView()
+                  closePanel("view-list")
+                }}
+              >
+                Standaard
+              </button>
+              {presets}
+              <button
+                onClick={() => switchMode("/planning?weergave=capaciteit")}
+              >
+                Teamplanning ↗
+              </button>
+              <button onClick={() => switchMode("/budget")}>
+                Financieel ↗
+              </button>
+              {views.length > 0 && <strong>Opgeslagen weergaven</strong>}
+              {views.map((v) => (
                 <button
-                  key={v}
-                  title={v}
-                  aria-label={"Niveau " + (i + 1) + " · " + v}
-                  aria-pressed={level === i + 1}
+                  key={v.id}
+                  aria-pressed={saved?.id === v.id}
                   onClick={() => {
-                    setLevel(i + 1)
-                    setExceptions(new Set())
+                    chooseView(v.id)
+                    closePanel("view-list")
                   }}
                 >
-                  {i + 1}
+                  {v.name}
                 </button>
-              ),
+              ))}
+              <button popoverTarget="view-settings">Weergaven beheren…</button>
+            </div>
+            <label className={"context-search" + (search ? " filled" : "")}>
+              <Icon name="search" />
+              <input
+                type="search"
+                aria-label="Zoekterm"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    onSearch("")
+                    e.currentTarget.blur()
+                  }
+                }}
+                placeholder="Zoek in portfolio…"
+                value={search}
+                onChange={(e) => onSearch(e.target.value)}
+              />
+            </label>
+            {canUndo && (
+              <button
+                title="Ongedaan maken (Ctrl+Z)"
+                aria-label="Ongedaan maken"
+                onClick={undo}
+              >
+                <Icon name="undo" />
+              </button>
             )}
-          </div>
+            <button
+              aria-label="Filters"
+              title="Filters"
+              popoverTarget="filter-menu"
+            >
+              <Icon name="filter" />
+              <span>Filters</span>
+              {filterTotal > 0 && <b>{filterTotal}</b>}
+            </button>
+            <div className="work-panel" popover="auto" id="filter-menu">
+              <strong>Filters</strong>
+              {small && (
+                <button
+                  className="panel-done"
+                  popoverTarget="filter-menu"
+                  popoverTargetAction="hide"
+                >
+                  Gereed
+                </button>
+              )}
+              {children}
+              {Object.entries(fieldFilter).map(
+                ([k, v]) =>
+                  v && (
+                    <button
+                      key={k}
+                      onClick={() =>
+                        setFieldFilter({ ...fieldFilter, [k]: "" })
+                      }
+                    >
+                      {title(k)} · {v} ×
+                    </button>
+                  ),
+              )}
+              {filterTotal > 0 && (
+                <button className="reset-all" onClick={reset}>
+                  Alles wissen
+                </button>
+              )}
+            </div>
+            {!kanban && (
+              <>
+                <button
+                  aria-label="Kolommen"
+                  popoverTarget="column-menu"
+                  title="Kolommen"
+                >
+                  <Icon name="columns" />
+                  <span>Kolommen</span>
+                </button>
+                <div className="work-panel" popover="auto" id="column-menu">
+                  <strong>{small ? "Mobiele velden" : "Kolommen"}</strong>
+                  {small && (
+                    <button
+                      className="panel-done"
+                      popoverTarget="column-menu"
+                      popoverTargetAction="hide"
+                    >
+                      Gereed
+                    </button>
+                  )}
+                  <ColumnPicker
+                    columns={cols.slice(2)}
+                    available={available}
+                    title={title}
+                    mobile={small}
+                    phone={phone}
+                    setPhone={(phone) => setLayout({ ...layout, phone })}
+                    change={changeColumns}
+                    freeze={freeze}
+                    pinned={pinned}
+                    reset={() =>
+                      setLayout({ ...layout, pinned: [], widths: {} })
+                    }
+                    add={() => {
+                      closePanel("column-menu")
+                      setAdding(true)
+                    }}
+                  />
+                </div>
+              </>
+            )}
+            <button
+              aria-label="Weergave instellen"
+              popoverTarget="view-settings"
+              title="Weergave instellen"
+            >
+              <Icon name="sliders" />
+              <span>Weergave</span>
+            </button>
+            <div className="work-panel" popover="auto" id="view-settings">
+              <strong>Weergave instellen</strong>
+              {small && (
+                <button
+                  className="panel-done"
+                  popoverTarget="view-settings"
+                  popoverTargetAction="hide"
+                >
+                  Gereed
+                </button>
+              )}
+              {!small && (
+                <label>
+                  Rijhoogte
+                  <select
+                    aria-label="Rijhoogte"
+                    value={layout.height}
+                    onChange={(e) =>
+                      setLayout({ ...layout, height: Number(e.target.value) })
+                    }
+                  >
+                    <option value={26}>Compact</option>
+                    <option value={32}>Standaard</option>
+                    <option value={40}>Ruim</option>
+                  </select>
+                </label>
+              )}
+              {settings(
+                Object.fromEntries(
+                  Object.entries(fieldFilter)
+                    .filter(([, v]) => v)
+                    .map(([k, v]) => ["column." + k, v]),
+                ),
+              )}
+            </div>
+            <button
+              className="add-project"
+              aria-label="+ Nieuw project"
+              title="Nieuw project"
+              onClick={() => navigate("/projects/new")}
+            >
+              <Icon name="plus" />
+              <span>Project</span>
+            </button>
+          </div>,
+          slot,
         )}
-        <input
-          type="search"
-          aria-label="Zoekterm"
-          placeholder="Zoek in portfolio…"
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-        />
-        {children}
-        {!small && !kanban && (
-          <select
-            aria-label="Rijhoogte"
-            value={layout.height}
-            onChange={(e) => {
-              const next = { ...layout, height: Number(e.target.value) }
-              setLayout(next)
-              saveLayout(pref, next)
-            }}
+
+      {menu && (
+        <div className="grid-context" style={{ left: menu.x, top: menu.y }}>
+          <button
+            onClick={() =>
+              setView({ ...view, sortBy: menu.key, sortDirection: "asc" })
+            }
           >
-            <option value={26}>Compact</option>
-            <option value={32}>Standaard</option>
-            <option value={40}>Ruim</option>
-          </select>
-        )}
-        <button
-          type="button"
-          disabled={!canUndo}
-          onClick={undo}
-          title="Ongedaan maken (Ctrl+Z)"
-          aria-label="Ongedaan maken"
-        >
-          ↶
-        </button>
-        <button
-          className="new-project"
-          onClick={() => navigate("/projects/new")}
-        >
-          + Nieuw project
-        </button>
-      </div>
+            Oplopend sorteren
+          </button>
+          <button
+            onClick={() =>
+              setView({ ...view, sortBy: menu.key, sortDirection: "desc" })
+            }
+          >
+            Aflopend sorteren
+          </button>
+          <button onClick={() => setFilterKey(menu.key)}>Kolom filteren</button>
+          {available.includes(menu.key) && (
+            <>
+              <button onClick={() => freeze(menu.key)}>
+                {pinned.includes(menu.key)
+                  ? "Kolom losmaken"
+                  : "Kolom vastzetten"}
+              </button>
+              <button
+                onClick={() =>
+                  changeColumns(free.filter((k) => k !== menu.key))
+                }
+              >
+                Kolom verbergen
+              </button>
+            </>
+          )}
+          <button onClick={() => setAdding(true)}>Kolom toevoegen</button>
+        </div>
+      )}
       {error && (
         <div role="alert" className="sheet-error">
           {error}
@@ -891,12 +1173,15 @@ export function PortfolioGrid({
                   {line.row.project.code} · {line.row.project.title}
                 </strong>
                 <span>
-                  {line.row.coordinator?.displayName ?? "Niet toegewezen"} ·{" "}
-                  {line.row.project.status}
+                  {phone
+                    .map((k) => text(line.row, k))
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
-                {line.row.overdueActionCount > 0 && (
-                  <b>{line.row.overdueActionCount} te laat</b>
-                )}
+                {!phone.includes("overdue") &&
+                  line.row.overdueActionCount > 0 && (
+                    <b>{line.row.overdueActionCount} te laat</b>
+                  )}
               </button>
             ),
           )}
@@ -955,6 +1240,15 @@ export function PortfolioGrid({
                     <th
                       key={k}
                       data-col={k}
+                      style={sticky(k)}
+                      onContextMenu={(e) => {
+                        e.preventDefault()
+                        setMenu({
+                          key: k,
+                          x: Math.min(e.clientX, window.innerWidth - 205),
+                          y: Math.min(e.clientY, window.innerHeight - 225),
+                        })
+                      }}
                       className={drop === k ? "drop" : ""}
                       aria-sort={
                         sorted
@@ -1100,7 +1394,7 @@ export function PortfolioGrid({
                         )}
                       </td>
                       {cols.slice(2).map((k) => (
-                        <td key={k} className="numeric">
+                        <td key={k} style={sticky(k)} className="numeric">
                           {aggregate(line.rows, k)}
                         </td>
                       ))}
@@ -1157,6 +1451,8 @@ export function PortfolioGrid({
                             key={key}
                             id={cellId(cell)}
                             data-col={key}
+                            style={sticky(key)}
+                            data-pinned={pinned.includes(key) || undefined}
                             title={value}
                             tabIndex={
                               current || (!range && !index && i === 1) ? 0 : -1
@@ -1296,17 +1592,9 @@ export function PortfolioGrid({
         <span>
           {filtered.length} van {total} projecten
         </span>
-        <span>{checked.length} geselecteerd</span>
-        <button onClick={reset} disabled={!filterTotal}>
-          {filterTotal} filters{filterTotal ? " ×" : ""}
-        </button>
-        {!small && (
-          <span>
-            {active
-              ? title(active.key) +
-                (editable(active.key) ? " · F2 bewerken" : " · alleen lezen")
-              : "Klik op een code voor het dossier"}
-          </span>
+        {checked.length > 0 && <span>{checked.length} geselecteerd</span>}
+        {filterTotal > 0 && (
+          <button onClick={reset}>{filterTotal} filters ×</button>
         )}
       </footer>
     </div>

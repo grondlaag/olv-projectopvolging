@@ -229,12 +229,21 @@ function PortfolioWorkspace() {
     const selected =
       customization(current.records).portfolioViews.find((v) => v.id === id) ??
       emptyPortfolioView()
+    if (!id) {
+      const local = readLayout(layoutKey(current.records.config[0]!.dataSetId))
+      if (local.order?.length) selected.columns = local.order
+      selected.sortBy = local.sort ?? selected.sortBy
+      selected.sortDirection = local.direction ?? selected.sortDirection
+    }
     setView(selected)
     updateFilters({
       ...defaultPortfolioFilters,
       ...selected.filters,
     } as PortfolioFilters)
-    useAppStore.getState().replaceDomainState(selectPortfolioView(current, id))
+    if (customization(current.records).selectedPortfolioViewId !== id)
+      useAppStore
+        .getState()
+        .replaceDomainState(selectPortfolioView(current, id))
   }
 
   function inspectProject(projectId: UUID) {
@@ -309,6 +318,86 @@ function PortfolioWorkspace() {
 
   return (
     <PortfolioGrid
+      presets={
+        <>
+          {[
+            {
+              name: "Bouwoverleg",
+              columns: [
+                "project",
+                "coordinator",
+                "phase",
+                "plannedEndDate",
+                "topics",
+                "actions",
+                "overdue",
+              ],
+              sortBy: "plannedEndDate",
+            },
+            {
+              name: "Directie",
+              columns: [
+                "project",
+                "status",
+                "size",
+                "coordinator",
+                "plannedEndDate",
+                "progressPercent",
+                "overdue",
+              ],
+              sortBy: "plannedEndDate",
+            },
+            {
+              name: "Aandachtspunten",
+              columns: [
+                "project",
+                "status",
+                "coordinator",
+                "plannedEndDate",
+                "overdue",
+                "actions",
+                "topics",
+              ],
+              sortBy: "overdue",
+            },
+          ].map((preset) => (
+            <button
+              key={preset.name}
+              onClick={() => {
+                setView({
+                  ...emptyPortfolioView(),
+                  ...preset,
+                  grouping: preset.sortBy === "overdue" ? "none" : "hierarchy",
+                  sortDirection: preset.sortBy === "overdue" ? "desc" : "asc",
+                })
+                updateFilters(defaultPortfolioFilters)
+              }}
+            >
+              {preset.name}
+            </button>
+          ))}
+        </>
+      }
+      key={view.id}
+      settings={(extra: Record<string, string>) => (
+        <PortfolioViewControls
+          view={{
+            ...view,
+            filters: {
+              ...Object.fromEntries(
+                Object.entries(filters).filter(
+                  ([key]) => !key.startsWith("column."),
+                ),
+              ),
+              ...extra,
+            },
+          }}
+          fields={customFields}
+          onChange={setView}
+          onSelect={chooseView}
+        />
+      )}
+      chooseView={chooseView}
       rows={filteredRows}
       total={rows.length}
       view={view}
@@ -325,6 +414,7 @@ function PortfolioWorkspace() {
       }}
     >
       <FilterPanel
+        defaultOpen
         activeFilters={activeFilters}
         onClear={() => {
           updateFilters(defaultPortfolioFilters)
@@ -458,13 +548,6 @@ function PortfolioWorkspace() {
           }
         />
       </FilterPanel>
-
-      <PortfolioViewControls
-        view={{ ...view, filters: { ...filters } }}
-        fields={customFields}
-        onChange={setView}
-        onSelect={chooseView}
-      />
     </PortfolioGrid>
   )
 }

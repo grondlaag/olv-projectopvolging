@@ -1,29 +1,7 @@
-.app-shell:has(.sheet) {
-  --header-height: 42px;
-  --control-height-md: 32px;
-  --color-paper: #fafaf8;
-  --color-panel: #f0f0ed;
-  --color-elevated: white;
-  --color-border: #e2e2de;
-  --color-ink: #252522;
-  --radius-sm: 3px;
-}
 .app-shell__main:has(.sheet) {
   max-width: none;
   width: 100%;
   padding: 0;
-}
-.app-shell:has(.sheet) .app-header {
-  padding: 3px 10px;
-}
-.app-shell:has(.sheet) .app-header__session .button {
-  font-size: 13px;
-}
-.app-shell:has(.sheet) .app-header__search-control {
-  min-height: 32px;
-}
-.app-shell:has(.sheet) .app-header__search .button {
-  min-height: 30px;
 }
 .main-navigation[data-collapsed="true"] {
   --rail: 50px;
@@ -42,7 +20,7 @@
   min-height: 300px;
   font-size: 13px;
   background: white;
-  --line: 1px solid #e2e2de;
+  --line: 1px solid #eceef0;
   --pinned: calc(32px + var(--code) + var(--name));
 }
 .sheet :is(button, input, select) {
@@ -67,7 +45,6 @@
   outline: 2px solid #a48a20;
   outline-offset: -2px;
 }
-.sheet-tools,
 .sheet-edit,
 .sheet-foot {
   display: flex;
@@ -79,15 +56,6 @@
   font-size: 12px;
   background: #fafaf8;
 }
-.sheet-tools h1 {
-  font-size: 14px;
-  letter-spacing: -0.3px;
-  margin: 0 5px 0 0;
-}
-.sheet-tools > :is(button, input, select),
-.levels,
-.sheet-tools .portfolio-view-controls > summary,
-.sheet-tools .filter-panel summary,
 .sheet-edit :is(input, button, select) {
   height: 28px;
   min-height: 28px;
@@ -96,89 +64,6 @@
   background: white;
   padding: 0 7px;
   line-height: 26px;
-}
-.sheet-tools .levels {
-  display: flex;
-  padding: 0;
-  overflow: hidden;
-}
-.sheet-tools .levels button {
-  width: 26px;
-  border-right: var(--line);
-}
-.sheet-tools .levels button[aria-pressed="true"] {
-  background: #252522;
-  color: white;
-}
-.sheet-tools > input {
-  flex: 1;
-  min-width: 120px;
-  max-width: 22rem;
-}
-.sheet-tools .new-project {
-  margin-left: auto;
-  background: #f2d96b;
-  border-color: #c5a52d;
-  font-weight: 600;
-}
-.sheet-tools .filter-panel,
-.sheet-tools .filter-panel__disclosure {
-  border: none;
-  background: transparent;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.sheet-tools .filter-panel summary {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.sheet-tools .filter-panel .collapsible__summary {
-  font-size: 11px;
-}
-.sheet-tools .collapsible__chevron {
-  width: 14px;
-  height: 20px;
-}
-.sheet-tools .portfolio-view-controls {
-  margin: 0;
-  min-width: 0;
-}
-.sheet-tools .portfolio-view-controls > summary {
-  display: list-item;
-  cursor: pointer;
-  max-width: 215px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 500;
-  list-style-position: inside;
-}
-.sheet-tools .filter-panel__chips {
-  margin: 0;
-  max-width: 25rem;
-  overflow-wrap: anywhere;
-}
-.sheet-tools:has(details[open]) {
-  overflow: auto;
-  max-height: 55%;
-  align-items: flex-start;
-}
-.sheet-tools .filter-panel:has(details[open]),
-.sheet-tools .portfolio-view-controls[open] {
-  flex-basis: 100%;
-  order: 10;
-}
-.sheet-tools .custom-fields,
-.sheet-tools .collapsible__content {
-  padding: 8px;
-  background: #fff;
-  border: var(--line);
-}
-.sheet-tools :is(.custom-fields, .collapsible__content) button {
-  border: var(--line);
-  padding: 3px 6px;
 }
 .sheet-edit {
   background: #fff5c7;
@@ -194,7 +79,7 @@
   gap: 14px;
   color: #545451;
   font-size: 11px;
-  min-height: 26px;
+  min-height: 22px;
 }
 .sheet-foot span:last-child {
   margin-left: auto;
@@ -239,10 +124,10 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  height: 30px;
+  height: 28px;
   font-weight: 600;
   font-size: 12px;
-  background: #f0f0ed;
+  background: #f7f8f9;
   padding: 0;
 }
 .sheet-scroll th > div {
@@ -313,13 +198,13 @@
   accent-color: #927b19;
 }
 .sheet-scroll .group td {
-  background: #f3f3f0;
+  background: #f4f6f8;
   font-weight: 600;
-  height: 26px;
+  height: 24px;
 }
 .sheet-scroll .chapter td {
-  background: #e5e5e0;
-  height: 28px;
+  background: #e9ecf0;
+  height: 24px;
   font-weight: 650;
 }
 .sheet-scroll .cluster td:first-child {
@@ -434,7 +319,7 @@
 .board section {
   flex: 0 0 230px;
   overflow: auto;
-  background: #f0f0ed;
+  background: #f7f8f9;
   padding: 8px;
 }
 .board h2 {
@@ -468,11 +353,11 @@
   border-bottom: var(--line);
 }
 .mobile-projects .chapter {
-  background: #e5e5e0;
+  background: #e9ecf0;
   font-weight: 600;
 }
 .mobile-projects .cluster {
-  background: #f3f3f0;
+  background: #f4f6f8;
   padding-left: 18px;
 }
 .mobile-row strong {
@@ -483,50 +368,4 @@
 .mobile-row b {
   font-size: 12px;
   margin-right: 8px;
-}
-@media (max-width: 64rem) {
-  .sheet {
-    height: calc(100dvh - var(--workspace-top));
-  }
-}
-@media (max-width: 54rem) {
-  .app-shell:has(.sheet) .app-header {
-    padding: 6px;
-  }
-  .sheet-tools {
-    gap: 4px;
-    padding: 5px;
-  }
-  .sheet-tools > :is(button, input, select),
-  .sheet-tools .portfolio-view-controls > summary,
-  .sheet-tools .filter-panel summary {
-    min-height: 32px;
-    line-height: 30px;
-  }
-  .sheet-foot {
-    gap: 4px;
-  }
-}
-@media (max-width: 640px) {
-  .sheet-tools > input {
-    order: 4;
-    flex: 1 0 100%;
-    max-width: none;
-  }
-  .sheet-tools > .filter-panel,
-  .sheet-tools > .portfolio-view-controls {
-    order: 5;
-  }
-  .sheet-tools .portfolio-view-controls > summary {
-    max-width: 178px;
-  }
-  .sheet-tools h1 {
-    font-size: 13px;
-  }
-  .sheet-tools .new-project {
-    padding-inline: 4px;
-  }
-  .sheet-tools .filter-panel__chips {
-    max-width: 14rem;
-  }
 }

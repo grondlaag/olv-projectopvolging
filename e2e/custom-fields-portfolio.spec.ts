@@ -88,8 +88,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .getByRole("navigation", { name: "Hoofdnavigatie" })
     .getByRole("link", { name: "Portfolio", exact: true })
     .click()
-  await page.locator(".portfolio-view-controls > summary").click()
-  await page.getByText("Kolommen kiezen en ordenen", { exact: true }).click()
+  await page.getByLabel("Kolommen", { exact: true }).click()
   await page
     .getByRole("checkbox", { name: "Kolom Begrotingscode", exact: true })
     .check()
@@ -99,6 +98,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page
     .getByRole("button", { name: "Begrotingscode naar links", exact: true })
     .click()
+  await page.getByLabel("Weergave instellen").click()
   await page.getByLabel("Naam weergave", { exact: true }).fill("Begroting")
   await page
     .getByLabel("Sorteren op", { exact: true })
@@ -113,7 +113,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     name: "PRJ-CUSTOM Veldentest eigenschappen openen",
   })
   await expect(row.locator("../..")).toContainText("001-AB")
-  await page.locator(".portfolio-view-controls > summary").click()
+  await page.keyboard.press("Escape")
   await page.screenshot({
     path: "test-results/custom-portfolio-desktop.png",
     fullPage: true,
@@ -121,7 +121,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(row).toBeVisible()
   const headingBounds = await page
-    .getByRole("heading", { name: "Portfolio", exact: true })
+    .getByLabel("Portfolio weergaven")
     .boundingBox()
   expect(headingBounds!.x).toBeGreaterThanOrEqual(0)
   await expect(page.locator(".portfolio-page")).toHaveJSProperty(
@@ -154,6 +154,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     "001-AB",
   )
 
+  await page.getByLabel("Bestandsmenu").click()
   await page.getByRole("button", { name: "JSON openen", exact: true }).click()
   dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await dialog.locator('input[type="file"]').setInputFiles(exported)
@@ -165,9 +166,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .getByRole("navigation", { name: "Hoofdnavigatie" })
     .getByRole("link", { name: "Portfolio", exact: true })
     .click()
-  await expect(
-    page.locator(".portfolio-view-controls > summary"),
-  ).toContainText("Begroting")
+  await expect(page.locator(".switch-view")).toContainText("Begroting")
   await expect(row.locator("../..")).toContainText("001-AB")
   await expect(page.locator(".sheet-scroll thead")).not.toContainText("Site")
   await expect(page.locator(".portfolio-chapter")).toHaveCount(0)

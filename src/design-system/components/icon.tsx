@@ -12,10 +12,19 @@ export type IconName =
   | "plus"
   | "open"
   | "download"
+  | "columns"
+  | "filter"
+  | "sliders"
+  | "undo"
   | "panel"
   | "recent"
 
 const paths: Record<IconName, string> = {
+  columns: "M3 4h18v16H3zM9 4v16M15 4v16",
+  filter: "M3 5h18M6 12h12M10 19h4",
+  sliders:
+    "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  undo: "M9 4 4 9l5 5M4 9h11a5 5 0 0 1 0 10h-4",
   panel: "M3 4h18v16H3zM9 4v16",
   recent: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
   dashboard: "M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z",

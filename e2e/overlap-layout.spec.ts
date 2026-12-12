@@ -30,7 +30,7 @@ test("lange namen en bewerkpanelen blijven bereikbaar op smalle schermen", async
       .locator(".app-header")
       .evaluate((header) => {
         const brand = header
-          .querySelector(".app-header__mark")!
+          .querySelector(".app-header__mark, .olv-file")!
           .getBoundingClientRect()
         const actions = header
           .querySelector(".app-header__session")!

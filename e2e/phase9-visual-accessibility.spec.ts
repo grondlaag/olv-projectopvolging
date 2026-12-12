@@ -166,12 +166,18 @@ test("fase 9 productiepreview blijft rustig, responsive en toetsenbordbruikbaar"
         await expect(page.locator(".kpi-strip")).toHaveCount(0)
         await expect(page.locator(".sheet-foot")).toContainText("projecten")
       } else await expect(page.locator(".kpi-strip")).toBeVisible()
-      const filterRegion = page.getByRole("region", { name: "Filters" })
-      await expect(filterRegion).toBeVisible()
-      await expect(filterRegion.locator("details")).not.toHaveAttribute(
-        "open",
-        "",
-      )
+      if (surface.name === "portfolio") {
+        await expect(
+          page.getByRole("button", { name: "Filters", exact: true }),
+        ).toBeVisible()
+      } else {
+        const filterRegion = page.getByRole("region", { name: "Filters" })
+        await expect(filterRegion).toBeVisible()
+        await expect(filterRegion.locator("details")).not.toHaveAttribute(
+          "open",
+          "",
+        )
+      }
     }
     await assertAccessibleSurface(page)
     await page.screenshot({

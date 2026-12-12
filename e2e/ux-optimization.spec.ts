@@ -52,10 +52,7 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
   await expect(
     page.getByRole("region", { name: "Filters" }).getByLabel("Status"),
   ).not.toBeVisible()
-  await page
-    .getByRole("region", { name: "Filters" })
-    .getByText("Filters", { exact: true })
-    .click()
+  await page.getByRole("button", { name: "Filters", exact: true }).click()
   await expect(
     page.getByRole("region", { name: "Filters" }).getByLabel("Status"),
   ).toBeVisible()
@@ -70,6 +67,7 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
     fullPage: true,
   })
 
+  await page.keyboard.press("Escape")
   await page.locator(".portfolio-row--project .code-link").first().click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page.locator(".main-navigation__quick > summary").click()

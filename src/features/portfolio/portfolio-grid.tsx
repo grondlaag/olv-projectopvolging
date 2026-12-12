@@ -1,0 +1,1314 @@
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type KeyboardEvent,
+  type CSSProperties,
+} from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { useAppStore } from "../../app/state/app-store"
+import {
+  projectStatuses,
+  projectSizes,
+  type UUID,
+  type PortfolioView,
+  type CustomFieldDefinition,
+  type CustomFieldType,
+} from "../../domain"
+import { columnValue } from "../../application/queries/custom-portfolio-query"
+import {
+  groupPortfolioRows,
+  type PortfolioProjectRow as Row,
+} from "../../application/queries"
+import {
+  editPortfolio,
+  editable,
+  type Change,
+} from "../../application/services/portfolio-edit"
+import {
+  fieldTypeLabels,
+  saveField,
+  fieldsFor,
+  valueLabel,
+} from "../../application/services/customization-service"
+import type { NormalizedDomainState } from "../../application/services"
+import {
+  widths,
+  labelOverrides,
+  layoutKey,
+  readLayout,
+  saveLayout,
+} from "./grid-layout"
+import "./grid.css"
+
+interface Props {
+  rows: readonly Row[]
+  total: number
+  view: PortfolioView
+  setView: (v: PortfolioView) => void
+  fields: CustomFieldDefinition[] | readonly CustomFieldDefinition[]
+  labels: Map<string, string>
+  inspect: (id: UUID) => void
+  filterCount: number
+  search: string
+  onSearch: (s: string) => void
+  clear: () => void
+  children: ReactNode
+}
+type Cell = { id: UUID; key: string }
+type Section = {
+  kind: "chapter" | "cluster"
+  id: string
+  title: string
+  code: string
+  rows: readonly Row[]
+  link?: string
+}
+type Line = Section | { kind: "project"; row: Row }
+const counts = ["actions", "overdue", "topics"]
+function text(row: Row, key: string) {
+  const v = columnValue(row, key)
+  if (v === undefined) return ""
+  if (key.endsWith("Date"))
+    return String(v).replace(/^(\d+)-(\d+)-(\d+)$/, "$3/$2/$1")
+  if (key === "progressPercent") return String(v).replace(".", ",") + "%"
+  return valueLabel(v)
+}
+const cellId = (c: Cell) => "cell-" + c.id + "-" + c.key
+function focus(c: Cell) {
+  requestAnimationFrame(() => document.getElementById(cellId(c))?.focus())
+}
+function same(c: Cell | undefined, id: UUID, key: string) {
+  return c?.id === id && c.key === key
+}
+function selectionRange(
+  active: Cell | undefined,
+  anchor: Cell | undefined,
+  projects: Row[],
+  columns: string[],
+) {
+  if (!active) return
+  const start = anchor ?? active
+  const a = projects.findIndex((r) => r.project.id === start.id),
+    b = projects.findIndex((r) => r.project.id === active.id)
+  const x = columns.indexOf(start.key),
+    y = columns.indexOf(active.key)
+  if (Math.min(a, b, x, y) < 0) return
+  return {
+    top: Math.min(a, b),
+    bottom: Math.max(a, b),
+    left: Math.min(x, y),
+    right: Math.max(x, y),
+  }
+}
+function aggregate(rows: readonly Row[], key: string) {
+  if (!counts.includes(key)) return ""
+  return rows.reduce((v, r) => v + Number(columnValue(r, key)), 0) || ""
+}
+export function PortfolioGrid({
+  rows,
+  total,
+  view,
+  setView,
+  fields,
+  labels,
+  inspect,
+  filterCount,
+  search,
+  onSearch,
+  clear,
+  children,
+}: Props) {
+  const navigate = useNavigate()
+  const state = useAppStore((s) => s.session!.state)
+  const replace = useAppStore((s) => s.replaceDomainState)
+  const dataset = state.records.config[0]!.dataSetId
+  const pref = layoutKey(dataset)
+  const [layout, setLayout] = useState(() => readLayout(pref))
+  const [level, setLevel] = useState(3)
+  const [kanban, setKanban] = useState(false)
+  const [exceptions, setExceptions] = useState(new Set<string>())
+  const [selected, setSelected] = useState(new Set<UUID>())
+  const [active, setActive] = useState<Cell>()
+  const [anchor, setAnchor] = useState<Cell>()
+  const [editing, setEditing] = useState<Cell & { value: string }>()
+  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>({})
+  const [filterKey, setFilterKey] = useState("")
+  const [error, setError] = useState("")
+  const [context, setContext] = useState<{ x: number; y: number; cell: Cell }>()
+  const [bulk, setBulk] = useState("")
+  const [adding, setAdding] = useState(false)
+  const [fieldType, setFieldType] = useState<CustomFieldType>("text")
+  const [drag, setDrag] = useState("")
+  const [drop, setDrop] = useState("")
+  const [card, setCard] = useState<UUID>()
+  const history = useRef<
+    { before: NormalizedDomainState; after: NormalizedDomainState }[]
+  >([])
+  const grid = useRef<HTMLDivElement>(null)
+  const editor = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
+  const [small, setSmall] = useState(
+    () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 640px)").matches,
+  )
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return
+    const m = window.matchMedia("(max-width: 640px)")
+    const change = () => setSmall(m.matches)
+    m.addEventListener?.("change", change)
+    return () => m.removeEventListener?.("change", change)
+  }, [])
+  useEffect(() => {
+    if (!context) return
+    const close = () => setContext(undefined)
+    window.addEventListener("click", close)
+    return () => window.removeEventListener("click", close)
+  }, [context])
+  useEffect(() => {
+    if (!view.name)
+      saveLayout(pref, {
+        ...layout,
+        order: view.columns,
+        sort: view.sortBy,
+        direction: view.sortDirection,
+      })
+  }, [pref, layout, view])
+  const cols = [
+    "code",
+    "title",
+    ...view.columns.filter(
+      (k) => !["project", "code", "title"].includes(k) && labels.has(k),
+    ),
+  ]
+  const title = (k: string) => labelOverrides[k] ?? labels.get(k) ?? k
+  const width = (k: string) => layout.widths[k] ?? widths[k] ?? 128
+  function resize(k: string, w: number) {
+    const next = {
+      ...layout,
+      widths: {
+        ...layout.widths,
+        [k]: Math.min(560, Math.max(k === "title" ? 145 : 60, Math.round(w))),
+      },
+    }
+    setLayout(next)
+    saveLayout(pref, next)
+  }
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        Object.entries(fieldFilter).every(
+          ([k, s]) => !s || text(r, k).toLowerCase().includes(s.toLowerCase()),
+        ),
+      ),
+    [rows, fieldFilter],
+  )
+  const expanded = (id: string, min: number) =>
+    level >= min !== exceptions.has(id)
+  function toggle(id: string) {
+    const next = new Set(exceptions)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setExceptions(next)
+  }
+  const lines: Line[] = []
+  function projects(items: readonly Row[]) {
+    for (const row of items) lines.push({ kind: "project", row })
+  }
+  if (view.grouping === "none") projects(filtered)
+  else
+    for (const { chapter, clusters } of groupPortfolioRows(filtered, true)) {
+      lines.push({
+        kind: "chapter",
+        id: chapter.id,
+        code: chapter.code,
+        title: chapter.title,
+        rows: clusters.flatMap((c) => c.projects),
+      })
+      if (!expanded(chapter.id, 2)) continue
+      for (const c of clusters) {
+        const id = chapter.id + "/" + c.id
+        lines.push({
+          kind: "cluster",
+          id,
+          title: c.title,
+          code: c.cluster?.code ?? "",
+          rows: c.projects,
+          ...(c.cluster ? { link: "/clusters/" + c.id } : {}),
+        })
+        if (expanded(id, 3)) projects(c.projects)
+      }
+    }
+  const visible = lines.flatMap((l) => (l.kind === "project" ? [l.row] : []))
+  const indices = new Map(visible.map((r, i) => [r.project.id, i]))
+  const checked = visible.filter((r) => selected.has(r.project.id))
+  const range = selectionRange(active, anchor, visible, cols)
+  const canUndo = history.current.at(-1)?.after === state
+  function publish(next: NormalizedDomainState) {
+    if (!canUndo) history.current = []
+    history.current = [
+      ...history.current.slice(-9),
+      { before: state, after: next },
+    ]
+    replace(next)
+    setError("")
+  }
+  function undo() {
+    if (!canUndo) return
+    const prev = history.current.pop()!
+    replace(prev.before)
+    const valid = new Set(
+      fieldsFor(prev.before.records, "projects").map((f) => "custom:" + f.id),
+    )
+    const keep = (k: string) => !k.startsWith("custom:") || valid.has(k)
+    if (!view.columns.every(keep) || !keep(view.sortBy)) {
+      setView({
+        ...view,
+        columns: view.columns.filter(keep),
+        sortBy: keep(view.sortBy) ? view.sortBy : "project",
+      })
+      setFieldFilter(
+        Object.fromEntries(
+          Object.entries(fieldFilter).filter(([k]) => keep(k)),
+        ),
+      )
+    }
+    setError("")
+    setEditing(undefined)
+  }
+  function commit(changes: Change[]) {
+    if (!changes.length) return false
+    if (
+      changes.length > 1 &&
+      !window.confirm(
+        `${changes.length} cellen wijzigen in ${new Set(changes.map((c) => c.id)).size} projecten?`,
+      )
+    )
+      return false
+    try {
+      publish(editPortfolio(state, changes))
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ongeldige wijziging.")
+      return false
+    }
+  }
+  function choose(c: Cell, extend = false) {
+    setAnchor(extend ? (anchor ?? active ?? c) : c)
+    setActive(c)
+    setContext(undefined)
+  }
+  function begin(c: Cell, initial?: string) {
+    const row = state.indices.projectById.get(c.id)
+    if (!row || !editable(c.key)) return
+    const raw =
+      c.key === "coordinator"
+        ? row.coordinatorActorId
+        : columnValue(visible[indices.get(c.id)!]!, c.key)
+    choose(c)
+    setError("")
+    setEditing({ ...c, value: initial ?? String(raw ?? "") })
+  }
+  function end(save: boolean, next?: Cell) {
+    if (!editing) return
+    const row = state.indices.projectById.get(editing.id)
+    if (!row || !indices.has(editing.id)) {
+      setEditing(undefined)
+      return
+    }
+    const old =
+      editing.key === "coordinator"
+        ? row?.coordinatorActorId
+        : columnValue(visible[indices.get(editing.id)!]!, editing.key)
+    if (
+      save &&
+      editing.value !== String(old ?? "") &&
+      !commit([{ id: editing.id, column: editing.key, value: editing.value }])
+    ) {
+      requestAnimationFrame(() => editor.current?.focus())
+      return
+    }
+    const target = next ?? editing
+    setEditing(undefined)
+    setError("")
+    if (next || !save) {
+      choose(target)
+      focus(target)
+    }
+  }
+  function neighbor(c: Cell, dx: number, dy: number, wrap = false) {
+    let x = cols.indexOf(c.key) + dx,
+      y = (indices.get(c.id) ?? 0) + dy
+    if (wrap && x === cols.length) {
+      x = 0
+      y++
+    }
+    if (wrap && x < 0) {
+      x = cols.length - 1
+      y--
+    }
+    const row = visible[y],
+      key = cols[x]
+    return row && key ? { id: row.project.id, key } : c
+  }
+  function moveKey(e: KeyboardEvent, c: Cell) {
+    if (e.key === "Escape") {
+      e.preventDefault()
+      end(false)
+      return
+    }
+    if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault()
+      const delta = e.shiftKey ? -1 : 1
+      end(
+        true,
+        e.key === "Enter" ? neighbor(c, 0, delta) : neighbor(c, delta, 0, true),
+      )
+    }
+  }
+  function keyDown(e: KeyboardEvent, c: Cell) {
+    if (editing) return
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault()
+      undo()
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const delta: Record<string, [number, number]> = {
+      ArrowDown: [0, 1],
+      ArrowUp: [0, -1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      Tab: [e.shiftKey ? -1 : 1, 0],
+      Enter: [0, 1],
+    }
+    if (e.key === "Enter" && c.key === "code") {
+      e.preventDefault()
+      inspect(c.id)
+      return
+    }
+    const d = delta[e.key]
+    if (d) {
+      const to = neighbor(c, d[0], d[1], e.key === "Tab")
+      if (e.key === "Tab" && to === c) return
+      e.preventDefault()
+      choose(to, e.shiftKey && e.key.startsWith("Arrow"))
+      focus(to)
+    } else if (e.key === "Escape") {
+      setContext(undefined)
+      setAnchor(c)
+      setError("")
+    } else if (e.key === "F2" || e.key.length === 1) {
+      e.preventDefault()
+      begin(c, e.key === "F2" ? undefined : e.key)
+    }
+  }
+  function options(key: string): [string, string][] | undefined {
+    if (key === "coordinator")
+      return state.records.actors
+        .filter((a) => a.active)
+        .map((a) => [a.id, a.displayName])
+    const field = fields.find((f) => "custom:" + f.id === key)
+    const list =
+      key === "status"
+        ? projectStatuses
+        : key === "size"
+          ? projectSizes
+          : field?.type === "choice"
+            ? field.options
+            : field?.type === "boolean"
+              ? ["true", "false"]
+              : undefined
+    return list?.map((x) => [
+      x,
+      field?.type === "boolean" ? (x === "true" ? "Ja" : "Nee") : x,
+    ])
+  }
+  function input(key: string, cell?: Cell) {
+    const opts = options(key)
+    const props = {
+      "aria-label": "Wijzig " + title(key),
+      value: cell ? editing!.value : bulk,
+      onChange: (
+        e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+      ) => {
+        if (cell) setEditing({ ...cell, value: e.target.value })
+        else setBulk(e.target.value)
+      },
+      ...(cell
+        ? {
+            autoFocus: true,
+            onBlur: () => end(true),
+            onKeyDown: (e: KeyboardEvent) => moveKey(e, cell),
+          }
+        : {}),
+    }
+    const ref = (el: HTMLInputElement | HTMLSelectElement | null) => {
+      if (cell) editor.current = el
+    }
+    return opts ? (
+      <select {...props} ref={ref}>
+        {key !== "status" ? (
+          <option value="">—</option>
+        ) : (
+          !cell && (
+            <option disabled value="">
+              Kies status…
+            </option>
+          )
+        )}
+        {opts.map(([v, label]) => (
+          <option value={v} key={v}>
+            {label}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <input
+        {...props}
+        ref={ref}
+        type={
+          key.endsWith("Date") ||
+          fields.some((f) => "custom:" + f.id === key && f.type === "date")
+            ? "date"
+            : "text"
+        }
+      />
+    )
+  }
+  function copy() {
+    if (!range) return ""
+    return visible
+      .slice(range.top, range.bottom + 1)
+      .map((r) =>
+        cols
+          .slice(range.left, range.right + 1)
+          .map((k) => text(r, k).replace(/[\r\n\t]/g, " "))
+          .join("\t"),
+      )
+      .join("\n")
+  }
+  function paste(value: string) {
+    if (!active || !range) return
+    const changes: Change[] = []
+    const matrix = value
+      .replace(/\r/g, "")
+      .replace(/\n$/, "")
+      .split("\n")
+      .map((line) => line.split("\t"))
+    for (const [dy, line] of matrix.entries())
+      for (const [dx, v] of line.entries()) {
+        const row = visible[range.top + dy],
+          key = cols[range.left + dx]
+        if (!row || !key || line.length !== matrix[0]!.length) {
+          setError("Het plakbereik past niet in de tabel.")
+          return
+        }
+        changes.push({ id: row.project.id, column: key, value: v })
+      }
+    commit(changes)
+  }
+  function select(id: UUID, extend: boolean, toggleOnly: boolean) {
+    const ids = new Set(toggleOnly ? selected : [])
+    const start = active ? indices.get(active.id) : undefined
+    const to = indices.get(id)!
+    if (extend && start !== undefined)
+      for (const r of visible.slice(
+        Math.min(start, to),
+        Math.max(start, to) + 1,
+      ))
+        ids.add(r.project.id)
+    else if (ids.has(id)) ids.delete(id)
+    else ids.add(id)
+    setSelected(ids)
+  }
+  function add(data: FormData) {
+    const name = String(data.get("name")).trim()
+    const id = crypto.randomUUID() as UUID
+    try {
+      if (
+        [...labels.values()].some((l) => l.toLowerCase() === name.toLowerCase())
+      )
+        throw Error("Deze kolom bestaat al.")
+      const next = saveField(state, {
+        entity: "projects",
+        id,
+        type: fieldType,
+        name,
+        required: false,
+        options: String(data.get("options") ?? "")
+          .split(";")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        description: "",
+        showInDetail: true,
+        availableInPortfolio: true,
+        order: fields.length,
+        archived: false,
+      })
+      publish(next)
+      setView({ ...view, columns: [...view.columns, "custom:" + id] })
+      setAdding(false)
+      requestAnimationFrame(() => {
+        if (grid.current) grid.current.scrollLeft = grid.current.scrollWidth
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Controleer het veld.")
+    }
+  }
+  function reorder(target: string) {
+    if (
+      !drag ||
+      drag === target ||
+      !view.columns.includes(drag) ||
+      !view.columns.includes(target)
+    )
+      return
+    const columns = [...view.columns]
+    const end = columns.indexOf(target)
+    columns.splice(columns.indexOf(drag), 1)
+    columns.splice(end, 0, drag)
+    setView({ ...view, columns })
+  }
+  function switchMode(mode: string) {
+    if (mode.startsWith("/")) {
+      navigate(mode)
+      return
+    }
+    setKanban(mode === "board")
+    if (mode !== "board")
+      setView({ ...view, grouping: mode === "flat" ? "none" : "hierarchy" })
+  }
+  const mode = kanban ? "board" : view.grouping === "none" ? "flat" : "tree"
+  const filterTotal =
+    filterCount + Object.values(fieldFilter).filter(Boolean).length
+  const bulkKey = active && editable(active.key) ? active.key : "status"
+  const reset = () => {
+    clear()
+    setFieldFilter({})
+    setFilterKey("")
+  }
+  return (
+    <div
+      className="portfolio-page sheet"
+      style={
+        {
+          "--rh": layout.height + "px",
+          "--code": width("code") + "px",
+          "--name": width("title") + "px",
+        } as CSSProperties
+      }
+    >
+      <div className="sheet-tools">
+        <h1>Portfolio</h1>
+        <select
+          aria-label="Werkweergave"
+          value={mode}
+          onChange={(e) => switchMode(e.target.value)}
+        >
+          <option value="tree">Structuur</option>
+          <option value="flat">Tabel</option>
+          <option value="board">Kanban</option>
+          <option value="/planning">Planning</option>
+          <option value="/planning?weergave=capaciteit">Capaciteit</option>
+          <option value="/budget">Budget</option>
+          <option value="/dashboard">Dashboard</option>
+        </select>
+        {mode === "tree" && !small && (
+          <div className="levels">
+            {["Hoofdstukken", "Clusters", "Projecten", "Onderwerpen"].map(
+              (v, i) => (
+                <button
+                  key={v}
+                  title={v}
+                  aria-label={"Niveau " + (i + 1) + " · " + v}
+                  aria-pressed={level === i + 1}
+                  onClick={() => {
+                    setLevel(i + 1)
+                    setExceptions(new Set())
+                  }}
+                >
+                  {i + 1}
+                </button>
+              ),
+            )}
+          </div>
+        )}
+        <input
+          type="search"
+          aria-label="Zoekterm"
+          placeholder="Zoek in portfolio…"
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+        />
+        {children}
+        {!small && !kanban && (
+          <select
+            aria-label="Rijhoogte"
+            value={layout.height}
+            onChange={(e) => {
+              const next = { ...layout, height: Number(e.target.value) }
+              setLayout(next)
+              saveLayout(pref, next)
+            }}
+          >
+            <option value={26}>Compact</option>
+            <option value={32}>Standaard</option>
+            <option value={40}>Ruim</option>
+          </select>
+        )}
+        <button
+          type="button"
+          disabled={!canUndo}
+          onClick={undo}
+          title="Ongedaan maken (Ctrl+Z)"
+          aria-label="Ongedaan maken"
+        >
+          ↶
+        </button>
+        <button
+          className="new-project"
+          onClick={() => navigate("/projects/new")}
+        >
+          + Nieuw project
+        </button>
+      </div>
+      {error && (
+        <div role="alert" className="sheet-error">
+          {error}
+          <button
+            onClick={() => {
+              setError("")
+              setEditing(undefined)
+            }}
+          >
+            Sluiten
+          </button>
+        </div>
+      )}
+      {filterKey && (
+        <div className="sheet-edit">
+          <label>
+            Filter op {title(filterKey)}{" "}
+            <input
+              autoFocus
+              value={fieldFilter[filterKey] ?? ""}
+              onChange={(e) =>
+                setFieldFilter({ ...fieldFilter, [filterKey]: e.target.value })
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Escape" || e.key === "Enter") setFilterKey("")
+              }}
+            />
+          </label>
+          <button onClick={() => setFilterKey("")}>Gereed</button>
+          <button
+            onClick={() => {
+              setFieldFilter({ ...fieldFilter, [filterKey]: "" })
+              setFilterKey("")
+            }}
+          >
+            Wissen
+          </button>
+        </div>
+      )}
+      {adding && (
+        <form
+          className="sheet-edit"
+          onSubmit={(e) => {
+            e.preventDefault()
+            add(new FormData(e.currentTarget))
+          }}
+        >
+          <input
+            name="name"
+            aria-label="Kolomnaam"
+            required
+            autoFocus
+            placeholder="Kolomnaam"
+          />
+          <select
+            aria-label="Veldtype"
+            value={fieldType}
+            onChange={(e) => setFieldType(e.target.value as CustomFieldType)}
+          >
+            {Object.entries(fieldTypeLabels).map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {fieldType === "choice" && (
+            <input
+              name="options"
+              required
+              placeholder="Opties met ; scheiden"
+            />
+          )}
+          <button>Toevoegen</button>
+          <button type="button" onClick={() => setAdding(false)}>
+            Annuleren
+          </button>
+        </form>
+      )}
+      {checked.length > 0 && !small && !kanban && (
+        <div className="sheet-edit">
+          {checked.length} geselecteerd
+          <select
+            aria-label="Kolom voor selectie"
+            value={bulkKey}
+            onChange={(e) => {
+              setBulk("")
+              choose({ id: checked[0]!.project.id, key: e.target.value })
+            }}
+          >
+            {cols.filter(editable).map((k) => (
+              <option value={k} key={k}>
+                {title(k)}
+              </option>
+            ))}
+          </select>
+          {input(bulkKey)}
+          <button
+            onClick={() => {
+              if (
+                commit(
+                  checked.map((r) => ({
+                    id: r.project.id,
+                    column: bulkKey,
+                    value: bulk,
+                  })),
+                )
+              )
+                setSelected(new Set())
+            }}
+          >
+            Toepassen
+          </button>
+          <button onClick={() => setSelected(new Set())}>
+            Selectie opheffen
+          </button>
+        </div>
+      )}
+      {!filtered.length ? (
+        <div className="sheet-edit">
+          Geen projecten binnen deze selectie{" "}
+          <button onClick={reset}>Filters wissen</button>
+        </div>
+      ) : kanban ? (
+        <div className="board">
+          {projectStatuses.map((status) => {
+            const items = filtered.filter((r) => r.project.status === status)
+            return (
+              <section
+                key={status}
+                onDragOver={(e) => {
+                  if (card) {
+                    e.preventDefault()
+                    setDrop(status)
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (card)
+                    commit([{ id: card, column: "status", value: status }])
+                  setCard(undefined)
+                  setDrop("")
+                }}
+                className={drop === status ? "drop" : ""}
+              >
+                <h2>
+                  {status} · {items.length}
+                </h2>
+                {items.map(({ project: p, coordinator }) => (
+                  <article
+                    key={p.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", p.code)
+                      setCard(p.id)
+                    }}
+                    onDragEnd={() => {
+                      setCard(undefined)
+                      setDrop("")
+                    }}
+                  >
+                    <button onClick={() => inspect(p.id)}>
+                      <b>{p.code}</b> {p.title}
+                    </button>
+                    <small>{coordinator?.displayName ?? "—"}</small>
+                    <select
+                      aria-label={"Verplaats " + p.code}
+                      value={status}
+                      onChange={(e) =>
+                        commit([
+                          { id: p.id, column: "status", value: e.target.value },
+                        ])
+                      }
+                    >
+                      {projectStatuses.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </article>
+                ))}
+              </section>
+            )
+          })}
+        </div>
+      ) : small ? (
+        <div className="mobile-projects">
+          {lines.map((line) =>
+            line.kind !== "project" ? (
+              <button
+                className={line.kind}
+                key={line.id}
+                onClick={() => toggle(line.id)}
+                aria-expanded={expanded(
+                  line.id,
+                  line.kind === "chapter" ? 2 : 3,
+                )}
+              >
+                {expanded(line.id, line.kind === "chapter" ? 2 : 3) ? "▾" : "▸"}{" "}
+                {line.title} · {line.rows.length}
+              </button>
+            ) : (
+              <button
+                className="mobile-row"
+                key={line.row.project.id}
+                onClick={() => inspect(line.row.project.id)}
+                aria-label={
+                  line.row.project.code +
+                  " " +
+                  line.row.project.title +
+                  " eigenschappen openen"
+                }
+              >
+                <strong>
+                  {line.row.project.code} · {line.row.project.title}
+                </strong>
+                <span>
+                  {line.row.coordinator?.displayName ?? "Niet toegewezen"} ·{" "}
+                  {line.row.project.status}
+                </span>
+                {line.row.overdueActionCount > 0 && (
+                  <b>{line.row.overdueActionCount} te laat</b>
+                )}
+              </button>
+            ),
+          )}
+        </div>
+      ) : (
+        <div
+          className="sheet-scroll"
+          ref={grid}
+          role="region"
+          aria-label="Projecttabel"
+          onCopy={(e) => {
+            if (!editing && range) {
+              e.preventDefault()
+              e.clipboardData.setData("text/plain", copy())
+            }
+          }}
+          onPaste={(e) => {
+            if (!editing && range) {
+              e.preventDefault()
+              paste(e.clipboardData.getData("text/plain"))
+            }
+          }}
+        >
+          <table style={{ width: cols.reduce((sum, k) => sum + width(k), 68) }}>
+            <colgroup>
+              <col style={{ width: 32 }} />
+              {cols.map((k) => (
+                <col
+                  key={k}
+                  style={{ width: k === "title" ? undefined : width(k) }}
+                />
+              ))}
+              <col style={{ width: 36 }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    aria-label="Alle zichtbare projecten selecteren"
+                    checked={
+                      !!visible.length && checked.length === visible.length
+                    }
+                    onChange={(e) =>
+                      setSelected(
+                        new Set(e.target.checked ? indices.keys() : []),
+                      )
+                    }
+                  />
+                </th>
+                {cols.map((k, i) => {
+                  const sorted =
+                    view.sortBy === k ||
+                    (view.sortBy === "project" && k === "code")
+                  return (
+                    <th
+                      key={k}
+                      data-col={k}
+                      className={drop === k ? "drop" : ""}
+                      aria-sort={
+                        sorted
+                          ? view.sortDirection === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                      onDragOver={(e) => {
+                        if (i > 1 && drag) {
+                          e.preventDefault()
+                          setDrop(k)
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        reorder(k)
+                        setDrag("")
+                        setDrop("")
+                      }}
+                    >
+                      <div>
+                        <button
+                          draggable={i > 1}
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData("text/plain", k)
+                            setDrag(k)
+                          }}
+                          onDragEnd={() => {
+                            setDrag("")
+                            setDrop("")
+                          }}
+                          title={
+                            i > 1
+                              ? title(k) +
+                                " · klik om te sorteren, sleep om te verplaatsen"
+                              : title(k) + " · sorteren"
+                          }
+                          onClick={() =>
+                            setView({
+                              ...view,
+                              sortBy: k,
+                              sortDirection:
+                                sorted && view.sortDirection === "asc"
+                                  ? "desc"
+                                  : "asc",
+                            })
+                          }
+                        >
+                          {title(k)}
+                          {sorted
+                            ? view.sortDirection === "asc"
+                              ? " ↑"
+                              : " ↓"
+                            : ""}
+                        </button>
+                        <button
+                          className={
+                            "column-filter" +
+                            (fieldFilter[k] ? " filtered" : "")
+                          }
+                          title={"Filter op " + title(k)}
+                          onClick={() => setFilterKey(filterKey === k ? "" : k)}
+                        >
+                          ▾
+                        </button>
+                        <span
+                          role="separator"
+                          aria-label={"Breedte " + title(k)}
+                          aria-orientation="vertical"
+                          aria-valuenow={width(k)}
+                          tabIndex={0}
+                          className="resize"
+                          onDoubleClick={() => resize(k, widths[k] ?? 128)}
+                          onKeyDown={(e) => {
+                            if (
+                              e.key === "ArrowLeft" ||
+                              e.key === "ArrowRight"
+                            ) {
+                              e.preventDefault()
+                              resize(
+                                k,
+                                width(k) + (e.key === "ArrowRight" ? 10 : -10),
+                              )
+                            }
+                          }}
+                          onPointerDown={(e) => {
+                            e.preventDefault()
+                            e.currentTarget.setPointerCapture(e.pointerId)
+                            e.currentTarget.dataset.origin = String(
+                              width(k) - e.clientX,
+                            )
+                          }}
+                          onPointerMove={(e) => {
+                            if (e.currentTarget.hasPointerCapture(e.pointerId))
+                              resize(
+                                k,
+                                e.clientX +
+                                  Number(e.currentTarget.dataset.origin),
+                              )
+                          }}
+                        />
+                      </div>
+                    </th>
+                  )
+                })}
+                <th>
+                  <button
+                    aria-label="Kolom toevoegen"
+                    title="Kolom toevoegen"
+                    onClick={() => setAdding(!adding)}
+                  >
+                    ＋
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line) => {
+                if (line.kind !== "project") {
+                  const open = expanded(
+                    line.id,
+                    line.kind === "chapter" ? 2 : 3,
+                  )
+                  return (
+                    <tr className={"group " + line.kind} key={line.id}>
+                      <td colSpan={3}>
+                        <button
+                          aria-expanded={open}
+                          onClick={() => toggle(line.id)}
+                        >
+                          {open ? "▾" : "▸"} {line.code} {line.title}{" "}
+                          <small>{line.rows.length}</small>
+                        </button>
+                        {line.link && (
+                          <Link
+                            to={line.link}
+                            aria-label={line.title + " clustertopics openen"}
+                            title="Clustertopics"
+                          >
+                            ↗
+                          </Link>
+                        )}
+                      </td>
+                      {cols.slice(2).map((k) => (
+                        <td key={k} className="numeric">
+                          {aggregate(line.rows, k)}
+                        </td>
+                      ))}
+                      <td />
+                    </tr>
+                  )
+                }
+                const row = line.row,
+                  p = row.project,
+                  id = p.id,
+                  index = indices.get(id)!
+                const topics =
+                  state.indices.topicsByProject
+                    .get(id)
+                    ?.filter((t) => t.audit.active) ?? []
+                const open = expanded(id, 4)
+                return (
+                  <Fragment key={id}>
+                    <tr
+                      className={
+                        "portfolio-row--project" +
+                        (selected.has(id) ? " marked" : "")
+                      }
+                    >
+                      <td>
+                        <input
+                          aria-label={p.code + " selecteren"}
+                          type="checkbox"
+                          checked={selected.has(id)}
+                          onChange={(e) => {
+                            select(
+                              id,
+                              (e.nativeEvent as MouseEvent).shiftKey,
+                              true,
+                            )
+                            if (!(e.nativeEvent as MouseEvent).shiftKey)
+                              choose({ id, key: active?.key ?? "status" })
+                          }}
+                        />
+                      </td>
+                      {cols.map((key, i) => {
+                        const cell = { id, key }
+                        const current = same(active, id, key),
+                          editingHere = same(editing, id, key)
+                        const inRange =
+                          range &&
+                          index >= range.top &&
+                          index <= range.bottom &&
+                          i >= range.left &&
+                          i <= range.right
+                        const value = text(row, key)
+                        return (
+                          <td
+                            key={key}
+                            id={cellId(cell)}
+                            data-col={key}
+                            title={value}
+                            tabIndex={
+                              current || (!range && !index && i === 1) ? 0 : -1
+                            }
+                            className={[
+                              current ? "current" : inRange ? "range" : "",
+                              counts.includes(key) || key === "progressPercent"
+                                ? "numeric"
+                                : "",
+                              key === "overdue" && row.overdueActionCount
+                                ? "late"
+                                : "",
+                            ].join(" ")}
+                            onClick={(e) => {
+                              if (editingHere) return
+                              if (e.ctrlKey || e.metaKey)
+                                select(id, false, true)
+                              choose(cell, e.shiftKey)
+                              e.currentTarget.focus()
+                            }}
+                            onDoubleClick={() => {
+                              if (!editingHere) begin(cell)
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.target === e.currentTarget) keyDown(e, cell)
+                            }}
+                            onContextMenu={(e) => {
+                              if (editingHere) return
+                              e.preventDefault()
+                              choose(cell)
+                              e.currentTarget.focus()
+                              setContext({
+                                x: Math.min(e.clientX, innerWidth - 195),
+                                y: Math.min(e.clientY, innerHeight - 191),
+                                cell,
+                              })
+                            }}
+                          >
+                            {editingHere ? (
+                              input(key, cell)
+                            ) : key === "code" ? (
+                              <button
+                                className="code-link"
+                                aria-label={
+                                  p.code +
+                                  " " +
+                                  p.title +
+                                  " eigenschappen openen"
+                                }
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  inspect(id)
+                                }}
+                              >
+                                {p.code}
+                              </button>
+                            ) : (
+                              <>
+                                {key === "title" &&
+                                  mode === "tree" &&
+                                  topics.length > 0 && (
+                                    <button
+                                      aria-label={"Onderwerpen " + p.code}
+                                      aria-expanded={open}
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        toggle(id)
+                                      }}
+                                    >
+                                      {open ? "▾" : "▸"}
+                                    </button>
+                                  )}
+                                {key === "status" && (
+                                  <i data-status={p.status} />
+                                )}
+                                {counts.includes(key) && value === "0"
+                                  ? ""
+                                  : value}
+                              </>
+                            )}
+                          </td>
+                        )
+                      })}
+                      <td />
+                    </tr>
+                    {mode === "tree" &&
+                      open &&
+                      topics.map((t) => (
+                        <tr className="topic-line" key={t.id}>
+                          <td colSpan={cols.length + 2}>
+                            <Link to={"/projects/" + id + "/topics/" + t.id}>
+                              {t.code} · {t.title}
+                            </Link>{" "}
+                            · {t.status}
+                          </td>
+                        </tr>
+                      ))}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {context && (
+        <div
+          className="grid-context"
+          style={{ left: context.x, top: context.y }}
+        >
+          <button onClick={() => inspect(context.cell.id)}>
+            Eigenschappen openen
+          </button>
+          <button
+            disabled={!editable(context.cell.key)}
+            onClick={() => begin(context.cell)}
+          >
+            Bewerken · F2
+          </button>
+          <button
+            onClick={() => {
+              navigator.clipboard
+                ?.writeText(copy())
+                .catch(() => setError("Gebruik Ctrl+C om te kopiëren."))
+            }}
+          >
+            Kopiëren
+          </button>
+          <button onClick={() => setFilterKey(context.cell.key)}>
+            Kolom filteren
+          </button>
+          <button onClick={undo} disabled={!canUndo}>
+            Ongedaan maken
+          </button>
+        </div>
+      )}
+      <footer className="sheet-foot">
+        <span>
+          {filtered.length} van {total} projecten
+        </span>
+        <span>{checked.length} geselecteerd</span>
+        <button onClick={reset} disabled={!filterTotal}>
+          {filterTotal} filters{filterTotal ? " ×" : ""}
+        </button>
+        {!small && (
+          <span>
+            {active
+              ? title(active.key) +
+                (editable(active.key) ? " · F2 bewerken" : " · alleen lezen")
+              : "Klik op een code voor het dossier"}
+          </span>
+        )}
+      </footer>
+    </div>
+  )
+}

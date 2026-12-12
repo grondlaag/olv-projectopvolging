@@ -661,3 +661,35 @@ De week- of maandkolommen scrollen binnen de capaciteitstabel. De eerste
 kolom met de assetnaam blijft links in beeld. Kop en datarijen delen één
 kolomdefinitie en hetzelfde aantal periodes. De volledige pagina behoudt
 de breedte van het scherm.
+
+## Portfolio als werkblad
+
+Op desktop vult één tabel de beschikbare werkruimte. De navigatie begint
+ingeklapt en respecteert een bestaande voorkeur. Bovenaan staan de bediening,
+zoekfunctie en filters. Aantallen en selectie staan onderaan. De kolomkoppen,
+selectievakjes, code en projectnaam blijven tijdens het scrollen zichtbaar.
+De rijhoogtes zijn 26, 32 en 40 pixels. Test de compacte stand op 1440 × 900
+met minstens 24 volledige projectrijen bij twee clusters van twaalf projecten.
+
+- Structuur toont hoofdstuk, cluster, project en onderwerp via niveau 1 tot 4.
+  Tabel toont projecten zonder groepering. Op een telefoon vervangt een
+  korte lijst de tabel. Tik op een project om het dossier te inspecteren.
+- Klik op de code voor het dossier. Klik op een cel en typ om de inhoud te
+  vervangen. F2 bewerkt de waarde. Escape annuleert. Enter gaat omlaag en
+  Tab naar rechts. Gebruik Shift voor de omgekeerde richting.
+- Selecteer een bereik met Shift en klik. Kopieer en plak rechthoekige
+  waarden met tabs en regeleinden. Gebruik selectievakjes voor een gedeelde
+  wijziging. Controleer het aantal cellen en projecten bij bevestiging.
+  Eén ongeldige invoer blokkeert de hele reeks.
+- Sleep een vrije kolomkop om de volgorde te wijzigen of gebruik de pijlen
+  in Weergave en kolommen. Sleep de rand voor de breedte. De plus rechts
+  maakt een eigen veld. Breedte en dichtheid zijn lokale voorkeuren.
+- Sleep in Kanban een project naar een andere status of gebruik de keuzelijst
+  op de kaart. Fase, hoofdstuk en cluster blijven ongewijzigd.
+- De terugknop in de werkbalk herstelt maximaal tien opeenvolgende
+  gegevenswijzigingen zolang het portfolio open blijft en de gegevens niet
+  elders zijn gewijzigd. Download de JSON om wijzigingen te bewaren.
+
+De interacties gebruiken React en ingebouwde browserfuncties. Er is geen
+extra rasterbibliotheek of betaalde module nodig. Het JSON-contract blijft
+ongewijzigd. De portfoliotest gebruikt uitsluitend fictieve gegevens.

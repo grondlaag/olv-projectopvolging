@@ -118,7 +118,7 @@ function currentActorId(state: NormalizedDomainState): UUID | undefined {
   return state.records.config[0]?.currentActorId
 }
 
-function validateProjectInput(
+export function validateProjectInput(
   state: NormalizedDomainState,
   input: ProjectInput,
 ): void {

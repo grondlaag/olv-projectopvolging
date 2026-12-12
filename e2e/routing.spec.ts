@@ -40,6 +40,7 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
   await page.getByRole("link", { name: "Portfolio", exact: true }).click()
   const table = page.getByRole("region", { name: "Projecttabel" })
   await expect(table).toBeVisible()
+  await page.getByRole("button", { name: "Navigatie uitklappen" }).click()
   const original = await table.evaluate((el) => el.clientWidth)
   const row = page.locator(".portfolio-row--project").first()
   expect((await row.boundingBox())!.y).toBeLessThan(500)

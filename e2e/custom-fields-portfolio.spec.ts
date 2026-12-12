@@ -112,7 +112,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   const row = page.getByRole("button", {
     name: "PRJ-CUSTOM Veldentest eigenschappen openen",
   })
-  await expect(row).toContainText("001-AB")
+  await expect(row.locator("../..")).toContainText("001-AB")
   await page.locator(".portfolio-view-controls > summary").click()
   await page.screenshot({
     path: "test-results/custom-portfolio-desktop.png",
@@ -168,8 +168,8 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await expect(
     page.locator(".portfolio-view-controls > summary"),
   ).toContainText("Begroting")
-  await expect(row).toContainText("001-AB")
-  await expect(page.locator(".portfolio-row--header")).not.toContainText("Site")
+  await expect(row.locator("../..")).toContainText("001-AB")
+  await expect(page.locator(".sheet-scroll thead")).not.toContainText("Site")
   await expect(page.locator(".portfolio-chapter")).toHaveCount(0)
   await row.click()
   await page.getByLabel("Begrotingscode", { exact: true }).fill("002-CD")

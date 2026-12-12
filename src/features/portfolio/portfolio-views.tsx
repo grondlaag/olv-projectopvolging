@@ -1,7 +1,6 @@
-import { columnValue } from "../../application/queries/custom-portfolio-query"
 import { useState } from "react"
 import type { CustomFieldDefinition, PortfolioView, UUID } from "../../domain"
-import type { PortfolioProjectRow } from "../../application/queries"
+
 import { useAppStore } from "../../app/state/app-store"
 import {
   customization,
@@ -9,10 +8,8 @@ import {
   deletePortfolioView,
   portfolioColumns,
   savePortfolioView,
-  valueLabel,
 } from "../../application/services/customization-service"
-import { Badge, Button } from "../../design-system/components"
-import { formatLocalDate } from "../../utils"
+import { Button } from "../../design-system/components"
 
 export function emptyPortfolioView(): PortfolioView {
   return {
@@ -26,67 +23,6 @@ export function emptyPortfolioView(): PortfolioView {
     grouping: "hierarchy",
   }
 }
-export function PortfolioCell({
-  row,
-  column,
-}: {
-  row: PortfolioProjectRow
-  column: string
-}) {
-  if (column === "project")
-    return (
-      <span className="portfolio-project-name">
-        <strong>{row.project.code}</strong>
-        <span>{row.project.title}</span>
-      </span>
-    )
-  if (column === "status")
-    return (
-      <span className="portfolio-status">
-        <Badge
-          tone={
-            row.project.status === "Afgesloten"
-              ? "success"
-              : row.project.status === "Geannuleerd"
-                ? "danger"
-                : "info"
-          }
-        >
-          {row.project.status}
-        </Badge>
-        <small>{row.project.phase}</small>
-      </span>
-    )
-  if (column === "progressPercent")
-    return (
-      <span className="portfolio-progress">
-        <progress max="100" value={row.project.progressPercent ?? 0} />
-        <small>{row.project.progressPercent ?? 0}%</small>
-      </span>
-    )
-  if (["startDate", "plannedEndDate", "actualEndDate"].includes(column))
-    return (
-      <span>
-        {formatLocalDate(
-          row.project[
-            column as "startDate" | "plannedEndDate" | "actualEndDate"
-          ],
-        )}
-      </span>
-    )
-  return (
-    <span
-      className={
-        column === "overdue" && row.overdueActionCount
-          ? "portfolio-count--attention"
-          : undefined
-      }
-    >
-      {valueLabel(columnValue(row, column))}
-    </span>
-  )
-}
-
 export function PortfolioViewControls({
   view,
   fields,
@@ -264,75 +200,82 @@ export function PortfolioViewControls({
           <details>
             <summary>Kolommen kiezen en ordenen</summary>
             <p>
-              Vink kolommen aan. Verplaats zichtbare kolommen met de pijlen of
-              sleep ze in de gewenste volgorde.
+              Code en projectnaam blijven vast staan. Verplaats zichtbare
+              kolommen met de pijlen of sleep ze in de gewenste volgorde.
             </p>
-            {ordered.map((key) => (
-              <div
-                className="custom-field-row"
-                key={key}
-                draggable={view.columns.includes(key)}
-                onDragStart={() => setDragged(key)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  if (dragged && view.columns.includes(key)) move(dragged, key)
-                  setDragged(undefined)
-                }}
-              >
-                <label>
-                  <span>
-                    <input
-                      type="checkbox"
-                      aria-label={`Kolom ${labels.get(key)}`}
-                      checked={view.columns.includes(key)}
-                      disabled={
-                        view.columns.includes(key) && view.columns.length === 1
-                      }
-                      onChange={(e) =>
-                        change({
-                          ...view,
-                          columns: e.target.checked
-                            ? [...view.columns, key]
-                            : view.columns.filter((c) => c !== key),
-                        })
-                      }
-                    />{" "}
-                    <span className="sr-only">Kolom </span>
-                    {labels.get(key)}
-                  </span>
-                </label>
-                {view.columns.includes(key) ? (
-                  <>
-                    <Button
-                      variant="tertiary"
-                      aria-label={`${labels.get(key)} naar links`}
-                      disabled={view.columns.indexOf(key) === 0}
-                      onClick={() =>
-                        move(key, view.columns[view.columns.indexOf(key) - 1]!)
-                      }
-                    >
-                      ←
-                    </Button>
-                    <Button
-                      variant="tertiary"
-                      aria-label={`${labels.get(key)} naar rechts`}
-                      disabled={
-                        view.columns.indexOf(key) === view.columns.length - 1
-                      }
-                      onClick={() => {
-                        const cols = [...view.columns]
-                        const i = cols.indexOf(key)
-                        ;[cols[i], cols[i + 1]] = [cols[i + 1]!, cols[i]!]
-                        change({ ...view, columns: cols })
-                      }}
-                    >
-                      →
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-            ))}
+            {ordered
+              .filter((k) => !["project", "code", "title"].includes(k))
+              .map((key) => (
+                <div
+                  className="custom-field-row"
+                  key={key}
+                  draggable={view.columns.includes(key)}
+                  onDragStart={() => setDragged(key)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    if (dragged && view.columns.includes(key))
+                      move(dragged, key)
+                    setDragged(undefined)
+                  }}
+                >
+                  <label>
+                    <span>
+                      <input
+                        type="checkbox"
+                        aria-label={`Kolom ${labels.get(key)}`}
+                        checked={view.columns.includes(key)}
+                        disabled={
+                          view.columns.includes(key) &&
+                          view.columns.length === 1
+                        }
+                        onChange={(e) =>
+                          change({
+                            ...view,
+                            columns: e.target.checked
+                              ? [...view.columns, key]
+                              : view.columns.filter((c) => c !== key),
+                          })
+                        }
+                      />{" "}
+                      <span className="sr-only">Kolom </span>
+                      {labels.get(key)}
+                    </span>
+                  </label>
+                  {view.columns.includes(key) ? (
+                    <>
+                      <Button
+                        variant="tertiary"
+                        aria-label={`${labels.get(key)} naar links`}
+                        disabled={view.columns.indexOf(key) === 0}
+                        onClick={() =>
+                          move(
+                            key,
+                            view.columns[view.columns.indexOf(key) - 1]!,
+                          )
+                        }
+                      >
+                        ←
+                      </Button>
+                      <Button
+                        variant="tertiary"
+                        aria-label={`${labels.get(key)} naar rechts`}
+                        disabled={
+                          view.columns.indexOf(key) === view.columns.length - 1
+                        }
+                        onClick={() => {
+                          const cols = [...view.columns]
+                          const i = cols.indexOf(key)
+                          ;[cols[i], cols[i + 1]] = [cols[i + 1]!, cols[i]!]
+                          change({ ...view, columns: cols })
+                        }}
+                      >
+                        →
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              ))}
           </details>
           {fields.some((f) => !f.archived && f.availableInPortfolio) ? (
             <details>

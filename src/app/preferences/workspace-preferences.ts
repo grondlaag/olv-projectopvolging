@@ -35,7 +35,7 @@ interface WorkspacePreferences {
 }
 
 const defaultPreferences: WorkspacePreferences = {
-  navigationCollapsed: false,
+  navigationCollapsed: true,
   savedViews: [],
   links: [],
   tables: {},
@@ -94,7 +94,7 @@ function readPreferences(): WorkspacePreferences {
         )
       : {}
     return {
-      navigationCollapsed: parsed.navigationCollapsed === true,
+      navigationCollapsed: parsed.navigationCollapsed !== false,
       savedViews: Array.isArray(parsed.savedViews)
         ? parsed.savedViews.filter(isSavedWorkspaceView)
         : [],

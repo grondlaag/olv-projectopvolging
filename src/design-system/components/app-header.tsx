@@ -188,6 +188,7 @@ export function AppHeader() {
         setQuickCreateOpen(false)
     }
     function focusSearch(event: globalThis.KeyboardEvent) {
+      if (event.defaultPrevented) return
       const target = event.target
       const isTextInput =
         target instanceof HTMLElement &&

@@ -49,13 +49,19 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
     .getByRole("navigation", { name: "Hoofdnavigatie" })
     .getByRole("link", { name: "Portfolio" })
     .click()
-  await expect(page.getByLabel("Status")).not.toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "Filters" }).getByLabel("Status"),
+  ).not.toBeVisible()
   await page
     .getByRole("region", { name: "Filters" })
     .getByText("Filters", { exact: true })
     .click()
-  await expect(page.getByLabel("Status")).toBeVisible()
-  await page.getByRole("button", { name: "Zonder cluster" }).click()
+  await expect(
+    page.getByRole("region", { name: "Filters" }).getByLabel("Status"),
+  ).toBeVisible()
+  await page
+    .getByRole("button", { name: "Zonder cluster", exact: true })
+    .click()
   await expect(
     page.getByRole("button", { name: "Zonder cluster verwijderen" }),
   ).toBeVisible()
@@ -64,7 +70,7 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
     fullPage: true,
   })
 
-  await page.locator(".portfolio-row--project").first().click()
+  await page.locator(".portfolio-row--project .code-link").first().click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await page.locator(".main-navigation__quick > summary").click()
   const quickList = page.locator(".main-navigation__quick ul")

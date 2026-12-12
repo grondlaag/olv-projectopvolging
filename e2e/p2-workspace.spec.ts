@@ -18,7 +18,7 @@ test("P2 persoonlijke werkruimte en contextacties", async ({ page }) => {
     .getByRole("navigation", { name: "Hoofdnavigatie" })
     .getByRole("link", { name: "Portfolio" })
     .click()
-  await page.locator(".portfolio-row--project").first().click()
+  await page.locator(".portfolio-row--project .code-link").first().click()
   await page.getByRole("link", { name: "Open volledig dossier" }).click()
   await expect(
     page.getByRole("heading", { name: "Synthetisch renovatieproject" }),
@@ -45,7 +45,7 @@ test("P2 persoonlijke werkruimte en contextacties", async ({ page }) => {
   ).toBeVisible()
   await page.getByRole("button", { name: "Projectacties" }).click()
   await page.getByRole("button", { name: "Als favoriet" }).click()
-  await expect(page.getByText("Snel bereikbaar")).toBeVisible()
+  await expect(page.locator(".main-navigation__quick > summary")).toBeVisible()
 
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })

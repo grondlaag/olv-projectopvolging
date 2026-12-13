@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { buildDashboardModel } from "../../application/queries"
-import { ActionManagementService } from "../../application/services"
+import { ActionField } from "../actions/action-field"
 import { useAppStore } from "../../app/state/app-store"
 import {
   Badge,
@@ -12,11 +12,7 @@ import {
 } from "../../design-system/components"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
-import { actionStatuses, type Action, type ActionStatus } from "../../domain"
 import "./dashboard-page.css"
-
-const actionService = new ActionManagementService()
-
 export function DashboardPage() {
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
@@ -59,29 +55,6 @@ export function DashboardPage() {
     ? session.state.indices.actorById.get(currentActorId)
     : undefined
 
-  function updateStatus(action: Action, status: ActionStatus) {
-    const latest = useAppStore.getState().session?.state
-    if (!latest || action.status === status) return
-    try {
-      const result = actionService.updateAction(latest, action.id, {
-        title: action.title,
-        ...(action.description ? { description: action.description } : {}),
-        ownerActorId: action.ownerActorId,
-        ...(action.deadline ? { deadline: action.deadline } : {}),
-        status,
-        priority: action.priority,
-      })
-      useAppStore.getState().replaceDomainState(result.state)
-      setStatusMessage("Actiestatus bijgewerkt · back-up nodig")
-    } catch (error) {
-      setStatusMessage(
-        error instanceof Error
-          ? error.message
-          : "De actiestatus kon niet worden gewijzigd.",
-      )
-    }
-  }
-
   return (
     <div className="dashboard-page workspace-page">
       <ModuleHeading title="Mijn werk">
@@ -104,7 +77,13 @@ export function DashboardPage() {
               <span>Persoonlijke werkvoorraad</span>
               <h2>Mijn open acties</h2>
             </div>
-            <Link to="/actions">Alle acties</Link>
+            {currentActor ? (
+              <Link to="/actions?scope=mine">
+                Alle {model.myActionCount} bekijken
+              </Link>
+            ) : (
+              <Link to="/actions">Alle acties</Link>
+            )}
           </div>
           {!currentActor ? (
             <p className="dashboard-section__empty">
@@ -113,10 +92,11 @@ export function DashboardPage() {
             </p>
           ) : model.myActions.length ? (
             <>
-              <p className="dashboard-my-work__intro">
-                {model.myActions.length} eerstvolgende open acties voor{" "}
-                <strong>{currentActor.displayName}</strong>.
-              </p>
+              {model.myActionCount > model.myActions.length && (
+                <p className="dashboard-my-work__intro">
+                  {model.myActions.length} van {model.myActionCount} open acties
+                </p>
+              )}
               <ul className="dashboard-action-list dashboard-my-work__list">
                 {model.myActions.map((item) => (
                   <li key={item.action.id}>
@@ -126,20 +106,11 @@ export function DashboardPage() {
                     </RecordInspectorTrigger>
                     <div>
                       <time>{formatLocalDate(item.action.deadline)}</time>
-                      <select
-                        value={item.action.status}
-                        aria-label={"Status van " + item.action.title}
-                        onChange={(event) =>
-                          updateStatus(
-                            item.action,
-                            event.target.value as ActionStatus,
-                          )
-                        }
-                      >
-                        {actionStatuses.map((status) => (
-                          <option key={status}>{status}</option>
-                        ))}
-                      </select>
+                      <ActionField
+                        field="status"
+                        action={item.action}
+                        onSaved={setStatusMessage}
+                      />
                     </div>
                   </li>
                 ))}

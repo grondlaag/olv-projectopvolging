@@ -1,5 +1,10 @@
-import { useMemo, useState } from "react"
-import { useNavigate, useSearchParams } from "react-router-dom"
+import { useEffect, useMemo, useState } from "react"
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom"
 import {
   addLocalDateDays,
   buildActionListItems,
@@ -11,13 +16,12 @@ import {
   type ActionListItem,
 } from "../../application/queries"
 import {
-  ActionManagementService,
+  changeAction,
   type ActionContextType,
 } from "../../application/services"
 import { safeReturnTo } from "../../app/routing"
 import { useAppStore } from "../../app/state/app-store"
 import {
-  Badge,
   Button,
   EmptyState,
   FilterPanel,
@@ -31,30 +35,131 @@ import { useWorkspacePreferences } from "../../app/preferences/workspace-prefere
 import {
   actionStatuses,
   priorities,
-  type Action,
   type ActionStatus,
   type UUID,
 } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
+import { ActionField } from "./action-field"
 import { ActionPanel } from "./action-panel"
 import "./actions-page.css"
 
-type ViewMode = "list" | "owner"
+const views = {
+  list: "Lijst",
+  eigenaar: "Per eigenaar",
+  project: "Per project",
+  deadline: "Per datum",
+} as const
+type ViewMode = keyof typeof views
+
+function groupRows(items: readonly ActionListItem[], view: ViewMode) {
+  if (view === "eigenaar")
+    return groupActionListItemsByOwner(items).map((g) => ({
+      id: g.ownerActorId as string,
+      title: g.owner?.displayName ?? "Onbekende actor",
+      actions: g.actions,
+    }))
+  const groups = new Map<
+    string,
+    { id: string; title: string; actions: ActionListItem[] }
+  >()
+  for (const item of items) {
+    const id =
+      view === "project"
+        ? (item.project?.id ?? "~")
+        : (item.action.deadline ?? "~")
+    let group = groups.get(id)
+    if (!group) {
+      const title =
+        view === "project"
+          ? item.project
+            ? item.projectLabel
+            : "Zonder project"
+          : item.action.deadline
+            ? formatLocalDate(item.action.deadline)
+            : "Zonder datum"
+      group = { id, title, actions: [] }
+      groups.set(id, group)
+    }
+    group.actions.push(item)
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.id === "~"
+      ? 1
+      : b.id === "~"
+        ? -1
+        : view === "project"
+          ? a.title.localeCompare(b.title, "nl", { numeric: true })
+          : a.id.localeCompare(b.id),
+  )
+}
 type OperationalView = "all" | "mine" | "open" | "overdue" | "week" | "waiting"
 
-const actionService = new ActionManagementService()
+const scopes = {
+  mine: "Mijn acties",
+  open: "Alle open acties",
+  overdue: "Achterstallig",
+  week: "Deze week",
+  waiting: "Wacht op beslissing",
+  all: "Alles",
+} as const
+const pageSize = 50
 
-function actionTone(status: Action["status"]) {
-  if (status === "Afgerond") return "success" as const
-  if (status === "Geannuleerd") return "neutral" as const
-  if (status === "Wacht op beslissing") return "warning" as const
-  return "info" as const
+function sourcePath({ action, project, cluster, topic }: ActionListItem) {
+  if (action.objectType === "Meeting") return "/meetings/" + action.objectId
+  if (project) return "/projects/" + project.id + "/journal?bron=" + action.id
+  if (cluster)
+    return "/clusters/" + cluster.id + (topic ? "/topics/" + topic.id : "")
+  return undefined
+}
+
+// Retain only the last departure in this tab, keyed by the router history entry.
+let lastSource: { key: string; id: UUID; dataset: string } | undefined
+function SourceLink({ item }: { item: ActionListItem }) {
+  const location = useLocation()
+  const dataset = useAppStore(
+    (s) => s.session?.state.records.config[0]?.dataSetId,
+  )
+  const path = sourcePath(item)
+  const label =
+    item.action.objectType === "Meeting"
+      ? "Overleg · " + item.contextLabel
+      : item.project
+        ? item.projectLabel
+        : (item.cluster?.title ?? item.contextLabel)
+  if (!path || !dataset) return <>{label}</>
+  return (
+    <Link
+      className="action-source"
+      id={"source-" + item.action.id}
+      title={label}
+      aria-label={"Open bron van " + item.action.title}
+      to={path}
+      state={{
+        actionsReturn: {
+          dataset,
+          route: location.pathname + location.search,
+          key: location.key,
+        },
+      }}
+      onClick={(event) => {
+        if (
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        )
+          lastSource = { key: location.key, id: item.action.id, dataset }
+      }}
+    >
+      {label}
+    </Link>
+  )
 }
 
 interface ActionTableProps {
   items: readonly ActionListItem[]
   onEdit: (actionId: UUID) => void
-  onStatusChange: (action: Action, status: ActionStatus) => void
+  onSaved: (message: string) => void
   selectedIds: ReadonlySet<UUID>
   onToggleSelected: (actionId: UUID) => void
   onToggleAll: (selected: boolean) => void
@@ -75,7 +180,7 @@ const actionTableColumns = [
 function ActionTable({
   items,
   onEdit,
-  onStatusChange,
+  onSaved,
   selectedIds,
   onToggleSelected,
   onToggleAll,
@@ -101,10 +206,18 @@ function ActionTable({
             <th>Actie</th>
             {!hiddenColumns.has("context") ? <th>Project / context</th> : null}
             {!hiddenColumns.has("topic") ? <th>Topic</th> : null}
-            {!hiddenColumns.has("owner") ? <th>Eigenaar</th> : null}
-            {!hiddenColumns.has("deadline") ? <th>Deadline</th> : null}
-            {!hiddenColumns.has("status") ? <th>Status</th> : null}
-            {!hiddenColumns.has("priority") ? <th>Prioriteit</th> : null}
+            {!hiddenColumns.has("owner") ? (
+              <th data-field="owner">Eigenaar</th>
+            ) : null}
+            {!hiddenColumns.has("deadline") ? (
+              <th data-field="deadline">Deadline</th>
+            ) : null}
+            {!hiddenColumns.has("status") ? (
+              <th data-field="status">Status</th>
+            ) : null}
+            {!hiddenColumns.has("priority") ? (
+              <th data-field="priority">Prioriteit</th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -123,51 +236,61 @@ function ActionTable({
                   onChange={() => onToggleSelected(item.action.id)}
                 />
               </td>
-              <td>
+              <td className="action-title">
                 <button type="button" onClick={() => onEdit(item.action.id)}>
                   <strong>{item.action.title}</strong>
                   <small>{item.action.code}</small>
                 </button>
               </td>
               {!hiddenColumns.has("context") ? (
-                <td>
-                  <strong>{item.projectLabel}</strong>
-                  <small>{item.contextLabel}</small>
+                <td className="action-context">
+                  <SourceLink item={item} />
                 </td>
               ) : null}
               {!hiddenColumns.has("topic") ? (
-                <td>{item.topic?.title ?? "—"}</td>
-              ) : null}
-              {!hiddenColumns.has("owner") ? (
-                <td>{item.owner?.displayName ?? "Onbekende actor"}</td>
-              ) : null}
-              {!hiddenColumns.has("deadline") ? (
-                <td>{formatLocalDate(item.action.deadline)}</td>
-              ) : null}
-              {!hiddenColumns.has("status") ? (
-                <td className="actions-table__quick-status">
-                  <Badge tone={actionTone(item.action.status)}>
-                    {item.action.status}
-                  </Badge>
-                  <select
-                    value={item.action.status}
-                    aria-label={`Status van ${item.action.title}`}
-                    onChange={(event) =>
-                      onStatusChange(
-                        item.action,
-                        event.target.value as ActionStatus,
-                      )
-                    }
-                  >
-                    {actionStatuses.map((status) => (
-                      <option key={status}>{status}</option>
-                    ))}
-                  </select>
+                <td className="action-topic">
+                  {item.topic?.title ??
+                    (item.action.objectType === "Project"
+                      ? "T-000 · Algemeen"
+                      : "—")}
                 </td>
               ) : null}
-              {!hiddenColumns.has("priority") ? (
-                <td>{item.action.priority}</td>
-              ) : null}
+              {!hiddenColumns.has("owner") && (
+                <td className="action-owner">
+                  <ActionField
+                    action={item.action}
+                    field="ownerActorId"
+                    onSaved={onSaved}
+                  />
+                </td>
+              )}
+              {!hiddenColumns.has("deadline") && (
+                <td className="action-deadline">
+                  <ActionField
+                    action={item.action}
+                    field="deadline"
+                    onSaved={onSaved}
+                  />
+                </td>
+              )}
+              {!hiddenColumns.has("status") && (
+                <td className="action-status">
+                  <ActionField
+                    action={item.action}
+                    field="status"
+                    onSaved={onSaved}
+                  />
+                </td>
+              )}
+              {!hiddenColumns.has("priority") && (
+                <td className="action-priority">
+                  <ActionField
+                    action={item.action}
+                    field="priority"
+                    onSaved={onSaved}
+                  />
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -207,19 +330,14 @@ export function ActionsPage() {
         : "",
     }
   }, [searchParameters])
+  const groupBy = searchParameters.get("groep")
   const view: ViewMode =
-    searchParameters.get("groep") === "eigenaar" ? "owner" : "list"
+    groupBy && Object.hasOwn(views, groupBy) ? (groupBy as ViewMode) : "list"
   const requestedOperationalView = searchParameters.get("scope")
-  const operationalView: OperationalView = [
-    "all",
-    "mine",
-    "open",
-    "overdue",
-    "week",
-    "waiting",
-  ].includes(requestedOperationalView ?? "")
-    ? (requestedOperationalView as OperationalView)
-    : "open"
+  const operationalView: OperationalView =
+    requestedOperationalView && Object.hasOwn(scopes, requestedOperationalView)
+      ? (requestedOperationalView as OperationalView)
+      : "open"
   const editingId = (searchParameters.get("actie") || undefined) as
     UUID | undefined
   const requestedObjectType = searchParameters.get("objectType")
@@ -294,14 +412,53 @@ export function ActionsPage() {
       )
     })
   }, [currentActorId, filtered, operationalView])
-  const ownerGroups = useMemo(
-    () => groupActionListItemsByOwner(visible),
-    [visible],
+  const location = useLocation()
+  const dataset = session?.state.records.config[0]?.dataSetId
+  const pageCount = Math.ceil(visible.length / pageSize)
+  const page = Math.max(
+    1,
+    Math.min(
+      pageCount,
+      Math.trunc(Number(searchParameters.get("pagina"))) || 1,
+    ),
   )
-  const visibleSelectedIds = useMemo(() => {
-    const visibleIds = new Set(visible.map((item) => item.action.id))
-    return new Set([...selectedIds].filter((id) => visibleIds.has(id)))
-  }, [selectedIds, visible])
+  const sorted = useMemo(
+    () =>
+      view === "list"
+        ? visible
+        : groupRows(visible, view).flatMap((g) => g.actions),
+    [visible, view],
+  )
+  const pageItems = useMemo(
+    () => sorted.slice((page - 1) * pageSize, page * pageSize),
+    [sorted, page],
+  )
+  const groups = useMemo(
+    () => (view === "list" ? [] : groupRows(pageItems, view)),
+    [pageItems, view],
+  )
+  const visibleSelectedIds = useMemo(
+    () =>
+      new Set(
+        pageItems
+          .filter((item) => selectedIds.has(item.action.id))
+          .map((item) => item.action.id),
+      ),
+    [selectedIds, pageItems],
+  )
+  useEffect(() => {
+    const key =
+      location.key === lastSource?.key
+        ? location.key
+        : location.state?.actionsKey
+    if (!lastSource || lastSource.key !== key || lastSource.dataset !== dataset)
+      return
+    const target = document.getElementById("source-" + lastSource.id)
+    if (target) {
+      target.focus({ preventScroll: true })
+      target.scrollIntoView?.({ block: "center" })
+    }
+  }, [location.key, location.state, dataset])
 
   if (!session) {
     return (
@@ -352,6 +509,7 @@ export function ActionsPage() {
     value: ActionFilters[K],
   ) => {
     const parameters = new URLSearchParams(searchParameters)
+    parameters.delete("pagina")
     const keys: Record<keyof ActionFilters, string> = {
       search: "zoeken",
       ownerActorId: "eigenaar",
@@ -368,6 +526,7 @@ export function ActionsPage() {
 
   function selectOperationalView(nextView: OperationalView) {
     const parameters = new URLSearchParams(searchParameters)
+    parameters.delete("pagina")
     if (nextView === "open") parameters.delete("scope")
     else parameters.set("scope", nextView)
     setSearchParameters(parameters, { replace: true })
@@ -375,13 +534,15 @@ export function ActionsPage() {
 
   function selectView(nextView: ViewMode) {
     const parameters = new URLSearchParams(searchParameters)
-    if (nextView === "owner") parameters.set("groep", "eigenaar")
+    parameters.delete("pagina")
+    if (nextView !== "list") parameters.set("groep", nextView)
     else parameters.delete("groep")
     setSearchParameters(parameters, { replace: true })
   }
 
   function resetFilters() {
     const parameters = new URLSearchParams(searchParameters)
+    parameters.delete("pagina")
     for (const key of [
       "zoeken",
       "eigenaar",
@@ -455,7 +616,13 @@ export function ActionsPage() {
       ? [
           {
             id: "timing",
-            label: `Timing: ${filters.dateScope}`,
+            label: {
+              overdue: "Achterstallig",
+              thisWeek: "Deze week",
+              next14: "Komende 14 dagen",
+              noDeadline: "Zonder deadline",
+              waitingDecision: "Wacht op beslissing",
+            }[filters.dateScope],
             onRemove: () => updateFilter("dateScope", ""),
           },
         ]
@@ -464,7 +631,7 @@ export function ActionsPage() {
       ? [
           {
             id: "scope",
-            label: `Selectie: ${operationalView}`,
+            label: scopes[operationalView],
             onRemove: () => selectOperationalView("open"),
           },
         ]
@@ -487,33 +654,12 @@ export function ActionsPage() {
     setSearchParameters(next, { replace: true })
   }
 
-  function updateStatus(action: Action, status: ActionStatus) {
-    const latest = useAppStore.getState().session?.state
-    if (!latest || action.status === status) return
-    try {
-      const result = actionService.updateAction(latest, action.id, {
-        title: action.title,
-        ...(action.description ? { description: action.description } : {}),
-        ownerActorId: action.ownerActorId,
-        ...(action.deadline ? { deadline: action.deadline } : {}),
-        status,
-        priority: action.priority,
-      })
-      useAppStore.getState().replaceDomainState(result.state)
-      setStatusMessage(
-        status === "Afgerond"
-          ? "Actie afgerond · back-up nodig"
-          : "Actiestatus bijgewerkt · back-up nodig",
-      )
-    } catch (error) {
-      setStatusMessage(
-        error instanceof Error
-          ? error.message
-          : "De actiestatus kon niet worden gewijzigd.",
-      )
-    }
+  function goToPage(page: number) {
+    const params = new URLSearchParams(searchParameters)
+    params.set("pagina", String(page))
+    setSelectedIds(new Set())
+    setSearchParameters(params, { replace: true })
   }
-
   function toggleSelected(actionId: UUID) {
     setSelectedIds((current) => {
       const next = new Set(current)
@@ -528,17 +674,10 @@ export function ActionsPage() {
     let state = useAppStore.getState().session!.state
     try {
       for (const actionId of visibleSelectedIds) {
-        const action = state.indices.actionById.get(actionId)
-        if (!action) continue
-        const result = actionService.updateAction(state, action.id, {
-          title: action.title,
-          ...(action.description ? { description: action.description } : {}),
-          ownerActorId: (bulkOwnerId || action.ownerActorId) as UUID,
-          ...(action.deadline ? { deadline: action.deadline } : {}),
-          status: bulkStatus || action.status,
-          priority: action.priority,
+        state = changeAction(state, actionId, {
+          ...(bulkOwnerId ? { ownerActorId: bulkOwnerId as UUID } : {}),
+          ...(bulkStatus ? { status: bulkStatus } : {}),
         })
-        state = result.state
       }
       useAppStore.getState().replaceDomainState(state)
       setStatusMessage(
@@ -613,20 +752,16 @@ export function ActionsPage() {
           <div className="actions-toolbar">
             <fieldset>
               <legend>Weergave</legend>
-              <Button
-                aria-pressed={view === "list"}
-                variant={view === "list" ? "secondary" : "tertiary"}
-                onClick={() => selectView("list")}
-              >
-                Lijst
-              </Button>
-              <Button
-                aria-pressed={view === "owner"}
-                variant={view === "owner" ? "secondary" : "tertiary"}
-                onClick={() => selectView("owner")}
-              >
-                Per eigenaar
-              </Button>
+              {(Object.keys(views) as ViewMode[]).map((key) => (
+                <Button
+                  key={key}
+                  aria-pressed={view === key}
+                  variant={view === key ? "secondary" : "tertiary"}
+                  onClick={() => selectView(key)}
+                >
+                  {views[key]}
+                </Button>
+              ))}
             </fieldset>
           </div>
         }
@@ -641,22 +776,13 @@ export function ActionsPage() {
       >
         <fieldset className="filter-panel__scope">
           <legend>Snelle selecties</legend>
-          {(
-            [
-              ["mine", "Mijn acties"],
-              ["open", "Alle open acties"],
-              ["overdue", "Achterstallig"],
-              ["week", "Deze week"],
-              ["waiting", "Wacht op beslissing"],
-              ["all", "Alles"],
-            ] as const
-          ).map(([value, label]) => (
+          {(Object.keys(scopes) as OperationalView[]).map((value) => (
             <Button
               key={value}
               variant={operationalView === value ? "secondary" : "tertiary"}
               onClick={() => selectOperationalView(value)}
             >
-              {label}
+              {scopes[value]}
             </Button>
           ))}
         </fieldset>
@@ -760,6 +886,28 @@ export function ActionsPage() {
         </label>
       </FilterPanel>
 
+      {pageCount > 1 && (
+        <nav aria-label="Actiepagina" className="action-pages">
+          <Button
+            variant="tertiary"
+            disabled={page === 1}
+            onClick={() => goToPage(page - 1)}
+          >
+            ← Vorige
+          </Button>
+          <span>
+            {(page - 1) * pageSize + 1}–
+            {Math.min(page * pageSize, visible.length)} van {visible.length}
+          </span>
+          <Button
+            variant="tertiary"
+            disabled={page === pageCount}
+            onClick={() => goToPage(page + 1)}
+          >
+            Volgende →
+          </Button>
+        </nav>
+      )}
       {visibleSelectedIds.size ? (
         <section className="actions-bulk-bar" aria-label="Bulkacties">
           <strong>{visibleSelectedIds.size} geselecteerd</strong>
@@ -804,18 +952,21 @@ export function ActionsPage() {
       ) : null}
 
       {visible.length ? (
-        view === "owner" ? (
+        view !== "list" ? (
           <div className="action-owner-groups">
-            {ownerGroups.map((group) => (
-              <section key={group.ownerActorId}>
+            {groups.map((group) => (
+              <section key={group.id}>
                 <header>
-                  <h2>{group.owner?.displayName ?? "Onbekende actor"}</h2>
-                  <span>{group.actions.length} acties</span>
+                  <h2>{group.title}</h2>
+                  <span>
+                    {group.actions.length}{" "}
+                    {group.actions.length === 1 ? "actie" : "acties"}
+                  </span>
                 </header>
                 <ActionTable
                   items={group.actions}
                   onEdit={openAction}
-                  onStatusChange={updateStatus}
+                  onSaved={setStatusMessage}
                   selectedIds={visibleSelectedIds}
                   onToggleSelected={toggleSelected}
                   onToggleAll={(selected) =>
@@ -836,15 +987,15 @@ export function ActionsPage() {
           </div>
         ) : (
           <ActionTable
-            items={visible}
+            items={pageItems}
             onEdit={openAction}
-            onStatusChange={updateStatus}
+            onSaved={setStatusMessage}
             selectedIds={visibleSelectedIds}
             onToggleSelected={toggleSelected}
             onToggleAll={(selected) =>
               setSelectedIds(
                 selected
-                  ? new Set(visible.map((item) => item.action.id))
+                  ? new Set(pageItems.map((item) => item.action.id))
                   : new Set(),
               )
             }

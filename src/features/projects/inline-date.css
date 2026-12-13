@@ -1,0 +1,26 @@
+.daily-date {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  width: 124px;
+  min-height: 26px;
+  line-height: 26px;
+  font-size: 12px;
+}
+.daily-date[data-empty="true"] span {
+  color: #797f88;
+  font-weight: 400;
+}
+.daily-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.daily-date:not(:focus-within) input {
+  opacity: 0;
+}
+.daily-date:focus-within span {
+  visibility: hidden;
+}

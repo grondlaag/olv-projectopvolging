@@ -36,6 +36,7 @@ export interface DashboardKpis {
 
 export interface DashboardModel {
   kpis: DashboardKpis
+  myActionCount: number
   myActions: readonly ActionListItem[]
   recentDecisions: readonly Update[]
   recentlyChangedProjects: readonly Project[]
@@ -65,6 +66,11 @@ export function buildDashboardModel(
     (topic) => topic.audit.active && topic.status === "Open",
   )
   const openActions = state.records.actions.filter(isActionOpen)
+  const mine = currentActorId
+    ? (state.indices.actionsByOwner.get(currentActorId) ?? []).filter(
+        isActionOpen,
+      )
+    : []
   const actionLimit = addLocalDateDays(today, 14)
   const milestoneLimit = addDays(today, 30)
   const upcomingMilestones: PlanningEntry[] = [
@@ -130,26 +136,8 @@ export function buildDashboardModel(
       ).length,
       upcomingMilestones: upcomingMilestones.length,
     },
-    myActions: currentActorId
-      ? [
-          ...buildActionListItems(
-            state,
-            (state.indices.actionsByOwner.get(currentActorId) ?? []).filter(
-              isActionOpen,
-            ),
-          ),
-        ]
-          .sort(
-            (left, right) =>
-              Number(isActionOverdue(right.action, today)) -
-                Number(isActionOverdue(left.action, today)) ||
-              (left.action.deadline ?? "9999-12-31").localeCompare(
-                right.action.deadline ?? "9999-12-31",
-              ) ||
-              left.action.title.localeCompare(right.action.title, "nl"),
-          )
-          .slice(0, 8)
-      : [],
+    myActionCount: mine.length,
+    myActions: buildActionListItems(state, mine).slice(0, 8),
     recentDecisions: state.records.updates
       .filter((update) => update.type === "Beslissing")
       .sort((left, right) => right.date.localeCompare(left.date))

@@ -762,3 +762,13 @@ Portfolio, project en overleg delen de bestandsknop en opslagactie. De projectna
 De bovenste balk toont de modulenaam, de lokale hoofdactie en de globale bediening. Op een telefoon opent het vergrootglas de globale zoekopdracht. Het zoekveld onder de kengetallen doorzoekt alleen de huidige lijst. Bij Planning en Budget staat daar de projectkeuze. Extra criteria staan onder Filters. Actieve criteria blijven zichtbaar wanneer de gebruiker de filtersectie sluit.
 
 Op smalle schermen staan de kengetallen in twee kolommen. De weergavekeuze schuift onder de zoekregel. Instellingen gebruikt een keuzelijst voor de categorie. De Gantt en brede tabellen mogen intern schuiven, de volledige pagina blijft binnen de schermbreedte.
+
+## Actieregister · fase 5A
+
+Mijn werk toont de eerste acht open acties van de huidige actor. ‘Alle … bekijken’ opent dezelfde selectie in Acties. De persoonlijke lijst volgt dezelfde volgorde als het centrale register, met de vroegste deadline eerst en acties zonder datum achteraan.
+
+In Acties opent de titel de volledige bewerking. De kolom Project / context brengt je naar de bron. In het projectjournaal krijgt de actie een gele markering, ook in T-000. De terugknop in de projectkop keert terug naar de gefilterde lijst. Vanuit een cluster of overleg gebruik je de terugknop van de browser.
+
+Wijzig eigenaar, deadline, status en prioriteit in de rij. Bevestig een datum met Enter of verlaat het veld. Escape annuleert de invoer. Op kleine schermen staan dezelfde velden per actie onder de titel. Per eigenaar, Per project en Per datum groeperen het gefilterde resultaat. De laatste datumgroep bevat acties zonder deadline.
+
+De lijst toont maximaal 50 acties per pagina. Een grote groep kan doorlopen op de volgende pagina. De groepskop telt alleen de acties op de huidige pagina. Bulkbewerkingen gelden voor aangevinkte acties op de geopende pagina. Bij bladeren vervalt de selectie.

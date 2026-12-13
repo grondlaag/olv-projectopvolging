@@ -56,6 +56,11 @@ export function ProjectDossierHeader({
     location.state,
     state.records.config[0]!.dataSetId,
   )
+  const origin = location.state?.actionsReturn
+  const fromActions =
+    origin?.dataset === state.records.config[0]?.dataSetId &&
+    typeof origin?.route === "string" &&
+    /^\/actions(?:\?|$)/.test(origin.route)
   const list = back?.ids ?? []
   const index = list.indexOf(project.id)
   const prev = index > 0 ? list[index - 1] : undefined,
@@ -104,11 +109,11 @@ export function ProjectDossierHeader({
     <div className="dossier-bar">
       <Link
         className="back-grid"
-        aria-label="Terug naar portfolio"
-        state={location.state}
-        to={back?.route ?? "/portfolio"}
+        aria-label={fromActions ? "Terug naar acties" : "Terug naar portfolio"}
+        state={fromActions ? { actionsKey: origin.key } : location.state}
+        to={fromActions ? origin.route : (back?.route ?? "/portfolio")}
       >
-        ← <span>Portfolio</span>
+        ← <span>{fromActions ? "Acties" : "Portfolio"}</span>
       </Link>
       {index >= 0 && (
         <div className="dossier-siblings">

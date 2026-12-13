@@ -563,3 +563,8 @@
 .entry-form .camera-sheet button:first-of-type {
   background: #f7d767;
 }
+.entry-wrap.is-source {
+  background: #fff6ce;
+  box-shadow: inset 3px 0 #d9a800;
+  scroll-margin-block: 110px;
+}

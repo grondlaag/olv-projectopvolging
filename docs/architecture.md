@@ -370,3 +370,9 @@ De applicatieshell stelt de actieve werkbalk beschikbaar via de React-context Wo
 ## Compacte overzichten
 
 Zie [ADR 026](decisions/ADR-026-compacte-werkruimte.md) voor de gedeelde kop, het laden per route en de levensduur van de zoekcache. Nieuwe overzichtspagina's houden hun filterstatus bij de bestaande query en plaatsen hun kop via ModuleHeading. De projecteditor en het inline actorpaneel zijn afzonderlijke modules. Projecten, acties, budget en instellingen gebruiken dezelfde foutkoppeling in `design-system/patterns/apply-form-errors.ts`.
+
+## Gedeelde actiebewerking · fase 5A
+
+Acties, het projectregister en Mijn werk gebruiken ActionField. Bij opslaan leest het veld de actuele sessie. De functie changeAction in de actiedienst accepteert een beperkte wijziging, behoudt de overige velden en de bron en slaat ongewijzigde waarden over. Een lege datum verwijdert de deadline. Validatie, historiek en afronddatum lopen via updateAction. Planning blijft een projectie.
+
+De hashroute voor Acties gebruikt scope=mine voor de persoonlijke lijst, groep=eigenaar, groep=project of groep=deadline voor groepering en pagina voor de positie. De parameter bron in het projectjournaal wijst naar de actie-ID. De terugkeer gebruikt de navigatiegeschiedenis en de laatste aangeklikte rij binnen dezelfde gegevensset en tab. De rijfocus wordt niet bewaard bij een volledige herlaadbeurt. Geen van deze navigatiegegevens vereist een wijziging aan het JSON-schema.

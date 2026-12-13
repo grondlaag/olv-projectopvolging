@@ -63,3 +63,7 @@ Voeg instellingen voor kalender, standaardweergaven en financiële regels alleen
 Lever elk deel afzonderlijk op. Gebruik gescheiden testopslag en synthetische gegevens. Controleer desktop, tablet en telefoon inclusief 320 en 390 pixels. Meet bij 500 projecten de tijd tot de eerste bruikbare lijst en de verwerking van een wijziging. Vergelijk met de vorige versie op dezelfde omgeving.
 
 Voer voor iedere functionele oplevering formattering, lint, typecontrole, unit- en browsertests, productiebuild, prestatie- en releasecontrole uit. Test ook onder het GitHub Pages-basispad. Bewaar onbekende JSON-velden bij export en heropening. Controleer de werking met oudere bestanden vóór elke schemawijziging. Publiceer afzonderlijk na beoordeling van de wijziging. Hosting, synchronisatie en omzetting van het operationele bestand vallen buiten dit werkplan.
+
+## Voortgang 5A · 13 december 2026
+
+De persoonlijke koppeling, inline velden, bronnavigatie en weergaven uit 1A zijn uitgewerkt op de ontwikkeltak. Het register groepeert ook per project en deadline. De dagindeling en koppeling met de agenda uit 1B blijven afzonderlijk werk. Het schema is ongewijzigd.

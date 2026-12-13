@@ -212,12 +212,23 @@ export function ActionPanel({
     action?.objectType === "Topic"
       ? session?.state.indices.topicById.get(action.objectId)
       : undefined
+  const scheduledIds = new Set(
+    (action
+      ? (session?.state.indices.agendaItemsByObject.get(
+          "Action:" + action.id,
+        ) ?? [])
+      : []
+    )
+      .filter((i) => i.audit.active)
+      .map((i) => i.meetingId),
+  )
   const availableMeetings = topic
     ? session!.state.records.meetings
         .filter(
           (meeting) =>
             meeting.audit.active &&
             meeting.status === "Concept" &&
+            !scheduledIds.has(meeting.id) &&
             (meeting.scopeType === "Portfolio" ||
               (meeting.scopeType === "Project" &&
                 meeting.scopeId === topic.projectId) ||
@@ -232,7 +243,7 @@ export function ActionPanel({
         )
         .sort((left, right) => left.date.localeCompare(right.date))
     : []
-  const linkedMeetings = action
+  const legacyLinks = action
     ? session!.state.records.evidence.flatMap((evidence) => {
         if (
           !evidence.audit.active ||
@@ -255,6 +266,12 @@ export function ActionPanel({
         }
       })
     : []
+  const linkedMeetings =
+    session?.state.records.meetings.filter(
+      (m) =>
+        m.audit.active &&
+        (scheduledIds.has(m.id) || legacyLinks.some((l) => l.id === m.id)),
+    ) ?? []
   const {
     register,
     handleSubmit,
@@ -487,7 +504,7 @@ export function ActionPanel({
                 )}
                 <div>
                   <label>
-                    <span>Vergadering</span>
+                    <span>Topic en actie koppelen</span>
                     <select
                       aria-label="Vergadering kiezen"
                       value={meetingId}

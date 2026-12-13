@@ -117,3 +117,21 @@ describe("dashboardaggregatie", () => {
     ).toBe(true)
   })
 })
+
+it("telt alleen open eigen acties tot en met zondag", () => {
+  const { state } = createPortfolioTestSession()
+  const monday = buildDashboardModel(
+    state,
+    "2026-01-19",
+    testIds.actorOne,
+  ).personal
+  expect(monday.laterThisWeek.map((i) => i.action.code)).toEqual(["ACT-002"])
+  const sunday = buildDashboardModel(
+    state,
+    "2026-01-25",
+    testIds.actorOne,
+  ).personal
+  expect(sunday.laterThisWeek).toHaveLength(0)
+  expect(sunday.today.map((i) => i.action.code)).toEqual(["ACT-002"])
+  expect(sunday.overdue.map((i) => i.action.code)).toEqual(["ACT-001"])
+})

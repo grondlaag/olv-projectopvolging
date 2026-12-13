@@ -772,3 +772,9 @@ In Acties opent de titel de volledige bewerking. De kolom Project / context bren
 Wijzig eigenaar, deadline, status en prioriteit in de rij. Bevestig een datum met Enter of verlaat het veld. Escape annuleert de invoer. Op kleine schermen staan dezelfde velden per actie onder de titel. Per eigenaar, Per project en Per datum groeperen het gefilterde resultaat. De laatste datumgroep bevat acties zonder deadline.
 
 De lijst toont maximaal 50 acties per pagina. Een grote groep kan doorlopen op de volgende pagina. De groepskop telt alleen de acties op de huidige pagina. Bulkbewerkingen gelden voor aangevinkte acties op de geopende pagina. Bij bladeren vervalt de selectie.
+
+## Mijn werk · fase 5B
+
+De knoppen onder Mijn open acties tonen per selectie het aantal. Eén knop is actief. Een actie die vandaag een beslissing vraagt, komt zowel onder Vandaag als onder Wacht op beslissing voor. Alles telt elke actie één keer. Op kleine schermen lopen de knoppen door op een volgende regel. De titel en context staan boven de datum, status en overlegknop.
+
+De overlegknop naast een actie agendeert die ene actie. Via Voorbereiden klapt de agenda open met de reden per punt en de gekoppelde open acties per verantwoordelijke.

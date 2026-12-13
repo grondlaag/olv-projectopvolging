@@ -53,6 +53,14 @@ export function buildMeetingJournal(
   const seenEntries = new Set<UUID>()
   const blocks = agenda.map((item: AgendaItem) => {
     const context = buildAgendaItemContext(state, item)
+    if (item.objectType === "Action")
+      return {
+        item,
+        context,
+        workspace: undefined,
+        topics: [],
+        projectEntries: [],
+      }
     const projectId = context.project?.id
     if (projectId && !workspaces.has(projectId))
       workspaces.set(
@@ -131,7 +139,8 @@ export function buildMeetingJournal(
     (action) =>
       isActionOpen(action) &&
       !ignored.has(action.id) &&
-      (follow.has(action.id) ||
+      (targets.has("Action:" + action.id) ||
+        follow.has(action.id) ||
         !!(action.sourceMeetingId && ancestors.has(action.sourceMeetingId)) ||
         action.sourceMeetingId === meetingId ||
         targets.has(action.objectType + ":" + action.objectId) ||

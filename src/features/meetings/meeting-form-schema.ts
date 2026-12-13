@@ -95,7 +95,7 @@ export const agendaItemFormSchema = z.object({
   minutes: z.string().optional(),
   recurring: z.boolean().optional(),
   discussionStatus: z.enum(agendaDiscussionStatuses),
-  objectType: z.enum(["Project", "Topic"]),
+  objectType: z.enum(["Project", "Topic", "Action"]),
   objectId: uuidSchema,
 })
 

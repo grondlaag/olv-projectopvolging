@@ -67,3 +67,7 @@ Voer voor iedere functionele oplevering formattering, lint, typecontrole, unit- 
 ## Voortgang 5A · 13 december 2026
 
 De persoonlijke koppeling, inline velden, bronnavigatie en weergaven uit 1A zijn uitgewerkt op de ontwikkeltak. Het register groepeert ook per project en deadline. De dagindeling en koppeling met de agenda uit 1B blijven afzonderlijk werk. Het schema is ongewijzigd.
+
+## Voortgang 5B · 13 december 2026
+
+Deel 1B is uitgewerkt op de ontwikkeltak. Mijn werk en het register delen de persoonlijke selectie. Vanuit beide schermen kan een open actie rechtstreeks op de agenda van een passend conceptoverleg vanaf vandaag. Voorbereiden toont de agenda en de gekoppelde open acties per eigenaar. Voor een afzonderlijke actie moet de vergadering een datum hebben. De wachtrij van een reeks blijft voor projecten en topics. Zie ADR-027.

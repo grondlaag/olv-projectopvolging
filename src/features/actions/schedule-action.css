@@ -1,0 +1,37 @@
+.action-title-line {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.action-title-line > button:first-child {
+  min-width: 0;
+}
+.workspace-page button.schedule-action,
+.actions-table .action-title button.schedule-action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #53616d;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.workspace-page button.schedule-action:is(:hover, :focus-visible),
+.actions-table .action-title button.schedule-action:is(:hover, :focus-visible) {
+  background: #fff3be;
+  border-color: #e6c95a;
+  color: #252525;
+}
+.schedule-action svg {
+  width: 17px;
+  height: 17px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-title-line:not(:hover, :focus-within) button.schedule-action {
+    opacity: 0.55;
+  }
+}

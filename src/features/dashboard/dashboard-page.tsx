@@ -1,6 +1,14 @@
+import { ScheduleAction } from "../actions/schedule-action"
+import { useLocalDay } from "../actions/use-local-day"
+import { MeetingPreview } from "./meeting-preview"
 import { useMemo, useState } from "react"
-import { Link } from "react-router-dom"
-import { buildDashboardModel } from "../../application/queries"
+import { Link, useSearchParams } from "react-router-dom"
+import {
+  buildDashboardModel,
+  personalPeriods,
+  personalPeriod,
+  type PersonalPeriod,
+} from "../../application/queries"
 import { ActionField } from "../actions/action-field"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -10,7 +18,7 @@ import {
   PageHeader,
   ModuleHeading,
 } from "../../design-system/components"
-import { formatLocalDate, todayAsLocalDate } from "../../utils"
+import { formatLocalDate } from "../../utils"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import "./dashboard-page.css"
 export function DashboardPage() {
@@ -19,7 +27,16 @@ export function DashboardPage() {
   const [statusMessage, setStatusMessage] = useState("")
 
   const currentActorId = session?.state.records.config[0]?.currentActorId
-  const today = todayAsLocalDate()
+  const today = useLocalDay()
+  const [params, setParams] = useSearchParams()
+  const period = personalPeriod(params.get("timing"))
+  function selectPeriod(value: PersonalPeriod | "") {
+    const next = new URLSearchParams(params)
+    if (value) next.set("timing", value)
+    else next.delete("timing")
+    setParams(next, { replace: true })
+  }
+
   const model = useMemo(
     () =>
       session
@@ -51,6 +68,8 @@ export function DashboardPage() {
     )
   }
 
+  const matching = model.personal[period]
+  const preview = matching.slice(0, 8)
   const currentActor = currentActorId
     ? session.state.indices.actorById.get(currentActorId)
     : undefined
@@ -78,36 +97,84 @@ export function DashboardPage() {
               <h2>Mijn open acties</h2>
             </div>
             {currentActor ? (
-              <Link to="/actions?scope=mine">
-                Alle {model.myActionCount} bekijken
+              <Link
+                to={"/actions?scope=mine" + (period ? "&timing=" + period : "")}
+              >
+                {matching.length === 0
+                  ? "Naar acties"
+                  : matching.length === 1
+                    ? "1 actie bekijken"
+                    : `Alle ${matching.length} bekijken`}
               </Link>
             ) : (
               <Link to="/actions">Alle acties</Link>
             )}
           </div>
+          {currentActor && (
+            <div
+              className="day-scopes"
+              role="group"
+              aria-label="Persoonlijke selectie"
+            >
+              <button aria-pressed={!period} onClick={() => selectPeriod("")}>
+                Alles <b>{model.myActionCount}</b>
+              </button>
+              {(Object.keys(personalPeriods) as PersonalPeriod[]).map((key) => (
+                <button
+                  key={key}
+                  data-period={key}
+                  aria-pressed={period === key}
+                  onClick={() => selectPeriod(period === key ? "" : key)}
+                >
+                  {personalPeriods[key]} <b>{model.personal[key].length}</b>
+                </button>
+              ))}
+            </div>
+          )}
           {!currentActor ? (
             <p className="dashboard-section__empty">
               Kies in Instellingen wie je bent om hier je open acties te zien.{" "}
               <Link to="/settings">Mijn naam kiezen</Link>
             </p>
-          ) : model.myActions.length ? (
+          ) : preview.length ? (
             <>
-              {model.myActionCount > model.myActions.length && (
+              {matching.length > preview.length && (
                 <p className="dashboard-my-work__intro">
-                  {model.myActions.length} van {model.myActionCount} open acties
+                  {preview.length} van {matching.length} open acties
                 </p>
               )}
               <ul className="dashboard-action-list dashboard-my-work__list">
-                {model.myActions.map((item) => (
+                {preview.map((item) => (
                   <li key={item.action.id}>
                     <RecordInspectorTrigger type="action" id={item.action.id}>
                       <strong>{item.action.title}</strong>
-                      <span>{item.contextLabel}</span>
+                      <span>
+                        {item.project
+                          ? item.projectLabel +
+                            (item.topic ? " · " + item.topic.title : "")
+                          : item.contextLabel}
+                      </span>
                     </RecordInspectorTrigger>
                     <div>
-                      <time>{formatLocalDate(item.action.deadline)}</time>
+                      <time
+                        className={
+                          item.action.deadline && item.action.deadline < today
+                            ? "past-due"
+                            : ""
+                        }
+                      >
+                        {!item.action.deadline
+                          ? "Geen datum"
+                          : item.action.deadline === today
+                            ? "Vandaag"
+                            : formatLocalDate(item.action.deadline)}
+                      </time>
                       <ActionField
                         field="status"
+                        action={item.action}
+                        onSaved={setStatusMessage}
+                      />
+                      <ScheduleAction
                         action={item.action}
                         onSaved={setStatusMessage}
                       />
@@ -118,7 +185,9 @@ export function DashboardPage() {
             </>
           ) : (
             <p className="dashboard-section__empty">
-              Geen open acties voor {currentActor.displayName}.
+              {period
+                ? "Geen open acties in deze selectie."
+                : `Geen open acties voor ${currentActor.displayName}.`}
             </p>
           )}
         </section>
@@ -134,24 +203,7 @@ export function DashboardPage() {
           {model.upcomingMeetings.length ? (
             <ul className="dashboard-planning__list">
               {model.upcomingMeetings.map((meeting) => (
-                <li key={meeting.id}>
-                  <Link to={`/meetings/${meeting.id}`}>
-                    <strong>{meeting.title}</strong>
-                    <span>
-                      {meeting.scopeType} · {meeting.type}
-                    </span>
-                  </Link>
-                  <div>
-                    <Badge
-                      tone={
-                        meeting.status === "Definitief" ? "success" : "info"
-                      }
-                    >
-                      {meeting.status}
-                    </Badge>
-                    <time>{formatLocalDate(meeting.date)}</time>
-                  </div>
-                </li>
+                <MeetingPreview key={meeting.id} meeting={meeting} />
               ))}
             </ul>
           ) : (

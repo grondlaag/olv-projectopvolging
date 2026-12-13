@@ -1,3 +1,5 @@
+import { ScheduleAction } from "./schedule-action"
+import { useLocalDay } from "./use-local-day"
 import { useEffect, useMemo, useState } from "react"
 import {
   Link,
@@ -10,6 +12,7 @@ import {
   buildActionListItems,
   filterActionListItems,
   groupActionListItemsByOwner,
+  personalPeriods,
   isActionOpen,
   isActionOverdue,
   type ActionFilters,
@@ -237,10 +240,15 @@ function ActionTable({
                 />
               </td>
               <td className="action-title">
-                <button type="button" onClick={() => onEdit(item.action.id)}>
-                  <strong>{item.action.title}</strong>
-                  <small>{item.action.code}</small>
-                </button>
+                <div className="action-title-line">
+                  <button type="button" onClick={() => onEdit(item.action.id)}>
+                    <strong>{item.action.title}</strong>
+                    <small>{item.action.code}</small>
+                  </button>
+                  {isActionOpen(item.action) && (
+                    <ScheduleAction action={item.action} onSaved={onSaved} />
+                  )}
+                </div>
               </td>
               {!hiddenColumns.has("context") ? (
                 <td className="action-context">
@@ -321,6 +329,8 @@ export function ActionsPage() {
         : "",
       dateScope: [
         "overdue",
+        "today",
+        "laterThisWeek",
         "thisWeek",
         "next14",
         "noDeadline",
@@ -369,7 +379,7 @@ export function ActionsPage() {
     () => (session ? buildActionListItems(session.state) : []),
     [session],
   )
-  const todayKey = todayAsLocalDate()
+  const todayKey = useLocalDay()
   const counts = useMemo(
     () =>
       items.reduce(
@@ -384,12 +394,12 @@ export function ActionsPage() {
     [items, todayKey],
   )
   const filtered = useMemo(
-    () => filterActionListItems(items, filters, todayAsLocalDate()),
-    [filters, items],
+    () => filterActionListItems(items, filters, todayKey),
+    [filters, items, todayKey],
   )
   const currentActorId = session?.state.records.config[0]?.currentActorId
   const visible = useMemo(() => {
-    const today = todayAsLocalDate()
+    const today = todayKey
     return filtered.filter((item) => {
       if (operationalView === "all") return true
       if (operationalView === "mine")
@@ -411,7 +421,7 @@ export function ActionsPage() {
         item.action.deadline! <= endOfWeek
       )
     })
-  }, [currentActorId, filtered, operationalView])
+  }, [currentActorId, filtered, operationalView, todayKey])
   const location = useLocation()
   const dataset = session?.state.records.config[0]?.dataSetId
   const pageCount = Math.ceil(visible.length / pageSize)
@@ -617,11 +627,9 @@ export function ActionsPage() {
           {
             id: "timing",
             label: {
-              overdue: "Achterstallig",
+              ...personalPeriods,
               thisWeek: "Deze week",
               next14: "Komende 14 dagen",
-              noDeadline: "Zonder deadline",
-              waitingDecision: "Wacht op beslissing",
             }[filters.dateScope],
             onRemove: () => updateFilter("dateScope", ""),
           },
@@ -878,6 +886,8 @@ export function ActionsPage() {
           >
             <option value="">Alle deadlines</option>
             <option value="overdue">Achterstallig</option>
+            <option value="today">Vandaag</option>
+            <option value="laterThisWeek">Later deze week</option>
             <option value="thisWeek">Deze week</option>
             <option value="next14">Komende 14 dagen</option>
             <option value="noDeadline">Zonder deadline</option>

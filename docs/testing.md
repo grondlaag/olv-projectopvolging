@@ -303,3 +303,9 @@ Gebruik voor een snelheidsvergelijking de synthetische gegevens uit `scripts/per
 ## Actieregister · fase 5A
 
 De test in `src/tests/action-register.test.ts` controleert de planningprojectie, een gewiste datum, een ongewijzigd record en een ongeldige eigenaar. De browserproeven in `e2e/action-register.spec.ts` gebruiken synthetische gegevens met twee actoren. Ze controleren de persoonlijke telling, de algemene projectbron en een topicbron, terugkeer met focus en filter, inline wijzigingen, historiek, export en heropening. Een tweede proef verdeelt 52 persoonlijke acties over twee pagina's en controleert de begrenzing van bulkacties. De schermproeven gebruiken 1440, 390 en 320 pixels.
+
+## Mijn werk · fase 5B
+
+- Controleer met `portfolio-dashboard.test.ts` de grens tussen maandag en zondag. Enkel open eigen acties tellen mee.
+- Controleer met `meeting-management.test.ts` de bereikbeperking, dubbele koppeling, de oorspronkelijke actie, het definitieve verslag, doorschuiven vóór en na afronding en heropening van JSON.
+- Draai `e2e/my-day.spec.ts` met de klok op maandag. Deze proef doorloopt de vijf selecties, de terugkeer uit het register, de keuze van één passend overleg en de aparte actie in voorbereiding en vergadering. De test gebruikt synthetische gegevens en controleert op horizontale overloop bij 320, 390 en 1440 pixels.

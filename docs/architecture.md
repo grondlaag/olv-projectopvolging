@@ -376,3 +376,9 @@ Zie [ADR 026](decisions/ADR-026-compacte-werkruimte.md) voor de gedeelde kop, he
 Acties, het projectregister en Mijn werk gebruiken ActionField. Bij opslaan leest het veld de actuele sessie. De functie changeAction in de actiedienst accepteert een beperkte wijziging, behoudt de overige velden en de bron en slaat ongewijzigde waarden over. Een lege datum verwijdert de deadline. Validatie, historiek en afronddatum lopen via updateAction. Planning blijft een projectie.
 
 De hashroute voor Acties gebruikt scope=mine voor de persoonlijke lijst, groep=eigenaar, groep=project of groep=deadline voor groepering en pagina voor de positie. De parameter bron in het projectjournaal wijst naar de actie-ID. De terugkeer gebruikt de navigatiegeschiedenis en de laatste aangeklikte rij binnen dezelfde gegevensset en tab. De rijfocus wordt niet bewaard bij een volledige herlaadbeurt. Geen van deze navigatiegegevens vereist een wijziging aan het JSON-schema.
+
+## Mijn werk · fase 5B
+
+Dashboard en register gebruiken de persoonlijke periodes uit `action-query.ts`. De parameter `timing` in de hashroute bewaart de selectie bij navigatie. De lokale datum wordt vernieuwd na middernacht en bij terugkeer naar de pagina. Later deze week loopt van morgen tot en met zondag. Wacht op beslissing is onafhankelijk van de deadline.
+
+Zie [ADR-027](decisions/ADR-027-actie-op-agenda.md) voor de relatie tussen actie, agendapunt en definitief verslag.

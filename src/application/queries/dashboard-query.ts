@@ -9,6 +9,7 @@ import type { NormalizedDomainState } from "../services"
 import {
   addLocalDateDays,
   buildActionListItems,
+  personalLists,
   isActionOpen,
   isActionOverdue,
   type ActionListItem,
@@ -36,6 +37,7 @@ export interface DashboardKpis {
 
 export interface DashboardModel {
   kpis: DashboardKpis
+  personal: ReturnType<typeof personalLists>
   myActionCount: number
   myActions: readonly ActionListItem[]
   recentDecisions: readonly Update[]
@@ -71,6 +73,7 @@ export function buildDashboardModel(
         isActionOpen,
       )
     : []
+  const personal = personalLists(buildActionListItems(state, mine), today)
   const actionLimit = addLocalDateDays(today, 14)
   const milestoneLimit = addDays(today, 30)
   const upcomingMilestones: PlanningEntry[] = [
@@ -136,8 +139,9 @@ export function buildDashboardModel(
       ).length,
       upcomingMilestones: upcomingMilestones.length,
     },
+    personal,
     myActionCount: mine.length,
-    myActions: buildActionListItems(state, mine).slice(0, 8),
+    myActions: personal[""].slice(0, 8),
     recentDecisions: state.records.updates
       .filter((update) => update.type === "Beslissing")
       .sort((left, right) => right.date.localeCompare(left.date))
@@ -189,7 +193,12 @@ export function buildDashboardModel(
       .sort((left, right) => left.code.localeCompare(right.code, "nl")),
     projectsWithoutEstimateRecord: budgetModel.projectsWithoutEstimateRecord,
     upcomingMeetings: state.records.meetings
-      .filter((meeting) => meeting.audit.active && meeting.date >= today)
+      .filter(
+        (meeting) =>
+          meeting.audit.active &&
+          meeting.status === "Concept" &&
+          meeting.date >= today,
+      )
       .sort((left, right) => left.date.localeCompare(right.date))
       .slice(0, 5),
     recentMeetingDecisions: state.records.updates

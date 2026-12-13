@@ -270,6 +270,7 @@ export function buildAgendaSuggestions(
           action.objectId,
           scopeReferences,
         ) &&
+        !existing.has("Action:" + action.id) &&
         !existing.has(`${action.objectType}:${action.objectId}`),
     )
     .map((action) =>
@@ -322,11 +323,14 @@ function agendaItemRelations(
         : topic?.projectId
           ? state.indices.projectById.get(topic.projectId)
           : undefined
-  const cluster = project?.clusterId
-    ? state.indices.clusterById.get(project.clusterId)
-    : topic?.clusterId
-      ? state.indices.clusterById.get(topic.clusterId)
-      : undefined
+  const cluster =
+    action?.objectType === "Cluster"
+      ? state.indices.clusterById.get(action.objectId)
+      : project?.clusterId
+        ? state.indices.clusterById.get(project.clusterId)
+        : topic?.clusterId
+          ? state.indices.clusterById.get(topic.clusterId)
+          : undefined
   const chapterId = project?.chapterId ?? cluster?.chapterId
   const chapter = chapterId
     ? state.indices.chapterById.get(chapterId)
@@ -350,7 +354,9 @@ export function buildMeetingAgendaGroups(
   for (const item of [...agenda].sort((a, b) => a.order - b.order)) {
     const relations = agendaItemRelations(state, item)
     const legacy =
-      (!relations.project && !relations.topic?.clusterId) ||
+      (!relations.project &&
+        !relations.topic?.clusterId &&
+        item.objectType !== "Action") ||
       (item.objectType !== "Project" &&
         item.objectType !== "Topic" &&
         item.objectType !== "Action")
@@ -368,7 +374,8 @@ export function buildMeetingAgendaGroups(
       ...relations,
       label: legacy
         ? "Historische agendapunten zonder geldige bron"
-        : (relations.project?.title ?? "Clustertopics"),
+        : (relations.project?.title ??
+          (item.objectType === "Action" ? "Acties" : "Clustertopics")),
       items: [item],
       legacy,
     })
@@ -588,13 +595,21 @@ export function buildAgendaSchedulingModel(
       .filter((m) => m.audit.active)
       .map((m) => m.sourceMeetingId),
   )
-  const series = state.records.meetings.filter(
-    (m) =>
-      m.audit.active &&
-      m.cadence &&
-      !parents.has(m.id) &&
-      (m.status === "Definitief" || m.date < fromDate) &&
-      isAgendaObjectInMeetingScope(m, objectType, objectId, references(state)),
-  )
+  const series =
+    objectType === "Action"
+      ? []
+      : state.records.meetings.filter(
+          (m) =>
+            m.audit.active &&
+            m.cadence &&
+            !parents.has(m.id) &&
+            (m.status === "Definitief" || m.date < fromDate) &&
+            isAgendaObjectInMeetingScope(
+              m,
+              objectType,
+              objectId,
+              references(state),
+            ),
+        )
   return { availableMeetings, scheduledMeetings, series }
 }

@@ -4,7 +4,14 @@ import { afterEach } from "vitest"
 import { resetWorkspacePreferences } from "../app/preferences/workspace-preferences"
 import { useAppStore } from "../app/state/app-store"
 
+declare const jsdom: { window: Window }
+
 if (typeof window !== "undefined") {
+  // Node kan een eigen, onbeschikbare localStorage aanbieden. Gebruik de opslag van de testpagina.
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: jsdom.window.localStorage,
+  })
   HTMLElement.prototype.scrollIntoView = () => undefined
   Object.defineProperty(window, "scrollTo", {
     value: () => undefined,

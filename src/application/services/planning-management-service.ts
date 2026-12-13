@@ -207,6 +207,18 @@ function addDays(date: LocalDate, days: number): LocalDate {
 }
 
 function assertDateRange(startDate: LocalDate, endDate: LocalDate): void {
+  if (
+    [startDate, endDate].some(
+      (d) =>
+        !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+        !Number.isFinite(Date.parse(d)) ||
+        new Date(d).toISOString().slice(0, 10) !== d,
+    )
+  ) {
+    throw new PlanningManagementError([
+      { field: "startDate", message: "Vul twee geldige datums in." },
+    ])
+  }
   if (endDate < startDate) {
     throw new PlanningManagementError([
       {
@@ -223,6 +235,40 @@ function assertActor(state: NormalizedDomainState, actorId?: UUID): void {
       { field: "ownerActorId", message: "Kies een actieve actor." },
     ])
   }
+}
+
+function assertPhaseSequence(
+  state: NormalizedDomainState,
+  input: ProjectPhaseInput,
+  id?: UUID,
+) {
+  const predecessor =
+    input.dependsOnPhaseId &&
+    state.indices.projectPhaseById.get(input.dependsOnPhaseId)
+  if (predecessor && predecessor.endDate >= input.startDate)
+    throw new PlanningManagementError([
+      {
+        field: "startDate",
+        message: `Start na ${predecessor.name} (einde ${predecessor.endDate}).`,
+      },
+    ])
+  const next =
+    id &&
+    state.indices.phasesByProject
+      .get(input.projectId)
+      ?.find(
+        (p) =>
+          p.audit.active &&
+          p.dependsOnPhaseId === id &&
+          p.startDate <= input.endDate,
+      )
+  if (next)
+    throw new PlanningManagementError([
+      {
+        field: "endDate",
+        message: `Overlap met opvolger ${next.name} (start ${next.startDate}).`,
+      },
+    ])
 }
 
 function assertPhaseInput(
@@ -367,6 +413,7 @@ export class PlanningManagementService {
     options: PlanningMutationOptions = {},
   ): PlanningMutationResult<ProjectPhase> {
     assertPhaseInput(state, input)
+    assertPhaseSequence(state, input)
     const now = options.now ?? new Date()
     const siblings = state.indices.phasesByProject.get(input.projectId) ?? []
     const record: ProjectPhase = {
@@ -405,10 +452,15 @@ export class PlanningManagementService {
         currentActorId(state),
       ),
     }
-    const records = cloneDomainCollections(state.records)
-    records.projectPhases[
-      records.projectPhases.findIndex((item) => item.id === phaseId)
-    ] = record
+    if (!input.dependsOnPhaseId) delete record.dependsOnPhaseId
+    if (!input.ownerActorId) delete record.ownerActorId
+    const records = {
+      ...state.records,
+      log: [...state.records.log],
+      projectPhases: state.records.projectPhases.map((p) =>
+        p.id === phaseId ? record : p,
+      ),
+    }
     appendPlanningHistory(records, existing, record)
     const byId = new Map(records.projectPhases.map((item) => [item.id, item]))
     let cursor = record.dependsOnPhaseId
@@ -424,6 +476,60 @@ export class PlanningManagementService {
         ])
       seen.add(cursor)
       cursor = byId.get(cursor)?.dependsOnPhaseId
+    }
+    if (
+      existing.startDate !== record.startDate ||
+      existing.endDate !== record.endDate ||
+      existing.dependsOnPhaseId !== record.dependsOnPhaseId
+    ) {
+      assertPhaseSequence(state, record, phaseId)
+    }
+    if (
+      existing.startDate !== record.startDate ||
+      existing.endDate !== record.endDate
+    ) {
+      const offset =
+        (Date.parse(record.startDate) - Date.parse(existing.startDate)) /
+        86400000
+      const moved =
+        Date.parse(record.endDate) - Date.parse(existing.endDate) ===
+        offset * 86400000
+      records.resourceAssignments = records.resourceAssignments.map((item) => {
+        if (!item.audit.active || item.phaseId !== phaseId) return item
+        const entire =
+          item.startDate === existing.startDate &&
+          item.endDate === existing.endDate
+        if (!entire && !moved) {
+          if (
+            item.startDate >= existing.startDate &&
+            item.endDate <= existing.endDate &&
+            (item.startDate < record.startDate || item.endDate > record.endDate)
+          )
+            throw new PlanningManagementError([
+              {
+                field: "endDate",
+                message:
+                  "Een deeltoewijzing valt buiten de nieuwe fase. Pas eerst de inzet aan.",
+              },
+            ])
+          return item
+        }
+        const startDate = entire
+          ? record.startDate
+          : addDays(item.startDate, offset)
+        const endDate = entire ? record.endDate : addDays(item.endDate, offset)
+        assertDateRange(startDate, endDate)
+        return {
+          ...item,
+          startDate,
+          endDate,
+          audit: updateAudit(
+            item.audit,
+            options.now ?? new Date(),
+            currentActorId(state),
+          ),
+        }
+      })
     }
     return { state: normalizeDomainState(records), record }
   }
@@ -713,17 +819,16 @@ export class PlanningManagementService {
     return { state: normalizeDomainState(records), record }
   }
 
-  createAssignment(
+  private validateAssignment(
     state: NormalizedDomainState,
     input: ResourceAssignmentInput,
-    options: PlanningMutationOptions = {},
-  ): PlanningMutationResult<ResourceAssignment> {
+  ) {
     if (!state.indices.projectById.has(input.projectId))
       throw new PlanningManagementError([
         { field: "projectId", message: "Project niet gevonden." },
       ])
     assertDateRange(input.startDate, input.endDate)
-    if (input.allocation < 0)
+    if (!Number.isFinite(input.allocation) || input.allocation < 0)
       throw new PlanningManagementError([
         { field: "allocation", message: "Inzet kan niet negatief zijn." },
       ])
@@ -761,6 +866,15 @@ export class PlanningManagementService {
       throw new PlanningManagementError([
         { field: "phaseId", message: "De fase hoort niet bij dit project." },
       ])
+    return resource
+  }
+
+  createAssignment(
+    state: NormalizedDomainState,
+    input: ResourceAssignmentInput,
+    options: PlanningMutationOptions = {},
+  ): PlanningMutationResult<ResourceAssignment> {
+    const resource = this.validateAssignment(state, input)
     const now = options.now ?? new Date()
     const record: ResourceAssignment = {
       id: (options.createUuid ?? defaultUuid)(),
@@ -791,27 +905,28 @@ export class PlanningManagementService {
           message: "Een toewijzing kan niet naar een ander project verhuizen.",
         },
       ])
-    const records = cloneDomainCollections(state.records)
-    records.resourceAssignments = records.resourceAssignments.filter(
-      (item) => item.id !== assignmentId,
-    )
-    const validationState = normalizeDomainState(records)
-    const created = this.createAssignment(validationState, input, options)
+    const resource = this.validateAssignment(state, input)
     const record: ResourceAssignment = {
-      ...created.record,
+      ...existing,
+      ...input,
       id: existing.id,
+      resourceType: resource.type,
       audit: updateAudit(
         existing.audit,
         options.now ?? new Date(),
         currentActorId(state),
       ),
     }
-    const nextRecords = cloneDomainCollections(created.state.records)
-    const createdIndex = nextRecords.resourceAssignments.findIndex(
-      (item) => item.id === created.record.id,
-    )
-    nextRecords.resourceAssignments[createdIndex] = record
-    return { state: normalizeDomainState(nextRecords), record }
+    if (!input.roleId) delete record.roleId
+    if (!input.resourceId) delete record.resourceId
+    if (!input.phaseId) delete record.phaseId
+    const records = {
+      ...state.records,
+      resourceAssignments: state.records.resourceAssignments.map((item) =>
+        item.id === assignmentId ? record : item,
+      ),
+    }
+    return { state: normalizeDomainState(records), record }
   }
 
   archivePhase(

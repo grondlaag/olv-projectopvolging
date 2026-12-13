@@ -1,3 +1,4 @@
+import { useWbs } from "./use-wbs"
 import { useMemo, useState } from "react"
 import { useForm, type FieldPath } from "react-hook-form"
 import { useParams } from "react-router-dom"
@@ -355,6 +356,7 @@ export function ProjectPlanningPage() {
   const { projectId } = useParams<{ projectId: string }>()
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
+  const wbs = useWbs(projectId)
   const [zoom, setZoom] = useState<PlanningZoom>("month")
   const [panel, setPanel] = useState<EntryPanelMode | "dependency">()
   const [selectedEntryId, setSelectedEntryId] = useState<UUID>()
@@ -395,6 +397,7 @@ export function ProjectPlanningPage() {
       />
     )
 
+  const phaseLinks = model.phases.filter((p) => p.dependsOnPhaseId)
   const selectedEntry = selectedEntryId
     ? session.state.indices.planningById.get(selectedEntryId)
     : undefined
@@ -432,20 +435,8 @@ export function ProjectPlanningPage() {
 
   return (
     <article className="planning-page planning-page--project">
-      <ProjectDossierHeader
-        project={model.project}
-        activeTab="planning"
-        primaryAction={
-          <Button onClick={() => setPanel("dependency")}>
-            + Afhankelijkheid
-          </Button>
-        }
-      />
+      <ProjectDossierHeader project={model.project} activeTab="planning" />
       <section className="planning-command-bar" aria-label="Planning toevoegen">
-        <div>
-          <strong>Planning opbouwen</strong>
-          <small>Items openen en bewerken steeds in het rechterpaneel.</small>
-        </div>
         <Button
           variant="secondary"
           onClick={() => setPropertiesPanel({ kind: "timing" })}
@@ -476,48 +467,57 @@ export function ProjectPlanningPage() {
         >
           + Asset
         </Button>
+        {model.entries.length >= 2 && (
+          <Button variant="tertiary" onClick={() => setPanel("dependency")}>
+            + Afhankelijkheid
+          </Button>
+        )}
       </section>
       {statusMessage ? (
         <p className="planning-session-status" role="status">
           {statusMessage}
         </p>
       ) : null}
-      <section className="planning-template-bar" aria-label="Planningssjabloon">
-        <div>
-          <strong>Start vanuit een sjabloon</strong>
-          <small>
-            Alleen beschikbaar zolang dit project nog geen fases heeft.
-          </small>
-        </div>
-        <select
+      {!model.phases.length && (
+        <section
+          className="planning-template-bar"
           aria-label="Planningssjabloon"
-          value={template}
-          onChange={(event) =>
-            setTemplate(event.target.value as PlanningTemplateKey)
-          }
-          disabled={model.phases.length > 0}
         >
-          {Object.keys(planningTemplates).map((key) => (
-            <option value={key} key={key}>
-              {
+          <div>
+            <strong>Start vanuit een sjabloon</strong>
+            <small>
+              Alleen beschikbaar zolang dit project nog geen fases heeft.
+            </small>
+          </div>
+          <select
+            aria-label="Planningssjabloon"
+            value={template}
+            onChange={(event) =>
+              setTemplate(event.target.value as PlanningTemplateKey)
+            }
+          >
+            {Object.keys(planningTemplates).map((key) => (
+              <option value={key} key={key}>
                 {
-                  "nieuwbouw-groot": "Nieuwbouw groot",
-                  "renovatie-klein": "Renovatie klein",
-                  "technische-installatie": "Technische installatie",
-                  onderhoudswerk: "Onderhoudswerk",
-                }[key]
-              }
-            </option>
-          ))}
-        </select>
-        <Button
-          variant="secondary"
-          disabled={model.phases.length > 0}
-          onClick={applyPlanningTemplate}
-        >
-          Sjabloon toepassen
-        </Button>
-      </section>
+                  {
+                    "nieuwbouw-groot": "Nieuwbouw groot",
+                    "renovatie-klein": "Renovatie klein",
+                    "technische-installatie": "Technische installatie",
+                    onderhoudswerk: "Onderhoudswerk",
+                  }[key]
+                }
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="secondary"
+
+            onClick={applyPlanningTemplate}
+          >
+            Sjabloon toepassen
+          </Button>
+        </section>
+      )}
       <section className="planning-summary" aria-label="Kernplanning">
         <div>
           <span>Projectperiode</span>
@@ -547,7 +547,6 @@ export function ProjectPlanningPage() {
       >
         <header className="planning-canvas__header">
           <div>
-            <span>Tijdslijn</span>
             <h2 id="project-gantt-title">Project-Gantt</h2>
           </div>
           <fieldset className="planning-zoom">
@@ -575,6 +574,9 @@ export function ProjectPlanningPage() {
           </fieldset>
         </header>
         <PlanningGantt
+          key={model.project.id}
+          wbs={wbs}
+          onAssign={(row) => setPropertiesPanel({ kind: "assignment", row })}
           rows={model.rows}
           dependencies={model.dependencies}
           zoom={zoom}
@@ -593,16 +595,29 @@ export function ProjectPlanningPage() {
           }}
         />
       </section>
-      <section
-        className="planning-dependency-list"
-        aria-labelledby="dependency-title"
-      >
-        <header>
-          <h2 id="dependency-title">Afhankelijkheden</h2>
-          <Badge tone="neutral">Finish-to-start</Badge>
-        </header>
-        {model.dependencies.length ? (
+      {(model.dependencies.length > 0 || phaseLinks.length > 0) && (
+        <section
+          className="planning-dependency-list"
+          aria-labelledby="dependency-title"
+        >
+          <header>
+            <h2 id="dependency-title">Afhankelijkheden</h2>
+            <Badge tone="neutral">Finish-to-start</Badge>
+          </header>
           <ul>
+            {phaseLinks.map((p) => (
+              <li key={p.id}>
+                <span>
+                  {
+                    session.state.indices.projectPhaseById.get(
+                      p.dependsOnPhaseId!,
+                    )?.name
+                  }
+                </span>
+                <strong aria-label="gevolgd door">→</strong>
+                <span>{p.name}</span>
+              </li>
+            ))}
             {model.dependencies.map((dependency) => (
               <li key={dependency.id}>
                 <span>
@@ -619,13 +634,8 @@ export function ProjectPlanningPage() {
               </li>
             ))}
           </ul>
-        ) : (
-          <p>
-            Nog geen afhankelijkheden. Voeg ze toe wanneer de volgorde
-            inhoudelijk vastligt.
-          </p>
-        )}
-      </section>
+        </section>
+      )}
       {panel === "milestone" || panel === "custom" ? (
         <EntryPanel
           projectId={model.project.id}
@@ -675,7 +685,9 @@ export function ProjectPlanningPage() {
           projectId={model.project.id}
           kind={propertiesPanel.kind}
           {...(propertiesPanel.row?.phase
-            ? { phase: propertiesPanel.row.phase }
+            ? propertiesPanel.kind === "assignment"
+              ? { initialPhase: propertiesPanel.row.phase }
+              : { phase: propertiesPanel.row.phase }
             : {})}
           {...(propertiesPanel.row?.milestone
             ? { milestone: propertiesPanel.row.milestone }

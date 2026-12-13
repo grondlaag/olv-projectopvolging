@@ -782,3 +782,9 @@ De overlegknop naast een actie agendeert die ene actie. Via Voorbereiden klapt d
 ## Capaciteit · fase 6A
 
 De vaste naamkolom opent het profiel en vervangt de dubbele rij met assetknoppen. Elke cel toont ingeplande en beschikbare uren met het saldo in tekst. Dagpiek waarschuwt als het periodesaldo een overbelaste dag verbergt. Bij een projectfilter blijft de eerste regel het totaal en staat de selectie eronder. Het detail vermeldt de dagen met een conflict en markeert bijdragen van buiten de selectie.
+
+## Projectplanning · fase 6B
+
+De fasetabel staat op brede schermen naast de tijdas. De plus in een faseregel voegt inzet toe. Inzetbalken zijn smaller dan fasebalken. De geselecteerde wijziging heeft een eigen regel met gevolgen en knoppen. De naam blijft de ingang naar eigenschappen.
+
+Op maximaal 850 pixels begint de bewerking in de tabel. Alleen Gantt toont de balken en Fasetabel tonen keert terug naar de cellen. Op telefoons staan beide datums onder de naam en de inzet. De knoppen om planning toe te voegen schuiven horizontaal binnen hun eigen rij.

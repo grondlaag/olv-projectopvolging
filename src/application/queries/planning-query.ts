@@ -825,6 +825,7 @@ export function buildResourceCapacity(
   state: NormalizedDomainState,
   range?: { startDate: string; endDate: string },
   granularity: CapacityGranularity = "month",
+  resourceIds?: ReadonlySet<UUID | undefined>,
 ): readonly ResourceCapacityPeriod[] {
   const active = state.records.resourceAssignments.filter(
     (item) => item.audit.active,
@@ -862,7 +863,7 @@ export function buildResourceCapacity(
   })
   const result: ResourceCapacityPeriod[] = []
   for (const resource of state.records.resources.filter(
-    (r) => r.audit.active,
+    (r) => r.audit.active && (!resourceIds || resourceIds.has(r.id)),
   )) {
     const { normHours, projectHours } = resourceHours(resource)
     const exceptions = resource.availabilityExceptions.filter(

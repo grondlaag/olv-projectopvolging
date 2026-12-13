@@ -315,3 +315,9 @@ De test in `src/tests/action-register.test.ts` controleert de planningprojectie,
 De planningtests controleren deeltijd, overlappende afwezigheid, een volledig afwezige week, weekenduren, maandgrenzen, dagpieken en het onderscheid tussen raming en inzet. De browserproef in `e2e/capacity-hours.spec.ts` controleert een projectfilter met inzet elders, de conflictfilter en de maandweergave. Controleer op 320, 390, 768 en 1440 pixels dat alleen de tabel horizontaal schuift.
 
 De prestatieproef meet de week- en maandberekening voor 100 personen met 500 toewijzingen over 2027. Dit meet de querytijd zonder het tekenen van de tabel.
+
+## Fasetabel · fase 6B
+
+De diensttests in `planning-management.test.ts` controleren een volledige en gedeeltelijke inzet bij verschuiven en inkorten, ongeldige datums, beide kanten van een afhankelijkheid, cycli en het losmaken van een voorganger.
+
+`e2e/wbs.spec.ts` bewerkt de inzet, controleert de capaciteit en de vooringevulde toewijzing, annuleert een sleepbeweging, bevestigt een weekverschuiving via het toetsenbord en heropent de JSON met dezelfde ID en een onbekend veld. De proef controleert horizontale overloop op 320, 390, 768 en 1440 pixels.

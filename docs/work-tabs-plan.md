@@ -75,3 +75,7 @@ Deel 1B is uitgewerkt op de ontwikkeltak. Mijn werk en het register delen de per
 ## Voortgang 6A · 13 december 2026
 
 De eerste twee onderdelen van Planning en capaciteit zijn uitgewerkt op de ontwikkeltak. De werkuren volgen het profiel en de kalender volgens ADR-028. De volgende stap is de bewerkbare fasetabel met validatie van afhankelijkheden.
+
+## Voortgang 6B · 13 december 2026
+
+Onderdeel 2.3 is uitgewerkt in de projectplanning. De fasetabel en de Gantt delen een voorvertoning voor verschuivingen, afhankelijkheden en capaciteit. Zie ADR-029. De volgende geplande stap is de controle van de budgetdefinities en de samenhang van raming, opdracht, factuur en betaling.

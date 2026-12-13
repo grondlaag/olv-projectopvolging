@@ -756,3 +756,156 @@ describe("Capaciteit in werkuren", () => {
     })
   })
 })
+
+describe("Fasetabel", () => {
+  const date = (value: string) => value as LocalDate
+  const options = { now, createUuid }
+  const input = {
+    projectId: testIds.projectOne,
+    name: "Ontwerp",
+    startDate: date("2026-09-07"),
+    endDate: date("2026-09-11"),
+    status: "Op schema" as const,
+    progressPercent: 0,
+    intensity: "Normaal" as const,
+  }
+  function setup() {
+    const phase = service.createPhase(
+      createPortfolioTestSession().state,
+      input,
+      options,
+    )
+    const person = service.createResource(
+      phase.state,
+      {
+        type: "human",
+        name: "Team A",
+        capacityFte: 1,
+        projectAvailabilityFte: 0.5,
+        weeklyCapacityHours: 38,
+      },
+      options,
+    )
+    const assignment = {
+      projectId: input.projectId,
+      phaseId: phase.record.id,
+      resourceId: person.record.id,
+      resourceType: "human" as const,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      allocation: 10,
+      allocationMode: "hours" as const,
+    }
+    const full = service.createAssignment(person.state, assignment, options)
+    const partial = service.createAssignment(
+      full.state,
+      {
+        ...assignment,
+        startDate: date("2026-09-08"),
+        endDate: date("2026-09-09"),
+      },
+      options,
+    )
+    return { state: partial.state, phase: phase.record }
+  }
+  it("verplaatst toewijzingen met behoud van duur en bron-ID in één wijziging", () => {
+    const { state, phase } = setup()
+    const original = structuredClone(state.records)
+    const next = service.updatePhase(
+      state,
+      phase.id,
+      { ...phase, startDate: date("2026-09-14"), endDate: date("2026-09-18") },
+      options,
+    ).state
+    expect(state.records).toEqual(original)
+    expect(next.records.resourceAssignments).toMatchObject([
+      {
+        id: original.resourceAssignments[0]!.id,
+        startDate: "2026-09-14",
+        endDate: "2026-09-18",
+      },
+      {
+        id: original.resourceAssignments[1]!.id,
+        startDate: "2026-09-15",
+        endDate: "2026-09-16",
+      },
+    ])
+    expect(next.records.log.length).toBe(original.log.length + 1)
+    expect(validateDomainIntegrity(next.records)).toEqual([])
+  })
+  it("wijzigt alleen de volledige inzet bij een andere duur en beschermt de deelinzet", () => {
+    const { state, phase } = setup()
+    const next = service.updatePhase(
+      state,
+      phase.id,
+      { ...phase, endDate: date("2026-09-10") },
+      options,
+    ).state
+    expect(next.records.resourceAssignments.map((a) => a.endDate)).toEqual([
+      "2026-09-10",
+      "2026-09-09",
+    ])
+    expect(() =>
+      service.updatePhase(
+        state,
+        phase.id,
+        { ...phase, endDate: date("2026-09-08") },
+        options,
+      ),
+    ).toThrow("deeltoewijzing")
+    expect(() =>
+      service.updatePhase(
+        state,
+        phase.id,
+        { ...phase, startDate: date("2026-02-30") },
+        options,
+      ),
+    ).toThrow("geldige datums")
+  })
+  it("bewaakt beide kanten van de afhankelijkheid en kan een voorganger losmaken", () => {
+    const { state, phase } = setup()
+    const following = service.createPhase(
+      state,
+      {
+        ...input,
+        name: "Bouw",
+        startDate: date("2026-09-12"),
+        endDate: date("2026-09-15"),
+        dependsOnPhaseId: phase.id,
+      },
+      options,
+    )
+    expect(() =>
+      service.updatePhase(
+        following.state,
+        phase.id,
+        { ...phase, endDate: date("2026-09-12") },
+        options,
+      ),
+    ).toThrow("opvolger")
+    expect(() =>
+      service.updatePhase(
+        following.state,
+        following.record.id,
+        { ...following.record, startDate: phase.endDate },
+        options,
+      ),
+    ).toThrow("Start na")
+    expect(() =>
+      service.updatePhase(
+        following.state,
+        phase.id,
+        { ...phase, dependsOnPhaseId: following.record.id },
+        options,
+      ),
+    ).toThrow("cyclus")
+    expect(
+      service.updatePhase(
+        following.state,
+        following.record.id,
+        { ...input, name: "Bouw" },
+        options,
+      ).record.dependsOnPhaseId,
+    ).toBeUndefined()
+  })
+})

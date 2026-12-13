@@ -37,6 +37,7 @@ export type PlanningPanelKind =
 interface PlanningPropertiesPanelProps {
   projectId?: UUID
   kind: PlanningPanelKind
+  initialPhase?: ProjectPhase
   phase?: ProjectPhase
   milestone?: Milestone
   resource?: Resource
@@ -176,6 +177,7 @@ function ResourceAvailabilityEditor({ resource }: { resource: Resource }) {
 export function PlanningPropertiesPanel({
   projectId,
   kind,
+  initialPhase,
   phase,
   milestone,
   resource,
@@ -460,6 +462,13 @@ export function PlanningPropertiesPanel({
                   required
                 />
               </label>
+              {phase && (
+                <small>
+                  Bij verplaatsing schuift gekoppelde inzet mee. Bij een andere
+                  duur volgen toewijzingen voor de volledige fase. Mijlpalen
+                  blijven staan.
+                </small>
+              )}
               <label>
                 <span>Voorganger</span>
                 <select
@@ -718,7 +727,10 @@ export function PlanningPropertiesPanel({
             </label>
             <label>
               <span>Fase</span>
-              <select name="phaseId" defaultValue={assignment?.phaseId ?? ""}>
+              <select
+                name="phaseId"
+                defaultValue={assignment?.phaseId ?? initialPhase?.id ?? ""}
+              >
                 <option value="">Hele project / vrij bereik</option>
                 {phases.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -733,7 +745,10 @@ export function PlanningPropertiesPanel({
                 name="startDate"
                 type="date"
                 defaultValue={
-                  assignment?.startDate ?? project?.startDate ?? today
+                  assignment?.startDate ??
+                  initialPhase?.startDate ??
+                  project?.startDate ??
+                  today
                 }
                 required
               />
@@ -744,7 +759,10 @@ export function PlanningPropertiesPanel({
                 name="endDate"
                 type="date"
                 defaultValue={
-                  assignment?.endDate ?? project?.plannedEndDate ?? today
+                  assignment?.endDate ??
+                  initialPhase?.endDate ??
+                  project?.plannedEndDate ??
+                  today
                 }
                 required
               />

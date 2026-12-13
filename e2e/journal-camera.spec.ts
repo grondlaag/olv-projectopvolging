@@ -161,7 +161,9 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
     await expect(dialog).toBeHidden()
   }
   await load(Buffer.from(JSON.stringify(base)))
-  await page.goto("/#/meetings/" + meetingId + "?modus=process")
+  await page.goto(
+    new URL("#/meetings/" + meetingId + "?modus=process", page.url()).href,
+  )
   await page.setViewportSize({ width: 390, height: 844 })
   const general = page.locator(".general-live")
   const input = general.locator("textarea").first()
@@ -243,7 +245,7 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   })
   expect(saved.topics).toHaveLength(r.topics.length + 1)
   await load(bytes)
-  await page.goto("/#/projects/" + project.id)
+  await page.goto(new URL("#/projects/" + project.id, page.url()).href)
   const first = page.locator(".journal-board .journal-topic").first()
   await expect(first).toContainText("T-000")
   await expect(first).toContainText("Inkom blijft bereikbaar")

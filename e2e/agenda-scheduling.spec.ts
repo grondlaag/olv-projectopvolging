@@ -102,7 +102,7 @@ test("vanuit het journaal klaarzetten voor een tweewekelijks overleg", async ({
     buffer: Buffer.from(JSON.stringify(data)),
   })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
-  await page.goto("/#/meetings/new")
+  await page.goto(new URL("#/meetings/new", page.url()).href)
   await page.getByLabel("Titel").fill("Bouwteam")
   await page.getByLabel("Herhaling").selectOption("fortnight")
   await page.getByLabel("Nummer").fill("BO-009")
@@ -111,7 +111,7 @@ test("vanuit het journaal klaarzetten voor een tweewekelijks overleg", async ({
   await page.getByRole("button", { name: "Overleg opslaan" }).click()
   await expect(page.getByRole("heading", { name: "Bouwteam" })).toBeVisible()
   const source = page.url()
-  await page.goto("/#/projects/" + project.id)
+  await page.goto(new URL("#/projects/" + project.id, page.url()).href)
   await page
     .getByRole("button", {
       name: "Tijdelijke toegang verplaatsen",

@@ -20,7 +20,7 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
   })
   await importer.getByRole("button", { name: "Bestand openen" }).click()
   await expect(importer).toBeHidden()
-  await page.goto("/#/projects/" + source.id)
+  await page.goto(new URL("#/projects/" + source.id, page.url()).href)
   await page
     .locator(".journal-topic__header")
     .filter({ hasText: "Tijdelijke toegang" })

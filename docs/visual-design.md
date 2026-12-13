@@ -778,3 +778,7 @@ De lijst toont maximaal 50 acties per pagina. Een grote groep kan doorlopen op d
 De knoppen onder Mijn open acties tonen per selectie het aantal. Eén knop is actief. Een actie die vandaag een beslissing vraagt, komt zowel onder Vandaag als onder Wacht op beslissing voor. Alles telt elke actie één keer. Op kleine schermen lopen de knoppen door op een volgende regel. De titel en context staan boven de datum, status en overlegknop.
 
 De overlegknop naast een actie agendeert die ene actie. Via Voorbereiden klapt de agenda open met de reden per punt en de gekoppelde open acties per verantwoordelijke.
+
+## Capaciteit · fase 6A
+
+De vaste naamkolom opent het profiel en vervangt de dubbele rij met assetknoppen. Elke cel toont ingeplande en beschikbare uren met het saldo in tekst. Dagpiek waarschuwt als het periodesaldo een overbelaste dag verbergt. Bij een projectfilter blijft de eerste regel het totaal en staat de selectie eronder. Het detail vermeldt de dagen met een conflict en markeert bijdragen van buiten de selectie.

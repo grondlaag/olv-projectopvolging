@@ -71,3 +71,7 @@ De persoonlijke koppeling, inline velden, bronnavigatie en weergaven uit 1A zijn
 ## Voortgang 5B · 13 december 2026
 
 Deel 1B is uitgewerkt op de ontwikkeltak. Mijn werk en het register delen de persoonlijke selectie. Vanuit beide schermen kan een open actie rechtstreeks op de agenda van een passend conceptoverleg vanaf vandaag. Voorbereiden toont de agenda en de gekoppelde open acties per eigenaar. Voor een afzonderlijke actie moet de vergadering een datum hebben. De wachtrij van een reeks blijft voor projecten en topics. Zie ADR-027.
+
+## Voortgang 6A · 13 december 2026
+
+De eerste twee onderdelen van Planning en capaciteit zijn uitgewerkt op de ontwikkeltak. De werkuren volgen het profiel en de kalender volgens ADR-028. De volgende stap is de bewerkbare fasetabel met validatie van afhankelijkheden.

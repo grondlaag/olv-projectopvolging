@@ -452,3 +452,15 @@ kopieën van planningrecords of topics. Zie ADR-018.
 Begrotingscode kan als eigen tekstveld op een project worden beheerd. Het veld
 wijzigt geen BudgetRecord, financiële aggregatie of planningregel. Eigen
 getalvelden zijn geen geldbedragen; berekende velden zijn niet geïmplementeerd.
+
+## Capaciteit in werkuren · fase 6A
+
+Open Planning en kies Capaciteit. Klik op een naam om het profiel en de afwezigheden te wijzigen. Klik op een periode voor de verdeling per project en fase. Alleen conflicten beperkt de tabel tot periodes met overbelasting. De kolommen volgen de toewijzingen. Zonder toewijzingen toont het register de huidige week of maand.
+
+| Totale VTE | Weekuren | Projectaandeel | Project-VTE | Beschikbaar per week |
+| --- | --- | --- | --- | --- |
+| 1 | 38 | 50% | 0,50 | 19 u |
+| 0,8 | 30,4 | 65% | 0,52 | 19,76 u |
+| 1 | 40 | 50% | 0,50 | 20 u |
+
+Bij 19 u beschikbaar en 22 u ingepland is er 3 u tekort. Een volle verlofdag verlaagt de beschikbare tijd naar 15,2 u. Een toewijzing van 22 u per week die alleen op maandag geldt, boekt 4,4 u. Kies totaaluren om exact 22 u over de volledige looptijd te verdelen. Zie [ADR-028](decisions/ADR-028-capaciteit-in-uren.md).

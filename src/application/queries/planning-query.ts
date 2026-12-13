@@ -129,29 +129,6 @@ export function isPlanningEntryDelayed(
   )
 }
 
-function assignmentFte(
-  assignment: Pick<
-    ResourceAssignment,
-    "allocation" | "allocationMode" | "startDate" | "endDate"
-  >,
-): number {
-  if (
-    assignment.allocationMode === "fte" ||
-    assignment.allocationMode === "indicative"
-  )
-    return assignment.allocation
-  if (assignment.allocationMode === "hours") return assignment.allocation / 40
-  const days = Math.max(
-    1,
-    Math.floor(
-      (Date.parse(`${assignment.endDate}T00:00:00Z`) -
-        Date.parse(`${assignment.startDate}T00:00:00Z`)) /
-        86_400_000,
-    ) + 1,
-  )
-  return assignment.allocation / (Math.max(1, days / 7) * 40)
-}
-
 function kindFor(entry: PlanningEntry): PlanningRow["kind"] {
   if (entry.kind === "Topic") return "topic"
   if (entry.isMilestone || entry.kind === "Milestone") return "milestone"
@@ -279,11 +256,16 @@ function assignmentRow(
     (assignment.resourceId ?? assignment.roleId)!,
   )
   if (!resource) return undefined
-  const demand = assignmentFte(assignment)
+  const units = {
+    fte: "VTE",
+    hours: "u/week",
+    total: "u totaal",
+    indicative: "VTE indicatief",
+  }
   return {
     id: `assignment:${assignment.id}`,
     title: resource.name,
-    subtitle: `${assignment.allocation.toLocaleString("nl-BE")} ${assignment.allocationMode === "fte" ? "VTE" : assignment.allocationMode}`,
+    subtitle: `${assignment.allocation.toLocaleString("nl-BE")} ${units[assignment.allocationMode]}`,
     depth,
     kind: "resource",
     projectId: assignment.projectId,
@@ -293,7 +275,7 @@ function assignmentRow(
     endDate: assignment.endDate,
     progressPercent: 0,
     isMilestone: false,
-    delayed: assignment.endDate < today && demand > 0,
+    delayed: assignment.endDate < today && assignment.allocation > 0,
   }
 }
 
@@ -653,14 +635,8 @@ export function summarizePortfolioPlanning(
           sizeCounts[item.project.size] += 1
           // XS–XXL selects a profile; actual demand comes from assignments.
         } else unscaledProjectCount += 1
-        indicativeFte += item.assignments.length
-          ? item.assignments.reduce(
-              (sum, assignment) => sum + assignmentFte(assignment),
-              0,
-            )
-          : item.project.size
-            ? projectSizeFte[item.project.size]
-            : 0
+        if (item.project.size)
+          indicativeFte += projectSizeFte[item.project.size]
         const hasProjectPlanning = Boolean(
           item.project.startDate || item.project.plannedEndDate,
         )
@@ -765,7 +741,9 @@ export interface CapacityBreakdownItem {
   assignment: ResourceAssignment
   project: Project
   phase?: ProjectPhase
-  demandFte: number
+  hours: number
+  indicative: boolean
+  factor: number
 }
 
 export interface ResourceCapacityPeriod {
@@ -774,6 +752,12 @@ export interface ResourceCapacityPeriod {
   startDate: string
   endDate: string
   demandFte: number
+  demandHours: number
+  availableHours: number
+  balanceHours: number
+  indicativeHours: number
+  normHours: number
+  overloadDates: string[]
   capacityFte: number
   baseCapacityFte: number
   availabilityPercent: number
@@ -804,29 +788,38 @@ function addCalendarDays(date: string, days: number): string {
   return value.toISOString().slice(0, 10)
 }
 
-function resourceAvailability(
-  resource: Resource,
-  startDate: string,
-  endDate: string,
-): number {
-  let cursor = startDate
-  let total = 0
-  let count = 0
-  const active = resource.availabilityExceptions.filter(
-    (item) => item.audit.active,
-  )
-  while (cursor <= endDate) {
-    const covering = active.filter(
-      (item) => item.startDate <= cursor && item.endDate >= cursor,
-    )
-    total += covering.length
-      ? Math.min(...covering.map((item) => item.availabilityPercent))
-      : 100
-    count += 1
-    cursor = addCalendarDays(cursor, 1)
-  }
-  return count ? total / count : 100
+// Calendar dates are independent of DST and the browser time zone.
+function workdays(start: string, end: string) {
+  const first = Date.parse(start + "T00:00:00Z")
+  const length =
+    Math.floor((Date.parse(end + "T00:00:00Z") - first) / 86400000) + 1
+  const weekday = (new Date(first).getUTCDay() + 6) % 7
+  let count = Math.floor(length / 7) * 5
+  for (let i = 0; i < length % 7; i++) if ((weekday + i) % 7 < 5) count++
+  return count
 }
+
+export function resourceHours(
+  resource: Pick<
+    Resource,
+    "weeklyCapacityHours" | "capacityFte" | "projectAvailabilityFte"
+  >,
+) {
+  const { weeklyCapacityHours, capacityFte, projectAvailabilityFte } = resource
+  const normHours =
+    capacityFte > 0 && weeklyCapacityHours > 0
+      ? weeklyCapacityHours / capacityFte
+      : 40
+  return {
+    normHours,
+    projectHours: Math.min(
+      weeklyCapacityHours,
+      projectAvailabilityFte * normHours,
+    ),
+  }
+}
+
+const roundHours = (hours: number) => Math.round(hours * 1e8) / 1e8
 
 export function buildResourceCapacity(
   state: NormalizedDomainState,
@@ -856,64 +849,148 @@ export function buildResourceCapacity(
     if (granularity === "week") cursor.setUTCDate(cursor.getUTCDate() + 7)
     else cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   }
+  const calendar = periods.map((period) => {
+    const days = []
+    for (
+      let d = period.startDate;
+      d <= period.endDate;
+      d = addCalendarDays(d, 1)
+    ) {
+      days.push({ date: d, working: workdays(d, d) === 1 })
+    }
+    return { period, days, count: days.filter((d) => d.working).length }
+  })
   const result: ResourceCapacityPeriod[] = []
   for (const resource of state.records.resources.filter(
-    (item) => item.audit.active,
+    (r) => r.audit.active,
   )) {
-    const assignments =
+    const { normHours, projectHours } = resourceHours(resource)
+    const exceptions = resource.availabilityExceptions.filter(
+      (e) => e.audit.active,
+    )
+    const assignments = (
       state.indices.assignmentsByResource.get(resource.id) ?? []
-    for (const period of periods) {
-      const breakdown = assignments.flatMap(
-        (assignment): CapacityBreakdownItem[] => {
-          if (
-            !assignment.audit.active ||
-            assignment.endDate < period.startDate ||
-            assignment.startDate > period.endDate
-          )
-            return []
-          const project = state.indices.projectById.get(assignment.projectId)
-          if (!project) return []
-          const phase = assignment.phaseId
-            ? state.indices.projectPhaseById.get(assignment.phaseId)
-            : undefined
-          const demandFte =
-            assignmentFte(assignment) *
-            (phase ? phaseIntensityFactors[phase.intensity] : 1)
-          return [
-            { assignment, project, ...(phase ? { phase } : {}), demandFte },
-          ]
+    ).flatMap((assignment) => {
+      const project = state.indices.projectById.get(assignment.projectId)
+      const phase = assignment.phaseId
+        ? state.indices.projectPhaseById.get(assignment.phaseId)
+        : undefined
+      if (
+        !assignment.audit.active ||
+        !project?.audit.active ||
+        (assignment.phaseId && !phase?.audit.active)
+      )
+        return []
+      const {
+        allocation,
+        allocationMode: mode,
+        startDate,
+        endDate,
+      } = assignment
+      const indicative = mode === "indicative"
+      const factor =
+        (mode === "fte" || indicative) && phase
+          ? phaseIntensityFactors[phase.intensity]
+          : 1
+      const duration = workdays(startDate, endDate)
+      const daily =
+        mode === "total"
+          ? allocation / Math.max(duration, 1)
+          : mode === "hours"
+            ? allocation / 5
+            : (allocation * normHours * factor) / 5
+      return [
+        {
+          assignment,
+          project,
+          phase,
+          indicative,
+          factor,
+          daily,
+          weekendOnly: duration === 0 && mode === "total",
         },
-      )
-      const demandFte = breakdown.reduce((sum, item) => sum + item.demandFte, 0)
-      const baseCapacityFte = Math.min(
-        resource.projectAvailabilityFte,
-        resource.weeklyCapacityHours / 40,
-      )
-      const availabilityPercent = resourceAvailability(
-        resource,
-        period.startDate,
-        period.endDate,
-      )
-      const capacityFte = baseCapacityFte * (availabilityPercent / 100)
-      const loadPercent =
-        capacityFte > 0
-          ? (demandFte / capacityFte) * 100
-          : demandFte > 0
-            ? Infinity
-            : 0
-      if (demandFte > 0 || range)
-        result.push({
-          id: `${resource.id}:${period.startDate}`,
-          resource,
-          ...period,
-          demandFte,
-          capacityFte,
-          baseCapacityFte,
-          availabilityPercent,
-          loadPercent,
-          conflict: loadPercent > 100,
-          breakdown,
+      ]
+    })
+    for (const { period, days, count } of calendar) {
+      const dailyDemand = days.map(() => 0)
+      const breakdown: CapacityBreakdownItem[] = []
+      let demand = 0,
+        estimate = 0
+      for (const {
+        assignment,
+        project,
+        phase,
+        indicative,
+        factor,
+        daily,
+        weekendOnly,
+      } of assignments) {
+        if (
+          assignment.endDate < period.startDate ||
+          assignment.startDate > period.endDate
+        )
+          continue
+        let hours = 0
+        days.forEach(({ date, working }, index) => {
+          if (
+            weekendOnly
+              ? date !== assignment.startDate
+              : !working ||
+                date < assignment.startDate ||
+                date > assignment.endDate
+          )
+            return
+          hours += daily
+          if (!indicative) dailyDemand[index]! += daily
         })
+        if (!hours) continue
+        if (indicative) estimate += hours
+        else demand += hours
+        breakdown.push({
+          assignment,
+          project,
+          ...(phase ? { phase } : {}),
+          hours,
+          indicative,
+          factor,
+        })
+      }
+      let availability = 0
+      const overloadDates: string[] = []
+      days.forEach(({ date, working }, index) => {
+        let percent = working ? 100 : 0
+        for (const e of exceptions)
+          if (e.startDate <= date && e.endDate >= date)
+            percent = Math.min(percent, e.availabilityPercent)
+        availability += percent
+        if (dailyDemand[index]! > (projectHours * percent) / 500 + 1e-8)
+          overloadDates.push(date)
+      })
+      const availableHours = roundHours((projectHours * availability) / 500)
+      const demandHours = roundHours(demand)
+      const loadPercent = availableHours
+        ? (100 * demandHours) / availableHours
+        : demandHours
+          ? Infinity
+          : 0
+      result.push({
+        id: resource.id + ":" + period.startDate,
+        resource,
+        ...period,
+        normHours,
+        availableHours,
+        demandHours,
+        balanceHours: roundHours(availableHours - demandHours),
+        indicativeHours: roundHours(estimate),
+        overloadDates,
+        demandFte: (demandHours * 5) / count / normHours,
+        capacityFte: (availableHours * 5) / count / normHours,
+        baseCapacityFte: projectHours / normHours,
+        availabilityPercent: availability / count,
+        loadPercent,
+        conflict: overloadDates.length > 0,
+        breakdown,
+      })
     }
   }
   return result
@@ -978,7 +1055,9 @@ export function buildPlanningAttention(
       )
       .map((item) => item.projectId),
     ...resourceConflicts.flatMap((period) =>
-      period.breakdown.map((item) => item.project.id),
+      period.breakdown
+        .filter((item) => !item.indicative)
+        .map((item) => item.project.id),
     ),
   ])
   return {

@@ -309,3 +309,9 @@ De test in `src/tests/action-register.test.ts` controleert de planningprojectie,
 - Controleer met `portfolio-dashboard.test.ts` de grens tussen maandag en zondag. Enkel open eigen acties tellen mee.
 - Controleer met `meeting-management.test.ts` de bereikbeperking, dubbele koppeling, de oorspronkelijke actie, het definitieve verslag, doorschuiven vóór en na afronding en heropening van JSON.
 - Draai `e2e/my-day.spec.ts` met de klok op maandag. Deze proef doorloopt de vijf selecties, de terugkeer uit het register, de keuze van één passend overleg en de aparte actie in voorbereiding en vergadering. De test gebruikt synthetische gegevens en controleert op horizontale overloop bij 320, 390 en 1440 pixels.
+
+## Capaciteit · fase 6A
+
+De planningtests controleren deeltijd, overlappende afwezigheid, een volledig afwezige week, weekenduren, maandgrenzen, dagpieken en het onderscheid tussen raming en inzet. De browserproef in `e2e/capacity-hours.spec.ts` controleert een projectfilter met inzet elders, de conflictfilter en de maandweergave. Controleer op 320, 390, 768 en 1440 pixels dat alleen de tabel horizontaal schuift.
+
+De prestatieproef meet de week- en maandberekening voor 100 personen met 500 toewijzingen over 2027. Dit meet de querytijd zonder het tekenen van de tabel.

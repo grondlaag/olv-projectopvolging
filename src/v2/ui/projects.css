@@ -220,13 +220,6 @@ label input {
 h2 {
   font-size: 18px;
 }
-.compose {
-  margin: 14px 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 10px;
-}
 article {
   display: grid;
   grid-template-columns: 110px 1fr auto;
@@ -285,8 +278,7 @@ summary span {
     padding: 10px 0 4px;
     background: none;
   }
-  .fields,
-  .compose {
+  .fields {
     grid-template-columns: 1fr;
     gap: 8px;
   }
@@ -316,7 +308,7 @@ summary span {
     grid-template-columns: 1fr auto;
     gap: 6px;
   }
-  article div {
+  article .contribution {
     grid-column: 1/-1;
     grid-row: 2;
   }
@@ -327,5 +319,349 @@ summary span {
 @media (max-width: 370px) {
   summary span {
     display: none;
+  }
+}
+.row {
+  padding-block: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.row:hover {
+  background: #eeeee7;
+}
+.row button,
+.topic-link button,
+.topic-head button {
+  text-align: left;
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+}
+.project-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.row .name {
+  font-weight: 600;
+  flex: 1;
+}
+.row .code {
+  font-weight: 450;
+  color: #565c53;
+}
+.row .fold {
+  margin-left: -7px;
+  width: 28px;
+  flex-shrink: 0;
+  text-align: center;
+  color: #646b63;
+}
+.topic-link {
+  padding-block: 0;
+  background: #f1f1ea;
+  border-bottom: 1px solid #e1e1d9;
+}
+.topic-link button {
+  grid-column: 2/-1;
+  padding: 6px 0 6px 21px;
+  font-weight: 450;
+}
+.topic-link button span,
+.topic-head span {
+  font-variant-numeric: tabular-nums;
+  color: #696e63;
+  font-size: 13px;
+  margin-right: 8px;
+}
+.topic-head,
+.input-line,
+.action-fields,
+.tools {
+  display: flex;
+  align-items: center;
+}
+.topic-head {
+  gap: 8px;
+}
+.topic-head button:first-child {
+  flex: 1;
+  font-size: 16px;
+}
+.topic-head button:last-child {
+  width: 36px;
+  font-size: 20px;
+  text-align: center;
+}
+.topic-head button[aria-pressed="true"]:last-child {
+  color: #91650a;
+}
+.topic {
+  border-bottom: 1px solid #bfc2b8;
+  padding-bottom: 5px;
+}
+.topic.over {
+  background: #fffae2;
+}
+.composer {
+  background: white;
+  border: 1px solid #c9cbbf;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.composer:focus-within {
+  border-color: #87752a;
+  box-shadow: 0 0 0 2px #f2d96b61;
+}
+.input-line textarea {
+  min-height: 40px;
+  line-height: 1.45;
+  resize: vertical;
+  field-sizing: content;
+  max-height: 45vh;
+  outline: none;
+  border: none;
+  background: none;
+  flex: 1;
+  padding: 9px 10px;
+}
+.input-line select,
+.send {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  color: #4b544c;
+}
+.input-line .send {
+  font-size: 20px;
+  line-height: 1;
+  width: 36px;
+  height: 34px;
+  background: #f2d96b;
+  padding: 0;
+  margin-inline: 7px;
+}
+.send:disabled {
+  background: none;
+}
+.editing,
+.composer .action-fields {
+  border-top: 1px solid #efefe9;
+  padding: 5px 8px;
+}
+.new-topic {
+  margin-block: 10px;
+}
+article {
+  font-size: 14px;
+  padding-block: 10px;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+}
+article time {
+  font-size: 12px;
+  padding-top: 4px;
+}
+article .tools,
+article .contribution,
+.action-fields {
+  white-space: normal;
+  min-width: 0;
+}
+.contribution > div:first-child {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.contribution b {
+  color: #375d53;
+  font-weight: 600;
+}
+.done {
+  text-decoration: line-through;
+  color: #686a61;
+}
+.tools {
+  gap: 5px;
+}
+.tools button,
+.tools label {
+  color: #555c56;
+  padding: 4px;
+  font-size: 13px;
+}
+.tools label {
+  position: relative;
+  font-size: 19px;
+  padding: 0 6px;
+}
+.tools select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.tools label:focus-within {
+  outline: 2px solid #347260;
+}
+.action-fields {
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.picker {
+  position: relative;
+  max-width: 100%;
+}
+.picker button {
+  font-size: 13px;
+  min-height: 31px;
+  padding: 4px 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #3f5149;
+  max-width: 100%;
+}
+.symbol .trigger {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1;
+}
+.key-label {
+  font-size: 12px;
+  font-weight: 450;
+}
+.high .trigger,
+.critical .trigger {
+  color: #a03928;
+}
+.busy .trigger,
+.done .trigger {
+  color: #326c54;
+}
+.pick-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 3px);
+  left: 0;
+  display: grid;
+  min-width: 185px;
+  width: max-content;
+  max-width: min(256px, 80vw);
+  border: 1px solid #c9ccc4;
+  border-radius: 7px;
+  background: white;
+  padding: 5px;
+  box-shadow: 0 6px 18px #13180d1a;
+}
+.pick-list button {
+  width: 100%;
+  display: block;
+}
+.pick-list button[aria-pressed="true"] {
+  background: #faf1be;
+}
+.pick-list input {
+  padding: 7px 8px;
+}
+.people {
+  display: block;
+  max-height: min(230px, 35vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 740px) {
+  .action-fields {
+    position: relative;
+  }
+  .picker {
+    position: static;
+  }
+  .pick-list {
+    max-width: 100%;
+    min-width: min(100%, 205px);
+  }
+  .key-label {
+    display: none;
+  }
+  .symbol .trigger,
+  .tools button,
+  .tools label {
+    min-width: 36px;
+    min-height: 38px;
+    justify-content: center;
+    display: flex;
+    align-items: center;
+  }
+  .picker button {
+    min-height: 38px;
+  }
+}
+@media (max-width: 620px) {
+  article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px;
+  }
+  .row {
+    padding-block: 6px;
+  }
+  .row .fold {
+    width: 34px;
+  }
+  .topic-link button {
+    padding-left: 27px;
+  }
+  .row button {
+    padding-block: 5px;
+  }
+  .input-line select {
+    max-width: 81px;
+    font-size: 13px;
+  }
+  .input-line .send {
+    margin-inline: 3px;
+  }
+  .input-line textarea {
+    padding-inline: 7px;
+  }
+}
+main:has(.journal) {
+  margin-top: 12px;
+}
+.back {
+  margin-bottom: 4px;
+  padding-block: 6px;
+}
+.journal .section {
+  margin-top: 12px;
+  padding-bottom: 2px;
+}
+.input-line textarea {
+  resize: none;
+  min-height: 40px;
+}
+@supports not (field-sizing: content) {
+  .input-line textarea {
+    resize: vertical;
+  }
+}
+.symbol .trigger {
+  font-size: 21px;
+}
+.tools select:focus-visible {
+  opacity: 0;
+}
+@media (min-width: 741px) and (max-width: 1000px) {
+  .due .pick-list,
+  .symbol .pick-list {
+    left: auto;
+    right: 0;
   }
 }

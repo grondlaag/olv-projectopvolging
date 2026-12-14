@@ -2,7 +2,15 @@
 export type Id = string
 export type Content =
   | { kind: "update" | "question" | "decision"; text: string }
-  | { kind: "action"; text: string; ownerId: Id; completedAt?: string }
+  | {
+      kind: "action"
+      text: string
+      ownerId: Id
+      completedAt?: string
+      status?: "open" | "busy" | "waiting" | "decision" | "done"
+      priority?: "low" | "normal" | "high" | "critical"
+      deadline?: string
+    }
 
 export type Revision = Readonly<
   Content & { topicId: Id; at: string; authorId: Id }
@@ -19,6 +27,7 @@ export type Project = Readonly<{
 export type Topic = Readonly<{
   id: Id
   projectId: Id
+  pinned?: boolean
   code: string
   title: string
 }>
@@ -140,6 +149,19 @@ export function write(
   if (!Number.isFinite(Date.parse(revision.at)))
     throw Error("Ongeldig tijdstip.")
   if (revision.kind === "action") {
+    if (
+      revision.status &&
+      (revision.status === "done") !== !!revision.completedAt
+    )
+      throw Error("Status en afronddatum komen niet overeen.")
+    if (
+      revision.deadline &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(revision.deadline) ||
+        !Number.isFinite(Date.parse(revision.deadline)) ||
+        new Date(revision.deadline).toISOString().slice(0, 10) !==
+          revision.deadline)
+    )
+      throw Error("Ongeldige deadline.")
     if (!lookup(w.people, revision.ownerId).active)
       throw Error("Verantwoordelijke is niet actief.")
     if (

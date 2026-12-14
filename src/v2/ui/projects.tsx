@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { current, write, type Project, type Workspace } from "../domain/journal"
-import { capture } from "../application/workspace"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { type Project, type Workspace } from "../domain/journal"
+import { Journal, type Drafts } from "./journal"
+import { indexTopics } from "../application/topics"
+import { PortfolioRow } from "./portfolio-row"
 import { saveProject, suggestCode } from "../application/projects"
 import { newId, type Session } from "../infrastructure/local"
 
@@ -121,9 +123,9 @@ export function Projects({
   const [busy, saving] = useState(false)
   const lock = useRef(false)
   const [error, warn] = useState("")
-  const [drafts, draft] = useState<Record<string, string>>({})
-  const [editing, revise] = useState<string>()
-  const field = useRef<HTMLTextAreaElement>(null)
+  const [drafts, draft] = useState<Drafts>({})
+  const [destination, setDestination] = useState<string>()
+  const topics = useMemo(() => indexTopics(w), [w])
   const createButton = useRef<HTMLButtonElement>(null)
   const projects = useMemo(
     () =>
@@ -136,13 +138,6 @@ export function Projects({
             .includes(query.trim().toLowerCase()),
         ),
     [w, query],
-  )
-  const entries = useMemo(
-    () =>
-      Array.from(w.entries.values())
-        .reverse()
-        .filter((e) => current(e).topicId === project?.generalTopicId),
-    [w, project],
   )
   async function commit(change: () => Workspace, done: () => void) {
     if (lock.current) return
@@ -160,11 +155,11 @@ export function Projects({
       saving(false)
     }
   }
-  function open(next?: string) {
+  function open(next?: string, topic?: string) {
     if (lock.current) return
     edit(false)
     select(next)
-    revise(undefined)
+    setDestination(topic)
     warn("")
   }
   function submit(input: FormData) {
@@ -189,14 +184,11 @@ export function Projects({
       () => {
         edit(false)
         select(next)
-        requestAnimationFrame(() => field.current?.focus())
+        setDestination(undefined)
       },
     )
   }
-  const draftKey = editing ?? id ?? ""
-  const text =
-    drafts[draftKey] ?? (editing ? current(w.entries.get(editing)!).text : "")
-  const unsaved = Object.values(drafts).some((t) => t.trim())
+  const unsaved = Object.values(drafts).some((t) => t.text.trim())
   useEffect(() => {
     if (!unsaved) return
     function protect(e: BeforeUnloadEvent) {
@@ -206,39 +198,6 @@ export function Projects({
     window.addEventListener("beforeunload", protect)
     return () => window.removeEventListener("beforeunload", protect)
   }, [unsaved])
-  function post(event: FormEvent) {
-    event.preventDefault()
-    if (editor || !project || !text.trim()) return
-    const change = { at: new Date().toISOString(), authorId: data.authorId }
-    void commit(
-      () => {
-        if (editing) {
-          const entry = w.entries.get(editing)!
-          return write(
-            w,
-            editing,
-            { ...current(entry), ...change, text },
-            entry.history.length,
-          )
-        }
-        return capture(w, {
-          ...change,
-          projectId: project.id,
-          id: newId(),
-          content: { kind: "update", text },
-        })
-      },
-      () => {
-        draft((old) => {
-          const copy = { ...old }
-          delete copy[draftKey]
-          return copy
-        })
-        revise(undefined)
-        requestAnimationFrame(() => field.current?.focus())
-      },
-    )
-  }
   return (
     <>
       <header>
@@ -319,85 +278,24 @@ export function Projects({
         )}
         {error && <p role="alert">{error}</p>}
         {project ? (
-          <section>
-            <div className="section">
-              <h2>Journaal</h2>
-              <span>000 · Algemeen</span>
-            </div>
-            <form onSubmit={post} className="compose">
-              <textarea
-                ref={field}
-                rows={2}
-                aria-label="Update"
-                placeholder="Schrijf een update…"
-                value={text}
-                readOnly={busy || editor}
-                onChange={(e) =>
-                  draft({ ...drafts, [draftKey]: e.target.value })
-                }
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing &&
-                    matchMedia("(pointer:fine)").matches
-                  ) {
-                    e.preventDefault()
-                    e.currentTarget.form?.requestSubmit()
-                  }
-                }}
-              />
-              <div className="line">
-                {editing && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      draft((old) => {
-                        const next = { ...old }
-                        delete next[editing]
-                        return next
-                      })
-                      revise(undefined)
-                    }}
-                  >
-                    Annuleren
-                  </button>
-                )}
-                <button
-                  disabled={busy || !text.trim() || editor}
-                  className="primary"
-                >
-                  {editing ? "Bewaren" : "Toevoegen"}
-                </button>
-              </div>
-            </form>
-            {entries.map((entry) => {
-              const item = current(entry)
-              return (
-                <article key={entry.id}>
-                  <time dateTime={item.at}>
-                    {new Date(item.at).toLocaleString("nl-BE", {
-                      day: "2-digit",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </time>
-                  <div>{item.text}</div>
-                  <button
-                    disabled={busy || editor}
-                    onClick={() => {
-                      revise(entry.id)
-                      field.current?.focus()
-                    }}
-                  >
-                    Wijzig
-                  </button>
-                </article>
-              )
-            })}
-          </section>
+          <Journal
+            key={project.id}
+            w={w}
+            topics={topics.get(project.id) ?? []}
+            initial={destination ?? project.generalTopicId}
+            authorId={data.authorId}
+            busy={busy || editor}
+            commit={commit}
+            drafts={drafts}
+            setDraft={(key, content) =>
+              draft((old) => {
+                const next = { ...old }
+                if (content) next[key] = content
+                else delete next[key]
+                return next
+              })
+            }
+          />
         ) : (
           <>
             {w.projects.size > 5 && (
@@ -416,22 +314,14 @@ export function Projects({
               <span>Locatie</span>
             </div>
             {projects.map((p) => (
-              <button
+              <PortfolioRow
                 key={p.id}
-                className="grid row"
-                disabled={busy}
-                onClick={() => open(p.id)}
-              >
-                <span>{p.code}</span>
-                <strong>{p.title}</strong>
-                <span>
-                  {w.chapters.get(p.chapterId)}
-                  {p.location && (
-                    <span className="mobile-location"> · {p.location}</span>
-                  )}
-                </span>
-                <span>{p.location ?? "—"}</span>
-              </button>
+                p={p}
+                topics={topics.get(p.id) ?? []}
+                chapter={w.chapters.get(p.chapterId) ?? ""}
+                busy={busy}
+                open={(topic) => open(p.id, topic)}
+              />
             ))}
             {!projects.length && <p>Geen projecten gevonden.</p>}
           </>

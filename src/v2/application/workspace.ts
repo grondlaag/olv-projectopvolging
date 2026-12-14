@@ -60,7 +60,7 @@ export function closeAction(
   return write(
     w,
     id,
-    { ...revision, ...change, completedAt: change.at },
+    { ...revision, ...change, status: "done", completedAt: change.at },
     version,
   )
 }

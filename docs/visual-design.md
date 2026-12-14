@@ -809,3 +809,11 @@ De eerste handeling krijgt de focus. Toon de naam en de primaire knop op één r
 | Losse notitie | Project 000 openen en schrijven | Een andere bestemming kiezen is toekomstig werk |
 
 Pas dit patroon bij verdere bouw toe. Maak een actie vanuit de bestaande tekst, toon de eigenaar bij het kiezen van Actie, laat de deadline optioneel. Laat overleg een bestaande bijdrage selecteren. Open de detailvelden voor planning pas bij het plannen. Houd een bewaarfout bij de invoer en laat de gebruiker die corrigeren zonder opnieuw te typen.
+
+## V2 · Projectrij en journaal
+
+Op een breed scherm klapt één klik op de naam de topics uit. Dubbelklikken opent het project. De code en Enter op de naam geven rechtstreeks toegang. Op een aanraakscherm of tot 620 px opent één tik het project. Het pijltje klapt op elk scherm de lijst open. De topiccodes beginnen op dezelfde lijn als de projectnaam. Een topic opent meteen de juiste invoer.
+
+Alleen het actieve topic toont een invoerregel. Het type staat standaard op Update. Bij Actie verschijnen de naam, status, prioriteit en optionele datum. De naam opent een zoekveld met een begrensde lijst en de mogelijkheid om een nieuwe persoon toe te voegen. Status en prioriteit openen elk een lijst met symbolen en tekst. Op kleine schermen blijven in de rij alleen die symbolen zichtbaar met een toegankelijke naam. De keuze wordt voor een bestaande actie onmiddellijk bewaard.
+
+De ster plaatst een topic bovenaan. Wissel van topic via de titel. Verplaats een bijdrage met de muis of kies via ⇄ een bestemming binnen hetzelfde project. Het verplaatsen bewaart de eerdere versies. Alleen bevestigde bijdragen blijven bewaard na herladen.

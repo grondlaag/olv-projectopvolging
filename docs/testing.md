@@ -337,3 +337,7 @@ De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties
 ## V2 · Projectaanmaak
 
 `src/v2/application/projects.test.ts` controleert vrije codes, gelijke hoofdstuknamen, 000, lege namen en stabiele relaties. `e2e/v2-project.spec.ts` test de aparte ingang op 320, 390 en 1440 pixels. Controleer focus, Enter, uitgestelde invoer, dubbele code, annuleren, update bewerken en heropenen. Twee gelijktijdige tabbladen mogen elkaar niet ongemerkt overschrijven.
+
+## V2 · Journaal en actievelden
+
+`e2e/v2-journal.spec.ts` controleert een nieuw topic, een nieuwe verantwoordelijke, zoeken, prioriteit, status, datum, vastzetten, slepen en verplaatsen met de keuzelijst. De proef controleert de breedte op 320, 390 en 1440 pixels, de uitlijning, dubbelklikken, rechtstreeks openen en herladen. `src/v2/application/topics.test.ts` controleert de historiek en de opvolging bij afronden en heropenen. Test daarnaast met meerdere personen of de lijst zelfstandig scrolt.

@@ -14,6 +14,7 @@ export type Project = Readonly<{
   code: string
   title: string
   generalTopicId: Id
+  location?: string
 }>
 export type Topic = Readonly<{
   id: Id

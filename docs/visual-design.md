@@ -795,3 +795,17 @@ De vaste naamkolom opent het profiel en vervangt de dubbele rij met assetknoppen
 De fasetabel staat op brede schermen naast de tijdas. De plus in een faseregel voegt inzet toe. Inzetbalken zijn smaller dan fasebalken. De geselecteerde wijziging heeft een eigen regel met gevolgen en knoppen. De naam blijft de ingang naar eigenschappen.
 
 Op maximaal 850 pixels begint de bewerking in de tabel. Alleen Gantt toont de balken en Fasetabel tonen keert terug naar de cellen. Op telefoons staan beide datums onder de naam en de inzet. De knoppen om planning toe te voegen schuiven horizontaal binnen hun eigen rij.
+
+## V2 · Handelingen met weinig invoer
+
+De eerste handeling krijgt de focus. Toon de naam en de primaire knop op één regel. Geef de voorgestelde code en het hoofdstuk weer bij Meer opties zolang ze passen. Laat de gebruiker ook later een code kiezen en een hoofdstuk toevoegen door de naam ervan te typen. Eén bevestiging opent het journaal met de cursor in de nieuwe update.
+
+| Handeling | Kortste route | Later aanvullen |
+| --- | --- | --- |
+| Eerste project | Naam typen en Enter | Code, hoofdstuk en locatie via Bewerken |
+| Volgend project | + Project, naam typen en Enter | Dezelfde editor |
+| Project openen | Eén klik op de rij | Terug naar de gefilterde lijst |
+| Update | Typen en Enter op desktop of Toevoegen op telefoon | Wijzig bewaart een versie |
+| Losse notitie | Project 000 openen en schrijven | Een andere bestemming kiezen is toekomstig werk |
+
+Pas dit patroon bij verdere bouw toe. Maak een actie vanuit de bestaande tekst, toon de eigenaar bij het kiezen van Actie, laat de deadline optioneel. Laat overleg een bestaande bijdrage selecteren. Open de detailvelden voor planning pas bij het plannen. Houd een bewaarfout bij de invoer en laat de gebruiker die corrigeren zonder opnieuw te typen.

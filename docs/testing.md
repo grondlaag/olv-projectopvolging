@@ -333,3 +333,7 @@ De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties
 ## Nieuwe werkruimte v2
 
 `src/v2/application/workspace.test.ts` test zonder een bestaand gegevensbestand de standaardstructuur, actieopvolging per persoon, bewerken, verplaatsen, versieconflicten, ongeldige koppelingen en behoud van historische inhoud. Deze proeven controleren de kern in het geheugen. De browserproeven controleren voorlopig versie 1.
+
+## V2 · Projectaanmaak
+
+`src/v2/application/projects.test.ts` controleert vrije codes, gelijke hoofdstuknamen, 000, lege namen en stabiele relaties. `e2e/v2-project.spec.ts` test de aparte ingang op 320, 390 en 1440 pixels. Controleer focus, Enter, uitgestelde invoer, dubbele code, annuleren, update bewerken en heropenen. Twee gelijktijdige tabbladen mogen elkaar niet ongemerkt overschrijven.

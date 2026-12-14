@@ -386,3 +386,11 @@ Zie [ADR-027](decisions/ADR-027-actie-op-agenda.md) voor de relatie tussen actie
 ## Herbouw op een afzonderlijke ontwikkeltak
 
 Bovenstaande beschrijving betreft versie 1. [ADR-030](decisions/ADR-030-nieuwe-werkruimte.md) beschrijft de aparte journaalkern van versie 2, de lege start en de volgorde van de herbouw. De bestaande productierouter laadt die kern niet.
+
+### Eerste bruikbare v2-proef
+
+De aparte ingang `v2.html` gebruikt dezelfde bouwketen en ontwerpkleuren als de productieapp. De bestaande ingang en router blijven ongewijzigd. Start met `npm run dev` en open `/v2.html` onder het ingestelde basispad.
+
+Een werkruimte zonder gebruikersprojecten toont meteen de snelle invoer. `saveProject` coördineert codekeuze, hoofdstuk en project. Een nieuw hoofdstuk, het project en het algemene topic worden in één keer bewaard. Een bewerking behoudt de project-ID en de topic-ID. Datum, voortgang, verantwoordelijke en planning worden niet verzonnen.
+
+De proef bewaart bevestigde wijzigingen in een aparte IndexedDB-database `olv-v2-project-preview`. De transactie controleert de versie voor ze de werkruimte vervangt. Een tweede tabblad met een oudere versie krijgt een melding en behoudt zijn invoer. De invoerder is voorlopig de lokale testgebruiker ‘Ik’. De proef gebruikt geen oude JSON, leest geen gegevens uit v1 en bevat geen synchronisatie of zelfstandig herstelbestand. Het bewaren van de volledige werkruimte is alleen voor deze kleine proef. Test met fictieve gegevens. Een volgende stap is herstel uit een gevalideerde back-up en opslag per gewijzigde entiteit.

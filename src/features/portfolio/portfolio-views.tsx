@@ -93,7 +93,7 @@ export function PortfolioViewControls({
           <input
             value={view.name}
             onChange={(e) => change({ ...view, name: e.target.value })}
-            placeholder="Bijvoorbeeld Budgetoverzicht"
+            placeholder="Bijvoorbeeld Actieve projecten"
           />
         </label>
         <Button onClick={() => save(false)}>Weergave opslaan</Button>

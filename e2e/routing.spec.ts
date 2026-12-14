@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../src/config/features"
 import { expect, test } from "@playwright/test"
 
 test("hashroutes werken in de productiebuild", async ({ page }) => {
@@ -24,7 +25,10 @@ test("de technische navigatie blijft bruikbaar op een smal scherm", async ({
   ).toBeVisible()
   await expect(page.getByRole("link", { name: "Mijn werk" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Portfolio" })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Budget" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Overleg" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Budget" })).toHaveCount(
+    budgetEnabled ? 1 : 0,
+  )
 })
 
 test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", async ({

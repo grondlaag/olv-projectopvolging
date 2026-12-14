@@ -320,4 +320,8 @@ De prestatieproef meet de week- en maandberekening voor 100 personen met 500 toe
 
 De diensttests in `planning-management.test.ts` controleren een volledige en gedeeltelijke inzet bij verschuiven en inkorten, ongeldige datums, beide kanten van een afhankelijkheid, cycli en het losmaken van een voorganger.
 
-`e2e/wbs.spec.ts` bewerkt de inzet, controleert de capaciteit en de vooringevulde toewijzing, annuleert een sleepbeweging, bevestigt een weekverschuiving via het toetsenbord en heropent de JSON met dezelfde ID en een onbekend veld. De proef controleert horizontale overloop op 320, 390, 768 en 1440 pixels.
+`e2e/wbs.spec.ts` bewerkt de inzet, controleert de capaciteit en de vooringevulde toewijzing, annuleert een sleepbeweging, bevestigt een weekverschuiving via het toetsenbord en heropent de JSON met dezelfde ID en een onbekend veld. De proef vergelijkt ook de budgetregels en correcties vóór en na de planningswijziging en controleert horizontale overloop op 320, 390, 768 en 1440 pixels.
+
+## Budget uitgeschakeld · 14 december 2026
+
+De productieproef in `e2e/phase7-budget.spec.ts` opent een synthetisch bestand met een topicgebonden bedrag, een extra veld en een correctie. Ze controleert oude adressen, de projecttabs, het overzicht en het mobiele menu. Na export moeten zowel de records als de mutaties ongewijzigd zijn. De domein- en importtests blijven actief. De geïsoleerde tests van de budgetpagina’s zetten de schakelaar lokaal aan.

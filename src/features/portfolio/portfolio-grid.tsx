@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
 import { Icon } from "../../design-system/components/icon"
@@ -772,7 +773,11 @@ export function PortfolioGrid({
             <button onClick={() => switchMode("/planning?weergave=capaciteit")}>
               Teamplanning ↗
             </button>
-            <button onClick={() => switchMode("/budget")}>Financieel ↗</button>
+            {budgetEnabled && (
+              <button onClick={() => switchMode("/budget")}>
+                Financieel ↗
+              </button>
+            )}
             {views.length > 0 && <strong>Opgeslagen weergaven</strong>}
             {views.map((v) => (
               <button

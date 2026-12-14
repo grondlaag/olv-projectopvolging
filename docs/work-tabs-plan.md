@@ -1,12 +1,12 @@
 # Werkplan voor de overige tabbladen
 
-13 december 2026 · Analyse van versie `9c3c6e2` · Voorstel voor `next/work-tabs`
+14 december 2026 · Werkplan voor `next/work-tabs`
 
 ## Doel
 
-Een medewerker kan vanuit Mijn werk een actie opvolgen, de reden terugvinden in het journaal en een probleem meenemen naar het volgende overleg. De coördinator kan met dezelfde gegevens de werkverdeling en financiële stand beoordelen. Journaal blijft de eerste projectweergave. Behoud de bestaande hoofdnavigatie.
+Een medewerker kan vanuit Mijn werk een actie opvolgen, de reden terugvinden in het journaal en een probleem meenemen naar het volgende overleg. De coördinator kan met dezelfde gegevens de werkverdeling en de voortgang beoordelen. Journaal blijft de eerste projectweergave. Behoud de bestaande hoofdnavigatie.
 
-De eerste wijziging op deze tak is alleen dit plan. Onderstaande voorstellen zijn nog geen functies. Noteer tijdens het gebruik van de liveversie per knelpunt de taak, het scherm, de verwachte uitkomst en de extra handelingen. Gebruik fictieve voorbeelden in de repository. Geef verlies van gegevens en foutieve berekeningen voorrang op visuele verbeteringen.
+Onderdelen 1 en 2 beschrijven de uitgangssituatie bij versie `9c3c6e2` en de oorspronkelijke voorstellen. De voortgang per fase staat onderaan. Noteer tijdens het gebruik van de liveversie per knelpunt de taak, het scherm, de verwachte uitkomst en de extra handelingen. Gebruik fictieve voorbeelden in de repository. Geef verlies van gegevens en foutieve berekeningen voorrang op visuele verbeteringen.
 
 ## 1. Acties en Mijn werk
 
@@ -37,28 +37,33 @@ De Gantt, fasen, afhankelijkheden, week- en maandweergave en beschikbaarheidsuit
 
 **Acceptatie.** Bij een gekozen voltijdsnorm van 38 uur en 50% projecttijd is de basis 19 uur. Een inzet van 22 uur toont 3 uur tekort. Test ook 80% tewerkstelling, verlof, een halve periode, nul beschikbare uren en een maandgrens. Een toewijzing van één dag mag geen volle maand aan uren opleveren. Blokkeer cycli. Controleer dat een actiedeadline één keer verschijnt.
 
-## 3. Budget
+## 3. Integratie · fase 7A
 
-`budget-page.tsx` en `project-budget-page.tsx` tonen financiële feiten en correcties. De open beslissingen in [Planning en budget](planning-and-budget.md) bepalen welke kerncijfers betrouwbaar berekend kunnen worden.
+Financiële opvolging blijft in Excel. Op de ontwikkeltak combineren we de verborgen budgetmodule van `main` met acties, overleg en planning uit fasen 5 en 6. Oude bestanden behouden hun bedragen, correcties en onbekende velden. De regels in [Planning en budget](planning-and-budget.md) blijven achtergrondinformatie.
 
-- Begin met een controleerbaar register per project, categorie en eventueel topic. Maak elke som doorklikbaar naar de samenstellende regels en hun correcties. Geef filters en het bereik van totalen expliciet aan.
-- Werk ADR-006 uit met voorbeelden voor meetellende statussen, versies tegenover deelramingen, overlap van contract tot betaling, reserve en het teken en doel van correcties. Leg eerst vast hoe opeenvolgende feiten aan elkaar gekoppeld zijn.
-- Activeer pas daarna vastgelegd, nog te betalen, prognose en afwijking. Hou een eventuele EVM-uitbreiding apart tot er een goedgekeurde tijdsgebonden baseline en meetbare voortgang zijn.
+**Acceptatie.** Controleer dat oude budgetlinks veilig terugleiden en dat na een wijziging in de fasetabel de financiële gegevens bij export ongewijzigd zijn. Publicatie op `main` blijft een afzonderlijke beslissing.
 
-**Acceptatie.** Gebruik een contract van €100.000, een bijbehorende factuur van €30.000 en een deelbetaling van €20.000. De drie bedragen blijven afzonderlijk traceerbaar. Ze vormen samen geen kost van €150.000. Test ook annulering, twee ramingsversies en een correctie met historiek.
+## 4. Documenten, contacten en projectoverzicht
 
-## 4. Documenten en projectoverzicht
+Onderzoek eerst samen hoe documenten en betrokkenen naar hun bron in het project verwijzen. Bouw de onderdelen daarna afzonderlijk.
 
-Het documentenregister verzamelt actieve verwijzingen bij projecten en topics. Het overzicht toont onder meer kritieke topics, overleg, planning en budgetfeiten.
+### 7B · Documenten en externe verwijzingen
 
 - Voeg zoeken, type- en topicfilter en een koppeling naar de bron toe. Controleer welke foto's en verwijzingen aan bijdragen of acties hangen. Neem ze op via hun bestaande relatie en ontdubbel op ID. Behandel een tekstverwijzing apart van een te openen URL.
-- Maak het overzicht een korte lijst van afwijkingen met rechtstreekse navigatie naar gefilterde acties, planning, budget of documenten. Hergebruik dezelfde tellingen. Houd het volledige verhaal in het journaal.
 
 **Acceptatie.** Verplaats een bijdrage met foto naar een ander topic. De verwijzing blijft bereikbaar bij de juiste bron en verschijnt één keer. Een afgesloten verslag blijft ongewijzigd.
 
+### 7C · Contacten en organisaties
+
+Toon per project wie betrokken is, in welke rol en namens welke organisatie. Hergebruik bestaande personen en organisaties waar mogelijk. Controleer dat een wijziging aan contactgegevens de deelnemers in een afgesloten verslag ongemoeid laat.
+
+### 7D · Projectoverzicht
+
+- Maak het overzicht een korte lijst van afwijkingen met rechtstreekse navigatie naar gefilterde acties, planning of documenten. Hergebruik dezelfde tellingen. Houd het volledige verhaal in het journaal.
+
 ## 5. Instellingen en oplevering
 
-Voeg instellingen voor kalender, standaardweergaven en financiële regels alleen toe zodra de bijbehorende functie ze nodig heeft. Leg per voorkeur vast of ze lokaal, per actor of in het gedeelde bestand thuishoort. Deel 1A vereist geen nieuw JSON-schema.
+Voeg instellingen voor kalender en standaardweergaven alleen toe zodra de bijbehorende functie ze nodig heeft. Leg per voorkeur vast of ze lokaal, per actor of in het gedeelde bestand thuishoort. Deel 1A vereist geen nieuw JSON-schema.
 
 Lever elk deel afzonderlijk op. Gebruik gescheiden testopslag en synthetische gegevens. Controleer desktop, tablet en telefoon inclusief 320 en 390 pixels. Meet bij 500 projecten de tijd tot de eerste bruikbare lijst en de verwerking van een wijziging. Vergelijk met de vorige versie op dezelfde omgeving.
 
@@ -78,4 +83,8 @@ De eerste twee onderdelen van Planning en capaciteit zijn uitgewerkt op de ontwi
 
 ## Voortgang 6B · 13 december 2026
 
-Onderdeel 2.3 is uitgewerkt in de projectplanning. De fasetabel en de Gantt delen een voorvertoning voor verschuivingen, afhankelijkheden en capaciteit. Zie ADR-029. De volgende geplande stap is de controle van de budgetdefinities en de samenhang van raming, opdracht, factuur en betaling.
+Onderdeel 2.3 is uitgewerkt in de projectplanning. De fasetabel en de Gantt delen een voorvertoning voor verschuivingen, afhankelijkheden en capaciteit. Zie ADR-029.
+
+## Voortgang 7A · 14 december 2026
+
+De ontwikkeltak bevat nu ook de wijziging uit `main` die Budget uitschakelt. De volgende stap is de gezamenlijke analyse van documenten en contacten, gevolgd door het documentenregister.

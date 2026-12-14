@@ -30,9 +30,10 @@ Controleer minstens:
 /#/settings
 /#/projects/:id
 /#/planning
-/#/budget
 /#/meetings
 ```
+
+Controleer ook dat een oud budgetadres naar Portfolio of het juiste projectjournaal leidt en dat de build geen budgetpagina’s bevat.
 
 Een refresh op een hashroute vraagt alleen `index.html` aan en heeft dus geen
 rewrite nodig.

@@ -6,13 +6,14 @@ import {
   within,
 } from "@testing-library/react"
 import { RouterProvider } from "react-router-dom"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createAppRouter } from "../app/routing"
 import { useAppStore } from "../app/state/app-store"
 import { BudgetManagementService } from "../application/services"
 import type { LocalDate, UUID } from "../domain"
 import { createPortfolioTestSession, testIds } from "./test-data"
 
+vi.mock("../config/features", () => ({ budgetEnabled: true }))
 const service = new BudgetManagementService()
 
 describe("budgetwerkruimte", () => {

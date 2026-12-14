@@ -1,5 +1,6 @@
+import { budgetEnabled } from "../../config/features"
 import { lazy } from "react"
-import { createHashRouter, Navigate } from "react-router-dom"
+import { createHashRouter, Navigate, useParams } from "react-router-dom"
 import { AppShell, ErrorState } from "../../design-system/components"
 import { DashboardPage } from "../../features/dashboard/dashboard-page"
 const PortfolioPage = lazy(() =>
@@ -46,17 +47,36 @@ const ProjectPlanningPage = lazy(() =>
   })),
 )
 
-const BudgetPage = lazy(() =>
-  import("../../features/budget/budget-page").then((module) => ({
-    default: module.BudgetPage,
-  })),
+const BudgetPage = (
+  import.meta.env.DEV ? budgetEnabled : import.meta.env.OLV_BUDGET_ROUTES
 )
+  ? lazy(() =>
+      import("../../features/budget/budget-page").then((module) => ({
+        default: module.BudgetPage,
+      })),
+    )
+  : () => <Navigate replace to="/portfolio" />
+function ProjectJournalRedirect() {
+  const { projectId } = useParams()
+  return (
+    <Navigate
+      replace
+      to={
+        projectId ? "/projects/" + encodeURIComponent(projectId) : "/portfolio"
+      }
+    />
+  )
+}
 
-const ProjectBudgetPage = lazy(() =>
-  import("../../features/budget/project-budget-page").then((module) => ({
-    default: module.ProjectBudgetPage,
-  })),
+const ProjectBudgetPage = (
+  import.meta.env.DEV ? budgetEnabled : import.meta.env.OLV_BUDGET_ROUTES
 )
+  ? lazy(() =>
+      import("../../features/budget/project-budget-page").then((module) => ({
+        default: module.ProjectBudgetPage,
+      })),
+    )
+  : ProjectJournalRedirect
 
 const MeetingsPage = lazy(() =>
   import("../../features/meetings/meetings-page").then((module) => ({

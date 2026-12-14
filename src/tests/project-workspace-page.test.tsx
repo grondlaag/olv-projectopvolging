@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../config/features"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { RouterProvider } from "react-router-dom"
 import { beforeEach, describe, expect, it } from "vitest"
@@ -5,7 +6,7 @@ import { createAppRouter } from "../app/routing"
 import { useAppStore } from "../app/state/app-store"
 import { createPortfolioTestSession, testIds } from "./test-data"
 
-describe("projectwerkruimte met zes weergaven", () => {
+describe("projectwerkruimte met actieve weergaven", () => {
   beforeEach(() => {
     useAppStore.getState().reset()
     useAppStore.setState({
@@ -30,7 +31,7 @@ describe("projectwerkruimte met zes weergaven", () => {
       "Acties",
       "Overzicht",
       "Planning",
-      "Budget",
+      ...(budgetEnabled ? ["Budget"] : []),
       "Documenten",
     ])
     fireEvent.click(screen.getByRole("link", { name: "Overzicht" }))

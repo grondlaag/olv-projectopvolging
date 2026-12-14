@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { ConversionDialog } from "../projects/conversion-dialog"
 import { CustomFieldRecordEditor } from "../custom-fields/custom-field-inputs"
 import { useMemo, useState, type FormEvent } from "react"
@@ -702,7 +703,7 @@ export function JournalPropertiesPanel({
         )}
 
         <details className="properties-disclosure">
-          <summary>Planning en budget</summary>
+          <summary>{budgetEnabled ? "Planning en budget" : "Planning"}</summary>
           <dl>
             <dt>Planning</dt>
             <dd>
@@ -710,11 +711,15 @@ export function JournalPropertiesPanel({
                 ? formatLocalDate(topicModel.planning.plannedEndDate)
                 : "Niet gepland"}
             </dd>
-            <dt>Budgetrecords</dt>
-            <dd>
-              {state.indices.budgetByTopic.get(topicModel.topic.id)?.length ??
-                0}
-            </dd>
+            {budgetEnabled && (
+              <>
+                <dt>Budgetrecords</dt>
+                <dd>
+                  {state.indices.budgetByTopic.get(topicModel.topic.id)
+                    ?.length ?? 0}
+                </dd>
+              </>
+            )}
           </dl>
         </details>
         <details className="properties-disclosure">

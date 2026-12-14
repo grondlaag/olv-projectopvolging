@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import type {
   Meeting,
   PlanningEntry,
@@ -117,7 +118,9 @@ export function buildDashboardModel(
       left.plannedEndDate.localeCompare(right.plannedEndDate),
     )
   const riskProjectIds = planningRiskProjectIds(state, today)
-  const budgetModel = buildBudgetPortfolioModel(state)
+  const budgetModel = budgetEnabled
+    ? buildBudgetPortfolioModel(state)
+    : undefined
 
   return {
     kpis: {
@@ -191,7 +194,8 @@ export function buildDashboardModel(
     planningRiskProjects: state.records.projects
       .filter((project) => riskProjectIds.has(project.id))
       .sort((left, right) => left.code.localeCompare(right.code, "nl")),
-    projectsWithoutEstimateRecord: budgetModel.projectsWithoutEstimateRecord,
+    projectsWithoutEstimateRecord:
+      budgetModel?.projectsWithoutEstimateRecord ?? [],
     upcomingMeetings: state.records.meetings
       .filter(
         (meeting) =>

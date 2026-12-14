@@ -808,7 +808,11 @@ export function SettingsPage() {
             id: "choices",
             label: "Keuzewaarden",
             value: session.state.records.choiceLists.filter(
-              (item) => item.active,
+              (item) =>
+                item.active &&
+                configurableChoiceLists.some(
+                  (list) => list.key === item.listKey,
+                ),
             ).length,
             supportingText: "beschikbaar",
           },

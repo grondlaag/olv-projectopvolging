@@ -695,7 +695,7 @@
     min-width: 0;
   }
   .main-navigation__list {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   }
   .main-navigation__link {
     justify-content: center;
@@ -834,8 +834,8 @@
   .main-navigation .main-navigation__list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .main-navigation .main-navigation__list li:nth-child(4),
-  .main-navigation .main-navigation__list li:nth-child(5),
+  .main-navigation .main-navigation__list li[data-module="planning"],
+  .main-navigation .main-navigation__list li[data-module="budget"],
   .main-navigation .main-navigation__settings {
     display: none;
   }

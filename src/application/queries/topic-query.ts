@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import type {
   Action,
   Actor,
@@ -258,15 +259,16 @@ export function buildProjectJournal(
       planning.title,
     )
   }
-  for (const budget of state.indices.budgetByProject.get(project.id) ?? []) {
-    addObjectUpdates(
-      entries,
-      state,
-      `BudgetRecord:${budget.id}`,
-      "Budget",
-      budget.description,
-    )
-  }
+  if (budgetEnabled)
+    for (const budget of state.indices.budgetByProject.get(project.id) ?? []) {
+      addObjectUpdates(
+        entries,
+        state,
+        `BudgetRecord:${budget.id}`,
+        "Budget",
+        budget.description,
+      )
+    }
 
   return entries.sort(
     (left, right) =>

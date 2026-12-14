@@ -303,14 +303,14 @@ Voorbeelden:
 #/projects/:projectId/topics/:topicId
 #/projects/:projectId/journal
 #/projects/:projectId/planning
-#/projects/:projectId/budget
 #/clusters/:clusterId
 #/actions
 #/planning
-#/budget
 #/meetings
 #/settings
 ```
+
+De bouwschakelaar `budgetEnabled` in `src/config/features.ts` staat uit. Vite sluit de twee financiële pagina’s uit de productiebuild. De oude routes `#/budget` en `#/projects/:projectId/budget` verwijzen met vervanging van de browserhistoriek naar Portfolio en het bijbehorende projectjournaal. De gegevensvalidatie en de relaties blijven intact. De schakelaar biedt geen toegangsbeveiliging voor het JSON-bestand.
 
 Alle projectonderdelen gebruiken dezelfde dossierkop en dezelfde volledige
 projecteditor. Een veilige `returnTo`-parameter bewaart de bronroute bij

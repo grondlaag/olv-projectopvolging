@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { useEffect, useRef } from "react"
 import { NavLink } from "react-router-dom"
 import {
@@ -40,10 +41,15 @@ export function MainNavigation() {
   const toggleLabel = preferences.navigationCollapsed
     ? "Navigatie uitklappen"
     : "Navigatie inklappen"
-  const favoriteLinks = preferences.links.filter((item) => item.favorite)
+  const visibleLinks = preferences.links.filter(
+    (item) =>
+      budgetEnabled ||
+      !/^\/(?:projects\/[^/]+\/)?budget(?:[/?#]|$)/i.test(item.route),
+  )
+  const favoriteLinks = visibleLinks.filter((item) => item.favorite)
   const quickLinks = [
     ...favoriteLinks,
-    ...preferences.links.filter((item) => !item.favorite),
+    ...visibleLinks.filter((item) => !item.favorite),
   ].slice(0, 5)
 
   return (
@@ -69,21 +75,23 @@ export function MainNavigation() {
         className="main-navigation__primary"
       >
         <ul className="main-navigation__list">
-          {navigationItems.map((item) => (
-            <li key={item.to}>
-              <NavLink
-                className={({ isActive }) =>
-                  `main-navigation__link${isActive ? " main-navigation__link--active" : ""}`
-                }
-                to={item.to}
-                aria-label={item.label}
-                title={item.label}
-              >
-                <Icon name={item.icon as IconName} />
-                <span>{item.label}</span>
-              </NavLink>
-            </li>
-          ))}
+          {navigationItems
+            .filter((item) => budgetEnabled || item.icon !== "budget")
+            .map((item) => (
+              <li key={item.to} data-module={item.icon}>
+                <NavLink
+                  className={({ isActive }) =>
+                    `main-navigation__link${isActive ? " main-navigation__link--active" : ""}`
+                  }
+                  to={item.to}
+                  aria-label={item.label}
+                  title={item.label}
+                >
+                  <Icon name={item.icon as IconName} />
+                  <span>{item.label}</span>
+                </NavLink>
+              </li>
+            ))}
         </ul>
       </nav>
 
@@ -151,7 +159,7 @@ export function MainNavigation() {
       >
         {[
           ["/planning", "Planning"],
-          ["/budget", "Budget"],
+          ...(budgetEnabled ? [["/budget", "Budget"]] : []),
           ["/settings", "Instellingen"],
         ].map(([to, label]) => (
           <NavLink key={to} to={to!}>

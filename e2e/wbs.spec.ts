@@ -126,6 +126,8 @@ test("fasetabel en balken delen de voorvertoning en bewaren de brontoewijzing", 
   await page.getByRole("button", { name: "JSON opslaan" }).click()
   const saved = await readFile(await (await download).path())
   const records = JSON.parse(saved.toString()).records
+  expect(records.budgets).toEqual(r.budgets)
+  expect(records.budgetMutations).toEqual(r.budgetMutations)
   expect(records.resourceAssignments).toMatchObject([
     { id: id(4), extra: "behouden", startDate: "2026-09-14", allocation: 22 },
   ])

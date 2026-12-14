@@ -32,7 +32,17 @@ export type Topic = Readonly<{
   title: string
 }>
 type Person = Readonly<{ id: Id; name: string; active: boolean }>
+export type Meeting = Readonly<{
+  id: Id
+  title: string
+  date: string
+  selection: readonly Id[]
+  finalText?: string
+}>
+export type Period = Readonly<{ start: string; end: string }>
 export interface Workspace {
+  readonly periods?: ReadonlyMap<Id, Period>
+  readonly meetings?: ReadonlyMap<Id, Meeting>
   readonly chapters: ReadonlyMap<Id, string>
   readonly projects: ReadonlyMap<Id, Project>
   readonly topics: ReadonlyMap<Id, Topic>

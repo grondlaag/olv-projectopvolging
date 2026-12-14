@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { type Project, type Workspace } from "../domain/journal"
+import { Work, screens, type Screen } from "./work"
+import { rows } from "../application/work"
 import { Journal, type Drafts } from "./journal"
 import { indexTopics } from "../application/topics"
 import { PortfolioRow } from "./portfolio-row"
@@ -116,6 +118,8 @@ export function Projects({
 }) {
   const [data, setData] = useState(session)
   const w = data.workspace
+  const [screen, navigate] = useState<Screen>("Projecten")
+  const list = useMemo(() => rows(w), [w])
   const [id, select] = useState<string>()
   const project = id ? w.projects.get(id) : undefined
   const [editor, edit] = useState(w.projects.size === 1)
@@ -214,116 +218,149 @@ export function Projects({
                 : "Lokale test"}
         </small>
       </header>
+      <nav className="tabs" aria-label="Werkruimtes">
+        {screens.map((label) => (
+          <button
+            key={label}
+            disabled={busy}
+            aria-current={
+              (project ? "Projecten" : screen) === label ? "page" : undefined
+            }
+            onClick={() => {
+              if (label === screen && !project) return
+              open()
+              navigate(label)
+              if (label === "Projecten" && w.projects.size === 1) edit(true)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       <main>
-        {project ? (
-          <>
-            <button className="back" onClick={() => open()} disabled={busy}>
-              ← Projecten
-            </button>
-            <div className="bar">
-              <h1>
-                <span>{project.code}</span> {project.title}
-              </h1>
-              {!editor && id !== w.inboxId && (
-                <button
-                  className="outline"
-                  disabled={busy}
-                  onClick={() => {
-                    warn("")
-                    edit(true)
-                  }}
-                >
-                  Bewerken
-                </button>
-              )}
-            </div>
-            <p className="meta">
-              {[w.chapters.get(project.chapterId), project.location]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </>
-        ) : (
-          <div className="bar">
-            <h1>
-              Projecten <span>{w.projects.size}</span>
-            </h1>
-            {!editor && (
-              <button
-                ref={createButton}
-                className="primary"
-                onClick={() => {
-                  warn("")
-                  edit(true)
-                }}
-              >
-                ＋ Project
-              </button>
-            )}
+        {error && <p role="alert">{error}</p>}
+        {screen !== "Projecten" && (
+          <div hidden={!!project}>
+            <Work
+              screen={screen}
+              key={screen}
+              tools={{ w, busy, authorId: data.authorId, open, commit, list }}
+            />
           </div>
         )}
-        {editor && (
-          <ProjectForm
-            key={id ?? "new"}
-            project={project}
-            w={w}
-            busy={busy}
-            onSave={submit}
-            onCancel={() => {
-              edit(false)
-              warn("")
-              requestAnimationFrame(() => createButton.current?.focus())
-            }}
-          />
-        )}
-        {error && <p role="alert">{error}</p>}
-        {project ? (
-          <Journal
-            key={project.id}
-            w={w}
-            topics={topics.get(project.id) ?? []}
-            initial={destination ?? project.generalTopicId}
-            authorId={data.authorId}
-            busy={busy || editor}
-            commit={commit}
-            drafts={drafts}
-            setDraft={(key, content) =>
-              draft((old) => {
-                const next = { ...old }
-                if (content) next[key] = content
-                else delete next[key]
-                return next
-              })
-            }
-          />
-        ) : (
+        {(screen === "Projecten" || project) && (
           <>
-            {w.projects.size > 5 && (
-              <input
-                type="search"
-                aria-label="Projecten zoeken"
-                placeholder="Zoek op naam, code of locatie…"
-                value={query}
-                onChange={(e) => search(e.target.value)}
+            {project ? (
+              <>
+                <button className="back" onClick={() => open()} disabled={busy}>
+                  ← {screen}
+                </button>
+                <div className="bar">
+                  <h1>
+                    <span>{project.code}</span> {project.title}
+                  </h1>
+                  {!editor && id !== w.inboxId && (
+                    <button
+                      className="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        warn("")
+                        edit(true)
+                      }}
+                    >
+                      Bewerken
+                    </button>
+                  )}
+                </div>
+                <p className="meta">
+                  {[w.chapters.get(project.chapterId), project.location]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </>
+            ) : (
+              <div className="bar">
+                <h1>
+                  Projecten <span>{w.projects.size}</span>
+                </h1>
+                {!editor && (
+                  <button
+                    ref={createButton}
+                    className="primary"
+                    onClick={() => {
+                      warn("")
+                      edit(true)
+                    }}
+                  >
+                    ＋ Project
+                  </button>
+                )}
+              </div>
+            )}
+            {editor && (
+              <ProjectForm
+                key={id ?? "new"}
+                project={project}
+                w={w}
+                busy={busy}
+                onSave={submit}
+                onCancel={() => {
+                  edit(false)
+                  warn("")
+                  requestAnimationFrame(() => createButton.current?.focus())
+                }}
               />
             )}
-            <div className="grid head">
-              <span>Code</span>
-              <span>Project</span>
-              <span>Hoofdstuk</span>
-              <span>Locatie</span>
-            </div>
-            {projects.map((p) => (
-              <PortfolioRow
-                key={p.id}
-                p={p}
-                topics={topics.get(p.id) ?? []}
-                chapter={w.chapters.get(p.chapterId) ?? ""}
-                busy={busy}
-                open={(topic) => open(p.id, topic)}
+
+            {project ? (
+              <Journal
+                key={project.id}
+                w={w}
+                topics={topics.get(project.id) ?? []}
+                initial={destination ?? project.generalTopicId}
+                authorId={data.authorId}
+                busy={busy || editor}
+                commit={commit}
+                drafts={drafts}
+                setDraft={(key, content) =>
+                  draft((old) => {
+                    const next = { ...old }
+                    if (content) next[key] = content
+                    else delete next[key]
+                    return next
+                  })
+                }
               />
-            ))}
-            {!projects.length && <p>Geen projecten gevonden.</p>}
+            ) : (
+              <>
+                {w.projects.size > 5 && (
+                  <input
+                    type="search"
+                    aria-label="Projecten zoeken"
+                    placeholder="Zoek op naam, code of locatie…"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                )}
+                <div className="grid head">
+                  <span>Code</span>
+                  <span>Project</span>
+                  <span>Hoofdstuk</span>
+                  <span>Locatie</span>
+                </div>
+                {projects.map((p) => (
+                  <PortfolioRow
+                    key={p.id}
+                    p={p}
+                    topics={topics.get(p.id) ?? []}
+                    chapter={w.chapters.get(p.chapterId) ?? ""}
+                    busy={busy}
+                    open={(topic) => open(p.id, topic)}
+                  />
+                ))}
+                {!projects.length && <p>Geen projecten gevonden.</p>}
+              </>
+            )}
           </>
         )}
         <footer>Alleen in deze browser · Gebruik testgegevens</footer>

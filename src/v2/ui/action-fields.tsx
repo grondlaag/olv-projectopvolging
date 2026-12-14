@@ -7,7 +7,7 @@ import {
 } from "../application/topics"
 import type { Workspace } from "../domain/journal"
 
-function Picker({
+export function Picker({
   name,
   face,
   children,

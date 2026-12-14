@@ -817,3 +817,7 @@ Op een breed scherm klapt één klik op de naam de topics uit. Dubbelklikken ope
 Alleen het actieve topic toont een invoerregel. Het type staat standaard op Update. Bij Actie verschijnen de naam, status, prioriteit en optionele datum. De naam opent een zoekveld met een begrensde lijst en de mogelijkheid om een nieuwe persoon toe te voegen. Status en prioriteit openen elk een lijst met symbolen en tekst. Op kleine schermen blijven in de rij alleen die symbolen zichtbaar met een toegankelijke naam. De keuze wordt voor een bestaande actie onmiddellijk bewaard.
 
 De ster plaatst een topic bovenaan. Wissel van topic via de titel. Verplaats een bijdrage met de muis of kies via ⇄ een bestemming binnen hetzelfde project. Het verplaatsen bewaart de eerdere versies. Alleen bevestigde bijdragen blijven bewaard na herladen.
+
+## Werkruimte v2
+
+Gebruik de projectregel boven een actie om naar het brontopic te gaan. Klik op de tekst om ze ter plaatse te wijzigen. Zoek op naam of code bij de keuze van een bestemming. Met Shift+Enter voeg je op desktop een regel toe. Op een aanraakscherm bevestig je via de knop. Agenderen verschijnt zodra er een conceptoverleg bestaat.

@@ -1,0 +1,290 @@
+.tabs {
+  display: flex;
+  padding-inline: max(16px, calc((100vw - 1060px) / 2));
+  background: #20251f;
+  overflow-x: auto;
+  gap: 4px;
+}
+.tabs button {
+  font-size: 14px;
+  color: #e8e9df;
+  border-radius: 4px 4px 0 0;
+  padding: 9px 14px;
+  white-space: nowrap;
+}
+.tabs button[aria-current],
+.tabs button:hover:not(:disabled) {
+  color: #1e241d;
+  background: #f7f6f1;
+}
+.work h1 {
+  margin-bottom: 18px;
+}
+.work {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.work small {
+  font-size: 13px;
+  font-weight: 450;
+  color: #62675c;
+}
+.work h3 {
+  font-size: 14px;
+  color: #42554a;
+  margin: 15px 0 4px;
+}
+.quick-entry,
+.work-filter,
+.choices,
+.work-row,
+.person,
+.period summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.quick-entry {
+  margin: 12px 0;
+  background: white;
+  border: 1px solid #c9cbbf;
+  border-radius: 6px;
+  padding: 4px;
+}
+.quick-entry textarea {
+  field-sizing: content;
+  min-height: 38px;
+  flex: 1 1 270px;
+  resize: vertical;
+  border: 0;
+}
+.quick-entry select {
+  font: inherit;
+  font-size: 13px;
+  max-width: 215px;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: #405148;
+  padding: 7px 2px;
+}
+.quick-entry > button {
+  margin-left: auto;
+}
+.work-filter,
+.person,
+.period summary {
+  justify-content: space-between;
+}
+.work-filter input {
+  max-width: 280px;
+  font-size: 14px;
+}
+.choices {
+  gap: 4px;
+}
+.choices button {
+  font-size: 13px;
+  padding: 8px;
+}
+.choices button[aria-pressed="true"] {
+  background: #f7eaa7;
+}
+.work-filter {
+  margin: 10px 0;
+}
+.work-row,
+.person,
+.period {
+  border-bottom: 1px solid #d6dacd;
+  padding: 8px 0;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.work-row {
+  position: relative;
+}
+.work-main {
+  min-width: 0;
+  flex: 1 1 255px;
+}
+.work-main button {
+  padding: 2px 4px;
+  text-align: left;
+}
+.work-main .source,
+.matches small {
+  font-size: 12px;
+  display: block;
+  color: #54685d;
+  font-weight: 450;
+}
+.work-main .entry-text {
+  white-space: pre-wrap;
+  display: block;
+  max-width: 100%;
+}
+.work-main form {
+  flex-wrap: wrap;
+}
+.work-main form textarea {
+  flex: 1 1 240px;
+  min-height: 55px;
+}
+.work .action-fields {
+  margin: 0;
+  max-width: 100%;
+}
+.schedule .pick-list,
+.work .due .pick-list,
+.work .symbol .pick-list {
+  right: 0;
+  left: auto;
+  max-height: 230px;
+  overflow: auto;
+}
+.work .sub {
+  font-size: 16px;
+  margin: 22px 0 4px;
+  border-bottom: 1px solid #aaa99d;
+  padding-bottom: 8px;
+}
+.work .empty {
+  color: #62675c;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.work .period summary {
+  width: 100%;
+  max-width: 100%;
+  gap: 4px;
+}
+.period form,
+.work .line {
+  flex-wrap: wrap;
+}
+.period label,
+.meeting-create input:first-child,
+.work .line input[type="text"],
+.work .line > input:not([type]) {
+  flex: 1 1 166px;
+  min-width: 0;
+}
+.meeting-create input[type="date"] {
+  width: auto;
+}
+.work pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  background: white;
+  padding: 18px;
+}
+.work summary {
+  max-width: 100%;
+  font-size: 14px;
+}
+.work .matches {
+  max-height: 32vh;
+  overflow-y: auto;
+}
+.matches button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.print-only {
+  display: none;
+}
+@media (max-width: 740px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px 8px 8px;
+    gap: 3px;
+  }
+  .tabs button {
+    border-radius: 4px;
+    font-size: 13px;
+    padding: 8px 3px;
+  }
+  .work .quick-entry textarea {
+    flex-basis: 100%;
+  }
+  .quick-entry .destination {
+    flex: 1;
+    max-width: none;
+  }
+  .work-filter input {
+    max-width: none;
+  }
+  .work .action-fields {
+    width: 100%;
+  }
+  .work .line {
+    gap: 5px;
+  }
+  .work .schedule {
+    position: static;
+  }
+  .schedule .pick-list {
+    right: 0;
+    left: auto;
+  }
+  .work .entry-text {
+    padding-block: 5px;
+  }
+}
+@media print {
+  body:has(.minutes)
+    :is(header, nav, footer, .work h1, .minutes > :not(.print-only)) {
+    display: none;
+  }
+  .minutes .print-only {
+    display: block;
+    padding: 0;
+  }
+}
+
+.quick-entry,
+.contribution {
+  position: relative;
+}
+.destination {
+  min-width: 0;
+  max-width: 250px;
+}
+.destination .trigger {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.destination .pick-list {
+  left: auto;
+  right: 0;
+  width: min(320px, 80vw);
+}
+.destination .pick-list input {
+  min-width: 0;
+  width: 100%;
+}
+.destination .people button,
+.schedule .pick-list button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.contribution .schedule .pick-list {
+  left: 0;
+  right: auto;
+}
+.schedule .pick-list {
+  max-height: 35vh;
+  overflow: auto;
+}

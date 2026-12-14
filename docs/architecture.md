@@ -394,3 +394,7 @@ De aparte ingang `v2.html` gebruikt dezelfde bouwketen en ontwerpkleuren als de 
 Een werkruimte zonder gebruikersprojecten toont meteen de snelle invoer. `saveProject` coördineert codekeuze, hoofdstuk en project. Een nieuw hoofdstuk, het project en het algemene topic worden in één keer bewaard. Een bewerking behoudt de project-ID en de topic-ID. Datum, voortgang, verantwoordelijke en planning worden niet verzonnen.
 
 De proef bewaart bevestigde wijzigingen in een aparte IndexedDB-database `olv-v2-project-preview`. De transactie controleert de versie voor ze de werkruimte vervangt. Een tweede tabblad met een oudere versie krijgt een melding en behoudt zijn invoer. De invoerder is voorlopig de lokale testgebruiker ‘Ik’. De proef gebruikt geen oude JSON, leest geen gegevens uit v1 en bevat geen synchronisatie of zelfstandig herstelbestand. Het bewaren van de volledige werkruimte is alleen voor deze kleine proef. Test met fictieve gegevens. Een volgende stap is herstel uit een gevalideerde back-up en opslag per gewijzigde entiteit.
+
+## Werkruimte v2
+
+Mijn werk, Acties, Planning en Overleg lezen dezelfde bijdragen via application/work. Een concept verwijst naar de geselecteerde bijdragen. Bij definitief maken wordt de verslagtekst vastgelegd, inclusief namen en deadlines. Projectperiodes staan los van actiedeadlines. De proef gebruikt uitsluitend lokale testgegevens.

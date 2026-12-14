@@ -1,3 +1,4 @@
+import { Schedule } from "./work-row"
 import { useMemo, useRef, useState } from "react"
 import {
   current,
@@ -320,6 +321,12 @@ export function Journal({
                     {item.kind !== "update" && <b>{kinds[item.kind]} · </b>}
                     {item.text}
                   </div>
+                  <Schedule
+                    w={w}
+                    commit={commit}
+                    entryId={entry.id}
+                    item={item}
+                  />
                   {item.kind === "action" && (
                     <ActionFields
                       w={w}

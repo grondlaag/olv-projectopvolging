@@ -341,3 +341,7 @@ De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties
 ## V2 · Journaal en actievelden
 
 `e2e/v2-journal.spec.ts` controleert een nieuw topic, een nieuwe verantwoordelijke, zoeken, prioriteit, status, datum, vastzetten, slepen en verplaatsen met de keuzelijst. De proef controleert de breedte op 320, 390 en 1440 pixels, de uitlijning, dubbelklikken, rechtstreeks openen en herladen. `src/v2/application/topics.test.ts` controleert de historiek en de opvolging bij afronden en heropenen. Test daarnaast met meerdere personen of de lijst zelfstandig scrolt.
+
+## Werkruimte v2
+
+De test e2e/v2-work.spec.ts volgt één actie via Planning en Overleg naar het journaal. De test controleert na herladen het definitieve verslag en controleert de zes tabbladen op 320, 390 en 1440 pixels. Gebruik voor handmatige tests fictieve gegevens.

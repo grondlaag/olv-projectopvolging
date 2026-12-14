@@ -13,3 +13,4 @@ connect()
       </main>,
     ),
   )
+import "./work.css"

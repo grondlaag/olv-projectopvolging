@@ -15,6 +15,7 @@ import {
   type MeetingStatus,
   type Report,
   type ReportItem,
+  type Update,
   type UUID,
 } from "../../domain"
 import { todayAsLocalDate } from "../../utils"
@@ -383,8 +384,16 @@ function reportSnapshots(
   )
 
   const journal = buildMeetingJournal(state, meeting.id)
-  const excluded = new Set(meeting.omittedEntries)
+  const excluded = new Set([
+    ...(meeting.omittedEntries ?? []),
+    ...(meeting.ignoreActions ?? []),
+  ])
   const included = new Set(meeting.includedEntries)
+  const followUpIds = new Set(
+    journal.actionOwnerGroups.flatMap((group) =>
+      group.actions.map(({ action }) => action.id),
+    ),
+  )
   const emitted = new Set<UUID>()
   const newTopics = new Set(
     state.records.evidence
@@ -401,6 +410,7 @@ function reportSnapshots(
     source: Pick<AgendaItem, "objectType" | "objectId">,
   ) => {
     if (
+      followUpIds.has(entry.id) ||
       excluded.has(entry.id) ||
       emitted.has(entry.id) ||
       (!included.has(entry.id) && !isNewMeetingEntry(entry, meeting.id))
@@ -470,6 +480,7 @@ function reportSnapshots(
         !newTopics.has(topic.topic.id) &&
         !topic.entries.some(
           (entry) =>
+            !followUpIds.has(entry.id) &&
             !excluded.has(entry.id) &&
             (included.has(entry.id) || isNewMeetingEntry(entry, meeting.id)),
         )
@@ -487,6 +498,7 @@ function reportSnapshots(
       for (const entry of topic.entries) addEntry(entry, source)
     }
   }
+  const notes = new Map<UUID, Update[]>()
   // Older meeting contributions may predate agenda links; keep them in the report.
   for (const update of state.indices.updatesByMeeting.get(meeting.id) ?? []) {
     if (
@@ -495,6 +507,16 @@ function reportSnapshots(
       emitted.has(update.id)
     )
       continue
+    if (
+      update.objectType === "Action" &&
+      followUpIds.has(update.objectId) &&
+      !excluded.has(update.objectId)
+    ) {
+      const list = notes.get(update.objectId) ?? []
+      list.push(update)
+      notes.set(update.objectId, list)
+      continue
+    }
     add(
       update.type === "Beslissing" ? "Beslissingen" : "Updates",
       update.type,
@@ -528,6 +550,17 @@ function reportSnapshots(
       )
       snapshots.at(-1)!.entryId = action.id
       snapshots.at(-1)!.isNewInMeeting = action.sourceMeetingId === meeting.id
+      for (const note of notes.get(action.id) ?? []) {
+        add(
+          "Acties",
+          group.owner?.displayName ?? "Onbekende actor",
+          note.type + " · " + action.code,
+          note.text,
+          { objectType: "Action", objectId: action.id },
+        )
+        snapshots.at(-1)!.entryId = note.id
+        snapshots.at(-1)!.isNewInMeeting = true
+      }
     }
   }
   return snapshots

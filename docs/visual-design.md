@@ -763,3 +763,9 @@ Portfolio, project en overleg delen de bestandsknop en opslagactie. De projectna
 De bovenste balk toont de modulenaam, de lokale hoofdactie en de globale bediening. Op een telefoon opent het vergrootglas de globale zoekopdracht. Het zoekveld onder de kengetallen doorzoekt alleen de huidige lijst. Bij Planning staat daar de projectkeuze. Extra criteria staan onder Filters. Actieve criteria blijven zichtbaar wanneer de gebruiker de filtersectie sluit.
 
 Op smalle schermen staan de kengetallen in twee kolommen. De weergavekeuze schuift onder de zoekregel. Instellingen gebruikt een keuzelijst voor de categorie. De Gantt en brede tabellen mogen intern schuiven, de volledige pagina blijft binnen de schermbreedte.
+
+## Acties opvolgen bij overleg
+
+In Agenda staat de actielijst onder de laatste bespreking. De verantwoordelijken staan alfabetisch, hun acties op deadline en daarna titel. Via **Selectie aanpassen** kan je zoeken op naam, actie of context. **Klaar** sluit de selectie. De agenda voor pdf, Outlook en de vastgelegde versie gebruikt dezelfde opvolglijst.
+
+Het verslag groepeert de acties achteraan met hun voortgangsnotities. Een nieuwe opvolgactie verschijnt daar één keer. Het projectjournaal blijft volledig. De weergave van oudere verslagen herkent dubbele actievermeldingen aan hun opgeslagen ID en behoudt de oorspronkelijke verantwoordelijke.

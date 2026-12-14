@@ -817,3 +817,40 @@ details.workflow[open],
   color: var(--color-ink);
   text-decoration-color: currentColor;
 }
+.agenda-follow-up {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.agenda-follow-up > header {
+  flex-wrap: wrap;
+}
+.agenda-follow-up h3 {
+  margin: 1rem 0 0;
+  font-size: 0.94rem;
+}
+.agenda-follow-up ul {
+  margin: 0;
+}
+.agenda-follow-up li {
+  padding-block: 0.4rem;
+}
+.agenda-follow-up li label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.agenda-follow-up input[type="search"],
+.agenda-follow-up button {
+  padding: 6px 8px;
+  border: var(--border-thin);
+  background: var(--color-surface);
+  border-radius: 5px;
+  max-width: 100%;
+}
+.agenda-follow-up input[type="search"] {
+  width: 100%;
+  margin-top: 0.5rem;
+}

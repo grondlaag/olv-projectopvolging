@@ -197,6 +197,30 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
             name: mode === "prepare" ? /^Agenda \d/ : /^Overleg \d/,
           })
           .click()
+      if (mode === "prepare") {
+        if (width === 1440) {
+          const pdf = page.waitForEvent("download")
+          await page
+            .getByRole("button", { name: "Agenda PDF", exact: true })
+            .click()
+          await (await pdf).saveAs("test-results/meeting-agenda-follow-up.pdf")
+        }
+        const follow = page.getByRole("region", { name: "Acties opvolgen" })
+        await expect(
+          page.locator(".meeting-agenda ~ .agenda-follow-up"),
+        ).toHaveCount(1)
+        await expect(
+          follow.getByText(/Nieuwe actie voor de verantwoordelijke/),
+        ).toHaveCount(1)
+        await expect(follow).not.toContainText("Open actie buiten de agenda")
+        await follow.getByRole("button", { name: "Selectie aanpassen" }).click()
+        await expect(
+          follow.getByRole("checkbox", {
+            name: /Nieuwe actie voor de verantwoordelijke/,
+          }),
+        ).toBeChecked()
+        await follow.getByRole("button", { name: "Klaar" }).click()
+      }
       await page.evaluate(() => {
         window.scrollTo(0, 0)
         ;(document.activeElement as HTMLElement)?.blur()

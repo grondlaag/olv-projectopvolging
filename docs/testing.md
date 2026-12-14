@@ -303,3 +303,7 @@ Gebruik voor een snelheidsvergelijking de synthetische gegevens uit `scripts/per
 ## Budget uitgeschakeld · 14 december 2026
 
 De productieproef in `e2e/phase7-budget.spec.ts` opent een synthetisch bestand met een topicgebonden bedrag, een extra veld en een correctie. Ze controleert oude adressen, de projecttabs, het overzicht en het mobiele menu. Na export moeten zowel de records als de mutaties ongewijzigd zijn. De domein- en importtests blijven actief. De geïsoleerde tests van de budgetpagina’s zetten de schakelaar lokaal aan.
+
+## Opvolgacties na de agenda
+
+De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties voor twee verantwoordelijken in agenda en verslag. Een vierde actie is uitgevinkt. De test controleert de positie van de voortgangsnotitie en de gedeelde inhoud voor pdf en Outlook. De browserproef in `meeting-journal-layout.spec.ts` controleert de plaats onder de agenda en de selectie op verschillende schermbreedtes.

@@ -202,7 +202,8 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
         .get(report.record.id)!
         .some(
           (item) =>
-            item.textSnapshot.startsWith("Clusterbijdrage") &&
+            item.section === "Acties" &&
+            item.titleSnapshot.includes("Clusterbijdrage") &&
             item.isNewInMeeting,
         ),
     ).toBe(true)
@@ -245,6 +246,67 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
         meeting.date,
       )!.agenda.map((item) => item.id),
     ).toEqual(model.agenda.map((item) => item.id))
+  })
+
+  it("bundelt opvolging en voortgang per verantwoordelijke na alle punten", () => {
+    const { state, meeting, service, agenda } = setup()
+    const records = structuredClone(state.records)
+    const base = records.actions[0]!
+    records.actions = [
+      testIds.actorTwo,
+      testIds.actorOne,
+      testIds.actorTwo,
+      testIds.actorOne,
+    ].map((ownerActorId, index) => ({
+      ...base,
+      ownerActorId,
+      id: crypto.randomUUID() as UUID,
+      code: "A" + index,
+      title: "Taak " + index,
+      objectType: "Topic" as const,
+      objectId: agenda[0]!.objectId!,
+      sourceMeetingId: meeting.id,
+      status: "Open" as const,
+    }))
+    records.meetings.find((m) => m.id === meeting.id)!.ignoreActions = [
+      records.actions[3]!.id,
+    ]
+    const noted = progressNote(
+      normalizeDomainState(records),
+      meeting.id,
+      records.actions[2]!.id,
+      "Offerte ontvangen",
+    )
+    const draft = service.saveDraftReport(noted, meeting.id)
+    const model = buildMeetingDetailModel(
+      draft.state,
+      meeting.id,
+      meeting.date,
+    )!
+    expect(model.followUpGroups).toHaveLength(2)
+    for (const kind of ["agenda", "report"] as const) {
+      const doc = buildMeetingDocument(model, kind)
+      const heading = "Openstaande acties per verantwoordelijke"
+      expect(doc.plainText.indexOf(heading)).toBeGreaterThan(
+        doc.plainText.indexOf("Punt 3"),
+      )
+      expect(doc.html.indexOf(heading)).toBeGreaterThan(
+        doc.html.indexOf("Punt 3"),
+      )
+      const tail = doc.lines.slice(
+        doc.lines.findIndex((l) => l.text === heading) + 1,
+      )
+      expect(
+        tail
+          .filter((l) => l.text.includes("Taak "))
+          .map((l) => l.text.match(/Taak ./)?.[0]),
+      ).toEqual(["Taak 1", "Taak 0", "Taak 2"])
+      expect(doc.plainText.split(heading)[0]).not.toContain("Taak ")
+      if (kind === "report")
+        expect(doc.plainText.indexOf("Offerte ontvangen")).toBeGreaterThan(
+          doc.plainText.indexOf("Taak 2"),
+        )
+    }
   })
 
   it("onderscheidt bestaande historiek van nieuwe bijdragen in een onveranderlijk verslag", async () => {
@@ -302,6 +364,7 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
       meeting.date,
     )!
     const document = buildMeetingDocument(model, "report")
+    expect(document.plainText.match(/Nieuwe overlegactie/g)).toHaveLength(1)
     expect(document.html).toContain("<strong>Nieuwe overlegupdate</strong>")
     expect(document.plainText).not.toContain("Latere wijziging")
     expect(

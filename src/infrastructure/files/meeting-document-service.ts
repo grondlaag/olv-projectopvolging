@@ -32,7 +32,9 @@ function escapeHtml(value: string): string {
 }
 
 function agendaLines(model: MeetingDetailModel) {
-  return buildMeetingAgendaHierarchy(model.agendaGroups).flatMap((chapter) => [
+  const lines: MeetingDocument["lines"][number][] = buildMeetingAgendaHierarchy(
+    model.agendaGroups,
+  ).flatMap((chapter) => [
     { text: chapter.chapter?.title ?? "Zonder hoofdstuk", level: 1 as const },
     ...chapter.clusters.flatMap((cluster) => [
       { text: cluster.cluster?.title ?? "Zonder cluster", level: 2 as const },
@@ -58,6 +60,30 @@ function agendaLines(model: MeetingDetailModel) {
       ]),
     ]),
   ])
+  if (model.followUpGroups.length)
+    lines.push({ text: "Openstaande acties per verantwoordelijke", level: 1 })
+  for (const group of model.followUpGroups) {
+    lines.push({
+      text: group.owner?.displayName ?? "Onbekende actor",
+      level: 2,
+    })
+    for (const { action, contextLabel } of group.actions)
+      lines.push({
+        text: [
+          action.code,
+          action.title,
+          contextLabel,
+          action.status,
+          action.deadline
+            ? "Deadline: " + formatLocalDate(action.deadline)
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        level: 0,
+      })
+  }
+  return lines
 }
 
 function reportLines(model: MeetingDetailModel) {

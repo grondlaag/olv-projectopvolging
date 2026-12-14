@@ -1,5 +1,5 @@
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
-import { QuickSubject, Review, EditSource } from "./workflow"
+import { ActionSelection, QuickSubject, Review, EditSource } from "./workflow"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { MarkdownContent } from "../journal/markdown-content"
 import { useMemo, useState } from "react"
@@ -888,6 +888,7 @@ export function MeetingDetailPage() {
               onEdit={(item) => setPanel({ type: "agenda", item })}
               onMove={move}
             />
+            <ActionSelection model={model} frozen={frozen} />
           </main>
           <aside className="meeting-suggestions">
             <span>Slimme voorbereiding</span>

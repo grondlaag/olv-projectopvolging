@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import type { MeetingDetailModel } from "../../application/queries"
-import { isActionOpen } from "../../application/queries/action-query"
+import { formatLocalDate } from "../../utils"
+import {
+  isActionOpen,
+  buildActionListItems,
+  groupActionListItemsByOwner,
+} from "../../application/queries/action-query"
 import {
   buildMeetingJournal,
   isNewMeetingEntry,
@@ -200,7 +205,7 @@ export function QuickSubject({
           {total > 0 && <small>{total} min gepland</small>}
           <button
             type="button"
-            disabled={!agenda.length}
+            disabled={!agenda.length && !model.followUpGroups.length}
             onClick={() =>
               run((s) =>
                 archiveAgenda(
@@ -226,7 +231,6 @@ export function QuickSubject({
               ))}
             </details>
           )}
-          <ActionSelection id={m.id} />
         </>
       )}
       {warning}
@@ -234,67 +238,128 @@ export function QuickSubject({
   )
 }
 
-function ActionSelection({ id }: { id: UUID }) {
+export function ActionSelection({
+  model,
+  frozen,
+}: {
+  model: MeetingDetailModel
+  frozen: boolean
+}) {
   const { state, run, warning } = useWorkflow()
   const [open, show] = useState(false)
   const [q, filter] = useState("")
-  const m = state.indices.meetingById.get(id)!
+  const { meeting: m, followUpGroups } = model
+  const id = m.id
   const selected = new Set(
-    open
-      ? buildMeetingJournal(state, id).actionOwnerGroups.flatMap((g) =>
-          g.actions.map((x) => x.action.id),
-        )
-      : [],
+    followUpGroups.flatMap((g) => g.actions.map((x) => x.action.id)),
   )
+  const groups = open
+    ? groupActionListItemsByOwner(
+        buildActionListItems(
+          state,
+          state.records.actions.filter(
+            (a) =>
+              isActionOpen(a) &&
+              (selected.has(a.id) ||
+                service.isAgendaObjectRelevant(state, id, "Action", a.id)),
+          ),
+        ),
+      )
+        .map((g) => ({
+          ...g,
+          actions: g.actions.filter(({ action: a, contextLabel }) =>
+            [a.code, a.title, g.owner?.displayName, contextLabel]
+              .join(" ")
+              .toLowerCase()
+              .includes(q.trim().toLowerCase()),
+          ),
+        }))
+        .filter((g) => g.actions.length)
+    : followUpGroups
+  if (frozen && !selected.size) return null
   return (
-    <details onToggle={(e) => show(e.currentTarget.open)}>
-      <summary>Acties opvolgen</summary>
+    <section
+      className="meeting-open-actions agenda-follow-up"
+      aria-label="Acties opvolgen"
+    >
+      <header>
+        <h2>Acties opvolgen ({selected.size})</h2>
+        {!frozen && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              show(!open)
+              filter("")
+            }}
+          >
+            {open ? "Klaar" : "Selectie aanpassen"}
+          </button>
+        )}
+      </header>
       {open && (
-        <div className="workflow-list">
+        <>
           <small>Keuze geldt ook voor volgende overleggen in deze reeks.</small>
           <input
             type="search"
-            placeholder="Zoek actie"
+            aria-label="Zoek actie"
+            placeholder="Zoek actie, project of verantwoordelijke"
             value={q}
             onChange={(e) => filter(e.target.value)}
           />
-          {state.records.actions
-            .filter(
-              (a) =>
-                isActionOpen(a) &&
-                (a.code + a.title).toLowerCase().includes(q.toLowerCase()) &&
-                (selected.has(a.id) ||
-                  service.isAgendaObjectRelevant(state, id, "Action", a.id)),
-            )
-            .map((a) => (
-              <label key={a.id}>
-                <input
-                  type="checkbox"
-                  checked={selected.has(a.id)}
-                  onChange={(e) =>
-                    run((s) =>
-                      reviseMeeting(s, id, {
-                        followActions: toggle(
-                          m.followActions,
-                          a.id,
-                          e.target.checked,
-                        ),
-                        ignoreActions: toggle(
-                          m.ignoreActions,
-                          a.id,
-                          !e.target.checked,
-                        ),
-                      }),
-                    )
-                  }
-                />
-                {a.code} · {a.title}
-              </label>
-            ))}
-          {warning}
-        </div>
+        </>
       )}
-    </details>
+      {groups.map((g) => (
+        <section key={g.ownerActorId}>
+          <h3>{g.owner?.displayName ?? "Onbekende actor"}</h3>
+          <ul>
+            {g.actions.map(({ action: a, contextLabel }) => (
+              <li key={a.id}>
+                <label>
+                  {open && (
+                    <input
+                      type="checkbox"
+                      checked={selected.has(a.id)}
+                      onChange={(e) =>
+                        run((s) =>
+                          reviseMeeting(s, id, {
+                            followActions: toggle(
+                              m.followActions,
+                              a.id,
+                              e.target.checked,
+                            ),
+                            ignoreActions: toggle(
+                              m.ignoreActions,
+                              a.id,
+                              !e.target.checked,
+                            ),
+                          }),
+                        )
+                      }
+                    />
+                  )}
+                  <span>
+                    {a.code} · {a.title}
+                    <small>
+                      {contextLabel} · {a.status}
+                      {a.deadline && " · " + formatLocalDate(a.deadline)}
+                    </small>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {!groups.length && (
+        <small>
+          {open
+            ? "Geen acties gevonden."
+            : "Geen openstaande acties geselecteerd."}
+        </small>
+      )}
+      {warning}
+    </section>
   )
 }
 

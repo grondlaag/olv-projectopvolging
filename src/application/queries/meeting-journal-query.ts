@@ -1,7 +1,7 @@
 import type { AgendaItem, UUID } from "../../domain"
 import type { NormalizedDomainState } from "../services/domain-state"
 import { layout } from "./journal-layout"
-import { buildAgendaItemContext } from "./meeting-query"
+import { buildAgendaItemContext, meetingFollowUp } from "./meeting-query"
 import {
   buildProjectJournalWorkspace,
   topicWorkspace,
@@ -9,11 +9,6 @@ import {
   type JournalEntryView,
   type ProjectJournalTopic,
 } from "./project-journal-query"
-import {
-  buildActionListItems,
-  groupActionListItemsByOwner,
-  isActionOpen,
-} from "./action-query"
 
 export function isNewMeetingEntry(
   entry: JournalEntryView,
@@ -40,6 +35,7 @@ export function buildMeetingJournal(
   const agenda = [...(state.indices.agendaItemsByMeeting.get(meetingId) ?? [])]
     .filter((item) => item.audit.active)
     .sort((a, b) => a.order - b.order)
+  const { groups, subjects } = meetingFollowUp(state, meeting, agenda)
   const workspaces = new Map<
     UUID,
     ReturnType<typeof buildProjectJournalWorkspace>
@@ -51,7 +47,7 @@ export function buildMeetingJournal(
   )
   const seenTopics = new Set<UUID>()
   const seenEntries = new Set<UUID>()
-  const blocks = agenda.map((item: AgendaItem) => {
+  const blocks = subjects.map((item: AgendaItem) => {
     const context = buildAgendaItemContext(state, item)
     const projectId = context.project?.id
     if (projectId && !workspaces.has(projectId))
@@ -115,28 +111,6 @@ export function buildMeetingJournal(
     projectEntries.forEach((entry) => seenEntries.add(entry.id))
     return { item, context, workspace, topics, projectEntries }
   })
-  const targets = new Set(
-    agenda.map((item) => item.objectType + ":" + item.objectId),
-  )
-  for (const id of seenTopics) targets.add("Topic:" + id)
-  const ancestors = new Set<UUID>()
-  let parent = meeting.sourceMeetingId
-  while (parent && !ancestors.has(parent)) {
-    ancestors.add(parent)
-    parent = state.indices.meetingById.get(parent)?.sourceMeetingId
-  }
-  const ignored = new Set(meeting.ignoreActions)
-  const follow = new Set(meeting.followActions)
-  const actions = state.records.actions.filter(
-    (action) =>
-      isActionOpen(action) &&
-      !ignored.has(action.id) &&
-      (follow.has(action.id) ||
-        !!(action.sourceMeetingId && ancestors.has(action.sourceMeetingId)) ||
-        action.sourceMeetingId === meetingId ||
-        targets.has(action.objectType + ":" + action.objectId) ||
-        (action.objectType === "Meeting" && action.objectId === meetingId)),
-  )
   const newTopicIds = new Set(
     state.records.evidence
       .filter(
@@ -150,9 +124,7 @@ export function buildMeetingJournal(
   return {
     blocks,
     newTopicIds,
-    actionOwnerGroups: groupActionListItemsByOwner(
-      buildActionListItems(state, actions),
-    ),
+    actionOwnerGroups: groups,
   }
 }
 

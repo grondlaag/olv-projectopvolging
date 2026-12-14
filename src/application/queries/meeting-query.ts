@@ -23,6 +23,7 @@ import {
   buildActionListItems,
   groupActionListItemsByOwner,
   isActionOverdue,
+  isActionOpen,
   type ActionOwnerGroup,
 } from "./action-query"
 
@@ -87,6 +88,7 @@ export interface MeetingDetailModel {
   updates: readonly Update[]
   decisions: readonly Update[]
   actions: readonly Action[]
+  followUpGroups: readonly ActionOwnerGroup[]
   actionOwnerGroups: readonly ActionOwnerGroup[]
   reports: readonly Report[]
   selectedReport?: Report
@@ -452,6 +454,74 @@ export function buildAgendaItemContext(
   }
 }
 
+export function meetingFollowUp(
+  state: NormalizedDomainState,
+  meeting: Meeting,
+  agenda: readonly AgendaItem[],
+) {
+  const meetingId = meeting.id
+  const targets = new Set(
+    agenda.map((item) => item.objectType + ":" + item.objectId),
+  )
+  for (const item of agenda) {
+    if (item.objectType === "Project" && item.objectId) {
+      for (const topic of state.indices.topicsByProject.get(item.objectId) ??
+        [])
+        if (topic.audit.active) targets.add("Topic:" + topic.id)
+    }
+  }
+  const ancestors = new Set<UUID>()
+  let parent = meeting.sourceMeetingId
+  while (parent && !ancestors.has(parent)) {
+    ancestors.add(parent)
+    parent = state.indices.meetingById.get(parent)?.sourceMeetingId
+  }
+  const ignored = new Set(meeting.ignoreActions)
+  const follow = new Set(meeting.followActions)
+  const actions = state.records.actions.filter(
+    (action) =>
+      isActionOpen(action) &&
+      !ignored.has(action.id) &&
+      (follow.has(action.id) ||
+        targets.has("Action:" + action.id) ||
+        !!(action.sourceMeetingId && ancestors.has(action.sourceMeetingId)) ||
+        action.sourceMeetingId === meetingId ||
+        targets.has(action.objectType + ":" + action.objectId) ||
+        (action.objectType === "Meeting" && action.objectId === meetingId)),
+  )
+
+  const selected = new Set(actions.map((a) => a.id))
+  const subjects = agenda.filter(
+    (item) =>
+      item.objectType !== "Action" ||
+      !item.objectId ||
+      (!selected.has(item.objectId) && !ignored.has(item.objectId)),
+  )
+  return {
+    groups: groupActionListItemsByOwner(buildActionListItems(state, actions)),
+    subjects,
+  }
+}
+
+// Older reports can contain the same action as a journal entry and as a follow-up.
+// Only use stored snapshots, even if the owner has since changed.
+function reportDisplayItems(items: ReportItem[]) {
+  const grouped = new Set(
+    items.flatMap((item) =>
+      item.section === "Acties" && item.entryId ? [item.entryId] : [],
+    ),
+  )
+  return items.filter(
+    (item) =>
+      !(
+        item.section === "Journaal" &&
+        item.contentType === "Actie" &&
+        item.entryId &&
+        grouped.has(item.entryId)
+      ),
+  )
+}
+
 export function buildMeetingDetailModel(
   state: NormalizedDomainState,
   meetingId: UUID,
@@ -497,7 +567,9 @@ export function buildMeetingDetailModel(
   const agenda = [
     ...(state.indices.agendaItemsByMeeting.get(meeting.id) ?? []),
   ].sort((left, right) => left.order - right.order)
+  const { groups, subjects } = meetingFollowUp(state, meeting, agenda)
   return {
+    followUpGroups: groups,
     meeting,
     scopeLabel: meetingScopeLabel(state, meeting),
     ...(chair ? { chair } : {}),
@@ -511,12 +583,14 @@ export function buildMeetingDetailModel(
     reports,
     ...(selectedReport ? { selectedReport } : {}),
     selectedReportItems: selectedReport
-      ? [
-          ...(state.indices.reportItemsByReport.get(selectedReport.id) ?? []),
-        ].sort((left, right) => left.order - right.order)
+      ? reportDisplayItems(
+          [
+            ...(state.indices.reportItemsByReport.get(selectedReport.id) ?? []),
+          ].sort((left, right) => left.order - right.order),
+        )
       : [],
     suggestions: buildAgendaSuggestions(state, meeting, today),
-    agendaGroups: buildMeetingAgendaGroups(state, agenda),
+    agendaGroups: buildMeetingAgendaGroups(state, subjects),
   }
 }
 

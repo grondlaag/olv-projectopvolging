@@ -224,9 +224,10 @@ De productie-interface ondersteunt nu:
 - maximaal één actieve personeelsasset per actor, zodat actor- en
   capaciteitsbeheer niet uit elkaar gaan lopen.
 
-De Gantt is read-only-first. Selecteren opent formulierbewerking in een
-zijpaneel; drag/drop, auto-scheduling en automatisch berekende
-projectvoortgang zijn niet geïmplementeerd. Zie ADR-009.
+In de projectplanning zijn fase- en inzetbalken verplaatsbaar sinds fase 6B.
+De naam opent de eigenschappen. De portfolio-Gantt blijft een overzicht.
+Projectvoortgang en de datums van opvolgers blijven handmatig.
+Zie ADR-009 en ADR-029.
 Project-, topic-, actie- en beslissingsregels openen daarbij op dezelfde route
 een rechterpaneel. Topictiming toont start- en einddatum en schrijft via
 `saveTopicTiming` naar de enige primaire `PlanningEntry`.
@@ -452,3 +453,23 @@ kopieën van planningrecords of topics. Zie ADR-018.
 Begrotingscode kan als eigen tekstveld op een project worden beheerd. Het veld
 wijzigt geen BudgetRecord, financiële aggregatie of planningregel. Eigen
 getalvelden zijn geen geldbedragen; berekende velden zijn niet geïmplementeerd.
+
+## Capaciteit in werkuren · fase 6A
+
+Open Planning en kies Capaciteit. Klik op een naam om het profiel en de afwezigheden te wijzigen. Klik op een periode voor de verdeling per project en fase. Alleen conflicten beperkt de tabel tot periodes met overbelasting. De kolommen volgen de toewijzingen. Zonder toewijzingen toont het register de huidige week of maand.
+
+| Totale VTE | Weekuren | Projectaandeel | Project-VTE | Beschikbaar per week |
+| --- | --- | --- | --- | --- |
+| 1 | 38 | 50% | 0,50 | 19 u |
+| 0,8 | 30,4 | 65% | 0,52 | 19,76 u |
+| 1 | 40 | 50% | 0,50 | 20 u |
+
+Bij 19 u beschikbaar en 22 u ingepland is er 3 u tekort. Een volle verlofdag verlaagt de beschikbare tijd naar 15,2 u. Een toewijzing van 22 u per week die alleen op maandag geldt, boekt 4,4 u. Kies totaaluren om exact 22 u over de volledige looptijd te verdelen. Zie [ADR-028](decisions/ADR-028-capaciteit-in-uren.md).
+
+## Fasetabel · fase 6B
+
+Open een project en kies Planning. De plus bij een fase maakt een toewijzing met de fase en haar datums vooraf ingevuld. Klik op een naam om onder meer de persoon, de eenheid of de voorganger te kiezen.
+
+Bewerk start, einde, intensiteit of inzet in de rij. Sleep een balk om de duur te behouden of gebruik de pijltjes links en rechts voor één dag en Shift voor zeven dagen. Controleer het voorstel en kies Toepassen of Annuleren. Op de balk bevestigt Enter en annuleert Escape. Sla daarna het JSON-bestand op.
+
+Een waarschuwing toont de eerste overbelaste dag per toewijzing. Bekijk de volledige verdeling onder Planning → Capaciteit. De [regels voor verplaatsen en inkorten](decisions/ADR-029-fasetabel.md) gelden ook bij het bewerken via de eigenschappen.

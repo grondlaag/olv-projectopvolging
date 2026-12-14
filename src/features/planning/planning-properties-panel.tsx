@@ -1,3 +1,4 @@
+import { resourceHours } from "../../application/queries"
 import { useState, type FormEvent } from "react"
 import {
   PlanningManagementError,
@@ -36,6 +37,7 @@ export type PlanningPanelKind =
 interface PlanningPropertiesPanelProps {
   projectId?: UUID
   kind: PlanningPanelKind
+  initialPhase?: ProjectPhase
   phase?: ProjectPhase
   milestone?: Milestone
   resource?: Resource
@@ -175,6 +177,7 @@ function ResourceAvailabilityEditor({ resource }: { resource: Resource }) {
 export function PlanningPropertiesPanel({
   projectId,
   kind,
+  initialPhase,
   phase,
   milestone,
   resource,
@@ -192,6 +195,12 @@ export function PlanningPropertiesPanel({
     ? (session.state.indices.resourceById.get(resource.id) ?? resource)
     : undefined
   const [error, setError] = useState("")
+  const [profile, setProfile] = useState({
+    capacityFte: liveResource?.capacityFte ?? 1,
+    projectAvailabilityFte: liveResource?.projectAvailabilityFte ?? 1,
+    weeklyCapacityHours: liveResource?.weeklyCapacityHours ?? 38,
+  })
+  const { normHours, projectHours } = resourceHours(profile)
   const today = todayAsLocalDate()
   const phases = projectId
     ? (session.state.indices.phasesByProject.get(projectId) ?? [])
@@ -453,6 +462,13 @@ export function PlanningPropertiesPanel({
                   required
                 />
               </label>
+              {phase && (
+                <small>
+                  Bij verplaatsing schuift gekoppelde inzet mee. Bij een andere
+                  duur volgen toewijzingen voor de volledige fase. Mijlpalen
+                  blijven staan.
+                </small>
+              )}
               <label>
                 <span>Voorganger</span>
                 <select
@@ -626,8 +642,14 @@ export function PlanningPropertiesPanel({
                 name="capacityFte"
                 type="number"
                 min="0"
-                step="0.05"
-                defaultValue={liveResource?.capacityFte ?? 1}
+                step="any"
+                defaultValue={profile.capacityFte}
+                onChange={(event) =>
+                  setProfile({
+                    ...profile,
+                    capacityFte: Number(event.target.value),
+                  })
+                }
                 required
               />
             </label>
@@ -637,8 +659,14 @@ export function PlanningPropertiesPanel({
                 name="projectAvailabilityFte"
                 type="number"
                 min="0"
-                step="0.05"
-                defaultValue={liveResource?.projectAvailabilityFte ?? 1}
+                step="any"
+                defaultValue={profile.projectAvailabilityFte}
+                onChange={(event) =>
+                  setProfile({
+                    ...profile,
+                    projectAvailabilityFte: Number(event.target.value),
+                  })
+                }
                 required
               />
             </label>
@@ -648,11 +676,32 @@ export function PlanningPropertiesPanel({
                 name="weeklyCapacityHours"
                 type="number"
                 min="0"
-                step="0.5"
-                defaultValue={liveResource?.weeklyCapacityHours ?? 40}
+                step="any"
+                defaultValue={profile.weeklyCapacityHours}
+                onChange={(event) =>
+                  setProfile({
+                    ...profile,
+                    weeklyCapacityHours: Number(event.target.value),
+                  })
+                }
                 required
               />
             </label>
+            <output>
+              Voltijds {normHours.toLocaleString("nl-BE")} u/week · projecten{" "}
+              {projectHours.toLocaleString("nl-BE")} u/week (
+              {profile.capacityFte
+                ? Math.round(
+                    (profile.projectAvailabilityFte / profile.capacityFte) *
+                      100,
+                  )
+                : 0}
+              %)
+            </output>
+            <small>
+              Vul je eigen contracturen in. Voor 80% van een 38-urenweek is dat
+              30,4 u. Bij 65% projecttijd vul je 0,52 VTE voor projecten in.
+            </small>
           </section>
         ) : null}
 
@@ -678,7 +727,10 @@ export function PlanningPropertiesPanel({
             </label>
             <label>
               <span>Fase</span>
-              <select name="phaseId" defaultValue={assignment?.phaseId ?? ""}>
+              <select
+                name="phaseId"
+                defaultValue={assignment?.phaseId ?? initialPhase?.id ?? ""}
+              >
                 <option value="">Hele project / vrij bereik</option>
                 {phases.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -693,7 +745,10 @@ export function PlanningPropertiesPanel({
                 name="startDate"
                 type="date"
                 defaultValue={
-                  assignment?.startDate ?? project?.startDate ?? today
+                  assignment?.startDate ??
+                  initialPhase?.startDate ??
+                  project?.startDate ??
+                  today
                 }
                 required
               />
@@ -704,7 +759,10 @@ export function PlanningPropertiesPanel({
                 name="endDate"
                 type="date"
                 defaultValue={
-                  assignment?.endDate ?? project?.plannedEndDate ?? today
+                  assignment?.endDate ??
+                  initialPhase?.endDate ??
+                  project?.plannedEndDate ??
+                  today
                 }
                 required
               />
@@ -742,6 +800,10 @@ export function PlanningPropertiesPanel({
             {!resources.length ? (
               <p className="planning-form__hint">Maak eerst een asset aan.</p>
             ) : null}
+            <small>
+              Fase-intensiteit geldt voor VTE. Uren blijven exact. Indicatieve
+              inzet telt apart als raming.
+            </small>
           </section>
         ) : null}
 

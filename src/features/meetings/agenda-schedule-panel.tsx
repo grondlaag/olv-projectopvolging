@@ -18,7 +18,7 @@ import "./meetings.css"
 const meetingService = new MeetingManagementService()
 
 interface AgendaSchedulePanelProps {
-  objectType: Extract<AgendaObjectType, "Project" | "Topic">
+  objectType: Extract<AgendaObjectType, "Project" | "Topic" | "Action">
   objectId: UUID
   sourceLabel: string
   initialReason?: string
@@ -76,10 +76,30 @@ export function AgendaSchedulePanel({
         onSaved("Klaargezet voor het volgende overleg")
         return
       }
+      if (
+        objectType === "Action" &&
+        !buildAgendaSchedulingModel(
+          latest,
+          objectType,
+          objectId,
+          todayAsLocalDate(),
+        ).availableMeetings.some((m) => m.id === meetingId)
+      ) {
+        setError(
+          "Dit overleg is niet meer beschikbaar. Kies een ander overleg.",
+        )
+        return
+      }
       replaceDomainState(
         meetingService.saveAgendaItem(latest, meetingId as UUID, input).state,
       )
-      onSaved("Ingepland voor overleg in de lokale sessie")
+      onSaved(
+        objectType === "Action"
+          ? "Actie op de agenda van " +
+              latest.indices.meetingById.get(meetingId as UUID)?.title +
+              " · back-up nodig"
+          : "Ingepland voor overleg in de lokale sessie",
+      )
     } catch (cause) {
       setError(
         cause instanceof MeetingManagementError
@@ -112,7 +132,7 @@ export function AgendaSchedulePanel({
 
       <form onSubmit={submit} noValidate>
         <div className="meeting-panel__fixed">
-          <span>{objectType === "Project" ? "Project" : "Topic"}</span>
+          <span>{objectType === "Action" ? "Actie" : objectType}</span>
           <strong>{sourceLabel}</strong>
         </div>
 

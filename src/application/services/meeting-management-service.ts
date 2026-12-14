@@ -1,3 +1,4 @@
+import { isActionOpen } from "../queries/action-query"
 import {
   isAgendaObjectInMeetingScope,
   validateAgendaObjectScope,
@@ -61,7 +62,7 @@ export interface AgendaItemInput {
   reason?: string
   notes?: string
   discussionStatus: AgendaDiscussionStatus
-  objectType: Extract<AgendaObjectType, "Project" | "Topic">
+  objectType: Extract<AgendaObjectType, "Project" | "Topic" | "Action">
   objectId: UUID
 }
 
@@ -533,12 +534,15 @@ function reportSnapshots(
   for (const group of journal.actionOwnerGroups) {
     for (const { action, contextLabel } of group.actions) {
       if (excluded.has(action.id)) continue
+      const scheduled = journal.actionAgenda.get(action.id)
       add(
         "Acties",
         group.owner?.displayName ?? "Onbekende actor",
         `${action.code} · ${action.title}`,
         [
           contextLabel,
+          scheduled?.reason && "Aanleiding: " + scheduled.reason,
+          scheduled && "Bespreekstatus: " + scheduled.discussionStatus,
           `Verantwoordelijke: ${group.owner?.displayName ?? "Onbekende actor"}`,
           `Deadline: ${action.deadline ?? "niet bepaald"}`,
           `Status: ${action.status}`,
@@ -646,6 +650,7 @@ export class MeetingManagementService {
     const records = cloneDomainCollections(state.records)
     const meeting = records.meetings.find((m) => m.id === meetingId)
     if (
+      input.objectType === "Action" ||
       !meeting?.audit.active ||
       !meeting.cadence ||
       !input.title.trim() ||
@@ -740,13 +745,19 @@ export class MeetingManagementService {
         meeting.followActions = [...source.followActions]
       const queued = source.nextAgenda ?? []
       delete source.nextAgenda
+      const openAction = (id?: UUID) => {
+        const action = id && state.indices.actionById.get(id)
+        return action && isActionOpen(action)
+      }
       const carriedItems = (
         state.indices.agendaItemsByMeeting.get(input.sourceMeetingId) ?? []
       ).filter(
         (item) =>
           item.audit.active &&
           (item.discussionStatus === "Doorgeschoven" || item.recurring) &&
-          (item.objectType === "Project" || item.objectType === "Topic") &&
+          (item.objectType === "Project" ||
+            item.objectType === "Topic" ||
+            (item.objectType === "Action" && openAction(item.objectId))) &&
           Boolean(item.objectId),
       )
       const unique = new Map(
@@ -772,7 +783,7 @@ export class MeetingManagementService {
             : {}),
           ...(item.reason ? { reason: item.reason } : {}),
 
-          objectType: item.objectType as "Project" | "Topic",
+          objectType: item.objectType as AgendaItemInput["objectType"],
           objectId: item.objectId!,
           discussionStatus: "Te bespreken",
           audit: auditFields(now, actorId),
@@ -848,7 +859,11 @@ export class MeetingManagementService {
     if (!input.title.trim()) {
       issues.push({ field: "title", message: "Titel is verplicht." })
     }
-    if (input.objectType !== "Project" && input.objectType !== "Topic") {
+    if (
+      input.objectType !== "Project" &&
+      input.objectType !== "Topic" &&
+      input.objectType !== "Action"
+    ) {
       issues.push({
         field: "objectType",
         message: "Koppel een agendapunt aan een project of topic.",
@@ -870,6 +885,15 @@ export class MeetingManagementService {
         field: "agendaItemId",
         message: "Agendapunt niet gevonden.",
       })
+    }
+    const newAction =
+      input.objectType === "Action" &&
+      (existing?.objectType !== "Action" ||
+        existing.objectId !== input.objectId)
+    if (newAction) {
+      const action = state.indices.actionById.get(input.objectId)
+      if (!action || !isActionOpen(action))
+        issues.push({ field: "objectId", message: "Kies een open actie." })
     }
     const siblings = state.indices.agendaItemsByMeeting.get(meetingId) ?? []
     if (
@@ -916,6 +940,10 @@ export class MeetingManagementService {
         : auditFields(now, actorId),
     }
     const records = cloneDomainCollections(state.records)
+    if (newAction && meeting.ignoreActions?.includes(input.objectId)) {
+      records.meetings.find((m) => m.id === meetingId)!.ignoreActions =
+        meeting.ignoreActions.filter((id) => id !== input.objectId)
+    }
     if (existing) {
       const index = records.agendaItems.findIndex(
         (item) => item.id === existing.id,

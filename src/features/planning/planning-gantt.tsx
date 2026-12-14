@@ -1,4 +1,6 @@
-import { memo, useEffect, useMemo, useRef } from "react"
+import type { Wbs } from "./use-wbs"
+import { MoveBar, WbsRow, WbsPreview } from "./wbs-row"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
 import { Badge } from "../../design-system/components"
 import type { PlanningDependency, UUID } from "../../domain"
 import { formatLocalDate } from "../../utils"
@@ -82,6 +84,8 @@ function statusTone(status?: PlanningRow["status"]) {
 }
 
 interface PlanningGanttProps {
+  wbs?: Wbs
+  onAssign?: (row: PlanningRow) => void
   rows: readonly PlanningDisplayRow[]
   dependencies?: readonly PlanningDependency[]
   zoom: PlanningZoom
@@ -112,6 +116,8 @@ function isPlanningGroupRow(row: PlanningDisplayRow): row is PlanningGroupRow {
 export const PlanningGantt = memo(function PlanningGantt({
   rows,
   dependencies = [],
+  wbs,
+  onAssign,
   zoom,
   today,
   onSelectEntry,
@@ -121,7 +127,12 @@ export const PlanningGantt = memo(function PlanningGantt({
   onToggleProject,
   emptyMessage = "Nog geen planningitems om weer te geven.",
 }: PlanningGanttProps) {
+  const [compact, setCompact] = useState(false)
+  const editable =
+    wbs && rows.some((r) => r.kind === "phase" || r.kind === "resource")
+  const table = editable && !compact
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const projected = wbs?.result?.next?.indices
   const layout = useMemo(() => {
     const datedRows = rows.filter(
       (row): row is PlanningRow =>
@@ -158,8 +169,13 @@ export const PlanningGantt = memo(function PlanningGantt({
     >()
     rows.forEach((row, index) => {
       if (isPlanningGroupRow(row) || !row.endDate) return
-      const start = ordinal(row.startDate ?? row.endDate)
-      const end = ordinal(row.endDate)
+      const planned = row.assignment
+        ? projected?.resourceAssignmentById.get(row.assignment.id)
+        : row.phase
+          ? projected?.projectPhaseById.get(row.phase.id)
+          : undefined
+      const start = ordinal(planned?.startDate ?? row.startDate ?? row.endDate)
+      const end = ordinal(planned?.endDate ?? row.endDate)
       positions.set(row.id, {
         start: (start - startDay) * pixelsPerDay,
         end: (end - startDay + 1) * pixelsPerDay,
@@ -176,7 +192,7 @@ export const PlanningGantt = memo(function PlanningGantt({
       todayX: (todayDay - startDay) * pixelsPerDay,
       showToday: todayDay >= startDay && todayDay <= endDay,
     }
-  }, [rows, today, zoom])
+  }, [rows, today, zoom, projected])
 
   useEffect(() => {
     const scroller = scrollerRef.current
@@ -185,13 +201,24 @@ export const PlanningGantt = memo(function PlanningGantt({
       0,
       layout.todayX - scroller.clientWidth * 0.55,
     )
-  }, [layout])
+  }, [layout.showToday, layout.todayX, zoom])
 
   if (!rows.length) {
     return <p className="planning-gantt__empty">{emptyMessage}</p>
   }
 
-  const connectors = dependencies.flatMap((dependency) => {
+  const links = rows.flatMap((row) =>
+    row.kind === "phase" && row.phase?.dependsOnPhaseId
+      ? [
+          {
+            id: row.phase.id,
+            predecessorPlanningId: row.phase.dependsOnPhaseId,
+            successorPlanningId: row.phase.id,
+          },
+        ]
+      : [],
+  )
+  const connectors = [...dependencies, ...links].flatMap((dependency) => {
     const predecessor = layout.positions.get(dependency.predecessorPlanningId)
     const successor = layout.positions.get(dependency.successorPlanningId)
     if (!predecessor || !successor) return []
@@ -207,209 +234,263 @@ export const PlanningGantt = memo(function PlanningGantt({
   })
 
   return (
-    <div className="planning-gantt" data-zoom={zoom}>
-      <div className="planning-gantt__labels" aria-label="Planningregels">
-        <div className="planning-gantt__label-header">
-          <span>Planningitem</span>
-          <small>
-            {formatLocalDate(localDate(layout.startDay))} –{" "}
-            {formatLocalDate(localDate(layout.endDay))}
-          </small>
+    <>
+      {editable && wbs && (
+        <div className="wbs-tools">
+          <button
+            type="button"
+            aria-pressed={table}
+            onClick={() => setCompact(!compact)}
+          >
+            {table ? "Alleen Gantt" : "Fasetabel tonen"}
+          </button>
+          <small>Sleep of gebruik ← → · Shift voor een week</small>
         </div>
-        {rows.map((row) => {
-          if (isPlanningGroupRow(row)) {
-            return (
-              <button
-                type="button"
-                key={row.id}
-                className={`planning-gantt__label planning-gantt__label--group planning-gantt__label--depth-${row.depth}`}
-                aria-expanded={row.expanded}
-                onClick={() => onToggleGroup?.(row.id)}
-              >
-                <span className="planning-gantt__disclosure" aria-hidden="true">
-                  {row.expanded ? "−" : "+"}
-                </span>
+      )}
+      {editable && wbs && <WbsPreview wbs={wbs} />}
+      <div
+        className={table ? "planning-gantt with-wbs" : "planning-gantt"}
+        data-zoom={zoom}
+      >
+        <div className="planning-gantt__labels" aria-label="Planningregels">
+          {table ? (
+            <div className="wbs-row wbs-head">
+              <span>Fase / inzet</span>
+              <span>Start</span>
+              <span>Einde</span>
+              <span>Inzet</span>
+            </div>
+          ) : (
+            <div className="planning-gantt__label-header">
+              <span>Planningitem</span>
+              <small>
+                {formatLocalDate(localDate(layout.startDay))} –{" "}
+                {formatLocalDate(localDate(layout.endDay))}
+              </small>
+            </div>
+          )}
+          {rows.map((row) => {
+            if (isPlanningGroupRow(row)) {
+              return (
+                <button
+                  type="button"
+                  key={row.id}
+                  className={`planning-gantt__label planning-gantt__label--group planning-gantt__label--depth-${row.depth}`}
+                  aria-expanded={row.expanded}
+                  onClick={() => onToggleGroup?.(row.id)}
+                >
+                  <span
+                    className="planning-gantt__disclosure"
+                    aria-hidden="true"
+                  >
+                    {row.expanded ? "−" : "+"}
+                  </span>
+                  <span>
+                    <strong>{row.title}</strong>
+                    <small>{row.subtitle}</small>
+                  </span>
+                </button>
+              )
+            }
+
+            if (table && wbs && (row.phase || row.assignment))
+              return (
+                <WbsRow
+                  key={row.id}
+                  wbs={wbs}
+                  row={row}
+                  open={() => onSelectRow?.(row)}
+                  assign={() => onAssign?.(row)}
+                />
+              )
+            const labelContent = (
+              <>
                 <span>
                   <strong>{row.title}</strong>
                   <small>{row.subtitle}</small>
                 </span>
+                <span className="planning-gantt__signals">
+                  {row.delayed ? <em>Over tijd</em> : null}
+                  {row.status ? (
+                    <Badge tone={statusTone(row.status)}>{row.status}</Badge>
+                  ) : null}
+                </span>
+              </>
+            )
+
+            if (row.kind === "project" && onToggleProject) {
+              const expanded = expandedProjectIds?.has(row.projectId) ?? false
+              return (
+                <div
+                  key={row.id}
+                  className={`planning-gantt__label planning-gantt__label--project planning-gantt__label--depth-${row.depth}`}
+                >
+                  <button
+                    type="button"
+                    className="planning-gantt__disclosure"
+                    aria-label={`${expanded ? "Details verbergen voor" : "Details tonen voor"} ${row.title}`}
+                    aria-expanded={expanded}
+                    onClick={() => onToggleProject(row.projectId)}
+                  >
+                    {expanded ? "−" : "+"}
+                  </button>
+                  <button
+                    type="button"
+                    className="planning-gantt__record-link"
+                    onClick={() => onSelectRow?.(row)}
+                  >
+                    {labelContent}
+                  </button>
+                </div>
+              )
+            }
+
+            return (
+              <button
+                type="button"
+                key={row.id}
+                className={`planning-gantt__label planning-gantt__label--depth-${row.depth}`}
+                disabled={!onSelectRow && (!row.entry || !onSelectEntry)}
+                onClick={() =>
+                  onSelectRow
+                    ? onSelectRow(row)
+                    : row.entry && onSelectEntry?.(row.entry.id)
+                }
+              >
+                {labelContent}
               </button>
             )
-          }
-
-          const labelContent = (
-            <>
-              <span>
-                <strong>{row.title}</strong>
-                <small>{row.subtitle}</small>
-              </span>
-              <span className="planning-gantt__signals">
-                {row.delayed ? <em>Over tijd</em> : null}
-                {row.status ? (
-                  <Badge tone={statusTone(row.status)}>{row.status}</Badge>
-                ) : null}
-              </span>
-            </>
-          )
-
-          if (row.kind === "project" && onToggleProject) {
-            const expanded = expandedProjectIds?.has(row.projectId) ?? false
-            return (
-              <div
-                key={row.id}
-                className={`planning-gantt__label planning-gantt__label--project planning-gantt__label--depth-${row.depth}`}
-              >
-                <button
-                  type="button"
-                  className="planning-gantt__disclosure"
-                  aria-label={`${expanded ? "Details verbergen voor" : "Details tonen voor"} ${row.title}`}
-                  aria-expanded={expanded}
-                  onClick={() => onToggleProject(row.projectId)}
-                >
-                  {expanded ? "−" : "+"}
-                </button>
-                <button
-                  type="button"
-                  className="planning-gantt__record-link"
-                  onClick={() => onSelectRow?.(row)}
-                >
-                  {labelContent}
-                </button>
-              </div>
-            )
-          }
-
-          return (
-            <button
-              type="button"
-              key={row.id}
-              className={`planning-gantt__label planning-gantt__label--depth-${row.depth}`}
-              disabled={!onSelectRow && (!row.entry || !onSelectEntry)}
-              onClick={() =>
-                onSelectRow
-                  ? onSelectRow(row)
-                  : row.entry && onSelectEntry?.(row.entry.id)
-              }
-            >
-              {labelContent}
-            </button>
-          )
-        })}
-      </div>
-      <div
-        className="planning-gantt__scroller"
-        ref={scrollerRef}
-        tabIndex={0}
-        aria-label="Horizontale tijdas"
-      >
+          })}
+        </div>
         <div
-          className="planning-gantt__timeline"
-          style={{ width: layout.width }}
+          className="planning-gantt__scroller"
+          ref={scrollerRef}
+          tabIndex={0}
+          aria-label="Horizontale tijdas"
         >
-          <div className="planning-gantt__axis">
-            {layout.ticks.map((tick) => (
-              <span key={tick.date} style={{ left: tick.x }}>
-                {tickLabel(tick.date, zoom)}
-              </span>
-            ))}
-          </div>
           <div
-            className="planning-gantt__rows"
-            style={{ height: rows.length * rowHeight }}
+            className="planning-gantt__timeline"
+            style={{ width: layout.width }}
           >
-            {layout.ticks.map((tick) => (
-              <i
-                aria-hidden="true"
-                className="planning-gantt__gridline"
-                key={tick.date}
-                style={{ left: tick.x }}
-              />
-            ))}
-            {layout.showToday ? (
-              <i
-                className="planning-gantt__today"
-                style={{ left: layout.todayX }}
-                aria-label={`Vandaag ${formatLocalDate(today)}`}
-              >
-                <span>Vandaag</span>
-              </i>
-            ) : null}
-            <svg
-              className="planning-gantt__dependencies"
-              width={layout.width}
-              height={rows.length * rowHeight}
-              aria-label={`${connectors.length} finish-to-start-afhankelijkheden`}
+            <div className="planning-gantt__axis">
+              {layout.ticks.map((tick) => (
+                <span key={tick.date} style={{ left: tick.x }}>
+                  {tickLabel(tick.date, zoom)}
+                </span>
+              ))}
+            </div>
+            <div
+              className="planning-gantt__rows"
+              style={{ height: rows.length * rowHeight }}
             >
-              <defs>
-                <marker
-                  id="planning-arrow"
-                  markerWidth="7"
-                  markerHeight="7"
-                  refX="6"
-                  refY="3.5"
-                  orient="auto"
+              {layout.ticks.map((tick) => (
+                <i
+                  aria-hidden="true"
+                  className="planning-gantt__gridline"
+                  key={tick.date}
+                  style={{ left: tick.x }}
+                />
+              ))}
+              {layout.showToday ? (
+                <i
+                  className="planning-gantt__today"
+                  style={{ left: layout.todayX }}
+                  aria-label={`Vandaag ${formatLocalDate(today)}`}
                 >
-                  <path d="M0,0 L7,3.5 L0,7 Z" />
-                </marker>
-              </defs>
-              <g markerEnd="url(#planning-arrow)">{connectors}</g>
-            </svg>
-            {rows.map((row, index) => {
-              if (isPlanningGroupRow(row))
-                return (
-                  <div
-                    className="planning-gantt__row planning-gantt__row--group"
-                    key={row.id}
-                    style={{ top: index * rowHeight }}
-                  />
-                )
-              const position = layout.positions.get(row.id)
-              if (!position)
-                return (
-                  <div
-                    className="planning-gantt__row"
-                    key={row.id}
-                    style={{ top: index * rowHeight }}
-                  />
-                )
-              const top = index * rowHeight + 11
-              if (row.isMilestone) {
+                  <span>Vandaag</span>
+                </i>
+              ) : null}
+              <svg
+                className="planning-gantt__dependencies"
+                width={layout.width}
+                height={rows.length * rowHeight}
+                aria-label={`${connectors.length} finish-to-start-afhankelijkheden`}
+              >
+                <defs>
+                  <marker
+                    id="planning-arrow"
+                    markerWidth="7"
+                    markerHeight="7"
+                    refX="6"
+                    refY="3.5"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L7,3.5 L0,7 Z" />
+                  </marker>
+                </defs>
+                <g markerEnd="url(#planning-arrow)">{connectors}</g>
+              </svg>
+              {rows.map((row, index) => {
+                if (isPlanningGroupRow(row))
+                  return (
+                    <div
+                      className="planning-gantt__row planning-gantt__row--group"
+                      key={row.id}
+                      style={{ top: index * rowHeight }}
+                    />
+                  )
+                const position = layout.positions.get(row.id)
+                if (!position)
+                  return (
+                    <div
+                      className="planning-gantt__row"
+                      key={row.id}
+                      style={{ top: index * rowHeight }}
+                    />
+                  )
+                const top = index * rowHeight + 11
+                if (row.isMilestone) {
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      className={`planning-gantt__milestone ${row.delayed ? "is-delayed" : ""}`}
+                      style={{ left: position.end - 8, top }}
+                      aria-label={`${row.title}, mijlpaal op ${formatLocalDate(row.endDate)}`}
+                      onClick={() =>
+                        onSelectRow
+                          ? onSelectRow(row)
+                          : row.entry && onSelectEntry?.(row.entry.id)
+                      }
+                    />
+                  )
+                }
+                if (wbs && (row.phase || row.assignment)) {
+                  return (
+                    <MoveBar
+                      key={row.id}
+                      row={row}
+                      wbs={wbs}
+                      left={position.start}
+                      top={top}
+                      width={Math.max(10, position.end - position.start)}
+                      scale={layout.pixelsPerDay}
+                      open={() => onSelectRow?.(row)}
+                    />
+                  )
+                }
+                const width = Math.max(5, position.end - position.start)
                 return (
                   <button
                     key={row.id}
                     type="button"
-                    className={`planning-gantt__milestone ${row.delayed ? "is-delayed" : ""}`}
-                    style={{ left: position.end - 8, top }}
-                    aria-label={`${row.title}, mijlpaal op ${formatLocalDate(row.endDate)}`}
+                    className={`planning-gantt__bar planning-gantt__bar--${row.kind} ${row.delayed ? "is-delayed" : ""}`}
+                    style={{ left: position.start, top, width }}
+                    aria-label={`${row.title}, ${formatLocalDate(row.startDate)} tot ${formatLocalDate(row.endDate)}, ${row.progressPercent}%`}
                     onClick={() =>
                       onSelectRow
                         ? onSelectRow(row)
                         : row.entry && onSelectEntry?.(row.entry.id)
                     }
-                  />
+                  >
+                    <span style={{ width: `${row.progressPercent}%` }} />
+                  </button>
                 )
-              }
-              const width = Math.max(5, position.end - position.start)
-              return (
-                <button
-                  key={row.id}
-                  type="button"
-                  className={`planning-gantt__bar planning-gantt__bar--${row.kind} ${row.delayed ? "is-delayed" : ""}`}
-                  style={{ left: position.start, top, width }}
-                  aria-label={`${row.title}, ${formatLocalDate(row.startDate)} tot ${formatLocalDate(row.endDate)}, ${row.progressPercent}%`}
-                  onClick={() =>
-                    onSelectRow
-                      ? onSelectRow(row)
-                      : row.entry && onSelectEntry?.(row.entry.id)
-                  }
-                >
-                  <span style={{ width: `${row.progressPercent}%` }} />
-                </button>
-              )
-            })}
+              })}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   )
 })

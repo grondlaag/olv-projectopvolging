@@ -35,7 +35,11 @@ export function buildMeetingJournal(
   const agenda = [...(state.indices.agendaItemsByMeeting.get(meetingId) ?? [])]
     .filter((item) => item.audit.active)
     .sort((a, b) => a.order - b.order)
-  const { groups, subjects } = meetingFollowUp(state, meeting, agenda)
+  const { groups, subjects, actionAgenda } = meetingFollowUp(
+    state,
+    meeting,
+    agenda,
+  )
   const workspaces = new Map<
     UUID,
     ReturnType<typeof buildProjectJournalWorkspace>
@@ -49,6 +53,14 @@ export function buildMeetingJournal(
   const seenEntries = new Set<UUID>()
   const blocks = subjects.map((item: AgendaItem) => {
     const context = buildAgendaItemContext(state, item)
+    if (item.objectType === "Action")
+      return {
+        item,
+        context,
+        workspace: undefined,
+        topics: [],
+        projectEntries: [],
+      }
     const projectId = context.project?.id
     if (projectId && !workspaces.has(projectId))
       workspaces.set(
@@ -124,6 +136,7 @@ export function buildMeetingJournal(
   return {
     blocks,
     newTopicIds,
+    actionAgenda,
     actionOwnerGroups: groups,
   }
 }

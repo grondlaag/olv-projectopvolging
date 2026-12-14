@@ -11,7 +11,14 @@ import type {
 import type { NormalizedDomainState } from "../services"
 
 export type ActionDateScope =
-  "" | "overdue" | "thisWeek" | "next14" | "noDeadline" | "waitingDecision"
+  | ""
+  | "today"
+  | "laterThisWeek"
+  | "overdue"
+  | "thisWeek"
+  | "next14"
+  | "noDeadline"
+  | "waitingDecision"
 
 export interface ActionFilters {
   search: string
@@ -80,6 +87,58 @@ function endOfWeek(today: string): string {
   const date = new Date(`${today}T00:00:00Z`)
   const day = date.getUTCDay() || 7
   return addLocalDateDays(today, 7 - day)
+}
+
+export const personalPeriods = {
+  overdue: "Achterstallig",
+  today: "Vandaag",
+  laterThisWeek: "Later deze week",
+  noDeadline: "Zonder deadline",
+  waitingDecision: "Wacht op beslissing",
+} as const
+export type PersonalPeriod = keyof typeof personalPeriods
+export function personalPeriod(value: string | null): PersonalPeriod | "" {
+  return value && Object.hasOwn(personalPeriods, value)
+    ? (value as PersonalPeriod)
+    : ""
+}
+
+function inPeriod(
+  action: Action,
+  period: PersonalPeriod,
+  today: string,
+  weekEnd: string,
+) {
+  switch (period) {
+    case "overdue":
+      return isActionOverdue(action, today)
+    case "today":
+      return isActionOpen(action) && action.deadline === today
+    case "laterThisWeek":
+      return (
+        isActionOpen(action) &&
+        !!action.deadline &&
+        action.deadline > today &&
+        action.deadline <= weekEnd
+      )
+    case "noDeadline":
+      return !action.deadline
+    case "waitingDecision":
+      return action.status === "Wacht op beslissing"
+  }
+}
+export function personalLists(items: readonly ActionListItem[], today: string) {
+  const weekEnd = endOfWeek(today)
+  const matching = (period: PersonalPeriod) =>
+    items.filter(({ action }) => inPeriod(action, period, today, weekEnd))
+  return {
+    "": items,
+    overdue: matching("overdue"),
+    today: matching("today"),
+    laterThisWeek: matching("laterThisWeek"),
+    noDeadline: matching("noDeadline"),
+    waitingDecision: matching("waitingDecision"),
+  }
 }
 
 function contextRelations(
@@ -164,6 +223,7 @@ export function filterActionListItems(
   const search = filters.search.trim().toLocaleLowerCase("nl")
   const weekEnd = endOfWeek(today)
   const next14 = addLocalDateDays(today, 14)
+  const period = personalPeriod(filters.dateScope)
 
   return items.filter((item) => {
     const { action } = item
@@ -176,8 +236,7 @@ export function filterActionListItems(
     if (filters.status && action.status !== filters.status) return false
     if (filters.priority && action.priority !== filters.priority) return false
 
-    if (filters.dateScope === "overdue" && !isActionOverdue(action, today))
-      return false
+    if (period && !inPeriod(action, period, today, weekEnd)) return false
     if (
       filters.dateScope === "thisWeek" &&
       (!isActionOpen(action) ||
@@ -194,13 +253,6 @@ export function filterActionListItems(
         action.deadline > next14)
     )
       return false
-    if (filters.dateScope === "noDeadline" && action.deadline) return false
-    if (
-      filters.dateScope === "waitingDecision" &&
-      action.status !== "Wacht op beslissing"
-    )
-      return false
-
     if (!search) return true
     return [
       action.code,

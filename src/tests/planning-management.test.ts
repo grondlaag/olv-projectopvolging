@@ -314,9 +314,23 @@ describe("schema-1.1-fasering en resource-inzet", () => {
       { now, createUuid },
     )
 
-    expect(
-      buildResourceCapacity(extra.state).some((item) => item.conflict),
-    ).toBe(true)
+    const filled = buildResourceCapacity(extra.state)
+    expect(filled.some((p) => p.indicativeHours > 0)).toBe(true)
+    expect(filled.some((p) => p.conflict)).toBe(false)
+    const more = service.createAssignment(
+      extra.state,
+      {
+        projectId: testIds.projectOne,
+        roleId: resource.id,
+        resourceType: "role",
+        startDate: templated.record[0]!.startDate,
+        endDate: templated.record[0]!.endDate,
+        allocation: 1,
+        allocationMode: "hours",
+      },
+      { now, createUuid },
+    )
+    expect(buildResourceCapacity(more.state).some((p) => p.conflict)).toBe(true)
   })
 
   it("bewerkt en archiveert strategische planningrecords audit-safe", () => {
@@ -634,5 +648,264 @@ describe("planning Excelroundtrip en schaal", () => {
       model[0]?.clusters.flatMap((cluster) => cluster.projects),
     ).toHaveLength(500)
     expect(duration).toBeLessThan(2_500)
+  })
+})
+
+describe("Capaciteit in werkuren", () => {
+  function scenario(
+    mode: "hours" | "fte" | "total",
+    allocation: number,
+    start = "2026-09-07",
+    end = "2026-09-11",
+    partTime = false,
+  ) {
+    const resource = service.createResource(
+      createPortfolioTestSession().state,
+      {
+        type: "human",
+        name: "Team A",
+        capacityFte: partTime ? 0.8 : 1,
+        projectAvailabilityFte: partTime ? 0.52 : 0.5,
+        weeklyCapacityHours: partTime ? 30.4 : 38,
+      },
+      { now, createUuid },
+    )
+    const result = service.createAssignment(
+      resource.state,
+      {
+        resourceType: "human",
+        resourceId: resource.record.id,
+        projectId: testIds.projectOne,
+        startDate: start as LocalDate,
+        endDate: end as LocalDate,
+        allocation,
+        allocationMode: mode,
+      },
+      { now, createUuid },
+    )
+    return { state: result.state, id: resource.record.id }
+  }
+  it("toont 3 uur tekort bij 22 ingeplande uren en een halve projectweek", () => {
+    const { state } = scenario("hours", 22)
+    expect(buildResourceCapacity(state, undefined, "week")[0]).toMatchObject({
+      availableHours: 19,
+      demandHours: 22,
+      balanceHours: -3,
+      conflict: true,
+    })
+  })
+  it("verdeelt 80% met 65% projecttijd over vijf werkdagen en gebruikt de laagste beschikbaarheid", () => {
+    const { state, id } = scenario("fte", 0.52, undefined, undefined, true)
+    expect(buildResourceCapacity(state, undefined, "week")[0]).toMatchObject({
+      availableHours: 19.76,
+      demandHours: 19.76,
+      conflict: false,
+    })
+    const absence = {
+      startDate: "2026-09-07" as LocalDate,
+      endDate: "2026-09-08" as LocalDate,
+      availabilityPercent: 50,
+      reason: "Opleiding",
+    }
+    const partial = service.addResourceAvailability(state, id, absence, {
+      now,
+      createUuid,
+    })
+    const leave = service.addResourceAvailability(
+      partial.state,
+      id,
+      {
+        ...absence,
+        endDate: absence.startDate,
+        availabilityPercent: 0,
+        reason: "Verlof",
+      },
+      { now, createUuid },
+    )
+    expect(
+      buildResourceCapacity(leave.state, undefined, "week")[0],
+    ).toMatchObject({
+      availabilityPercent: 70,
+      availableHours: 13.832,
+      overloadDates: ["2026-09-07", "2026-09-08"],
+    })
+  })
+  it("verdeelt totaaluren één keer over de maandgrens", () => {
+    const { state } = scenario("total", 12, "2026-08-28", "2026-09-02")
+    expect(buildResourceCapacity(state).map((p) => p.demandHours)).toEqual([
+      6, 6,
+    ])
+    expect(
+      buildResourceCapacity(state, undefined, "week").map((p) => p.demandHours),
+    ).toEqual([3, 9])
+  })
+  it("houdt een dagpiek zichtbaar bij een positief maandsaldo", () => {
+    const { state } = scenario("hours", 22, "2026-09-07", "2026-09-07")
+    expect(buildResourceCapacity(state)[0]).toMatchObject({
+      demandHours: 4.4,
+      availableHours: 83.6,
+      conflict: true,
+      overloadDates: ["2026-09-07"],
+    })
+  })
+  it("behoudt expliciet geboekte weekenduren bij nul dagcapaciteit", () => {
+    const { state } = scenario("total", 6, "2026-09-12", "2026-09-13")
+    expect(buildResourceCapacity(state)[0]).toMatchObject({
+      demandHours: 6,
+      overloadDates: ["2026-09-12"],
+    })
+  })
+})
+
+describe("Fasetabel", () => {
+  const date = (value: string) => value as LocalDate
+  const options = { now, createUuid }
+  const input = {
+    projectId: testIds.projectOne,
+    name: "Ontwerp",
+    startDate: date("2026-09-07"),
+    endDate: date("2026-09-11"),
+    status: "Op schema" as const,
+    progressPercent: 0,
+    intensity: "Normaal" as const,
+  }
+  function setup() {
+    const phase = service.createPhase(
+      createPortfolioTestSession().state,
+      input,
+      options,
+    )
+    const person = service.createResource(
+      phase.state,
+      {
+        type: "human",
+        name: "Team A",
+        capacityFte: 1,
+        projectAvailabilityFte: 0.5,
+        weeklyCapacityHours: 38,
+      },
+      options,
+    )
+    const assignment = {
+      projectId: input.projectId,
+      phaseId: phase.record.id,
+      resourceId: person.record.id,
+      resourceType: "human" as const,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      allocation: 10,
+      allocationMode: "hours" as const,
+    }
+    const full = service.createAssignment(person.state, assignment, options)
+    const partial = service.createAssignment(
+      full.state,
+      {
+        ...assignment,
+        startDate: date("2026-09-08"),
+        endDate: date("2026-09-09"),
+      },
+      options,
+    )
+    return { state: partial.state, phase: phase.record }
+  }
+  it("verplaatst toewijzingen met behoud van duur en bron-ID in één wijziging", () => {
+    const { state, phase } = setup()
+    const original = structuredClone(state.records)
+    const next = service.updatePhase(
+      state,
+      phase.id,
+      { ...phase, startDate: date("2026-09-14"), endDate: date("2026-09-18") },
+      options,
+    ).state
+    expect(state.records).toEqual(original)
+    expect(next.records.resourceAssignments).toMatchObject([
+      {
+        id: original.resourceAssignments[0]!.id,
+        startDate: "2026-09-14",
+        endDate: "2026-09-18",
+      },
+      {
+        id: original.resourceAssignments[1]!.id,
+        startDate: "2026-09-15",
+        endDate: "2026-09-16",
+      },
+    ])
+    expect(next.records.log.length).toBe(original.log.length + 1)
+    expect(validateDomainIntegrity(next.records)).toEqual([])
+  })
+  it("wijzigt alleen de volledige inzet bij een andere duur en beschermt de deelinzet", () => {
+    const { state, phase } = setup()
+    const next = service.updatePhase(
+      state,
+      phase.id,
+      { ...phase, endDate: date("2026-09-10") },
+      options,
+    ).state
+    expect(next.records.resourceAssignments.map((a) => a.endDate)).toEqual([
+      "2026-09-10",
+      "2026-09-09",
+    ])
+    expect(() =>
+      service.updatePhase(
+        state,
+        phase.id,
+        { ...phase, endDate: date("2026-09-08") },
+        options,
+      ),
+    ).toThrow("deeltoewijzing")
+    expect(() =>
+      service.updatePhase(
+        state,
+        phase.id,
+        { ...phase, startDate: date("2026-02-30") },
+        options,
+      ),
+    ).toThrow("geldige datums")
+  })
+  it("bewaakt beide kanten van de afhankelijkheid en kan een voorganger losmaken", () => {
+    const { state, phase } = setup()
+    const following = service.createPhase(
+      state,
+      {
+        ...input,
+        name: "Bouw",
+        startDate: date("2026-09-12"),
+        endDate: date("2026-09-15"),
+        dependsOnPhaseId: phase.id,
+      },
+      options,
+    )
+    expect(() =>
+      service.updatePhase(
+        following.state,
+        phase.id,
+        { ...phase, endDate: date("2026-09-12") },
+        options,
+      ),
+    ).toThrow("opvolger")
+    expect(() =>
+      service.updatePhase(
+        following.state,
+        following.record.id,
+        { ...following.record, startDate: phase.endDate },
+        options,
+      ),
+    ).toThrow("Start na")
+    expect(() =>
+      service.updatePhase(
+        following.state,
+        phase.id,
+        { ...phase, dependsOnPhaseId: following.record.id },
+        options,
+      ),
+    ).toThrow("cyclus")
+    expect(
+      service.updatePhase(
+        following.state,
+        following.record.id,
+        { ...input, name: "Bouw" },
+        options,
+      ).record.dependsOnPhaseId,
+    ).toBeUndefined()
   })
 })

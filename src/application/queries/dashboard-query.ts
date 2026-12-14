@@ -10,6 +10,7 @@ import type { NormalizedDomainState } from "../services"
 import {
   addLocalDateDays,
   buildActionListItems,
+  personalLists,
   isActionOpen,
   isActionOverdue,
   type ActionListItem,
@@ -37,6 +38,8 @@ export interface DashboardKpis {
 
 export interface DashboardModel {
   kpis: DashboardKpis
+  personal: ReturnType<typeof personalLists>
+  myActionCount: number
   myActions: readonly ActionListItem[]
   recentDecisions: readonly Update[]
   recentlyChangedProjects: readonly Project[]
@@ -66,6 +69,12 @@ export function buildDashboardModel(
     (topic) => topic.audit.active && topic.status === "Open",
   )
   const openActions = state.records.actions.filter(isActionOpen)
+  const mine = currentActorId
+    ? (state.indices.actionsByOwner.get(currentActorId) ?? []).filter(
+        isActionOpen,
+      )
+    : []
+  const personal = personalLists(buildActionListItems(state, mine), today)
   const actionLimit = addLocalDateDays(today, 14)
   const milestoneLimit = addDays(today, 30)
   const upcomingMilestones: PlanningEntry[] = [
@@ -133,26 +142,9 @@ export function buildDashboardModel(
       ).length,
       upcomingMilestones: upcomingMilestones.length,
     },
-    myActions: currentActorId
-      ? [
-          ...buildActionListItems(
-            state,
-            (state.indices.actionsByOwner.get(currentActorId) ?? []).filter(
-              isActionOpen,
-            ),
-          ),
-        ]
-          .sort(
-            (left, right) =>
-              Number(isActionOverdue(right.action, today)) -
-                Number(isActionOverdue(left.action, today)) ||
-              (left.action.deadline ?? "9999-12-31").localeCompare(
-                right.action.deadline ?? "9999-12-31",
-              ) ||
-              left.action.title.localeCompare(right.action.title, "nl"),
-          )
-          .slice(0, 8)
-      : [],
+    personal,
+    myActionCount: mine.length,
+    myActions: personal[""].slice(0, 8),
     recentDecisions: state.records.updates
       .filter((update) => update.type === "Beslissing")
       .sort((left, right) => right.date.localeCompare(left.date))
@@ -205,7 +197,12 @@ export function buildDashboardModel(
     projectsWithoutEstimateRecord:
       budgetModel?.projectsWithoutEstimateRecord ?? [],
     upcomingMeetings: state.records.meetings
-      .filter((meeting) => meeting.audit.active && meeting.date >= today)
+      .filter(
+        (meeting) =>
+          meeting.audit.active &&
+          meeting.status === "Concept" &&
+          meeting.date >= today,
+      )
       .sort((left, right) => left.date.localeCompare(right.date))
       .slice(0, 5),
     recentMeetingDecisions: state.records.updates

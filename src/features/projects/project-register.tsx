@@ -1,16 +1,13 @@
 import { Photos } from "../journal/photo"
-import { InlineDate } from "./inline-date"
+import { ActionField } from "../actions/action-field"
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
-import { ActionManagementService } from "../../application/services"
 import type { ProjectJournalWorkspace } from "../../application/queries/project-journal-query"
-import { actionStatuses, priorities, type UUID } from "../../domain"
-import type { ActionUpdateInput } from "../../application/services/action-management-service"
+import { priorities } from "../../domain"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import { todayAsLocalDate, formatLocalDate } from "../../utils"
 
-const service = new ActionManagementService()
 export function Register({
   workspace: w,
   full = false,
@@ -20,7 +17,6 @@ export function Register({
 }) {
   const session = useAppStore((s) => s.session!)
   const state = session.state
-  const [error, setError] = useState("")
   const [filter, setFilter] = useState("Openstaand")
   const [query, setQuery] = useState("")
   const today = todayAsLocalDate()
@@ -59,20 +55,6 @@ export function Register({
         priorities.indexOf(b.priority) - priorities.indexOf(a.priority) ||
         a.code.localeCompare(b.code, "nl", { numeric: true }),
     )
-  function patch(id: UUID, changes: Partial<ActionUpdateInput>, clear = false) {
-    try {
-      const store = useAppStore.getState(),
-        latest = store.session!.state
-      const existing = latest.indices.actionById.get(id)
-      if (!existing) throw Error("Actie niet gevonden.")
-      const input = { ...existing, ...changes }
-      if (clear) delete input.deadline
-      store.replaceDomainState(service.updateAction(latest, id, input).state)
-      setError("")
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Controleer de actie.")
-    }
-  }
   const location = useLocation()
   return (
     <section className="work-register" aria-label="Actieregister">
@@ -107,7 +89,6 @@ export function Register({
           </Link>
         )}
       </header>
-      {error && <p role="alert">{error}</p>}
       {rows.length === 0 ? (
         <p>Geen acties in deze selectie.</p>
       ) : (
@@ -144,64 +125,16 @@ export function Register({
                   </td>
                   <td>{byTopic.get(a.objectId)?.title ?? "Project"}</td>
                   <td>
-                    <select
-                      aria-label={"Eigenaar van " + a.title}
-                      value={a.ownerActorId}
-                      onChange={(e) =>
-                        patch(a.id, { ownerActorId: e.target.value as UUID })
-                      }
-                    >
-                      {state.records.actors
-                        .filter(
-                          (p) =>
-                            p.id === a.ownerActorId ||
-                            (p.active && p.audit.active),
-                        )
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.displayName}
-                          </option>
-                        ))}
-                    </select>
+                    <ActionField action={a} field="ownerActorId" />
                   </td>
                   <td>
-                    <InlineDate
-                      label={"Deadline van " + a.title}
-                      value={a.deadline ?? ""}
-                      commit={(date) =>
-                        patch(a.id, date ? { deadline: date } : {}, !date)
-                      }
-                    />{" "}
+                    <ActionField action={a} field="deadline" />
                   </td>
                   <td>
-                    <select
-                      aria-label={"Prioriteit van " + a.title}
-                      value={a.priority}
-                      onChange={(e) =>
-                        patch(a.id, {
-                          priority: e.target.value as typeof a.priority,
-                        })
-                      }
-                    >
-                      {priorities.map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
+                    <ActionField action={a} field="priority" />
                   </td>
                   <td>
-                    <select
-                      aria-label={"Status van " + a.title}
-                      value={a.status}
-                      onChange={(e) =>
-                        patch(a.id, {
-                          status: e.target.value as typeof a.status,
-                        })
-                      }
-                    >
-                      {actionStatuses.map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
+                    <ActionField action={a} field="status" />
                   </td>
                 </tr>
               ))}

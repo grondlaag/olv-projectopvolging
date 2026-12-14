@@ -84,74 +84,250 @@
   clip: rect(0 0 0 0);
 }
 
-.actions-table-wrap {
-  overflow-x: auto;
-  border-top: 3px solid var(--color-brand-muted);
+.action-pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-
+.actions-table-wrap {
+  overflow: auto;
+  max-height: calc(100dvh - 245px);
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: white;
+}
 .actions-table {
   width: 100%;
-  min-width: 68rem;
-  border-collapse: collapse;
-  font-size: var(--font-size-sm);
+  min-width: 970px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
 }
-
 .actions-table th {
-  padding: var(--space-3);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f6f7f9;
+  font-weight: 550;
   color: var(--color-ink-muted);
-  background: var(--color-surface-warm);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
+  font-size: 12px;
 }
-
+.actions-table th,
 .actions-table td {
-  padding: var(--space-3);
-  border-bottom: var(--border-thin);
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
-
+.actions-table[data-density="compact"] td {
+  padding-block: 2px;
+}
+.actions-table tr:last-child td {
+  border-bottom: 0;
+}
+.actions-table tr:is(:hover, :focus-within, :has(input:checked)) td {
+  background: #fffae7;
+}
 .actions-table tr.is-overdue td:first-child {
-  box-shadow: inset 3px 0 0 var(--color-danger);
+  box-shadow: inset 3px 0 #c23e2d;
 }
-
-.actions-table td:first-child button {
-  display: grid;
-  padding: 0;
+.actions-table .is-overdue .daily-date {
+  color: #ad3024;
+  font-weight: 600;
+}
+.actions-table .action-title button {
   border: 0;
-  color: var(--color-brand-primary);
-  background: transparent;
+  cursor: pointer;
+  background: none;
+  font: inherit;
+  color: inherit;
   text-align: left;
+  width: 100%;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.actions-table .action-title strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 550;
+}
+.actions-table .action-title small {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: 11px;
+}
+.action-source {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #35546b;
+  text-decoration: none;
+}
+.action-source:hover,
+.action-title button:hover strong {
+  text-decoration: underline;
+}
+.actions-table .action-topic {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+}
+.actions-table td select,
+.actions-table .daily-date input {
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  font: inherit;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: inherit;
+  padding: 2px;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
-
-.actions-table td strong,
-.actions-table td small {
-  display: block;
+.actions-table tr:is(:hover, :focus-within) select,
+.actions-table .daily-date:focus-within input {
+  background-color: white;
+  border-color: #cdd3da;
+  color: #20242a;
 }
-
-.actions-table__quick-status {
-  min-width: 13rem;
-}
-
-.actions-table__quick-status select {
-  display: block;
+.actions-table .daily-date {
   width: 100%;
-  margin-top: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-thin);
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  font: inherit;
+  min-height: 30px;
+  line-height: 30px;
+  font-size: 13px;
 }
-
-.actions-table td small {
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-xs);
+.actions-table [role="alert"],
+.work-register [role="alert"] {
+  display: block;
+  white-space: normal;
+  color: var(--color-danger);
 }
-
+.actions-table th:first-child {
+  width: 36px;
+}
+.actions-table th:nth-child(2) {
+  width: 23%;
+}
+.actions-table th[data-field="deadline"] {
+  width: 148px;
+}
+.actions-table th[data-field="priority"] {
+  width: 100px;
+}
+.actions-table th[data-field="status"] {
+  width: 168px;
+}
+.actions-table th[data-field="owner"] {
+  width: 15%;
+}
+.actions-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #725700;
+}
+@media (max-width: 1050px) {
+  .actions-table-wrap {
+    overflow: visible;
+    max-height: none;
+    border: 0;
+  }
+  .actions-table,
+  .actions-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .actions-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .actions-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+    gap: 7px;
+  }
+  .actions-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 7px;
+    gap: 4px;
+    position: relative;
+  }
+  .actions-table tr.is-overdue {
+    border-left: 3px solid #c23e2d;
+  }
+  .actions-table tr.is-overdue td:first-child {
+    box-shadow: none;
+  }
+  .actions-table .actions-table__selection {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+  }
+  .actions-table tbody tr td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .actions-table tbody tr :is(.action-title, .action-context, .action-topic) {
+    grid-column: 1/-1;
+    padding-left: 28px;
+  }
+  .actions-table .action-title small {
+    display: none;
+  }
+  .actions-table .action-title button {
+    min-height: 24px;
+  }
+  .actions-table .action-context,
+  .actions-table .action-topic {
+    font-size: 12px;
+  }
+  .actions-table td select,
+  .actions-table .daily-date {
+    background: #f6f7f9;
+    border-radius: 4px;
+    min-height: 35px;
+    line-height: 35px;
+  }
+  .actions-table .daily-date span {
+    padding-left: 6px;
+  }
+  .actions-table .daily-date input {
+    padding: 0;
+  }
+  .actions-table td select {
+    font-size: 13px;
+  }
+  .actions-table .action-owner,
+  .actions-table .action-deadline {
+    margin-top: 3px;
+  }
+  .action-pages {
+    justify-content: space-between;
+    gap: 0;
+  }
+}
 .action-owner-groups {
   display: grid;
   gap: var(--space-8);
@@ -250,4 +426,20 @@
     align-items: stretch;
     flex-direction: column;
   }
+}
+@media (max-width: 760px) {
+  .actions-page .module-views .button[aria-pressed] {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .actions-page .module-views fieldset {
+    flex-wrap: wrap;
+  }
+}
+.actions-table .action-title button:focus-visible strong,
+.actions-table .action-title button:hover strong {
+  display: block;
+}
+.actions-table .action-source:is(:focus-visible, :hover) {
+  white-space: normal;
 }

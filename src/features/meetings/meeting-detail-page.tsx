@@ -1,3 +1,4 @@
+import { isActionOpen } from "../../application/queries/action-query"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
 import { ActionSelection, QuickSubject, Review, EditSource } from "./workflow"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
@@ -72,7 +73,9 @@ function agendaDefaults(item?: AgendaItem): AgendaItemFormValues {
     notes: item?.notes ?? "",
     discussionStatus: item?.discussionStatus ?? "Te bespreken",
     objectType:
-      item?.objectType === "Project" || item?.objectType === "Topic"
+      item?.objectType === "Project" ||
+      item?.objectType === "Topic" ||
+      item?.objectType === "Action"
         ? item.objectType
         : "Project",
     objectId: item?.objectId ?? "",
@@ -178,7 +181,11 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
     const records =
       objectType === "Project"
         ? session.state.records.projects
-        : session.state.records.topics
+        : objectType === "Action"
+          ? session.state.records.actions.filter(
+              (a) => a.id === item?.objectId || isActionOpen(a),
+            )
+          : session.state.records.topics
     return records
       .filter(
         (record) =>
@@ -195,7 +202,7 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
         label: objectLabel(session.state, objectType, record.id),
       }))
       .sort((left, right) => left.label.localeCompare(right.label, "nl"))
-  }, [meetingId, objectType, session])
+  }, [meetingId, objectType, session, item?.objectId])
   const objectIdField = register("objectId")
 
   const submit = handleSubmit((values) => {
@@ -286,8 +293,10 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
                 setValue("objectId", "")
               }}
             >
-              {(["Project", "Topic"] as const).map((type) => (
-                <option key={type}>{type}</option>
+              {(["Project", "Topic", "Action"] as const).map((type) => (
+                <option key={type} value={type}>
+                  {type === "Action" ? "Actie" : type}
+                </option>
               ))}
             </select>
           </label>
@@ -533,7 +542,15 @@ export function MeetingDetailPage() {
   function move(item: AgendaItem, direction: "up" | "down") {
     try {
       const latest = useAppStore.getState().session!.state
-      const result = meetingService.moveAgendaItem(latest, item.id, direction)
+      const visible = model?.agendaGroups.flatMap((group) => group.items) ?? []
+      const index = visible.findIndex((candidate) => candidate.id === item.id)
+      const target = visible[index + (direction === "up" ? -1 : 1)]
+      if (index < 0 || !target) return
+      const result = meetingService.reorderAgendaItem(
+        latest,
+        item.id,
+        target.id,
+      )
       replaceDomainState(result.state)
       setStatusMessage(
         "Agendavolgorde opgeslagen in de lokale sessie · back-up nodig",
@@ -888,7 +905,11 @@ export function MeetingDetailPage() {
               onEdit={(item) => setPanel({ type: "agenda", item })}
               onMove={move}
             />
-            <ActionSelection model={model} frozen={frozen} />
+            <ActionSelection
+              model={model}
+              frozen={frozen}
+              onEdit={(item) => setPanel({ type: "agenda", item })}
+            />
           </main>
           <aside className="meeting-suggestions">
             <span>Slimme voorbereiding</span>

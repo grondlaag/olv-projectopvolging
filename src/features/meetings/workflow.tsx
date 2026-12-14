@@ -241,7 +241,9 @@ export function QuickSubject({
 export function ActionSelection({
   model,
   frozen,
+  onEdit,
 }: {
+  onEdit: (item: MeetingDetailModel["agenda"][number]) => void
   model: MeetingDetailModel
   frozen: boolean
 }) {
@@ -340,12 +342,21 @@ export function ActionSelection({
                   )}
                   <span>
                     {a.code} · {a.title}
+                    <small>{model.actionAgenda.get(a.id)?.reason}</small>
                     <small>
                       {contextLabel} · {a.status}
                       {a.deadline && " · " + formatLocalDate(a.deadline)}
                     </small>
                   </span>
                 </label>
+                {!open && !frozen && model.actionAgenda.has(a.id) && (
+                  <button
+                    type="button"
+                    onClick={() => onEdit(model.actionAgenda.get(a.id)!)}
+                  >
+                    Agendering bewerken
+                  </button>
+                )}
               </li>
             ))}
           </ul>

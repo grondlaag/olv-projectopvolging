@@ -114,7 +114,7 @@ export function MeetingProcessingWorkspace({
         </div>
       </details>
       {!frozen && <QuickSubject model={model} />}
-      <MeetingNavigator agenda={model.agenda} />
+      <MeetingNavigator agenda={journal.blocks.map((block) => block.item)} />
       {previous && (
         <small className="live-since">
           Sinds {formatLocalDate(previous.date)} · {previous.title} · open
@@ -171,7 +171,7 @@ export function MeetingProcessingWorkspace({
                       )}
                     </small>
                   )}
-                  {context.topic ? (
+                  {context.topic && item.objectType !== "Action" ? (
                     <button
                       className="journal-topic__header meeting-point-title"
                       aria-label={`${topicDisplayId(context.topic)} ${context.topic.title}`}
@@ -213,7 +213,9 @@ export function MeetingProcessingWorkspace({
                     disabled={
                       frozen ||
                       !item.objectId ||
-                      !["Project", "Topic"].includes(item.objectType ?? "")
+                      !["Project", "Topic", "Action"].includes(
+                        item.objectType ?? "",
+                      )
                     }
                     onChange={(event) =>
                       mutate(() =>
@@ -222,7 +224,8 @@ export function MeetingProcessingWorkspace({
                           model.meeting.id,
                           {
                             ...item,
-                            objectType: item.objectType as "Project" | "Topic",
+                            objectType: item.objectType as
+                              "Project" | "Topic" | "Action",
                             objectId: item.objectId!,
                             discussionStatus: event.target
                               .value as AgendaItem["discussionStatus"],
@@ -323,7 +326,11 @@ export function MeetingProcessingWorkspace({
                   />
                 </section>
               ))}
-              {item.objectType !== "Project" &&
+              {item.objectType === "Action" && item.objectId && (
+                <AgendaAction id={item.objectId} frozen={frozen} />
+              )}
+              {item.objectType !== "Action" &&
+                item.objectType !== "Project" &&
                 !topics.length &&
                 !projectEntries.length && (
                   <p>
@@ -361,7 +368,7 @@ export function MeetingProcessingWorkspace({
             </section>
           ),
         )}
-        {!journal.blocks.length && (
+        {!journal.blocks.length && !journal.actionOwnerGroups.length && (
           <EmptyState
             title="Geen agenda om te verwerken"
             description="Voeg in de voorbereiding een project of topic toe."
@@ -407,6 +414,22 @@ export function MeetingProcessingWorkspace({
                         {action.code} · {action.title}
                       </RecordInspectorTrigger>
                       <small>{contextLabel}</small>
+                      {model.actionAgenda.has(action.id) && (
+                        <small>
+                          {model.actionAgenda.get(action.id)?.reason} ·{" "}
+                          {model.actionAgenda.get(action.id)?.discussionStatus}
+                          {!frozen && (
+                            <Button
+                              variant="tertiary"
+                              onClick={() =>
+                                onEditAgenda(model.actionAgenda.get(action.id)!)
+                              }
+                            >
+                              Agendering bewerken
+                            </Button>
+                          )}
+                        </small>
+                      )}
                     </div>
                     <span>
                       {action.status} · {formatLocalDate(action.deadline)}
@@ -459,6 +482,23 @@ export function MeetingProcessingWorkspace({
           }}
         />
       )}
+    </div>
+  )
+}
+
+function AgendaAction({ id, frozen }: { id: UUID; frozen: boolean }) {
+  const state = useAppStore((s) => s.session!.state)
+  const action = state.indices.actionById.get(id)
+  if (!action || frozen) return null
+  return (
+    <div className="agenda-action">
+      <RecordInspectorTrigger type="action" id={id}>
+        {action.code} · {action.title}
+      </RecordInspectorTrigger>
+      <span>
+        {state.indices.actorById.get(action.ownerActorId)?.displayName} ·{" "}
+        {formatLocalDate(action.deadline)} · {action.status}
+      </span>
     </div>
   )
 }

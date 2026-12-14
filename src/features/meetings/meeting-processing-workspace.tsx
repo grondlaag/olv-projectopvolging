@@ -35,6 +35,7 @@ export function MeetingAgendaPreparation({
 }: MeetingAgendaPreparationProps) {
   const [draggedId, setDraggedId] = useState<UUID>()
   const [dropId, setDropId] = useState<UUID>()
+  const visible = model.agendaGroups.flatMap((group) => group.items)
   const [error, setError] = useState("")
   function drop(targetId: UUID) {
     if (!draggedId || frozen) return
@@ -119,7 +120,7 @@ export function MeetingAgendaPreparation({
                       </summary>
                       <ol>
                         {group.items.map((item) => {
-                          const globalIndex = model.agenda.findIndex(
+                          const globalIndex = visible.findIndex(
                             (candidate) => candidate.id === item.id,
                           )
                           return (
@@ -174,7 +175,7 @@ export function MeetingAgendaPreparation({
                                     <button
                                       aria-label={`${item.title} omlaag`}
                                       disabled={
-                                        globalIndex === model.agenda.length - 1
+                                        globalIndex === visible.length - 1
                                       }
                                       onClick={() => onMove(item, "down")}
                                     >
@@ -229,7 +230,7 @@ export function MeetingAgendaPreparation({
             </details>
           ))}
         </div>
-      ) : (
+      ) : model.followUpGroups.length ? null : (
         <EmptyState
           title="Agenda is nog leeg"
           description="Koppel een bestaand project of topic, of maak meteen een nieuw topic."

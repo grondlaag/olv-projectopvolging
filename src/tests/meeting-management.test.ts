@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import { changeAction } from "../application/services"
+import { buildMeetingJournal } from "../application/queries/meeting-journal-query"
 import {
   followingDate,
   followingNumber,
@@ -779,4 +781,86 @@ it("bewaart de wachtrij in JSON en neemt elk agendapunt één keer over", async 
   }
   delete monthly.nextMeetingDate
   expect(followingDate(monthly, "")).toBe("2028-02-29")
+})
+
+it("agendeert één actie, bewaart de momentopname en schuift alleen open acties door", async () => {
+  const options = { now, createUuid }
+  const source = service.createMeeting(
+    createPortfolioTestSession().state,
+    meetingInput({ cadence: "fortnight" }),
+    options,
+  )
+  const id = source.record.id
+  const a = source.state.records.actions[1]!
+  const input = {
+    title: a.title,
+    objectType: "Action",
+    objectId: a.id,
+    discussionStatus: "Doorgeschoven",
+  } as const
+  const agenda = service.saveAgendaItem(
+    source.state,
+    id,
+    input,
+    undefined,
+    options,
+  )
+  expect(agenda.state.records.actions).toEqual(source.state.records.actions)
+  expect(() =>
+    service.saveAgendaItem(agenda.state, id, input, undefined, options),
+  ).toThrow()
+  expect(() =>
+    service.saveAgendaItem(
+      source.state,
+      id,
+      { ...input, objectId: source.state.records.actions[2]!.id },
+      undefined,
+      options,
+    ),
+  ).toThrow()
+  const journal = buildMeetingJournal(agenda.state, id)
+  expect(journal.blocks).toHaveLength(0)
+  expect(journal.actionAgenda.get(a.id)?.discussionStatus).toBe("Doorgeschoven")
+  expect(
+    journal.actionOwnerGroups.flatMap((g) => g.actions.map((i) => i.action.id)),
+  ).toEqual([a.id])
+  const final = service.finalizeReport(
+    service.saveDraftReport(agenda.state, id, options).state,
+    id,
+    options,
+  )
+  const snapshots = structuredClone(
+    final.state.indices.reportItemsByReport.get(final.record.id)!,
+  )
+  expect(
+    snapshots.filter((s) => s.section === "Acties" && s.entryId === a.id),
+  ).toHaveLength(1)
+  const closed = changeAction(final.state, a.id, { status: "Afgerond" })
+  expect(closed.indices.reportItemsByReport.get(final.record.id)).toEqual(
+    snapshots,
+  )
+  expect(() =>
+    service.saveAgendaItem(final.state, id, input, undefined, options),
+  ).toThrow()
+  const nextInput = meetingInput({
+    number: "OV-2026-02",
+    sourceMeetingId: id,
+    cadence: "fortnight",
+    date: "2026-08-24" as LocalDate,
+  })
+  const skipped = service.createMeeting(closed, nextInput, options)
+  expect(
+    skipped.state.indices.agendaItemsByMeeting.get(skipped.record.id) ?? [],
+  ).toHaveLength(0)
+  const next = service.createMeeting(final.state, nextInput, options)
+  const gateway = new JsonDataFileGateway()
+  const loaded = await gateway.importText(
+    (await gateway.export(next.state)).text,
+    "reeks.json",
+  )
+  expect(
+    loaded.state.indices.agendaItemsByMeeting
+      .get(next.record.id)
+      ?.map((i) => i.objectId),
+  ).toEqual([a.id])
 })

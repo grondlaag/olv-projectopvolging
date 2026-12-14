@@ -1,3 +1,4 @@
+import "./inline-date.css"
 import type { LocalDate } from "../../domain"
 
 // Keep the browser date picker, with a consistent Belgian display outside editing.

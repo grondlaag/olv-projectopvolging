@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -67,6 +68,18 @@ export function JournalBoard({
   const dirty = drafts.length > 0
   const { blocker } = useUnsavedFormGuard(dirty)
   const root = useRef<HTMLElement>(null)
+  const [params] = useSearchParams()
+  const sourceId = params.get("bron")
+  const source = sourceId
+    ? state.indices.actionById.get(sourceId as UUID)
+    : undefined
+  useEffect(() => {
+    if (!sourceId) return
+    const row = root.current?.querySelector<HTMLElement>(
+      ".entry-wrap.is-source",
+    )
+    row?.scrollIntoView?.({ block: "center" })
+  }, [sourceId])
   const drag = useRef<Drag | null>(null)
   const [over, setOver] = useState<UUID>()
   const ids = w.activeTopics.map((t) => t.topic.id)
@@ -428,7 +441,8 @@ export function JournalBoard({
       system = id === project,
       closed = model?.topic.status === "Afgesloten"
     const selected = selection?.topicId === id
-    const collapsed = fold.has(id) && !selected && !q && over !== id
+    const collapsed =
+      fold.has(id) && !selected && source?.objectId !== id && !q && over !== id
     const code = model ? topicDisplayId(model.topic) : "T-000"
     const matches = (code + " " + t.title).toLocaleLowerCase("nl").includes(q)
     const entries = (model?.entries ?? w.projectEntries).filter(
@@ -463,7 +477,10 @@ export function JournalBoard({
     function entryWrap(key: UUID, title: string, children: ReactNode) {
       const item: Drag = { id: key, kind: "entry" }
       return (
-        <div key={key} className="entry-wrap">
+        <div
+          key={key}
+          className={key === sourceId ? "entry-wrap is-source" : "entry-wrap"}
+        >
           {!closed && handle(item, title)}
           {children}
           {controls(item, id, title)}
@@ -662,8 +679,11 @@ export function JournalBoard({
         <Collapsible
           className="closed-topics"
           open={
-            selection &&
-            w.closedTopics.some((m) => m.topic.id === selection.topicId)
+            w.closedTopics.some(
+              (m) =>
+                m.topic.id === selection?.topicId ||
+                m.topic.id === source?.objectId,
+            )
               ? true
               : undefined
           }

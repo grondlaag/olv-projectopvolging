@@ -769,3 +769,29 @@ Op smalle schermen staan de kengetallen in twee kolommen. De weergavekeuze schui
 In Agenda staat de actielijst onder de laatste bespreking. De verantwoordelijken staan alfabetisch, hun acties op deadline en daarna titel. Via **Selectie aanpassen** kan je zoeken op naam, actie of context. **Klaar** sluit de selectie. De agenda voor pdf, Outlook en de vastgelegde versie gebruikt dezelfde opvolglijst.
 
 Het verslag groepeert de acties achteraan met hun voortgangsnotities. Een nieuwe opvolgactie verschijnt daar één keer. Het projectjournaal blijft volledig. De weergave van oudere verslagen herkent dubbele actievermeldingen aan hun opgeslagen ID en behoudt de oorspronkelijke verantwoordelijke.
+
+## Actieregister · fase 5A
+
+Mijn werk toont de eerste acht open acties van de huidige actor. ‘Alle … bekijken’ opent dezelfde selectie in Acties. De persoonlijke lijst volgt dezelfde volgorde als het centrale register, met de vroegste deadline eerst en acties zonder datum achteraan.
+
+In Acties opent de titel de volledige bewerking. De kolom Project / context brengt je naar de bron. In het projectjournaal krijgt de actie een gele markering, ook in T-000. De terugknop in de projectkop keert terug naar de gefilterde lijst. Vanuit een cluster of overleg gebruik je de terugknop van de browser.
+
+Wijzig eigenaar, deadline, status en prioriteit in de rij. Bevestig een datum met Enter of verlaat het veld. Escape annuleert de invoer. Op kleine schermen staan dezelfde velden per actie onder de titel. Per eigenaar, Per project en Per datum groeperen het gefilterde resultaat. De laatste datumgroep bevat acties zonder deadline.
+
+De lijst toont maximaal 50 acties per pagina. Een grote groep kan doorlopen op de volgende pagina. De groepskop telt alleen de acties op de huidige pagina. Bulkbewerkingen gelden voor aangevinkte acties op de geopende pagina. Bij bladeren vervalt de selectie.
+
+## Mijn werk · fase 5B
+
+De knoppen onder Mijn open acties tonen per selectie het aantal. Eén knop is actief. Een actie die vandaag een beslissing vraagt, komt zowel onder Vandaag als onder Wacht op beslissing voor. Alles telt elke actie één keer. Op kleine schermen lopen de knoppen door op een volgende regel. De titel en context staan boven de datum, status en overlegknop.
+
+De overlegknop naast een actie agendeert die ene actie. Via Voorbereiden klapt de agenda open met de reden per punt en de gekoppelde open acties per verantwoordelijke.
+
+## Capaciteit · fase 6A
+
+De vaste naamkolom opent het profiel en vervangt de dubbele rij met assetknoppen. Elke cel toont ingeplande en beschikbare uren met het saldo in tekst. Dagpiek waarschuwt als het periodesaldo een overbelaste dag verbergt. Bij een projectfilter blijft de eerste regel het totaal en staat de selectie eronder. Het detail vermeldt de dagen met een conflict en markeert bijdragen van buiten de selectie.
+
+## Projectplanning · fase 6B
+
+De fasetabel staat op brede schermen naast de tijdas. De plus in een faseregel voegt inzet toe. Inzetbalken zijn smaller dan fasebalken. De geselecteerde wijziging heeft een eigen regel met gevolgen en knoppen. De naam blijft de ingang naar eigenschappen.
+
+Op maximaal 850 pixels begint de bewerking in de tabel. Alleen Gantt toont de balken en Fasetabel tonen keert terug naar de cellen. Op telefoons staan beide datums onder de naam en de inzet. De knoppen om planning toe te voegen schuiven horizontaal binnen hun eigen rij.

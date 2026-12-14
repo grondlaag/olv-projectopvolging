@@ -97,46 +97,46 @@ export function PlanningPage() {
     [model, today],
   )
   const planningState = session?.state
-  const periods = useMemo(
-    () =>
-      planningState
-        ? buildResourceCapacity(planningState, undefined, capacityGranularity)
-        : [],
-    [planningState, capacityGranularity],
-  )
-  const capacity = useMemo(() => {
-    if (!session) return []
-    const visibleProjectIds = new Set(
+  const periods = useMemo(() => {
+    if (!planningState) return []
+    const range = planningState.records.resourceAssignments.some(
+      (a) => a.audit.active,
+    )
+      ? undefined
+      : { startDate: today, endDate: today }
+    return buildResourceCapacity(planningState, range, capacityGranularity)
+  }, [planningState, capacityGranularity, today])
+  const projectSelection = useMemo(() => {
+    const hasFilter = Object.entries(filters).some(
+      ([key, value]) => key !== "resourceId" && key !== "roleId" && value,
+    )
+    if (!hasFilter) return undefined
+    return new Set(
       model.flatMap((chapter) =>
         chapter.clusters.flatMap((cluster) =>
           cluster.projects.map((item) => item.project.id),
         ),
       ),
     )
-    const selectedResourceId = filters.resourceId || filters.roleId
-    return periods.flatMap((period) => {
-      if (selectedResourceId && period.resource.id !== selectedResourceId)
-        return []
-      const breakdown = period.breakdown.filter((item) =>
-        visibleProjectIds.has(item.project.id),
-      )
-      if (!breakdown.length) return []
-      const demandFte = breakdown.reduce((sum, item) => sum + item.demandFte, 0)
-      const loadPercent =
-        period.capacityFte > 0
-          ? (demandFte / period.capacityFte) * 100
-          : Number.POSITIVE_INFINITY
-      return [
-        {
-          ...period,
-          demandFte,
-          loadPercent,
-          conflict: loadPercent > 100,
-          breakdown,
-        },
-      ]
-    })
-  }, [periods, filters.resourceId, filters.roleId, model, session])
+  }, [filters, model])
+  const capacity = useMemo(() => {
+    const selected = filters.resourceId || filters.roleId
+    const matching = projectSelection
+      ? new Set(
+          periods
+            .filter((p) =>
+              p.breakdown.some((i) => projectSelection.has(i.project.id)),
+            )
+            .map((p) => p.resource.id),
+        )
+      : undefined
+    return periods.filter(
+      (p) =>
+        (!selected || p.resource.id === selected) &&
+        (!matching || matching.has(p.resource.id)),
+    )
+  }, [periods, projectSelection, filters.resourceId, filters.roleId])
+  const conflictCount = capacity.filter((p) => p.conflict).length
   const rows = useMemo(() => {
     const result: PlanningDisplayRow[] = []
     for (const chapter of model) {
@@ -259,6 +259,7 @@ export function PlanningPage() {
     .sort((left, right) => left.name.localeCompare(right.name, "nl"))
 
   function patchFilters(patch: Partial<GlobalPlanningFilters>) {
+    setSelectedCapacity(undefined)
     const next = { ...filters, ...patch }
     const parameters = new URLSearchParams(searchParameters)
     const fields: [keyof GlobalPlanningFilters, string][] = [
@@ -283,6 +284,7 @@ export function PlanningPage() {
     setSearchParameters(parameters, { replace: true })
   }
   function resetFilters() {
+    setSelectedCapacity(undefined)
     const parameters = new URLSearchParams(searchParameters)
     for (const key of [
       "hoofdstuk",
@@ -394,11 +396,13 @@ export function PlanningPage() {
   ]
   function selectView(value: "planning" | "capacity") {
     const parameters = new URLSearchParams(searchParameters)
+    setSelectedCapacity(undefined)
     if (value === "capacity") parameters.set("weergave", "capaciteit")
     else parameters.delete("weergave")
     setSearchParameters(parameters, { replace: true })
   }
   function selectCapacityGranularity(value: "week" | "month") {
+    setSelectedCapacity(undefined)
     const parameters = new URLSearchParams(searchParameters)
     if (value === "month") parameters.set("capaciteit", "month")
     else parameters.delete("capaciteit")
@@ -453,10 +457,14 @@ export function PlanningPage() {
         <div>
           <span>Capaciteit</span>
           <strong>
-            {capacity.filter((item) => item.conflict).length} conflicten
+            {conflictCount} {conflictCount === 1 ? "conflict" : "conflicten"}
           </strong>
           <small>
-            {summary.indicativeFte.toLocaleString("nl-BE")} VTE indicatief
+            {view === "capacity"
+              ? capacityGranularity === "week"
+                ? "per persoon of asset per week"
+                : "per persoon of asset per maand"
+              : `${summary.indicativeFte.toLocaleString("nl-BE")} VTE indicatief`}
           </small>
         </div>
       </section>
@@ -635,37 +643,42 @@ export function PlanningPage() {
           <span>Alleen over tijd</span>
         </label>
       </FilterPanel>
-      <details className="size-disclosure">
-        <summary>
-          Projectomvang · {summary.totalProjects} projecten ·{" "}
-          {summary.indicativeFte.toLocaleString("nl-BE")} VTE indicatief
-        </summary>
-        <section
-          className="planning-resources"
-          aria-labelledby="planning-resources-title"
-        >
-          <div>
-            <span>Resourcemanagement</span>
-            <h2 id="planning-resources-title">Projectomvang in portefeuille</h2>
-            <p>
-              Indicatieve gelijktijdige vraag op basis van de gekozen
-              XS–XXL-omvang; geen personeelsplanning.
-            </p>
-          </div>
-          <div className="planning-resources__scale">
-            {projectSizes.map((size) => (
-              <div key={size}>
-                <span>{size}</span>
-                <strong>{summary.sizeCounts[size]}</strong>
-                <small>
-                  {projectSizeFte[size].toLocaleString("nl-BE")} VTE/project
-                </small>
-              </div>
-            ))}
-          </div>
-        </section>
-      </details>
-      {model.length ? (
+      {view === "planning" && (
+        <details className="size-disclosure">
+          <summary>
+            Projectomvang · {summary.totalProjects}{" "}
+            {summary.totalProjects === 1 ? "project" : "projecten"} ·{" "}
+            {summary.indicativeFte.toLocaleString("nl-BE")} VTE indicatief
+          </summary>
+          <section
+            className="planning-resources"
+            aria-labelledby="planning-resources-title"
+          >
+            <div>
+              <span>Resourcemanagement</span>
+              <h2 id="planning-resources-title">
+                Projectomvang in portefeuille
+              </h2>
+              <p>
+                Indicatieve gelijktijdige vraag op basis van de gekozen
+                XS–XXL-omvang; geen personeelsplanning.
+              </p>
+            </div>
+            <div className="planning-resources__scale">
+              {projectSizes.map((size) => (
+                <div key={size}>
+                  <span>{size}</span>
+                  <strong>{summary.sizeCounts[size]}</strong>
+                  <small>
+                    {projectSizeFte[size].toLocaleString("nl-BE")} VTE/project
+                  </small>
+                </div>
+              ))}
+            </div>
+          </section>
+        </details>
+      )}
+      {model.length || (view === "capacity" && capacity.length) ? (
         <>
           <section
             className="planning-canvas"
@@ -747,48 +760,19 @@ export function PlanningPage() {
             ) : (
               <>
                 <section
-                  className="planning-asset-register"
                   aria-label="Assetregister"
+                  className="capacity-register"
                 >
-                  <header>
-                    <div>
-                      <strong>Assetregister</strong>
-                      <small>
-                        {resources.length} actieve personen, rollen en assets
-                      </small>
-                    </div>
-                  </header>
-                  {resources.length ? (
-                    <div className="planning-asset-register__items">
-                      {resources.map((resource) => (
-                        <button
-                          type="button"
-                          key={resource.id}
-                          onClick={() => setSelectedResource(resource)}
-                        >
-                          <strong>{resource.name}</strong>
-                          <small>
-                            {resource.type} · {resource.projectAvailabilityFte}{" "}
-                            VTE · {resource.weeklyCapacityHours} u/week
-                          </small>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p>
-                      Nog geen assets. Voeg een persoon, rol, ruimte of
-                      uitrusting toe.
-                    </p>
-                  )}
+                  <PlanningCapacityBoard
+                    periods={capacity}
+                    granularity={capacityGranularity}
+                    selection={projectSelection}
+                    onSelect={setSelectedCapacity}
+                    onSelectResource={(period) =>
+                      setSelectedResource(period.resource)
+                    }
+                  />
                 </section>
-                <PlanningCapacityBoard
-                  periods={capacity}
-                  granularity={capacityGranularity}
-                  onSelect={setSelectedCapacity}
-                  onSelectResource={(period) =>
-                    setSelectedResource(period.resource)
-                  }
-                />
               </>
             )}
           </section>
@@ -851,6 +835,7 @@ export function PlanningPage() {
       {selectedCapacity ? (
         <CapacityDetailPanel
           period={selectedCapacity}
+          selection={projectSelection}
           onClose={() => setSelectedCapacity(undefined)}
         />
       ) : null}

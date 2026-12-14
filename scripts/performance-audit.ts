@@ -1,6 +1,7 @@
 import { performance } from "node:perf_hooks"
 import {
   buildActionListItems,
+  buildResourceCapacity,
   buildBudgetPortfolioModel,
   buildDashboardModel,
   defaultGlobalPlanningFilters,
@@ -205,6 +206,33 @@ function buildFixture() {
       audit,
     })
   }
+  for (const actor of records.actors) {
+    records.resources.push({
+      id: nextUuid(),
+      actorId: actor.id,
+      name: actor.displayName,
+      type: "human",
+      capacityFte: 1,
+      projectAvailabilityFte: 0.5,
+      weeklyCapacityHours: 38,
+      availabilityExceptions: [],
+      audit,
+    })
+  }
+  records.projects.forEach((project, index) => {
+    const person = records.resources[index % records.resources.length]!
+    records.resourceAssignments.push({
+      id: nextUuid(),
+      projectId: project.id,
+      resourceId: person.id,
+      resourceType: "human",
+      startDate: date("2027-01-01"),
+      endDate: date("2027-12-31"),
+      allocation: 4,
+      allocationMode: "hours",
+      audit,
+    })
+  })
   records.config.push({
     id: nextUuid(),
     schemaVersion: DATA_SCHEMA_VERSION,
@@ -241,6 +269,12 @@ async function main() {
         defaultGlobalPlanningFilters,
         "2026-08-09",
       ),
+    ),
+    measure("weekcapaciteit", () =>
+      buildResourceCapacity(state, undefined, "week"),
+    ),
+    measure("maandcapaciteit", () =>
+      buildResourceCapacity(state, undefined, "month"),
     ),
     measure("budgetaggregatie", () => buildBudgetPortfolioModel(state)),
   ]

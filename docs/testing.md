@@ -300,6 +300,28 @@ De synthetische tests in `src/tests/dossier-conversion.test.ts` controleren onde
 
 Gebruik voor een snelheidsvergelijking de synthetische gegevens uit `scripts/performance-audit.ts`. Wissel de oude en de nieuwe zoekfunctie af in hetzelfde proces, sla twee opwarmrondes over en vergelijk de mediaan van zeven metingen. Controleer dat de volledige resultaten en hun volgorde overeenkomen. Vergelijk zowel een brede term (`project`, 18 treffers met de standaardlimiet) als een specifieke code (`TOP-500-10`, 8 treffers). Tel voor de initiële JavaScript-grootte de onbewerkte bytes van de scripts en modulepreloads uit de gebouwde index.
 
+## Actieregister · fase 5A
+
+De test in `src/tests/action-register.test.ts` controleert de planningprojectie, een gewiste datum, een ongewijzigd record en een ongeldige eigenaar. De browserproeven in `e2e/action-register.spec.ts` gebruiken synthetische gegevens met twee actoren. Ze controleren de persoonlijke telling, de algemene projectbron en een topicbron, terugkeer met focus en filter, inline wijzigingen, historiek, export en heropening. Een tweede proef verdeelt 52 persoonlijke acties over twee pagina's en controleert de begrenzing van bulkacties. De schermproeven gebruiken 1440, 390 en 320 pixels.
+
+## Mijn werk · fase 5B
+
+- Controleer met `portfolio-dashboard.test.ts` de grens tussen maandag en zondag. Enkel open eigen acties tellen mee.
+- Controleer met `meeting-management.test.ts` de bereikbeperking, dubbele koppeling, de oorspronkelijke actie, het definitieve verslag, doorschuiven vóór en na afronding en heropening van JSON.
+- Draai `e2e/my-day.spec.ts` met de klok op maandag. Deze proef doorloopt de vijf selecties, de terugkeer uit het register, de keuze van één passend overleg en de aparte actie in voorbereiding en vergadering. De test gebruikt synthetische gegevens en controleert op horizontale overloop bij 320, 390 en 1440 pixels.
+
+## Capaciteit · fase 6A
+
+De planningtests controleren deeltijd, overlappende afwezigheid, een volledig afwezige week, weekenduren, maandgrenzen, dagpieken en het onderscheid tussen raming en inzet. De browserproef in `e2e/capacity-hours.spec.ts` controleert een projectfilter met inzet elders, de conflictfilter en de maandweergave. Controleer op 320, 390, 768 en 1440 pixels dat alleen de tabel horizontaal schuift.
+
+De prestatieproef meet de week- en maandberekening voor 100 personen met 500 toewijzingen over 2027. Dit meet de querytijd zonder het tekenen van de tabel.
+
+## Fasetabel · fase 6B
+
+De diensttests in `planning-management.test.ts` controleren een volledige en gedeeltelijke inzet bij verschuiven en inkorten, ongeldige datums, beide kanten van een afhankelijkheid, cycli en het losmaken van een voorganger.
+
+`e2e/wbs.spec.ts` bewerkt de inzet, controleert de capaciteit en de vooringevulde toewijzing, annuleert een sleepbeweging, bevestigt een weekverschuiving via het toetsenbord en heropent de JSON met dezelfde ID en een onbekend veld. De proef vergelijkt ook de budgetregels en correcties vóór en na de planningswijziging en controleert horizontale overloop op 320, 390, 768 en 1440 pixels.
+
 ## Budget uitgeschakeld · 14 december 2026
 
 De productieproef in `e2e/phase7-budget.spec.ts` opent een synthetisch bestand met een topicgebonden bedrag, een extra veld en een correctie. Ze controleert oude adressen, de projecttabs, het overzicht en het mobiele menu. Na export moeten zowel de records als de mutaties ongewijzigd zijn. De domein- en importtests blijven actief. De geïsoleerde tests van de budgetpagina’s zetten de schakelaar lokaal aan.

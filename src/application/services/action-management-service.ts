@@ -385,3 +385,31 @@ export class ActionManagementService {
     }
   }
 }
+
+const actionEditor = new ActionManagementService()
+export type ActionEdit = Partial<
+  Pick<Action, "ownerActorId" | "priority" | "status">
+> & {
+  deadline?: LocalDate | ""
+}
+
+export function changeAction(
+  state: NormalizedDomainState,
+  id: UUID,
+  changes: ActionEdit,
+) {
+  const current = state.indices.actionById.get(id)
+  if (!current?.audit.active) throw Error("Actie niet gevonden.")
+  const { deadline = current.deadline, ...fields } = changes
+  if (
+    (deadline || undefined) === current.deadline &&
+    Object.entries(fields).every(
+      ([key, value]) => current[key as keyof ActionEdit] === value,
+    )
+  )
+    return state
+  const input = { ...current, ...fields }
+  if (deadline) input.deadline = deadline
+  else delete input.deadline
+  return actionEditor.updateAction(state, id, input).state
+}

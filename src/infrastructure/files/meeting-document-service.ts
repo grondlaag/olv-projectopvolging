@@ -74,6 +74,7 @@ function agendaLines(model: MeetingDetailModel) {
           action.title,
           contextLabel,
           action.status,
+          model.actionAgenda.get(action.id)?.reason,
           action.deadline
             ? "Deadline: " + formatLocalDate(action.deadline)
             : "",

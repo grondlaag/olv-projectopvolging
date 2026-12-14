@@ -4,11 +4,17 @@ test("v2 · van Mijn werk naar planning, overleg, journaal en definitief verslag
 }, info) => {
   await page.goto((process.env.VITE_BASE_PATH ?? "/") + "v2.html")
   const btn = (name: string) => page.getByRole("button", { name, exact: true })
-  const tab = (name: string) =>
-    page
+  const tab = async (name: string) => {
+    if (
+      ["Planning", "Personen"].includes(name) &&
+      (await btn("Meer").isVisible())
+    )
+      await btn("Meer").click()
+    await page
       .getByRole("navigation")
       .getByRole("button", { name, exact: true })
       .click()
+  }
   await page.getByLabel("Projectnaam").fill("Therapiehuis")
   await btn("Aanmaken").click()
   await expect(page.getByLabel("Update")).toBeVisible()

@@ -18,7 +18,7 @@ export async function connect() {
   // Check and write in the same transaction so an older tab cannot overwrite another.
   function transact(next?: Session) {
     return new Promise<Session>((resolve, reject) => {
-      const tx = db.transaction("session", next ? "readwrite" : "readonly")
+      const tx = db.transaction("session", "readwrite")
       const store = tx.objectStore("session")
       const request = store.get("active")
       let result: Session
@@ -41,6 +41,7 @@ export async function connect() {
         }
         if (!next) {
           result = saved ?? { ...startWorkspace(newId, "Ik"), version: 0 }
+          if (!saved) store.put(result, "active")
           return
         }
         if ((saved?.version ?? 0) !== next.version) {

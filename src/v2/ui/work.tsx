@@ -1,5 +1,6 @@
+import { NotesContext, useTabData } from "./drafts"
 import { Picker } from "./action-fields"
-import { useMemo, useState } from "react"
+import { useContext, useMemo, useRef, useLayoutEffect, useState } from "react"
 import { addPerson, type Content, type Meeting } from "../domain/journal"
 import { capture, minutes } from "../application/workspace"
 import {
@@ -28,13 +29,37 @@ export type Screen = (typeof screens)[number]
 export function QuickEntry({
   tools,
   meeting,
+  onAdded,
 }: {
+  onAdded?: () => void
   tools: Tools
   meeting?: Meeting
 }) {
   const { w, busy, authorId, commit } = tools
-  const [kind, type] = useState<Content["kind"]>(meeting ? "update" : "action")
-  const [topicId, topic] = useState(w.projects.get(w.inboxId)!.generalTopicId)
+  const key = meeting?.id ?? tools.screen
+  const { notes, update } = useContext(NotesContext)
+  const saved = notes[key]
+  const { kind, topicId, text } = saved ?? {
+    kind: meeting ? ("update" as const) : ("action" as const),
+    topicId: w.projects.get(w.inboxId)!.generalTopicId,
+    text: "",
+  }
+  const field = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const cursor = saved?.cursor
+    if (
+      cursor !== undefined &&
+      field.current &&
+      document.activeElement !== field.current
+    )
+      field.current.setSelectionRange(cursor, cursor)
+  }, [saved?.cursor])
+  function topic(next: string) {
+    update(key, { ...saved, kind, text, topicId: next })
+  }
+  function type(next: Content["kind"]) {
+    update(key, { ...saved, kind: next, text, topicId })
+  }
   const [query, search] = useState("")
   const options = Array.from(w.topics.values(), (t) => {
     const p = w.projects.get(t.projectId)!
@@ -46,7 +71,7 @@ export function QuickEntry({
   const results = options.filter((o) =>
     o.label.toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const [text, set] = useState("")
+
   return (
     <form
       className="quick-entry"
@@ -73,7 +98,11 @@ export function QuickEntry({
                 })
               : next
           },
-          () => set(""),
+          () => {
+            update(key, { kind, topicId, text: "" })
+            onAdded?.()
+            field.current?.focus()
+          },
         )
       }}
     >
@@ -83,7 +112,24 @@ export function QuickEntry({
         aria-label="Nieuwe bijdrage"
         value={text}
         readOnly={busy}
-        onChange={(e) => set(e.target.value)}
+        ref={field}
+        onChange={(e) =>
+          update(key, {
+            kind,
+            text: e.target.value,
+            topicId,
+            cursor: e.target.selectionStart,
+          })
+        }
+        onSelect={(e) => {
+          if (text && saved?.cursor !== e.currentTarget.selectionStart)
+            update(key, {
+              kind,
+              text,
+              topicId,
+              cursor: e.currentTarget.selectionStart,
+            })
+        }}
         onKeyDown={(e) => {
           if (
             e.key === "Enter" &&
@@ -197,8 +243,15 @@ function Rows({ tools, list }: { tools: Tools; list: Row[] }) {
   )
 }
 function Register({ tools, mine }: { tools: Tools; mine: boolean }) {
-  const [q, set] = useState("")
-  const [filter, choose] = useState("Open")
+  const [q, set] = useTabData(
+    "olv2:" + tools.authorId + ":query:" + tools.screen,
+    "",
+  )
+  const [added, notify] = useState(false)
+  const [filter, choose] = useTabData(
+    "olv2:" + tools.authorId + ":filter:" + tools.screen,
+    "Open",
+  )
   const list = useMemo(
     () => actions(tools.list, mine ? tools.authorId : undefined),
     [tools.list, tools.authorId, mine],
@@ -220,7 +273,24 @@ function Register({ tools, mine }: { tools: Tools; mine: boolean }) {
     .sort((a, b) => a.date.localeCompare(b.date))
   return (
     <>
-      <QuickEntry tools={tools} />
+      <QuickEntry
+        tools={tools}
+        onAdded={() =>
+          notify(!!q.trim() || !["Open", "Zonder datum"].includes(filter))
+        }
+      />
+      {added && (
+        <button
+          className="notice"
+          onClick={() => {
+            choose("Open")
+            set("")
+            notify(false)
+          }}
+        >
+          Actie toegevoegd · Toon alle open acties
+        </button>
+      )}
       <div className="work-filter">
         <div className="choices">
           {Object.entries(groups).map(([label, match]) => (
@@ -275,6 +345,32 @@ function Planning({ tools }: { tools: Tools }) {
   return (
     <>
       <Filter value={q} set={set} />
+      <h2 className="sub">Open acties op deadline</h2>
+      {!rows.length && <p className="empty">Geen open acties.</p>}
+      {(["Te laat", "Vandaag", "Later", "Zonder datum"] as const).map(
+        (label) => {
+          const group = rows.filter((r) => {
+            const d = due(r)
+            return (
+              (!d
+                ? "Zonder datum"
+                : d < date
+                  ? "Te laat"
+                  : d === date
+                    ? "Vandaag"
+                    : "Later") === label
+            )
+          })
+          return group.length ? (
+            <section key={label}>
+              <h3>
+                {label} · {group.length}
+              </h3>
+              <Rows tools={tools} list={group} />
+            </section>
+          ) : null
+        },
+      )}
       {ranges.length > 0 && (
         <>
           <h2 className="sub">Projectperiodes</h2>
@@ -333,32 +429,6 @@ function Planning({ tools }: { tools: Tools }) {
             )
           })}
         </>
-      )}
-      <h2 className="sub">Open acties op deadline</h2>
-      {!rows.length && <p className="empty">Geen open acties.</p>}
-      {(["Te laat", "Vandaag", "Later", "Zonder datum"] as const).map(
-        (label) => {
-          const group = rows.filter((r) => {
-            const d = due(r)
-            return (
-              (!d
-                ? "Zonder datum"
-                : d < date
-                  ? "Te laat"
-                  : d === date
-                    ? "Vandaag"
-                    : "Later") === label
-            )
-          })
-          return group.length ? (
-            <section key={label}>
-              <h3>
-                {label} · {group.length}
-              </h3>
-              <Rows tools={tools} list={group} />
-            </section>
-          ) : null
-        },
       )}
     </>
   )
@@ -447,7 +517,15 @@ function People({ tools }: { tools: Tools }) {
 }
 function Meetings({ tools }: { tools: Tools }) {
   const { w, busy, commit, list } = tools
-  const [id, select] = useState("")
+  const { notes } = useContext(NotesContext)
+  const [resume, remember] = useTabData(
+    "olv2:" + tools.authorId + ":resume",
+    "",
+  )
+  const [id, select] = useState(notes[resume]?.text ? resume : "")
+  useLayoutEffect(() => {
+    remember(id)
+  }, [id, remember])
   const [q, set] = useState("")
   const [confirm, ask] = useState(false)
   const m = w.meetings?.get(id)
@@ -501,7 +579,11 @@ function Meetings({ tools }: { tools: Tools }) {
             {item.title}
             <small>
               {item.date.split("-").reverse().join("/")} ·{" "}
-              {item.finalText ? "Definitief" : "Concept"}
+              {item.finalText
+                ? "Definitief"
+                : notes[item.id]?.text
+                  ? "Concept · onvoltooide tekst"
+                  : "Concept"}
             </small>
           </button>
         ))}
@@ -618,7 +700,16 @@ function Meetings({ tools }: { tools: Tools }) {
         {!m.finalText &&
           (!confirm ? (
             <button
-              disabled={busy || !(points.length || followUp.length)}
+              disabled={
+                busy ||
+                !!notes[m.id]?.text.trim() ||
+                !(points.length || followUp.length)
+              }
+              title={
+                notes[m.id]?.text.trim()
+                  ? "Bewaar eerst je bijdrage"
+                  : undefined
+              }
               onClick={() => ask(true)}
             >
               Definitief maken

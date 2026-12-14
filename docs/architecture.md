@@ -398,3 +398,7 @@ De proef bewaart bevestigde wijzigingen in een aparte IndexedDB-database `olv-v2
 ## Werkruimte v2
 
 Mijn werk, Acties, Planning en Overleg lezen dezelfde bijdragen via application/work. Een concept verwijst naar de geselecteerde bijdragen. Bij definitief maken wordt de verslagtekst vastgelegd, inclusief namen en deadlines. Projectperiodes staan los van actiedeadlines. De proef gebruikt uitsluitend lokale testgegevens.
+
+## V2 · Samenhang van schermen en concepten
+
+De actieve IndexedDB-sessie wordt meteen bij het openen aangemaakt zodat een leeg dossier ook na herladen dezelfde auteur houdt. De versiecontrole bij schrijven blijft actief. Alleen opgeslagen bijdragen zitten in de werkruimte. De proef houdt snelle invoer per werkruimte of overleg, tekstwijzigingen per bijdrage en journaalconcepten per topic of bijdrage in sessionStorage van het tabblad. Bij een mislukte opslag verschijnt een waarschuwing. Dit is geen herstelsysteem na het sluiten van het tabblad. Lokale voorkeuren voor de navigatie en favoriete project-ID’s staan los van de gegevens. De eigenschappenweergave leest dezelfde records en gebruikt dezelfde schrijffunctie als het journaal.

@@ -14,3 +14,4 @@ connect()
     ),
   )
 import "./work.css"
+import "./shell.css"

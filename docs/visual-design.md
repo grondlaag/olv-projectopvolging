@@ -821,3 +821,7 @@ De ster plaatst een topic bovenaan. Wissel van topic via de titel. Verplaats een
 ## Werkruimte v2
 
 Gebruik de projectregel boven een actie om naar het brontopic te gaan. Klik op de tekst om ze ter plaatse te wijzigen. Zoek op naam of code bij de keuze van een bestemming. Met Shift+Enter voeg je op desktop een regel toe. Op een aanraakscherm bevestig je via de knop. Agenderen verschijnt zodra er een conceptoverleg bestaat.
+
+## V2 · Navigatie en eigenschappen
+
+Zie [afspraken en vrijgaveproeven](v2-interacties.md). De hoofdnavigatie staat links en wordt op tablet compact. Tot 740 px staat ze onderaan. Rechts opent een paneel van 320 px en mobiel schuift het van onderen in. De vaste projectkop bewaart de context. Globaal zoeken opent met Ctrl+K of Cmd+K. De werkbalk Nieuw verwijst naar de bestaande invoervelden.

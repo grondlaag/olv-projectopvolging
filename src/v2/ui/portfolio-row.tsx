@@ -1,20 +1,23 @@
-import { useState } from "react"
+import { Details } from "./inspector"
 import type { Project, Topic } from "../domain/journal"
 
 export function PortfolioRow({
   p,
+  expanded,
+  toggle,
   topics,
   chapter,
   busy,
   open,
 }: {
+  expanded: boolean
+  toggle: (v: boolean) => void
   p: Project
   topics: readonly Topic[]
   chapter: string
   busy: boolean
   open: (topicId?: string) => void
 }) {
-  const [expanded, toggle] = useState(false)
   return (
     <div className="project-group">
       <div
@@ -61,6 +64,7 @@ export function PortfolioRow({
           >
             {p.title}
           </button>
+          <Details id={p.id} name={p.title} />
         </div>
         <span>
           {chapter}

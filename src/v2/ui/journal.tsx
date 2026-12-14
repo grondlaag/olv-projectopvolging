@@ -1,3 +1,4 @@
+import { Details } from "./inspector"
 import { Schedule } from "./work-row"
 import { useMemo, useRef, useState } from "react"
 import {
@@ -163,6 +164,7 @@ export function Journal({
       )}
       {topics.map((t) => (
         <section
+          id={"topic-" + t.id}
           className={"topic" + (over === t.id ? " over" : "")}
           key={t.id}
           onDragOver={(e) => {
@@ -194,6 +196,7 @@ export function Journal({
               <span>{t.code}</span> {t.title}
               {drafts[t.id]?.text && t.id !== active ? " · concept" : ""}
             </button>
+            <Details id={t.id} name={t.title} />
             <button
               type="button"
               disabled={busy}
@@ -353,6 +356,7 @@ export function Journal({
                   )}
                 </div>
                 <div className="tools">
+                  <Details id={entry.id} name={item.text.slice(0, 40)} />
                   <button disabled={busy} onClick={() => focus(t.id, entry)}>
                     {drafts[entry.id] ? "Concept" : "Wijzig"}
                   </button>

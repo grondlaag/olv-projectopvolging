@@ -1,4 +1,7 @@
-import { useState } from "react"
+import { NotesContext } from "./drafts"
+import { Details } from "./inspector"
+import type { Screen } from "./work"
+import { useContext } from "react"
 import {
   addPerson,
   write,
@@ -10,10 +13,11 @@ import { newId } from "../infrastructure/local"
 import { ActionFields, Picker } from "./action-fields"
 
 export interface Tools {
+  screen: Screen
   w: Workspace
   authorId: string
   busy: boolean
-  open: (project: string, topic: string) => void
+  open: (project: string, topic?: string) => void
   commit: (change: () => Workspace, done: () => void) => Promise<void>
   list: Row[]
 }
@@ -28,8 +32,25 @@ export function WorkRow({
 }) {
   const { w, commit, authorId, busy } = tools
   const { entry, item, source } = row
-  const [editing, edit] = useState(false)
-  const [value, set] = useState(item.text)
+  const { notes, update: saveNote } = useContext(NotesContext)
+  const key = "edit:" + entry.id
+  const draft = notes[key]
+  const editing = !!draft
+  const value = draft?.text ?? item.text
+  const stale = draft && draft.version !== entry.history.length
+  function edit(on: boolean) {
+    saveNote(
+      key,
+      on
+        ? {
+            text: item.text,
+            kind: item.kind,
+            topicId: item.topicId,
+            version: entry.history.length,
+          }
+        : undefined,
+    )
+  }
   function update(content: Content, base = w) {
     return write(
       base,
@@ -59,7 +80,13 @@ export function WorkRow({
             onSubmit={(e) => {
               e.preventDefault()
               void commit(
-                () => update({ ...item, text: value }),
+                () => {
+                  if (stale)
+                    throw Error(
+                      "Deze bijdrage is gewijzigd. Kopieer je tekst en heropen de bijdrage.",
+                    )
+                  return update({ ...item, text: value })
+                },
                 () => edit(false),
               )
             }}
@@ -68,7 +95,9 @@ export function WorkRow({
               aria-label="Tekst wijzigen"
               autoFocus
               value={value}
-              onChange={(e) => set(e.target.value)}
+              onChange={(e) =>
+                saveNote(key, { ...draft!, text: e.target.value })
+              }
               onKeyDown={(e) => {
                 if (e.key === "Escape") edit(false)
                 if (
@@ -94,7 +123,6 @@ export function WorkRow({
             title="Wijzig in het journaal"
             disabled={busy}
             onClick={() => {
-              set(item.text)
               edit(true)
             }}
           >
@@ -103,7 +131,7 @@ export function WorkRow({
           </button>
         )}
       </div>
-      {item.kind === "action" && (
+      {!editing && item.kind === "action" && (
         <ActionFields
           w={w}
           action={item}
@@ -122,6 +150,7 @@ export function WorkRow({
           }}
         />
       )}
+      <Details id={entry.id} name={item.text.slice(0, 40)} />
       {remove ? (
         <button
           type="button"

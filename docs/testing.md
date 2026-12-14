@@ -345,3 +345,7 @@ De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties
 ## Werkruimte v2
 
 De test e2e/v2-work.spec.ts volgt één actie via Planning en Overleg naar het journaal. De test controleert na herladen het definitieve verslag en controleert de zes tabbladen op 320, 390 en 1440 pixels. Gebruik voor handmatige tests fictieve gegevens.
+
+## V2 · Werkruimte en onderbrekingen
+
+Voer `npx playwright test e2e/v2` uit met de ingestelde Pages-basis. Het bestand e2e/v2-shell.spec.ts controleert het hervatten van een concept, filterherstel, navigatie, favorieten, globaal zoeken, historiek en de terugkeer naar de uitgeklapte rij. Zie de [aanvullende vrijgaveproeven](v2-interacties.md).

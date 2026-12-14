@@ -1,3 +1,4 @@
+import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { LoadingState } from "./feedback-state"
 import { WorkspaceSlot } from "./workspace-slot"
 import { Suspense, useEffect, useState } from "react"
@@ -6,7 +7,6 @@ import {
   restoreDataSession,
   type NormalizedDomainState,
 } from "../../application/services"
-import { discardPersistedSession } from "../../app/providers/session-persistence"
 import { useAppStore } from "../../app/state/app-store"
 import { recordRecentWorkspaceLink } from "../../app/preferences/workspace-preferences"
 import type { UUID } from "../../domain"
@@ -65,7 +65,6 @@ export function AppShell() {
   const session = useAppStore((state) => state.session)
   const recoveryCandidate = useAppStore((state) => state.recoveryCandidate)
   const restoreSnapshot = useAppStore((state) => state.restoreSnapshot)
-  const discardRecovery = useAppStore((state) => state.discardRecovery)
 
   useEffect(() => {
     function warnBeforeUnload(event: BeforeUnloadEvent) {
@@ -87,6 +86,19 @@ export function AppShell() {
     if (link) recordRecentWorkspaceLink(link)
   }, [location.pathname, session])
 
+  function openDataFile(create: boolean) {
+    const store = useAppStore.getState()
+    store.setPendingSession(
+      create ? jsonDataFileService.createNewSession() : undefined,
+    )
+    store.setImportPanelOpen(true)
+  }
+
+  const actorId = recoveryCandidate?.records.config?.[0]?.currentActorId
+  const recoveryActor = recoveryCandidate?.records.actors?.find(
+    (actor) => actor.id === actorId && actor.active && actor.audit.active,
+  )
+
   function restore() {
     if (!recoveryCandidate) return
     try {
@@ -99,16 +111,6 @@ export function AppShell() {
     }
   }
 
-  function discard() {
-    void discardPersistedSession()
-      .then(discardRecovery)
-      .catch(() => {
-        useAppStore.setState({
-          persistenceError: "De lokale sessie kon niet worden verworpen.",
-        })
-      })
-  }
-
   function skipToContent() {
     document.getElementById("main-content")?.focus()
   }
@@ -118,45 +120,59 @@ export function AppShell() {
       <button className="skip-link" type="button" onClick={skipToContent}>
         Ga naar inhoud
       </button>
-      <AppHeader onSlot={setSlot} />
-      {persistenceError ? (
-        <p className="session-recovery" role="alert">
-          {persistenceError}
-        </p>
-      ) : null}
-      {recoveryCandidate ? (
-        <section className="session-recovery" aria-label="Sessieherstel">
-          <div>
-            <strong>
-              {recoveryCandidate.dirty
-                ? "Er zijn niet-opgeslagen wijzigingen gevonden."
-                : "Er is een lokale werksessie gevonden."}
-            </strong>
-            <span>
-              {recoveryCandidate.fileName} · bewaard om{" "}
-              {new Intl.DateTimeFormat("nl-BE", {
-                hour: "2-digit",
-                minute: "2-digit",
-              }).format(new Date(recoveryCandidate.savedAt))}
-            </span>
+      {session ? (
+        <>
+          <AppHeader onSlot={setSlot} />
+          {persistenceError && (
+            <p className="session-recovery" role="alert">
+              {persistenceError}
+            </p>
+          )}
+          <div className="app-shell__body">
+            <MainNavigation />
+            <main className="app-shell__main" id="main-content" tabIndex={-1}>
+              <WorkspaceSlot value={slot}>
+                <Suspense fallback={<LoadingState label="Werkruimte laden…" />}>
+                  <Outlet />
+                </Suspense>
+              </WorkspaceSlot>
+            </main>
           </div>
-          <Button onClick={restore}>Sessie herstellen</Button>
-          <Button variant="tertiary" onClick={discard}>
-            Verwerpen
-          </Button>
-        </section>
-      ) : null}
-      <div className="app-shell__body">
-        <MainNavigation />
-        <main className="app-shell__main" id="main-content" tabIndex={-1}>
-          <WorkspaceSlot value={slot}>
-            <Suspense fallback={<LoadingState label="Werkruimte laden…" />}>
-              <Outlet />
-            </Suspense>
-          </WorkspaceSlot>
+          <RecordInspectorController />
+        </>
+      ) : (
+        <main className="start-screen" id="main-content" tabIndex={-1}>
+          <div className="start-screen__panel">
+            <span className="start-screen__brand">OLV</span>
+            <h1>Projectopvolging</h1>
+            {persistenceError && <p role="alert">{persistenceError}</p>}
+            {recoveryCandidate && (
+              <div className="start-screen__recovery">
+                <Button onClick={restore}>Sessie herstellen</Button>
+                <p>
+                  {recoveryCandidate.fileName} · bewaard om{" "}
+                  {new Intl.DateTimeFormat("nl-BE", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }).format(new Date(recoveryCandidate.savedAt))}
+                </p>
+                {recoveryActor && <p>Verder als {recoveryActor.displayName}</p>}
+              </div>
+            )}
+            <div className="start-screen__actions">
+              <Button
+                variant={recoveryCandidate ? "secondary" : "primary"}
+                onClick={() => openDataFile(false)}
+              >
+                JSON openen
+              </Button>
+              <Button variant="secondary" onClick={() => openDataFile(true)}>
+                Nieuw
+              </Button>
+            </div>
+          </div>
         </main>
-      </div>
-      <RecordInspectorController />
+      )}
       <DataFilePanel />
     </div>
   )

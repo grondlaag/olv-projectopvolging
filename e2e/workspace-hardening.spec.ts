@@ -99,6 +99,13 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
   expect(saved.externalMetadata).toEqual(source.externalMetadata)
   expect(saved.records.externalFiles).toEqual(source.records.externalFiles)
   await page.reload()
+  await expect(
+    page.getByRole("heading", { name: "Projectopvolging" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("navigation", { name: "Hoofdnavigatie" }),
+  ).toHaveCount(0)
+  await expect(page.getByText("Verder als " + actor.displayName)).toBeVisible()
   await page.getByRole("button", { name: "Sessie herstellen" }).click()
   await expect(
     page.getByRole("button", { name: "Sessie herstellen" }),

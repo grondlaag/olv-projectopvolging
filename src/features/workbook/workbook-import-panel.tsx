@@ -93,6 +93,14 @@ export function DataFilePanel() {
           current.dirty,
           current.lastSavedAt,
         )
+      else if (current.recoveryCandidate) {
+        const snapshot = current.recoveryCandidate
+        await preserveSessionBeforeReplacement(
+          restoreDataSession(snapshot),
+          snapshot.dirty,
+          snapshot.version === 1 ? snapshot.lastExportAt : snapshot.lastSavedAt,
+        )
+      }
       confirmPendingSession()
       navigate(pendingSession.origin === "new" ? "/settings" : "/dashboard")
     } catch {

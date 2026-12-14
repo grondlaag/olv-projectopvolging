@@ -1,8 +1,33 @@
 import { budgetEnabled } from "../src/config/features"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
-test("hashroutes werken in de productiebuild", async ({ page }) => {
+async function openPortfolio(page: Page) {
   await page.goto("/#/portfolio")
+  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles("src/tests/fixtures/json/small-valid.json")
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  await page.getByRole("link", { name: "Portfolio", exact: true }).click()
+}
+
+test("een directe route zonder gegevens toont het startscherm", async ({
+  page,
+}) => {
+  await page.goto("/#/portfolio")
+  await expect(
+    page.getByRole("heading", { name: "Projectopvolging" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("navigation", { name: "Hoofdnavigatie" }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Sessie herstellen" }),
+  ).toHaveCount(0)
+})
+
+test("hashroutes werken na openen van een bestand", async ({ page }) => {
+  await openPortfolio(page)
 
   await expect(
     page.getByRole("heading", { name: "Portfolio", exact: true }),
@@ -18,14 +43,16 @@ test("de technische navigatie blijft bruikbaar op een smal scherm", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 720, height: 900 })
-  await page.goto("/#/portfolio")
+  await openPortfolio(page)
 
   await expect(
     page.getByRole("navigation", { name: "Hoofdnavigatie" }),
   ).toBeVisible()
   await expect(page.getByRole("link", { name: "Mijn werk" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Portfolio" })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Overleg" })).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Overleg", exact: true }),
+  ).toBeVisible()
   await expect(page.getByRole("link", { name: "Budget" })).toHaveCount(
     budgetEnabled ? 1 : 0,
   )
@@ -35,13 +62,7 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/#/portfolio")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles("src/tests/fixtures/json/small-valid.json")
-  await page.getByRole("button", { name: "Bestand openen" }).click()
-  await page.getByRole("link", { name: "Portfolio", exact: true }).click()
+  await openPortfolio(page)
   const table = page.getByRole("region", { name: "Projecttabel" })
   await expect(table).toBeVisible()
   await page.getByRole("button", { name: "Navigatie uitklappen" }).click()
@@ -53,6 +74,7 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
   await page.getByLabel("Bestandsmenu").click()
   await expect(page.getByText("Bestand geopend", { exact: true })).toBeVisible()
   await page.reload()
+  await page.getByRole("button", { name: "Sessie herstellen" }).click()
   await expect(
     page.getByRole("button", { name: "Navigatie uitklappen" }),
   ).toHaveAttribute("aria-expanded", "false")

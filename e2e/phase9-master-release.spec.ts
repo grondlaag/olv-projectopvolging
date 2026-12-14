@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../src/config/features"
 import { resolve } from "node:path"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 
@@ -123,25 +124,27 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     .selectOption({ label: "Releasecoördinator" })
   await properties.getByLabel("Prioriteit").selectOption("Hoog")
 
-  await navigateWithinApp(page, `/#/projects/${projectId}/budget`)
-  await page.getByRole("button", { name: "+ Budgetitem" }).click()
-  panel = page.getByRole("dialog", { name: "Budgetitem toevoegen" })
-  await panel.getByLabel("Type").selectOption("Meerwerk")
-  await panel.getByLabel("Categorie").fill("Toegang")
-  await panel.getByLabel("Bedrag").fill("12.345,67")
-  await panel.getByLabel("Datum").fill("2026-08-20")
-  await panel
-    .getByLabel("Omschrijving")
-    .fill("Extra signalisatie en tijdelijke afscheiding")
-  await panel.getByText("Meer opties", { exact: true }).click()
-  await panel.getByLabel("Status").selectOption("Vastgelegd")
-  await panel
-    .getByLabel("Topic")
-    .selectOption({ label: "T-001 · Façade en medische toegang" })
-  await panel.getByRole("button", { name: "Budgetitem opslaan" }).click()
-  await expect(
-    page.getByText("Extra signalisatie en tijdelijke afscheiding"),
-  ).toBeVisible()
+  if (budgetEnabled) {
+    await navigateWithinApp(page, `/#/projects/${projectId}/budget`)
+    await page.getByRole("button", { name: "+ Budgetitem" }).click()
+    panel = page.getByRole("dialog", { name: "Budgetitem toevoegen" })
+    await panel.getByLabel("Type").selectOption("Meerwerk")
+    await panel.getByLabel("Categorie").fill("Toegang")
+    await panel.getByLabel("Bedrag").fill("12.345,67")
+    await panel.getByLabel("Datum").fill("2026-08-20")
+    await panel
+      .getByLabel("Omschrijving")
+      .fill("Extra signalisatie en tijdelijke afscheiding")
+    await panel.getByText("Meer opties", { exact: true }).click()
+    await panel.getByLabel("Status").selectOption("Vastgelegd")
+    await panel
+      .getByLabel("Topic")
+      .selectOption({ label: "T-001 · Façade en medische toegang" })
+    await panel.getByRole("button", { name: "Budgetitem opslaan" }).click()
+    await expect(
+      page.getByText("Extra signalisatie en tijdelijke afscheiding"),
+    ).toBeVisible()
+  }
 
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })
@@ -228,10 +231,12 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     "De voorgestelde toegangsroute is goedgekeurd.",
   )
   await expect(restoredTopic).toContainText("Signalisatie werfroute plaatsen")
-  await navigateWithinApp(page, `/#/projects/${projectId}/budget`)
-  await expect(
-    page.getByText("Extra signalisatie en tijdelijke afscheiding"),
-  ).toBeVisible()
+  if (budgetEnabled) {
+    await navigateWithinApp(page, `/#/projects/${projectId}/budget`)
+    await expect(
+      page.getByText("Extra signalisatie en tijdelijke afscheiding"),
+    ).toBeVisible()
+  }
 
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })

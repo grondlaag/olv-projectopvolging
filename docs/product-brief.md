@@ -39,7 +39,6 @@ Projectcoördinatoren, projectmedewerkers en portfoliobeheerders moeten kunnen:
 - topics, actuele stand, updates en beslissingen opvolgen;
 - acties en wijzigingshistoriek beheren;
 - project- en portfolioplanning bekijken;
-- budgetfeiten en correcties opvolgen;
 - overleg, agenda en versievaste verslagen beheren;
 - de volledige gegevensset lokaal bewaren en opnieuw openen.
 
@@ -67,12 +66,11 @@ De hoofdnavigatie bevat:
 - Portfolio;
 - Acties;
 - Planning;
-- Budget;
 - Overleg;
 - Instellingen.
 
 Hashrouting ondersteunt GitHub Pages en rechtstreeks herstel van dossiercontext.
-Projectoverzicht, topics, journaal, planning en budget hebben stabiele routes
+Projectoverzicht, topics, journaal en planning hebben stabiele routes
 binnen dezelfde dossierkop. Globaal zoeken vindt projecten, topics, acties en
 overleg; resultaten openen het concrete record rechtstreeks.
 
@@ -83,7 +81,7 @@ De instellingenpagina beheert de echte domeinrecords:
 - algemeen: standaardvaluta en huidige actor;
 - hoofdstukken en clusters: aanmaken, bewerken en veilig deactiveren;
 - actoren: contact- en rolgegevens, actief/inactief;
-- keuzelijsten: projectfase, site, locatie, afdeling, budgetcategorie en
+- keuzelijsten: projectfase, site, locatie, afdeling en
   overlegtype;
 - gegevensbestand: bestandsstatus, recordaantal, openen en opslaan.
 
@@ -130,7 +128,9 @@ planningitems en mijlpalen, aandachtspunten en de zichtbare periode. De cijfers
 volgen de actieve portfoliofilters. Hoofdstuk, cluster, project en detailregels
 staan in één uitklapbare boom naast dezelfde Gantt-tijdslijn.
 
-## Budget
+## Historische budgetgegevens
+
+Sinds 14 december 2026 gebeurt de financiële opvolging buiten de app in Excel. De budgetpagina’s zijn uitgeschakeld. Bestaande bestanden behouden de financiële gegevens en de bijbehorende historiek. Vrije tekst, eigen velden en documenten blijven bruikbaar.
 
 Ieder BudgetRecord hoort bij één project en kan optioneel hetzelfde record aan
 een topic koppelen. Daardoor telt topicimpact nooit dubbel. Aggregaties zijn pure
@@ -213,7 +213,7 @@ topic, cluster of overleg worden alleen relevante contextacties aangeboden.
 Sneltoets `N` opent deze laag en `?` toont het compacte sneltoetsoverzicht.
 
 Recente project-, topic- en overlegdossiers staan onder **Snel bereikbaar** en
-kunnen lokaal als favoriet worden vastgezet. Acties, planning, budget en overleg
+kunnen lokaal als favoriet worden vastgezet. Acties, planning en overleg
 ondersteunen benoemde weergaven op basis van hun deelbare URL-filters. Sterke
 tabellen kunnen een lokale compacte dichtheid en relevante zichtbare kolommen
 bewaren. Deze persoonlijke werkruimtevoorkeuren zijn apparaatgebonden en maken
@@ -225,7 +225,7 @@ validatie en traceerbare historie als een individuele wijziging.
 
 Werkvlakken volgen progressive disclosure. Paginatitel, geselecteerd record,
 actuele stand, hoofdstatus, primaire actie en financiële kernfeiten blijven
-zichtbaar. Detailfilters, metadata, planning- en budgetdetails, overlegverleden,
+zichtbaar. Detailfilters, metadata, planningdetails, overlegverleden,
 actorbeheer en secundaire acties zijn samengevat en uitklapbaar. Updates,
 beslissingen en acties starten vanuit dezelfde compacte composer; er staat niet
 op elk scherm permanent een volledig formulier open.

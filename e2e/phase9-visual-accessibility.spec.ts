@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../src/config/features"
 import { resolve } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
 
@@ -144,12 +145,16 @@ test("fase 9 productiepreview blijft rustig, responsive en toetsenbordbruikbaar"
       route: "/#/planning",
       heading: "Planning",
     },
-    {
-      width: 1024,
-      name: "budget",
-      route: "/#/budget",
-      heading: "Budget",
-    },
+    ...(budgetEnabled
+      ? [
+          {
+            width: 1024,
+            name: "budget",
+            route: "/#/budget",
+            heading: "Budget",
+          },
+        ]
+      : []),
     {
       width: 768,
       name: "meetings",

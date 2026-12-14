@@ -73,11 +73,14 @@ export function prepareConversion(state: State, input: Conversion) {
         original.resourceAssignments,
         original.milestones,
       ].some((xs) => xs.some((x) => x.projectId === source.id)) ||
-      original.planning.some((x) => x.projectId === source.id && !x.topicId) ||
-      original.budgets.some((x) => x.projectId === source.id && !x.topicId)
+      original.planning.some((x) => x.projectId === source.id && !x.topicId)
     )
       throw Error(
-        "Dit project heeft eigen planning, capaciteit of budget. Verplaats die eerst afzonderlijk.",
+        "Dit project heeft eigen planning of capaciteit. Verplaats die eerst afzonderlijk.",
+      )
+    if (original.budgets.some((x) => x.projectId === source.id && !x.topicId))
+      throw Error(
+        "Dit project bevat historische financiële gegevens zonder topic. Bewaar het als afzonderlijk project.",
       )
     if (
       original.meetings.some(

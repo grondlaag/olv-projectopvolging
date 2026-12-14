@@ -174,7 +174,6 @@ Navigatie:
 - Portfolio;
 - Acties;
 - Planning;
-- Budget;
 - Overleg;
 - Instellingen.
 
@@ -401,7 +400,9 @@ uitklapbare boom in de vaste labelkolom van dezelfde Gantt. Er staat geen tweede
 hiërarchiepaneel boven de tijdslijn. De disclosure opent onderliggende regels;
 de recordnaam en de balk openen rechtstreeks het bronrecord.
 
-## Budget
+## Budget (uitgeschakeld)
+
+De onderstaande beschrijving geldt alleen bij heractivering. De huidige interface laat Budget weg in de navigatie, de dossiers, de topicdetails en de instellingen. Op mobiel blijft Overleg rechtstreeks bereikbaar.
 
 Bovenaan:
 
@@ -676,7 +677,7 @@ Op 390 × 844 moeten twaalf volledige projecten zichtbaar zijn.
   bij het downloadpictogram geeft aan dat er wijzigingen zijn.
 - Portfolio bevat de weergaven Bouwoverleg, Directie en Aandachtspunten.
   Aandachtspunten zet projecten met de meeste achterstallige acties bovenaan.
-  Teamplanning en Financieel openen de bestaande werkruimten.
+  Teamplanning opent de capaciteitsweergave.
 - Kolommen toont een doorzoekbare lijst. Aanvinken, slepen en vastzetten
   werken direct. Rechtsklik op een kolomkop voor sorteren, filteren, vastzetten,
   verbergen of een eigen veld. Herstel standaard herstelt de standaardkolommen,
@@ -718,7 +719,7 @@ selectie ontbreekt deze navigatiecontext.
 
 Het project opent in Journaal. De projectnaam en code blijven zichtbaar.
 De titel opent het projectformulier. Kies Acties of Overzicht voor het
-register en de projectvelden. Meer bevat Planning, Budget en Documenten.
+register en de projectvelden. Meer bevat Planning en Documenten.
 Op telefoons bevat de onderste balk Mijn werk, Portfolio, Acties, Overleg en
 Meer. De gekleurde stip op het OLV-menu geeft aan dat er nog een back-up
 nodig is. Via dit menu kan je het JSON-bestand downloaden.
@@ -759,6 +760,6 @@ Portfolio, project en overleg delen de bestandsknop en opslagactie. De projectna
 
 ## Werkbalk en filters van de overzichten
 
-De bovenste balk toont de modulenaam, de lokale hoofdactie en de globale bediening. Op een telefoon opent het vergrootglas de globale zoekopdracht. Het zoekveld onder de kengetallen doorzoekt alleen de huidige lijst. Bij Planning en Budget staat daar de projectkeuze. Extra criteria staan onder Filters. Actieve criteria blijven zichtbaar wanneer de gebruiker de filtersectie sluit.
+De bovenste balk toont de modulenaam, de lokale hoofdactie en de globale bediening. Op een telefoon opent het vergrootglas de globale zoekopdracht. Het zoekveld onder de kengetallen doorzoekt alleen de huidige lijst. Bij Planning staat daar de projectkeuze. Extra criteria staan onder Filters. Actieve criteria blijven zichtbaar wanneer de gebruiker de filtersectie sluit.
 
 Op smalle schermen staan de kengetallen in twee kolommen. De weergavekeuze schuift onder de zoekregel. Instellingen gebruikt een keuzelijst voor de categorie. De Gantt en brede tabellen mogen intern schuiven, de volledige pagina blijft binnen de schermbreedte.

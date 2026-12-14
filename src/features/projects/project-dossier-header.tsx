@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { InlineDate } from "./inline-date"
 import { useEffect, useState, type ReactNode } from "react"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
@@ -26,6 +27,9 @@ const tabs = {
   budget: "Budget",
   documents: "Documenten",
 }
+const visibleTabs = Object.entries(tabs).filter(
+  ([key]) => budgetEnabled || key !== "budget",
+)
 export type ProjectDossierTab = keyof typeof tabs
 function path(id: string, tab: string) {
   return "/projects/" + id + (tab === "journal" ? "" : "/" + tab)
@@ -227,7 +231,7 @@ export function ProjectDossierHeader({
         className="project-dossier-header__tabs workspace-tabs"
         aria-label="Projectdossierweergave"
       >
-        {Object.entries(tabs).map(([key, label]) => (
+        {visibleTabs.map(([key, label]) => (
           <Link
             key={key}
             state={location.state}
@@ -255,13 +259,11 @@ export function ProjectDossierHeader({
           <option value="" disabled>
             Meer
           </option>
-          {Object.entries(tabs)
-            .slice(3)
-            .map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
+          {visibleTabs.slice(3).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
         </select>
         {tools}
       </nav>

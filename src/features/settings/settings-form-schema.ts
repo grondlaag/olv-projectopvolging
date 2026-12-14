@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { z } from "zod"
 import { actorTypes, type UUID } from "../../domain"
 import { uuidSchema } from "../../validation"
@@ -9,7 +10,7 @@ import type {
   GeneralSettingsInput,
 } from "../../application/services"
 
-export const configurableChoiceLists = [
+const choiceLists = [
   { key: "project-phase", label: "Projectfase" },
   { key: "site", label: "Site" },
   { key: "location", label: "Locatie" },
@@ -18,6 +19,9 @@ export const configurableChoiceLists = [
   { key: "meeting-type", label: "Overlegtype" },
 ] as const
 
+export const configurableChoiceLists = choiceLists.filter(
+  (item) => budgetEnabled || item.key !== "budget-category",
+)
 const choiceListKeys = configurableChoiceLists.map((item) => item.key) as [
   (typeof configurableChoiceLists)[number]["key"],
   ...(typeof configurableChoiceLists)[number]["key"][],

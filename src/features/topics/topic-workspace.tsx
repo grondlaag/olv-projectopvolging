@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import {
   CustomFieldInputs,
   CustomFieldDetails,
@@ -397,13 +398,13 @@ export function TopicWorkspace({
   )
   const budgetRecords = useMemo(
     () =>
-      session && selected
+      budgetEnabled && session && selected
         ? (session.state.indices.budgetByTopic.get(selected.topic.id) ?? [])
         : [],
     [selected, session],
   )
   const budgetSummary = useMemo(
-    () => buildBudgetLedgerSummary(budgetRecords),
+    () => (budgetEnabled ? buildBudgetLedgerSummary(budgetRecords) : undefined),
     [budgetRecords],
   )
   const agendaScheduling = useMemo(
@@ -965,24 +966,26 @@ export function TopicWorkspace({
               )}
             </Collapsible>
 
-            <Collapsible
-              title="Budgetimpact"
-              summary={`${budgetSummary.recordCount} records`}
-            >
-              <strong>{budgetSummary.recordCount} gekoppelde records</strong>
-              <p>
-                {budgetSummary.recordCount
-                  ? `Netto meer/minwerk ${formatEuroCents(budgetSummary.changeOrderImpactCents)}. Overige netto-impact vereist nog een aggregatieregel.`
-                  : "Geen budgetimpact geregistreerd."}
-              </p>
-              {selected.topic.projectId ? (
-                <Link
-                  to={`/projects/${selected.topic.projectId}/budget?topicId=${selected.topic.id}`}
-                >
-                  Bekijk budgetitems
-                </Link>
-              ) : null}
-            </Collapsible>
+            {budgetSummary && (
+              <Collapsible
+                title="Budgetimpact"
+                summary={`${budgetSummary.recordCount} records`}
+              >
+                <strong>{budgetSummary.recordCount} gekoppelde records</strong>
+                <p>
+                  {budgetSummary.recordCount
+                    ? `Netto meer/minwerk ${formatEuroCents(budgetSummary.changeOrderImpactCents)}. Overige netto-impact vereist nog een aggregatieregel.`
+                    : "Geen budgetimpact geregistreerd."}
+                </p>
+                {selected.topic.projectId ? (
+                  <Link
+                    to={`/projects/${selected.topic.projectId}/budget?topicId=${selected.topic.id}`}
+                  >
+                    Bekijk budgetitems
+                  </Link>
+                ) : null}
+              </Collapsible>
+            )}
           </SidePanel>
         ) : null}
       </div>

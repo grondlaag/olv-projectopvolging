@@ -299,3 +299,7 @@ De synthetische tests in `src/tests/dossier-conversion.test.ts` controleren onde
 `e2e/workspace-hardening.spec.ts` controleert overzichten bij 1440, 768 en 390 pixels. De extra proef bij 320 pixels wist een actief filter, opent globaal zoeken, controleert de focus en het resultaat en zoekt een actor via de mobiele categorieknop. Controleer daarnaast de wissel tussen projectinspectie en Gantt na het laden van de editor.
 
 Gebruik voor een snelheidsvergelijking de synthetische gegevens uit `scripts/performance-audit.ts`. Wissel de oude en de nieuwe zoekfunctie af in hetzelfde proces, sla twee opwarmrondes over en vergelijk de mediaan van zeven metingen. Controleer dat de volledige resultaten en hun volgorde overeenkomen. Vergelijk zowel een brede term (`project`, 18 treffers met de standaardlimiet) als een specifieke code (`TOP-500-10`, 8 treffers). Tel voor de initiële JavaScript-grootte de onbewerkte bytes van de scripts en modulepreloads uit de gebouwde index.
+
+## Budget uitgeschakeld · 14 december 2026
+
+De productieproef in `e2e/phase7-budget.spec.ts` opent een synthetisch bestand met een topicgebonden bedrag, een extra veld en een correctie. Ze controleert oude adressen, de projecttabs, het overzicht en het mobiele menu. Na export moeten zowel de records als de mutaties ongewijzigd zijn. De domein- en importtests blijven actief. De geïsoleerde tests van de budgetpagina’s zetten de schakelaar lokaal aan.

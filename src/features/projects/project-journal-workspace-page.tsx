@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { ProjectEntry } from "./project-entry"
 import { Register, Documents } from "./project-register"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
@@ -49,7 +50,9 @@ function Dashboard({
   const state = useAppStore((store) => store.session!.state)
   const projectId = workspace.project.id
   const location = useLocation()
-  const budget = buildProjectBudgetModel(state, projectId)
+  const budget = budgetEnabled
+    ? buildProjectBudgetModel(state, projectId)
+    : undefined
   const meetings = (state.indices.meetingsByProject.get(projectId) ?? [])
     .filter(
       (meeting) => meeting.audit.active && meeting.date >= todayAsLocalDate(),
@@ -243,31 +246,33 @@ function Dashboard({
               Volledige planning
             </Link>
           </section>
-          <section className="project-dashboard__section">
-            <h2>Budgetfeiten</h2>
-            {budget?.records.length ? (
-              <ul>
-                {[...budget.summary.typeTotals.values()]
-                  .filter((item) => item.recordCount)
-                  .map((item) => (
-                    <li key={item.type}>
-                      <Link to={`/projects/${projectId}/budget`}>
-                        {item.type}
-                      </Link>
-                      <small>
-                        {formatEuroCents(item.amountCents)} · {item.recordCount}{" "}
-                        records
-                      </small>
-                    </li>
-                  ))}
-              </ul>
-            ) : (
-              <p>Nog geen budgetrecords.</p>
-            )}
-            <Link to={`/projects/${projectId}/budget`}>
-              Budget en mutatiehistoriek
-            </Link>
-          </section>
+          {budgetEnabled && (
+            <section className="project-dashboard__section">
+              <h2>Budgetfeiten</h2>
+              {budget?.records.length ? (
+                <ul>
+                  {[...budget.summary.typeTotals.values()]
+                    .filter((item) => item.recordCount)
+                    .map((item) => (
+                      <li key={item.type}>
+                        <Link to={`/projects/${projectId}/budget`}>
+                          {item.type}
+                        </Link>
+                        <small>
+                          {formatEuroCents(item.amountCents)} ·{" "}
+                          {item.recordCount} records
+                        </small>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p>Nog geen budgetrecords.</p>
+              )}
+              <Link to={`/projects/${projectId}/budget`}>
+                Budget en mutatiehistoriek
+              </Link>
+            </section>
+          )}
           <section className="project-dashboard__section">
             <h2>Bewijs en bestanden</h2>
             <RecordInspectorTrigger type="file" id={projectId}>

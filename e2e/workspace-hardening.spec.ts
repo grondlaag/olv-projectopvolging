@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../src/config/features"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
@@ -43,7 +44,7 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
       "portfolio",
       "actions",
       "planning",
-      "budget",
+      ...(budgetEnabled ? ["budget"] : []),
       "meetings",
       "settings",
       `projects/${project.id}/journal`,

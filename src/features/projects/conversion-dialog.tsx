@@ -1,3 +1,4 @@
+import { budgetEnabled } from "../../config/features"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
@@ -169,8 +170,12 @@ export function ConversionDialog({
             </strong>
             <p>
               {plan.topics} bestaande topics · {plan.contributions} updates en
-              acties · {plan.planning} planningsregels · {plan.budgets}{" "}
-              budgetregels
+              acties · {plan.planning} planningsregels
+              {budgetEnabled
+                ? ` · ${plan.budgets} budgetregels`
+                : plan.budgets
+                  ? " · gekoppelde historische gegevens verhuizen mee"
+                  : ""}
             </p>
             {plan.changedCodes.length > 0 && (
               <p>

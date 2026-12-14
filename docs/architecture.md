@@ -382,3 +382,7 @@ De hashroute voor Acties gebruikt scope=mine voor de persoonlijke lijst, groep=e
 Dashboard en register gebruiken de persoonlijke periodes uit `action-query.ts`. De parameter `timing` in de hashroute bewaart de selectie bij navigatie. De lokale datum wordt vernieuwd na middernacht en bij terugkeer naar de pagina. Later deze week loopt van morgen tot en met zondag. Wacht op beslissing is onafhankelijk van de deadline.
 
 Zie [ADR-027](decisions/ADR-027-actie-op-agenda.md) voor de relatie tussen actie, agendapunt en definitief verslag.
+
+## Herbouw op een afzonderlijke ontwikkeltak
+
+Bovenstaande beschrijving betreft versie 1. [ADR-030](decisions/ADR-030-nieuwe-werkruimte.md) beschrijft de aparte journaalkern van versie 2, de lege start en de volgorde van de herbouw. De bestaande productierouter laadt die kern niet.

@@ -329,3 +329,7 @@ De productieproef in `e2e/phase7-budget.spec.ts` opent een synthetisch bestand m
 ## Opvolgacties na de agenda
 
 De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties voor twee verantwoordelijken in agenda en verslag. Een vierde actie is uitgevinkt. De test controleert de positie van de voortgangsnotitie en de gedeelde inhoud voor pdf en Outlook. De browserproef in `meeting-journal-layout.spec.ts` controleert de plaats onder de agenda en de selectie op verschillende schermbreedtes.
+
+## Nieuwe werkruimte v2
+
+`src/v2/application/workspace.test.ts` test zonder een bestaand gegevensbestand de standaardstructuur, actieopvolging per persoon, bewerken, verplaatsen, versieconflicten, ongeldige koppelingen en behoud van historische inhoud. Deze proeven controleren de kern in het geheugen. De browserproeven controleren voorlopig versie 1.

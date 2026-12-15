@@ -166,7 +166,7 @@
 }
 .org-map {
   position: absolute;
-  bottom: 15px;
+  bottom: 58px;
   right: 18px;
   width: 118px;
   height: 78px;
@@ -197,4 +197,167 @@
 }
 .org-list .org-title small {
   margin-right: 5px;
+}
+.app-shell .settings-page.workspace-page {
+  max-width: 1180px;
+  width: 100%;
+  margin-inline: auto;
+  gap: 12px;
+  min-width: 0;
+}
+.settings-page.workspace-page :is(.settings-tabs, .settings-picker) {
+  position: sticky;
+  top: var(--header-height, 48px);
+  background: white;
+  z-index: 9;
+  box-shadow: 0 3px 4px #00000005;
+}
+#view-list .mode-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+#view-list .mode-buttons button {
+  text-align: left;
+  padding: 6px 9px;
+}
+.org-stage,
+.org-row {
+  position: relative;
+}
+.org .org-bar {
+  padding: 8px;
+  gap: 6px;
+}
+.org-bar strong {
+  margin-inline: 4px;
+}
+.org .org-bar input[type="search"] {
+  max-width: 250px;
+}
+.org .org-bar select[aria-label="Weergave"] {
+  background: #f9f8f3;
+  font-weight: 600;
+}
+.org-zoom {
+  position: absolute;
+  display: flex;
+  bottom: 12px;
+  right: 12px;
+  z-index: 2;
+  box-shadow: 0 1px 5px #0002;
+  background: white;
+  border-radius: 6px;
+  max-width: 95%;
+  flex-wrap: wrap;
+}
+.org .org-zoom button {
+  border: 0;
+}
+.org .org-row .org-between {
+  position: absolute;
+  top: -8px;
+  height: 16px;
+  min-height: 0;
+  left: 1px;
+  width: 22px;
+  padding: 0;
+  z-index: 1;
+  opacity: 0;
+  border: 0;
+  background: var(--color-accent);
+  line-height: 16px;
+}
+.org .org-row:hover .org-between,
+.org .org-between:focus-visible {
+  opacity: 1;
+}
+.org-list {
+  padding: 9px 0 10px 20px;
+}
+.org-inline {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.org .org-inline :is(input, select) {
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 6px;
+}
+.org .org-inline input {
+  flex: 1;
+  width: 100%;
+}
+.org-graph .org-inline {
+  flex-direction: column;
+  gap: 3px;
+}
+.org-graph .org-inline select {
+  align-self: start;
+}
+.org .org-panel {
+  background: white;
+  border-left: var(--border-thin);
+  box-shadow: -5px 0 16px #0001;
+}
+.org-panel form,
+.org-panel label {
+  display: grid;
+  gap: 6px;
+}
+.org-panel form,
+.org-actions {
+  padding: 16px;
+  gap: 12px;
+}
+.org-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: var(--border-thin);
+}
+.org-panel button[type="submit"] {
+  background: var(--color-accent);
+  font-weight: 600;
+}
+.sheet > .org {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.sheet .org-graph {
+  height: calc(100dvh - 194px);
+}
+.sheet .org-list {
+  max-height: none;
+}
+.org .org-root {
+  font-size: 11px;
+  padding: 4px 10px;
+}
+@media (hover: none) {
+  .org .org-row .org-between {
+    opacity: 1;
+    background: white;
+  }
+}
+@media (max-width: 640px) {
+  .org .org-bar {
+    padding: 5px;
+    gap: 4px;
+  }
+  .org-bar strong {
+    display: none;
+  }
+  .org .org-bar input[type="search"] {
+    max-width: 150px;
+  }
+  .org .org-bar :is(button, select) {
+    padding-inline: 6px;
+  }
+  .org-graph .org-inline input {
+    box-sizing: border-box;
+  }
 }

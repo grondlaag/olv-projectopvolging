@@ -165,7 +165,7 @@ export function PortfolioViewControls({
               })
             }
           >
-            <option value="hierarchy">Hoofdstuk en cluster</option>
+            <option value="hierarchy">Projectstructuur</option>
             <option value="none">Geen groepering</option>
           </select>
         </label>

@@ -127,3 +127,90 @@ export function retireGroup(state: State, id: UUID, target: UUID | null) {
   validateGroups(next.records)
   return next
 }
+
+export function projectInGroup(
+  state: State,
+  parent: UUID | null,
+  title: string,
+) {
+  const next = parent ? state : ensureInboxChapter(state).state
+  const group = parent
+    ? groupsOf(next.records).get(parent)
+    : next.records.chapters.find((g) => g.code === "H-000" && g.audit.active)
+  if (!group?.audit.active) throw Error("Kies een actieve groep.")
+  const codes = new Set(next.records.projects.map((p) => p.code.toUpperCase()))
+  let i = 1
+  while (codes.has("P-" + String(i).padStart(3, "0"))) i++
+  return new ProjectManagementService().createProject(next, {
+    ...(isCluster(group)
+      ? { chapterId: group.chapterId, clusterId: group.id }
+      : { chapterId: group.id }),
+    code: "P-" + String(i).padStart(3, "0"),
+    title: title.trim(),
+    description: "",
+    status: "Idee",
+    phase: "",
+  })
+}
+export function renameNode(
+  state: State,
+  id: UUID,
+  title: string,
+  code: string,
+) {
+  if (!title.trim() || !code.trim())
+    throw Error("Naam en nummer zijn verplicht.")
+  const project = state.indices.projectById.get(id)
+  if (!project) return editGroup(state, title, null, id, code)
+  if (
+    state.records.projects.some(
+      (p) => p.id !== id && p.code.toLowerCase() === code.trim().toLowerCase(),
+    )
+  )
+    throw Error("Dit projectnummer bestaat al.")
+  return new ProjectManagementService().updateProject(state, id, {
+    ...project,
+    title,
+    code,
+  }).state
+}
+export function orderBefore(
+  state: State,
+  id: UUID,
+  parent: UUID | null,
+  before?: UUID,
+) {
+  const records = cloneDomainCollections(state.records)
+  const general = records.chapters.find((g) => g.code === "H-000")?.id
+  const nodes = [
+    ...[...groupsOf(records).values()]
+      .filter((g) => g.id !== general && groupParent(g) === parent)
+      .map((g) => ({
+        id: g.id,
+        n: g.order,
+        set: (i: number) => {
+          g.order = i
+        },
+      })),
+    ...records.projects
+      .filter(
+        (p) =>
+          (p.clusterId ?? (p.chapterId === general ? null : p.chapterId)) ===
+          parent,
+      )
+      .map((p) => ({
+        id: p.id,
+        n: p.structureOrder ?? Infinity,
+        set: (i: number) => {
+          p.structureOrder = i
+        },
+      })),
+  ]
+  const moved = nodes.find((x) => x.id === id)
+  if (!moved) throw Error("Bestemming niet gevonden.")
+  const others = nodes.filter((x) => x !== moved).sort((a, b) => a.n - b.n)
+  const at = others.findIndex((x) => x.id === before)
+  others.splice(at < 0 ? others.length : at, 0, moved)
+  others.forEach((x, i) => x.set(i + 1))
+  return finish(records)
+}

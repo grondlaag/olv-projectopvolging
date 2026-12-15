@@ -37,27 +37,19 @@ import { useEscapeKey } from "../../design-system/patterns"
 import {
   actorTypes,
   type Actor,
-  type Chapter,
   type ChoiceList,
-  type Cluster,
   type UUID,
 } from "../../domain"
 import {
   actorSettingsInput,
   actorSettingsSchema,
-  chapterSettingsInput,
-  chapterSettingsSchema,
   choiceSettingsInput,
   choiceSettingsSchema,
-  clusterSettingsInput,
-  clusterSettingsSchema,
   configurableChoiceLists,
   generalSettingsInput,
   generalSettingsSchema,
   type ActorSettingsValues,
-  type ChapterSettingsValues,
   type ChoiceSettingsValues,
-  type ClusterSettingsValues,
   type GeneralSettingsValues,
 } from "./settings-form-schema"
 import "./settings-page.css"
@@ -68,13 +60,10 @@ const service = new SettingsManagementService()
 type SettingsTab =
   "general" | "structure" | "actors" | "choices" | "fields" | "data"
 type Editor =
-  | { kind: "chapter"; id?: UUID }
-  | { kind: "cluster"; id?: UUID; chapterId?: UUID }
-  | { kind: "actor"; id?: UUID }
-  | { kind: "choice"; id?: UUID; listKey?: string }
+  { kind: "actor"; id?: UUID } | { kind: "choice"; id?: UUID; listKey?: string }
 
 const tabs: readonly { key: SettingsTab; label: string }[] = [
-  { key: "structure", label: "Hoofdstukken en clusters" },
+  { key: "structure", label: "Structuur" },
   { key: "actors", label: "Actoren" },
   { key: "general", label: "Algemeen" },
   { key: "choices", label: "Keuzelijsten" },
@@ -142,232 +131,6 @@ function FormActions({
         Annuleren
       </Button>
     </div>
-  )
-}
-
-function ChapterForm({
-  record,
-  onClose,
-}: {
-  record?: Chapter | undefined
-  onClose: () => void
-}) {
-  const customState = useAppStore((s) => s.session!.state)
-  const [customValues, setCustomValues] = useState<CustomFieldValues>(
-    record?.customFields ?? {},
-  )
-  const [customError, setCustomError] = useState("")
-  const replaceDomainState = useAppStore((state) => state.replaceDomainState)
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors },
-  } = useForm<ChapterSettingsValues>({
-    defaultValues: record
-      ? { code: record.code, title: record.title, active: record.audit.active }
-      : { code: "", title: "", active: true },
-  })
-  const submit = handleSubmit((values) => {
-    const parsed = chapterSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
-    const state = useAppStore.getState().session?.state
-    if (!state) return
-    try {
-      const result = record
-        ? service.updateChapter(
-            state,
-            record.id,
-            chapterSettingsInput(parsed.data),
-          )
-        : service.createChapter(state, chapterSettingsInput(parsed.data))
-      replaceDomainState(
-        fieldsFor(result.state.records, "chapters").length
-          ? saveCustomValues(
-              result.state,
-              "chapters",
-              result.record.id,
-              customValues,
-            )
-          : result.state,
-      )
-      onClose()
-    } catch (error) {
-      mutationError(error, setError)
-      if (!(error instanceof SettingsManagementError))
-        setCustomError(
-          error instanceof Error ? error.message : "Opslaan mislukt.",
-        )
-    }
-  })
-  return (
-    <form
-      className="settings-form"
-      onSubmit={(event) => void submit(event)}
-      noValidate
-    >
-      <label>
-        <span>Code</span>
-        <input {...register("code")} aria-invalid={Boolean(errors.code)} />
-        {errors.code ? <small role="alert">{errors.code.message}</small> : null}
-      </label>
-      <label>
-        <span>Titel</span>
-        <input {...register("title")} aria-invalid={Boolean(errors.title)} />
-        {errors.title ? (
-          <small role="alert">{errors.title.message}</small>
-        ) : null}
-      </label>
-      <label className="settings-form__checkbox">
-        <input type="checkbox" {...register("active")} />
-        <span>Hoofdstuk is actief</span>
-        {errors.active ? (
-          <small role="alert">{errors.active.message}</small>
-        ) : null}
-      </label>
-      <CustomFieldInputs
-        fields={fieldsFor(customState.records, "chapters")}
-        values={customValues}
-        onChange={setCustomValues}
-      />
-      {customError ? <p role="alert">{customError}</p> : null}
-      <FormActions
-        label={record ? "Hoofdstuk bijwerken" : "Hoofdstuk toevoegen"}
-        onClose={onClose}
-      />
-    </form>
-  )
-}
-
-function ClusterForm({
-  record,
-  initialChapterId,
-  onClose,
-}: {
-  record?: Cluster | undefined
-  initialChapterId?: UUID | undefined
-  onClose: () => void
-}) {
-  const session = useAppStore((state) => state.session)!
-  const customState = useAppStore((s) => s.session!.state)
-  const [customValues, setCustomValues] = useState<CustomFieldValues>(
-    record?.customFields ?? {},
-  )
-  const [customError, setCustomError] = useState("")
-  const replaceDomainState = useAppStore((state) => state.replaceDomainState)
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors },
-  } = useForm<ClusterSettingsValues>({
-    defaultValues: record
-      ? {
-          chapterId: record.chapterId,
-          code: record.code,
-          title: record.title,
-          description: record.description,
-          active: record.audit.active,
-        }
-      : {
-          chapterId: initialChapterId ?? "",
-          code: "",
-          title: "",
-          description: "",
-          active: true,
-        },
-  })
-  const submit = handleSubmit((values) => {
-    const parsed = clusterSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
-    const state = useAppStore.getState().session?.state
-    if (!state) return
-    try {
-      const result = record
-        ? service.updateCluster(
-            state,
-            record.id,
-            clusterSettingsInput(parsed.data),
-          )
-        : service.createCluster(state, clusterSettingsInput(parsed.data))
-      replaceDomainState(
-        fieldsFor(result.state.records, "clusters").length
-          ? saveCustomValues(
-              result.state,
-              "clusters",
-              result.record.id,
-              customValues,
-            )
-          : result.state,
-      )
-      onClose()
-    } catch (error) {
-      mutationError(error, setError)
-      if (!(error instanceof SettingsManagementError))
-        setCustomError(
-          error instanceof Error ? error.message : "Opslaan mislukt.",
-        )
-    }
-  })
-  return (
-    <form
-      className="settings-form"
-      onSubmit={(event) => void submit(event)}
-      noValidate
-    >
-      <SearchableSelect
-        label="Hoofdstuk"
-        emptyLabel="Kies een hoofdstuk"
-        options={session.state.records.chapters
-          .filter((item) => item.audit.active || item.id === record?.chapterId)
-          .sort((a, b) => a.order - b.order)
-          .map((item) => ({
-            value: item.id,
-            label: `${item.code} · ${item.title}`,
-          }))}
-        error={
-          errors.chapterId ? (
-            <small role="alert">{errors.chapterId.message}</small>
-          ) : null
-        }
-        {...register("chapterId")}
-      />
-      <label>
-        <span>Code</span>
-        <input {...register("code")} aria-invalid={Boolean(errors.code)} />
-        {errors.code ? <small role="alert">{errors.code.message}</small> : null}
-      </label>
-      <label>
-        <span>Naam</span>
-        <input {...register("title")} aria-invalid={Boolean(errors.title)} />
-        {errors.title ? (
-          <small role="alert">{errors.title.message}</small>
-        ) : null}
-      </label>
-      <label>
-        <span>
-          Omschrijving <em>optioneel</em>
-        </span>
-        <textarea rows={4} {...register("description")} />
-      </label>
-      <label className="settings-form__checkbox">
-        <input type="checkbox" {...register("active")} />
-        <span>Cluster is actief</span>
-        {errors.active ? (
-          <small role="alert">{errors.active.message}</small>
-        ) : null}
-      </label>
-      <CustomFieldInputs
-        fields={fieldsFor(customState.records, "clusters")}
-        values={customValues}
-        onChange={setCustomValues}
-      />
-      {customError ? <p role="alert">{customError}</p> : null}
-      <FormActions
-        label={record ? "Cluster bijwerken" : "Cluster toevoegen"}
-        onClose={onClose}
-      />
-    </form>
   )
 }
 
@@ -719,10 +482,7 @@ export function SettingsPage() {
 
   const resolvedEditor = useMemo(() => {
     if (!session || !editor?.id) return undefined
-    if (editor.kind === "chapter")
-      return session.state.indices.chapterById.get(editor.id)
-    if (editor.kind === "cluster")
-      return session.state.indices.clusterById.get(editor.id)
+
     if (editor.kind === "actor")
       return session.state.indices.actorById.get(editor.id)
     return session.state.records.choiceLists.find(
@@ -751,12 +511,6 @@ export function SettingsPage() {
     )
   }
 
-  const chapters = [...session.state.records.chapters].sort(
-    (a, b) => a.order - b.order,
-  )
-  const clusters = [...session.state.records.clusters].sort(
-    (a, b) => a.order - b.order,
-  )
   const actors = [...session.state.records.actors].sort((a, b) =>
     a.displayName.localeCompare(b.displayName, "nl"),
   )
@@ -822,118 +576,6 @@ export function SettingsPage() {
             <StructureExplorer
               rows={buildPortfolioRows(session.state, todayAsLocalDate())}
             />
-            <details open={tab === "structure" && requestedTab === "structure"}>
-              <summary>Hoofdstukken en clusters beheren</summary>
-              <section
-                className="settings-section"
-                aria-labelledby="chapters-title"
-              >
-                <div className="settings-section__heading">
-                  <div>
-                    <p>Portfoliohiërarchie</p>
-                    <h2 id="chapters-title">Hoofdstukken</h2>
-                  </div>
-                  <Button onClick={() => setEditor({ kind: "chapter" })}>
-                    + Hoofdstuk
-                  </Button>
-                </div>
-                <div className="settings-list">
-                  {!chapters.length && (
-                    <p>
-                      Nog geen hoofdstukken. Kies + Hoofdstuk om je eigen
-                      indeling te maken.
-                    </p>
-                  )}
-                  {chapters.map((chapter) => (
-                    <article key={chapter.id}>
-                      <div>
-                        <strong>
-                          {chapter.code} · {chapter.title}
-                        </strong>
-                        <span>
-                          {
-                            clusters.filter(
-                              (item) => item.chapterId === chapter.id,
-                            ).length
-                          }{" "}
-                          clusters
-                        </span>
-                      </div>
-                      <Badge
-                        tone={chapter.audit.active ? "success" : "neutral"}
-                      >
-                        {chapter.audit.active ? "Actief" : "Inactief"}
-                      </Badge>
-                      <Button
-                        variant="tertiary"
-                        onClick={() =>
-                          setEditor({ kind: "chapter", id: chapter.id })
-                        }
-                      >
-                        Bewerken
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          setEditor({ kind: "cluster", chapterId: chapter.id })
-                        }
-                      >
-                        + Cluster
-                      </Button>
-                    </article>
-                  ))}
-                </div>
-              </section>
-              <section
-                className="settings-section"
-                aria-labelledby="clusters-title"
-              >
-                <div className="settings-section__heading">
-                  <div>
-                    <p>Projectgroepering</p>
-                    <h2 id="clusters-title">Clusters</h2>
-                  </div>
-                  <Button onClick={() => setEditor({ kind: "cluster" })}>
-                    + Cluster
-                  </Button>
-                </div>
-                {clusters.length ? (
-                  <div className="settings-list">
-                    {clusters.map((cluster) => (
-                      <article key={cluster.id}>
-                        <div>
-                          <strong>
-                            {cluster.code} · {cluster.title}
-                          </strong>
-                          <span>
-                            {session.state.indices.chapterById.get(
-                              cluster.chapterId,
-                            )?.title ?? "Onbekend hoofdstuk"}
-                          </span>
-                        </div>
-                        <Badge
-                          tone={cluster.audit.active ? "success" : "neutral"}
-                        >
-                          {cluster.audit.active ? "Actief" : "Inactief"}
-                        </Badge>
-                        <Button
-                          variant="tertiary"
-                          onClick={() =>
-                            setEditor({ kind: "cluster", id: cluster.id })
-                          }
-                        >
-                          Bewerken
-                        </Button>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="settings-empty">
-                    Nog geen clusters. Voeg ze toe onder het juiste hoofdstuk.
-                  </p>
-                )}
-              </section>
-            </details>
           </div>
           <div id="settings-actors">
             <section
@@ -1154,37 +796,16 @@ export function SettingsPage() {
           <SettingsDrawer
             eyebrow={editor.id ? "Record bewerken" : "Nieuw record"}
             title={
-              editor.kind === "chapter"
+              editor.kind === "actor"
                 ? editor.id
-                  ? "Hoofdstuk bewerken"
-                  : "Nieuw hoofdstuk"
-                : editor.kind === "cluster"
-                  ? editor.id
-                    ? "Cluster bewerken"
-                    : "Nieuwe cluster"
-                  : editor.kind === "actor"
-                    ? editor.id
-                      ? "Actor bewerken"
-                      : "Nieuwe actor"
-                    : editor.id
-                      ? "Keuzewaarde bewerken"
-                      : "Nieuwe keuzewaarde"
+                  ? "Actor bewerken"
+                  : "Nieuwe actor"
+                : editor.id
+                  ? "Keuzewaarde bewerken"
+                  : "Nieuwe keuzewaarde"
             }
             onClose={() => setEditor(undefined)}
           >
-            {editor.kind === "chapter" ? (
-              <ChapterForm
-                record={resolvedEditor as Chapter | undefined}
-                onClose={() => setEditor(undefined)}
-              />
-            ) : null}
-            {editor.kind === "cluster" ? (
-              <ClusterForm
-                record={resolvedEditor as Cluster | undefined}
-                initialChapterId={editor.chapterId}
-                onClose={() => setEditor(undefined)}
-              />
-            ) : null}
             {editor.kind === "actor" ? (
               <ActorForm
                 record={resolvedEditor as Actor | undefined}

@@ -607,66 +607,99 @@ export function ProjectEditor({
               <span>02</span>
               <div>
                 <h2 id="project-context">Organisatie en context</h2>
-                <p>
-                  Structureer het project zonder een cluster verplicht te maken.
-                </p>
               </div>
             </div>
             <div className="project-form__grid">
-              <SearchableSelect
-                label="Hoofdstuk"
-                emptyLabel="Kies een hoofdstuk"
-                options={session.state.records.chapters
-                  .filter(
-                    (chapter) =>
-                      chapter.audit.active || chapter.id === project?.chapterId,
-                  )
-                  .sort((left, right) => left.order - right.order)
-                  .map((chapter) => ({
-                    value: chapter.id,
-                    label: `${chapter.code} · ${chapter.title}`,
-                  }))}
-                action={
-                  <Button
-                    variant="tertiary"
-                    onClick={() => setInlinePanel("chapter")}
+              {isPanel && project ? (
+                <label className="project-form__full">
+                  Groep
+                  <select
+                    value={clusterId || chapterId}
+                    onChange={(e) => {
+                      const id = e.target.value as UUID
+                      const c = session.state.indices.clusterById.get(id)
+                      setValue("chapterId", c?.chapterId ?? id, {
+                        shouldDirty: true,
+                      })
+                      setValue("clusterId", c?.id ?? "", { shouldDirty: true })
+                    }}
                   >
-                    + Nieuw hoofdstuk
-                  </Button>
-                }
-                aria-invalid={Boolean(errors.chapterId)}
-                error={
-                  errors.chapterId ? (
-                    <small role="alert">{errors.chapterId.message}</small>
-                  ) : null
-                }
-                {...register("chapterId")}
-              />
-              <SearchableSelect
-                label="Cluster (optioneel)"
-                emptyLabel="Zonder cluster"
-                options={clusters.map((cluster) => ({
-                  value: cluster.id,
-                  label: `${cluster.code} · ${cluster.title}`,
-                }))}
-                disabled={!chapterId}
-                action={
-                  <Button
-                    variant="tertiary"
+                    {[
+                      ...session.state.records.chapters,
+                      ...session.state.records.clusters,
+                    ]
+                      .filter(
+                        (g) =>
+                          g.audit.active || g.id === (clusterId || chapterId),
+                      )
+                      .map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.code === "H-000"
+                            ? "Hoogste niveau"
+                            : g.code + " · " + g.title}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              ) : (
+                <>
+                  <SearchableSelect
+                    label="Hoofdstuk"
+                    emptyLabel="Kies een hoofdstuk"
+                    options={session.state.records.chapters
+                      .filter(
+                        (chapter) =>
+                          chapter.audit.active ||
+                          chapter.id === project?.chapterId,
+                      )
+                      .sort((left, right) => left.order - right.order)
+                      .map((chapter) => ({
+                        value: chapter.id,
+                        label: `${chapter.code} · ${chapter.title}`,
+                      }))}
+                    action={
+                      <Button
+                        variant="tertiary"
+                        onClick={() => setInlinePanel("chapter")}
+                      >
+                        + Nieuw hoofdstuk
+                      </Button>
+                    }
+                    aria-invalid={Boolean(errors.chapterId)}
+                    error={
+                      errors.chapterId ? (
+                        <small role="alert">{errors.chapterId.message}</small>
+                      ) : null
+                    }
+                    {...register("chapterId")}
+                  />
+                  <SearchableSelect
+                    label="Cluster (optioneel)"
+                    emptyLabel="Zonder cluster"
+                    options={clusters.map((cluster) => ({
+                      value: cluster.id,
+                      label: `${cluster.code} · ${cluster.title}`,
+                    }))}
                     disabled={!chapterId}
-                    onClick={() => setInlinePanel("cluster")}
-                  >
-                    + Nieuwe cluster
-                  </Button>
-                }
-                aria-invalid={Boolean(errors.clusterId)}
-                error={
-                  errors.clusterId ? (
-                    <small role="alert">{errors.clusterId.message}</small>
-                  ) : null
-                }
-                {...register("clusterId")}
-              />
+                    action={
+                      <Button
+                        variant="tertiary"
+                        disabled={!chapterId}
+                        onClick={() => setInlinePanel("cluster")}
+                      >
+                        + Nieuwe cluster
+                      </Button>
+                    }
+                    aria-invalid={Boolean(errors.clusterId)}
+                    error={
+                      errors.clusterId ? (
+                        <small role="alert">{errors.clusterId.message}</small>
+                      ) : null
+                    }
+                    {...register("clusterId")}
+                  />
+                </>
+              )}
               <div className="project-form__full">
                 <SearchableSelect
                   label="Projectcoördinator (optioneel)"

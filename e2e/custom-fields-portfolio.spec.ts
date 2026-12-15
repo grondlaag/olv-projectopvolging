@@ -14,12 +14,10 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Leeg starten in Instellingen" })
     .click()
-  await page.getByRole("tab", { name: "Hoofdstukken en clusters" }).click()
-  await page.getByRole("button", { name: "+ Hoofdstuk" }).click()
-  const chapter = page.getByRole("dialog", { name: "Nieuw hoofdstuk" })
-  await chapter.getByLabel("Code", { exact: true }).fill("H1")
-  await chapter.getByLabel("Titel", { exact: true }).fill("Zorg en werking")
-  await chapter.getByRole("button", { name: "Hoofdstuk toevoegen" }).click()
+  await page.getByRole("tab", { name: "Structuur" }).click()
+  await page.getByText("＋ Groep", { exact: true }).click()
+  await page.getByLabel("Groepsnaam").fill("Zorg en werking")
+  await page.getByLabel("Groepsnaam").press("Enter")
   await page.getByRole("tab", { name: "Actoren", exact: true }).click()
   await page.getByRole("button", { name: "+ Actor", exact: true }).click()
   await page
@@ -56,7 +54,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page.getByLabel("Titel", { exact: true }).fill("Veldentest")
   await page
     .getByLabel("Hoofdstuk", { exact: true })
-    .selectOption({ label: "H1 · Zorg en werking" })
+    .selectOption({ label: "G-1 · Zorg en werking" })
   await page.getByLabel("Fase", { exact: true }).fill("Initiatie")
   await page.getByLabel("Begrotingscode", { exact: true }).fill("001-AB")
   await page

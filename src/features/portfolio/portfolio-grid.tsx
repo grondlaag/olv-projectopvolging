@@ -1,3 +1,5 @@
+import { groupsOf, groupParent } from "../../application/services/group-tree"
+import { StructureExplorer } from "../structure/explorer"
 import { budgetEnabled } from "../../config/features"
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
@@ -27,10 +29,7 @@ import {
   type CustomFieldType,
 } from "../../domain"
 import { columnValue } from "../../application/queries/custom-portfolio-query"
-import {
-  groupPortfolioRows,
-  type PortfolioProjectRow as Row,
-} from "../../application/queries"
+import { type PortfolioProjectRow as Row } from "../../application/queries"
 import {
   editPortfolio,
   editable,
@@ -71,6 +70,7 @@ interface Props {
 }
 type Cell = { id: UUID; key: string }
 type Section = {
+  depth: number
   kind: "chapter" | "cluster"
   id: string
   title: string
@@ -297,29 +297,49 @@ export function PortfolioGrid({
     for (const row of items) lines.push({ kind: "project", row })
   }
   if (view.grouping === "none") projects(filtered)
-  else
-    for (const { chapter, clusters } of groupPortfolioRows(filtered, true)) {
-      lines.push({
-        kind: "chapter",
-        id: chapter.id,
-        code: chapter.code,
-        title: chapter.title,
-        rows: clusters.flatMap((c) => c.projects),
-      })
-      if (!expanded(chapter.id, 2)) continue
-      for (const c of clusters) {
-        const id = chapter.id + "/" + c.id
-        lines.push({
-          kind: "cluster",
-          id,
-          title: c.title,
-          code: c.cluster?.code ?? "",
-          rows: c.projects,
-          ...(c.cluster ? { link: "/clusters/" + c.id } : {}),
-        })
-        if (expanded(id, 3)) projects(c.projects)
+  else {
+    const groups = groupsOf(state.records)
+    const branches = new Map<UUID | null, UUID[]>()
+    const direct = new Map<UUID | null, Row[]>()
+    const totals = new Map<UUID, Row[]>()
+    for (const row of filtered) {
+      let id: UUID | null = row.project.clusterId ?? row.project.chapterId
+      if (groups.get(id)?.code === "H-000") id = null
+      if (!direct.has(id)) direct.set(id, [])
+      direct.get(id)!.push(row)
+      for (let depth = 0; id && depth < 6; depth++) {
+        const g = groups.get(id)
+        if (!g) break
+        const parent: UUID | null = groupParent(g)
+        if (!totals.has(id)) {
+          totals.set(id, [])
+          if (!branches.has(parent)) branches.set(parent, [])
+          branches.get(parent)!.push(id)
+        }
+        totals.get(id)!.push(row)
+        id = parent
       }
     }
+    function visit(parent: UUID | null, depth: number) {
+      for (const id of (branches.get(parent) ?? []).sort(
+        (a, b) => groups.get(a)!.order - groups.get(b)!.order,
+      )) {
+        const g = groups.get(id)!
+        lines.push({
+          kind: depth ? "cluster" : "chapter",
+          depth,
+          id,
+          title: g.title,
+          code: g.code,
+          rows: totals.get(id)!,
+          ...("chapterId" in g ? { link: "/clusters/" + id } : {}),
+        })
+        if (expanded(id, 3)) visit(id, depth + 1)
+      }
+      projects(direct.get(parent) ?? [])
+    }
+    visit(null, 0)
+  }
   const visible = lines.flatMap((l) => (l.kind === "project" ? [l.row] : []))
   const mobileList = useRef<HTMLDivElement>(null)
   const restored = useRef(false)
@@ -681,16 +701,22 @@ export function PortfolioGrid({
     columns.splice(end, 0, drag)
     setView({ ...view, columns })
   }
+  const [canvas, setCanvas] = useState(
+    new URLSearchParams(location.search).get("structuur") ?? "",
+  )
   function switchMode(mode: string) {
     if (mode.startsWith("/")) {
       navigate(mode)
       return
     }
+    setCanvas(mode === "boom" || mode === "grafisch" ? mode : "")
+    if (mode === "boom" || mode === "grafisch") return
     setKanban(mode === "board")
     if (mode !== "board")
       setView({ ...view, grouping: mode === "flat" ? "none" : "hierarchy" })
   }
-  const mode = kanban ? "board" : view.grouping === "none" ? "flat" : "tree"
+  const mode =
+    canvas || (kanban ? "board" : view.grouping === "none" ? "flat" : "tree")
   const filterTotal =
     filterCount + Object.values(fieldFilter).filter(Boolean).length
   const bulkKey = active && editable(active.key) ? active.key : "status"
@@ -718,28 +744,23 @@ export function PortfolioGrid({
             popoverTarget="view-list"
             aria-label="Portfolio weergaven"
           >
-            Portfolio <span>{saved?.name ?? template}</span> ⌄
-          </button>
-          <button
-            onClick={() =>
-              navigate(
-                "?" +
-                  new URLSearchParams({
-                    ...Object.fromEntries(new URLSearchParams(location.search)),
-                    structuur: "grafisch",
-                  }),
-              )
-            }
-          >
-            Grafisch
+            Portfolio{" "}
+            <span>
+              {canvas
+                ? canvas === "boom"
+                  ? "Boom"
+                  : "Grafisch"
+                : (saved?.name ?? template)}
+            </span>{" "}
+            ⌄
           </button>
           <div id="view-list" className="work-panel" popover="auto">
             <strong>Weergaven</strong>
             <div className="mode-buttons">
               {[
                 ["tree", "Structuur"],
-                ["/portfolio?structuur=boom", "Boom"],
-                ["/portfolio?structuur=grafisch", "Grafisch"],
+                ["boom", "Boom"],
+                ["grafisch", "Grafisch"],
                 ["flat", "Tabel"],
                 ["board", "Kanban"],
               ].map(([key, name]) => (
@@ -757,22 +778,25 @@ export function PortfolioGrid({
             </div>
             {mode === "tree" && (
               <div className="level-list">
-                {["Hoofdstukken", "Clusters", "Projecten", "Onderwerpen"]
-                  .slice(0, small ? 3 : 4)
-                  .map((v, i) => (
-                    <button
-                      key={v}
-                      aria-pressed={level === i + 1}
-                      aria-label={"Niveau " + (i + 1) + " · " + v}
-                      onClick={() => {
-                        setLevel(i + 1)
-                        setExceptions(new Set())
-                        closePanel("view-list")
-                      }}
-                    >
-                      {i + 1} · {v}
-                    </button>
-                  ))}
+                {["Groepen", "Projecten", "Onderwerpen"]
+                  .slice(0, small ? 2 : 3)
+                  .map((v, index) => {
+                    const i = index === 0 ? 0 : index + 1
+                    return (
+                      <button
+                        key={v}
+                        aria-pressed={level === i + 1}
+                        aria-label={"Toon " + v}
+                        onClick={() => {
+                          setLevel(i + 1)
+                          setExceptions(new Set())
+                          closePanel("view-list")
+                        }}
+                      >
+                        {v}
+                      </button>
+                    )
+                  })}
               </div>
             )}
             <strong>Projectoverzicht</strong>
@@ -824,7 +848,7 @@ export function PortfolioGrid({
               onChange={(e) => onSearch(e.target.value)}
             />
           </label>
-          {canUndo && (
+          {!canvas && canUndo && (
             <button
               title="Ongedaan maken (Ctrl+Z)"
               aria-label="Ongedaan maken"
@@ -871,7 +895,7 @@ export function PortfolioGrid({
               </button>
             )}
           </div>
-          {!kanban && (
+          {!canvas && !kanban && (
             <>
               <button
                 aria-label="Kolommen"
@@ -930,7 +954,7 @@ export function PortfolioGrid({
                 Gereed
               </button>
             )}
-            {!small && (
+            {!small && !canvas && (
               <label>
                 Rijhoogte
                 <select
@@ -954,15 +978,17 @@ export function PortfolioGrid({
               ),
             )}
           </div>
-          <button
-            className="add-project"
-            aria-label="+ Nieuw project"
-            title="Nieuw project"
-            onClick={() => navigate("/projects/new")}
-          >
-            <Icon name="plus" />
-            <span>Project</span>
-          </button>
+          {!canvas && (
+            <button
+              className="add-project"
+              aria-label="+ Nieuw project"
+              title="Nieuw project"
+              onClick={() => navigate("/projects/new")}
+            >
+              <Icon name="plus" />
+              <span>Project</span>
+            </button>
+          )}
         </div>
       </WorkspaceBar>
 
@@ -1080,7 +1106,7 @@ export function PortfolioGrid({
           </button>
         </form>
       )}
-      {checked.length > 0 && !small && !kanban && (
+      {checked.length > 0 && !small && !canvas && !kanban && (
         <div className="sheet-edit">
           {checked.length} geselecteerd
           <select
@@ -1119,7 +1145,9 @@ export function PortfolioGrid({
           </button>
         </div>
       )}
-      {!filtered.length ? (
+      {canvas ? (
+        <StructureExplorer rows={filtered} mode={canvas} />
+      ) : !filtered.length ? (
         <div className="sheet-edit">
           Geen projecten binnen deze selectie{" "}
           <button onClick={reset}>Filters wissen</button>
@@ -1193,13 +1221,10 @@ export function PortfolioGrid({
                 className={line.kind}
                 key={line.id}
                 onClick={() => toggle(line.id)}
-                aria-expanded={expanded(
-                  line.id,
-                  line.kind === "chapter" ? 2 : 3,
-                )}
+                aria-expanded={expanded(line.id, 3)}
               >
-                {expanded(line.id, line.kind === "chapter" ? 2 : 3) ? "▾" : "▸"}{" "}
-                {line.title} · {line.rows.length}
+                {expanded(line.id, 3) ? "▾" : "▸"} {line.title} ·{" "}
+                {line.rows.length}
               </button>
             ) : (
               <button
@@ -1413,13 +1438,13 @@ export function PortfolioGrid({
             <tbody>
               {lines.map((line) => {
                 if (line.kind !== "project") {
-                  const open = expanded(
-                    line.id,
-                    line.kind === "chapter" ? 2 : 3,
-                  )
+                  const open = expanded(line.id, 3)
                   return (
                     <tr className={"group " + line.kind} key={line.id}>
-                      <td colSpan={3}>
+                      <td
+                        colSpan={3}
+                        style={{ paddingLeft: 6 + line.depth * 15 }}
+                      >
                         <button
                           aria-expanded={open}
                           onClick={() => toggle(line.id)}
@@ -1430,8 +1455,10 @@ export function PortfolioGrid({
                         {line.link && (
                           <Link
                             to={line.link}
-                            aria-label={line.title + " clustertopics openen"}
-                            title="Clustertopics"
+                            aria-label={
+                              line.title + " groepsonderwerpen openen"
+                            }
+                            title="Groepsonderwerpen"
                           >
                             ↗
                           </Link>

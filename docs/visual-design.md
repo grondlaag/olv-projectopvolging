@@ -826,3 +826,9 @@ Portfolio opent in de tabel. Kies Grafisch voor de kaart of Boom voor compacte i
 Met + Groep begin je op het hoogste niveau. De plus op een groep maakt er een subgroep onder. Enter bevestigt, Escape annuleert. Selecteer een groep om een project toe te voegen, de tak te isoleren of een bestemming te kiezen. Slepen en verplaatsen gebruiken dezelfde controles. De laatste structuurwijziging kan je binnen deze weergave ongedaan maken zolang de gegevens niet opnieuw gewijzigd zijn.
 
 Bij archivering gaan onderliggende groepen en actieve projecten naar de gekozen bestemming, ook als ze uit beeld zijn. Bij oudere clusters met eigen topics moeten die eerst verplaatst worden.
+
+### Rechtstreeks bewerken
+
+De navigatie van Instellingen blijft bovenaan. In Portfolio kies je Boom of Grafisch via Weergaven. De zoekterm en filters blijven actief. De filter Groep omvat de hele tak.
+
+Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de naam om die ter plaatse te wijzigen. Met de plus op een groep start je eronder, met de plus tussen rijen vóór de volgende rij op hetzelfde niveau. Kies Groep of Project in de nieuwe rij of kaart. Alleen de naam is nodig. Enter bevestigt, Escape annuleert. De tabel behoudt haar eigen dubbelklik om een dossier te openen.

@@ -84,6 +84,7 @@ const clusterSchema = z
 
 const projectSchema = z
   .object({
+    structureOrder: z.number().int().nonnegative().optional(),
     systemInbox: z.boolean().optional(),
     ...audited,
     chapterId: uuidSchema,

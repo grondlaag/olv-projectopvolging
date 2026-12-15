@@ -55,12 +55,14 @@ test("geoptimaliseerde werkflow blijft compact en contextvast", async ({
   await expect(
     page.getByRole("region", { name: "Filters" }).getByLabel("Status"),
   ).toBeVisible()
-  await page
-    .getByRole("button", { name: "Zonder cluster", exact: true })
-    .click()
+  const group = page
+    .getByRole("region", { name: "Filters" })
+    .getByRole("combobox", { name: "Groep", exact: true })
+  await group.selectOption("ungrouped")
   await expect(
-    page.getByRole("button", { name: "Zonder cluster verwijderen" }),
+    page.getByRole("button", { name: "Zonder groep verwijderen" }),
   ).toBeVisible()
+  await group.selectOption("")
   await page.screenshot({
     path: "test-results/ux-portfolio.png",
     fullPage: true,

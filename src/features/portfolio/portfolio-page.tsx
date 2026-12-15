@@ -1,4 +1,4 @@
-import { StructureExplorer } from "../structure/explorer"
+import { groupsOf, groupParent } from "../../application/services/group-tree"
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { PortfolioGrid } from "./portfolio-grid"
 import { readLayout, layoutKey } from "./grid-layout"
@@ -34,7 +34,7 @@ import "./portfolio-page.css"
 const parameterNames: Record<keyof PortfolioFilters, string> = {
   search: "zoek",
   scope: "weergave",
-  chapterId: "hoofdstuk",
+  chapterId: "groep",
   clusterId: "cluster",
   status: "status",
   phase: "fase",
@@ -52,7 +52,10 @@ function filtersFromParameters(parameters: URLSearchParams): PortfolioFilters {
   return {
     search: parameters.get(parameterNames.search) ?? "",
     scope: scope(parameters.get(parameterNames.scope)),
-    chapterId: parameters.get(parameterNames.chapterId) ?? "",
+    chapterId:
+      parameters.get(parameterNames.chapterId) ??
+      parameters.get("hoofdstuk") ??
+      "",
     clusterId: parameters.get(parameterNames.clusterId) ?? "",
     status: parameters.get(parameterNames.status) ?? "",
     phase: parameters.get(parameterNames.phase) ?? "",
@@ -175,28 +178,48 @@ function PortfolioWorkspace() {
       session ? buildPortfolioRows(session.state, todayAsLocalDate()) : [],
     [session],
   )
+  const groups = useMemo(
+    () => (session ? groupsOf(session.state.records) : new Map<UUID, never>()),
+    [session],
+  )
   const filterOptions = useMemo(() => getPortfolioFilterOptions(rows), [rows])
   const deferredSearch = useDeferredValue(filters.search)
   const filteredRows = useMemo(
     () =>
       sortAndFilterRows(
-        filterPortfolioRows(rows, { ...filters, search: deferredSearch }),
+        filterPortfolioRows(
+          !filters.chapterId
+            ? rows
+            : rows.filter(({ project }) => {
+                let id: UUID | null = project.clusterId ?? project.chapterId
+                if (filters.chapterId === "ungrouped")
+                  return groups.get(id)?.code === "H-000"
+                for (let depth = 0; id && depth < 6; depth++) {
+                  if (id === filters.chapterId) return true
+                  const node = groups.get(id)
+                  id = node ? groupParent(node) : null
+                }
+                return false
+              }),
+          { ...filters, chapterId: "", search: deferredSearch },
+        ),
         view,
         customFields,
       ),
-    [deferredSearch, filters, rows, view, customFields],
+    [deferredSearch, filters, rows, view, customFields, groups],
   )
   const currentActorId = session?.state.records.config[0]?.currentActorId
   const activeFilterEntries = useMemo(() => {
     if (!session) return []
     const labels: Partial<Record<keyof PortfolioFilters, string | undefined>> =
       {
-        chapterId: session.state.indices.chapterById.get(
-          filters.chapterId as UUID,
-        )?.title,
+        chapterId:
+          filters.chapterId === "ungrouped"
+            ? "Zonder groep"
+            : groups.get(filters.chapterId as UUID)?.title,
         clusterId:
           filters.clusterId === "without-cluster"
-            ? "Zonder cluster"
+            ? "Zonder subgroep"
             : session.state.indices.clusterById.get(filters.clusterId as UUID)
                 ?.title,
         status: filters.status,
@@ -222,7 +245,7 @@ function PortfolioWorkspace() {
     ).flatMap((key) =>
       filters[key] ? [{ key, label: labels[key] ?? filters[key] }] : [],
     )
-  }, [filters, session])
+  }, [filters, session, groups])
 
   function updateFilters(patch: Partial<PortfolioFilters>) {
     const next = { ...filters, ...patch }
@@ -309,7 +332,7 @@ function PortfolioWorkspace() {
         <PageHeader
           eyebrow="Projectstructuur"
           title="Portfolio"
-          description="Hoofdstukken, clusters en projecten in één scanbare structuur."
+          description="Groepen en projecten in één scanbare structuur."
         />
         <div className="portfolio-page__empty">
           <EmptyState
@@ -326,18 +349,6 @@ function PortfolioWorkspace() {
     )
   }
 
-  if (searchParameters.has("structuur"))
-    return (
-      <StructureExplorer
-        rows={filteredRows}
-        initialGraph={searchParameters.get("structuur") === "grafisch"}
-        table={() => {
-          const params = new URLSearchParams(searchParameters)
-          params.delete("structuur")
-          setSearchParameters(params)
-        }}
-      />
-    )
   return (
     <PortfolioGrid
       presets={
@@ -459,17 +470,6 @@ function PortfolioWorkspace() {
             </Button>
             <Button
               variant="tertiary"
-              onClick={() =>
-                updateFilters({
-                  ...defaultPortfolioFilters,
-                  clusterId: "without-cluster",
-                })
-              }
-            >
-              Zonder cluster
-            </Button>
-            <Button
-              variant="tertiary"
               onClick={() => updateFilters(defaultPortfolioFilters)}
             >
               Alle open projecten
@@ -491,27 +491,15 @@ function PortfolioWorkspace() {
           </select>
         </label>
         <FilterSelect
-          label="Hoofdstuk"
+          label="Groep"
           value={filters.chapterId}
-          options={filterOptions.chapters.map((item) => ({
-            value: item.id,
-            label: item.title,
-          }))}
-          onChange={(chapterId) => updateFilters({ chapterId, clusterId: "" })}
-        />
-        <FilterSelect
-          label="Cluster"
-          value={filters.clusterId}
           options={[
-            { value: "without-cluster", label: "Zonder cluster" },
-            ...filterOptions.clusters
-              .filter(
-                (item) =>
-                  !filters.chapterId || item.chapterId === filters.chapterId,
-              )
-              .map((item) => ({ value: item.id, label: item.title })),
+            { value: "ungrouped", label: "Zonder groep" },
+            ...[...groups.values()]
+              .filter((g) => g.audit.active && g.code !== "H-000")
+              .map((g) => ({ value: g.id, label: g.code + " · " + g.title })),
           ]}
-          onChange={(clusterId) => updateFilters({ clusterId })}
+          onChange={(chapterId) => updateFilters({ chapterId, clusterId: "" })}
         />
         <FilterSelect
           label="Status"

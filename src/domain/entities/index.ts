@@ -59,6 +59,7 @@ export interface Cluster extends AuditedEntity {
 }
 
 export interface Project extends AuditedEntity {
+  structureOrder?: number
   systemInbox?: boolean
   chapterId: UUID
   clusterId?: UUID

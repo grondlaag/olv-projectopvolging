@@ -16,12 +16,9 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
   await expect(
     page.getByRole("heading", { name: "Instellingen", exact: true }),
   ).toBeVisible()
-  await page.getByRole("tab", { name: "Hoofdstukken en clusters" }).click()
-  await expect(
-    page.getByRole("heading", { name: "Hoofdstukken" }),
-  ).toBeVisible()
-  await expect(page.getByText("H1 · Zorg en werking")).toHaveCount(0)
-  await expect(page.getByText(/Nog geen hoofdstukken/)).toBeVisible()
+  await page.getByRole("tab", { name: "Structuur" }).click()
+  await expect(page.locator(".org-node")).toHaveCount(0)
+  await expect(page.getByText("＋ Groep toevoegen")).toBeVisible()
   await page.screenshot({
     path: "test-results/json-settings-page.png",
     fullPage: true,

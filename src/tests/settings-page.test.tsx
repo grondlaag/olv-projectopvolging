@@ -34,48 +34,20 @@ describe("volwaardige instellingenpagina", () => {
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument()
-    fireEvent.click(
-      screen.getByRole("tab", { name: "Hoofdstukken en clusters" }),
-    )
+    fireEvent.click(screen.getByRole("tab", { name: "Structuur" }))
     expect(window.location.hash).toContain("tab=structure")
-    fireEvent.click(screen.getByRole("button", { name: "+ Hoofdstuk" }))
-    let dialog = screen.getByRole("dialog", { name: "Nieuw hoofdstuk" })
-    fireEvent.change(within(dialog).getByLabelText("Code"), {
-      target: { value: "H6" },
-    })
-    fireEvent.change(within(dialog).getByLabelText("Titel"), {
-      target: { value: "Digitale infrastructuur" },
-    })
+    fireEvent.click(screen.getByText("＋ Groep"))
+    const add = (name: string) => {
+      const input = screen.getByLabelText("Groepsnaam")
+      fireEvent.change(input, { target: { value: name } })
+      fireEvent.submit(input.closest("form")!)
+    }
+    add("Digitale infrastructuur")
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "Hoofdstuk toevoegen" }),
+      screen.getByLabelText("Subgroep onder Digitale infrastructuur"),
     )
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    )
-    expect(screen.getByText("H6 · Digitale infrastructuur")).toBeInTheDocument()
-
-    const chapter = useAppStore
-      .getState()
-      .session?.state.records.chapters.find((item) => item.code === "H6")
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "+ Cluster" }).at(-1)!,
-    )
-    dialog = screen.getByRole("dialog", { name: "Nieuwe cluster" })
-    fireEvent.change(within(dialog).getByLabelText("Hoofdstuk"), {
-      target: { value: chapter?.id },
-    })
-    fireEvent.change(within(dialog).getByLabelText("Code"), {
-      target: { value: "CL-DIG" },
-    })
-    fireEvent.change(within(dialog).getByLabelText("Naam"), {
-      target: { value: "Digitale werkplek" },
-    })
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Cluster toevoegen" }),
-    )
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    )
+    add("Digitale werkplek")
+    let dialog: HTMLElement
 
     fireEvent.click(screen.getByRole("tab", { name: "Actoren" }))
     expect(window.location.hash).toContain("tab=actors")
@@ -110,7 +82,9 @@ describe("volwaardige instellingenpagina", () => {
 
     await waitFor(() => {
       const state = useAppStore.getState()
-      expect(state.session?.state.records.clusters).toHaveLength(1)
+      expect(state.session?.state.records.chapters[1]?.parentGroupId).toBe(
+        state.session?.state.records.chapters[0]?.id,
+      )
       expect(state.session?.state.records.actors).toHaveLength(1)
       expect(
         state.session?.state.records.choiceLists.some(

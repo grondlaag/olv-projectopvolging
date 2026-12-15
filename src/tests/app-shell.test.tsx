@@ -4,39 +4,29 @@ import { describe, expect, it } from "vitest"
 import { createAppRouter } from "../app/routing"
 
 describe("hashrouting en applicatieshell", () => {
-  it("opent de portfolio-hashroute binnen de applicatieshell", async () => {
+  it("toont alleen het startscherm op routes zonder actieve gegevensset", async () => {
     window.location.hash = "#/portfolio"
     const router = createAppRouter()
-
     render(<RouterProvider router={router} />)
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Portfolio" }),
+      await screen.findByRole("button", { name: "Herstellen" }),
     ).toBeInTheDocument()
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
+    expect(screen.queryByText("Snel bereikbaar")).not.toBeInTheDocument()
     expect(
-      screen.getByRole("navigation", { name: "Hoofdnavigatie" }),
-    ).toBeInTheDocument()
-    expect(screen.getByText("Geen gegevensbestand geopend")).toBeInTheDocument()
-
+      screen.queryByRole("button", { name: "Sessie herstellen" }),
+    ).not.toBeInTheDocument()
     fireEvent.keyDown(window, { key: "k", ctrlKey: true })
-    expect(screen.getByText("Snel maken")).toBeInTheDocument()
-    expect(
-      screen.getByRole("button", { name: /Nieuw project/ }),
-    ).toBeInTheDocument()
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
 
+    await act(async () => router.navigate("/dashboard"))
     fireEvent.click(screen.getByRole("button", { name: "Nieuw" }))
     expect(
-      screen.getByRole("menuitem", { name: /Nieuw overlegmoment/ }),
-    ).toBeInTheDocument()
-
-    await act(async () => {
-      await router.navigate("/dashboard")
-    })
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Mijn werk" }),
-    ).toBeInTheDocument()
-    expect(window.location.hash).toBe("#/dashboard")
-
+      await screen.findByRole("button", {
+        name: "Leeg starten in Instellingen",
+      }),
+    ).toBeVisible()
     router.dispose()
   })
 })

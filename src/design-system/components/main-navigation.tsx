@@ -1,3 +1,5 @@
+import { useAppStore } from "../../app/state/app-store"
+import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
 import { budgetEnabled } from "../../config/features"
 import { useEffect, useRef } from "react"
 import { NavLink } from "react-router-dom"
@@ -41,11 +43,22 @@ export function MainNavigation() {
   const toggleLabel = preferences.navigationCollapsed
     ? "Navigatie uitklappen"
     : "Navigatie inklappen"
-  const visibleLinks = preferences.links.filter(
-    (item) =>
-      budgetEnabled ||
-      !/^\/(?:projects\/[^/]+\/)?budget(?:[/?#]|$)/i.test(item.route),
-  )
+  const state = useAppStore((store) => store.session?.state)
+  const dataSetId = state?.records.config[0]?.dataSetId
+  const visibleLinks = preferences.links
+    .filter(
+      (item) =>
+        (budgetEnabled ||
+          !/^\/(?:projects\/[^/]+\/)?budget(?:[/?#]|$)/i.test(item.route)) &&
+        state &&
+        dataSetId &&
+        item.dataSetId === dataSetId &&
+        workspaceLinkForPath(state, item.route)?.kind === item.kind,
+    )
+    .map((item) => ({
+      ...item,
+      ...(state && workspaceLinkForPath(state, item.route)),
+    }))
   const favoriteLinks = visibleLinks.filter((item) => item.favorite)
   const quickLinks = [
     ...favoriteLinks,
@@ -130,6 +143,7 @@ export function MainNavigation() {
                     aria-pressed={item.favorite}
                     onClick={() =>
                       toggleFavoriteWorkspaceLink({
+                        dataSetId,
                         route: item.route,
                         label: item.label,
                         kind: item.kind,

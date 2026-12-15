@@ -1,15 +1,13 @@
+import { downloadRecoveryCopy } from "../../app/providers/session-persistence"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { LoadingState } from "./feedback-state"
 import { WorkspaceSlot } from "./workspace-slot"
 import { Suspense, useEffect, useState } from "react"
-import { Outlet, useLocation } from "react-router-dom"
-import {
-  restoreDataSession,
-  type NormalizedDomainState,
-} from "../../application/services"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
+import { restoreDataSession } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
 import { recordRecentWorkspaceLink } from "../../app/preferences/workspace-preferences"
-import type { UUID } from "../../domain"
+import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
 import { DataFilePanel } from "../../features/workbook/workbook-import-panel"
 import { RecordInspectorController } from "../../features/record-inspector/record-inspector-controller"
 import { useDialogFocusManagement } from "../patterns"
@@ -20,43 +18,9 @@ import "./shell.css"
 import "./workspace-bar.css"
 import "./module.css"
 
-function workspaceLinkForPath(state: NormalizedDomainState, pathname: string) {
-  const topicMatch = pathname.match(
-    /^\/(projects|clusters)\/([^/]+)\/topics\/([^/]+)\/??$/,
-  )
-  if (topicMatch?.[1] && topicMatch[2] && topicMatch[3]) {
-    const topic = state.indices.topicById.get(topicMatch[3] as UUID)
-    if (topic)
-      return {
-        route: `/${topicMatch[1]}/${topicMatch[2]}/topics/${topic.id}`,
-        label: `${topic.code} · ${topic.title}`,
-        kind: "Topic" as const,
-      }
-  }
-  const meetingMatch = pathname.match(/^\/meetings\/([^/]+)\/??$/)
-  if (meetingMatch?.[1]) {
-    const meeting = state.indices.meetingById.get(meetingMatch[1] as UUID)
-    if (meeting)
-      return {
-        route: `/meetings/${meeting.id}`,
-        label: meeting.title,
-        kind: "Overleg" as const,
-      }
-  }
-  const projectMatch = pathname.match(/^\/projects\/([^/]+)/)
-  if (projectMatch?.[1]) {
-    const project = state.indices.projectById.get(projectMatch[1] as UUID)
-    if (project)
-      return {
-        route: `/projects/${project.id}`,
-        label: `${project.code} · ${project.title}`,
-        kind: "Project" as const,
-      }
-  }
-  return undefined
-}
-
 export function AppShell() {
+  const navigate = useNavigate()
+  const [preview, setPreview] = useState(false)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   useDialogFocusManagement()
   const location = useLocation()
@@ -83,7 +47,11 @@ export function AppShell() {
   useEffect(() => {
     if (!session) return
     const link = workspaceLinkForPath(session.state, location.pathname)
-    if (link) recordRecentWorkspaceLink(link)
+    if (link)
+      recordRecentWorkspaceLink({
+        ...link,
+        dataSetId: session.state.records.config[0]?.dataSetId,
+      })
   }, [location.pathname, session])
 
   function openDataFile(create: boolean) {
@@ -102,7 +70,14 @@ export function AppShell() {
   function restore() {
     if (!recoveryCandidate) return
     try {
-      restoreSnapshot(recoveryCandidate, restoreDataSession(recoveryCandidate))
+      const recovered = restoreDataSession(recoveryCandidate)
+      restoreSnapshot(recoveryCandidate, recovered)
+      setPreview(false)
+      if (
+        /^\/(projects|meetings)\//.test(location.pathname) &&
+        !workspaceLinkForPath(recovered.state, location.pathname)
+      )
+        navigate("/dashboard", { replace: true })
     } catch (error) {
       useAppStore.setState({
         persistenceError:
@@ -117,11 +92,11 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      <button className="skip-link" type="button" onClick={skipToContent}>
-        Ga naar inhoud
-      </button>
       {session ? (
         <>
+          <button className="skip-link" type="button" onClick={skipToContent}>
+            Ga naar inhoud
+          </button>
           <AppHeader onSlot={setSlot} />
           {persistenceError && (
             <p className="session-recovery" role="alert">
@@ -143,33 +118,70 @@ export function AppShell() {
       ) : (
         <main className="start-screen" id="main-content" tabIndex={-1}>
           <div className="start-screen__panel">
-            <span className="start-screen__brand">OLV</span>
-            <h1>Projectopvolging</h1>
-            {persistenceError && <p role="alert">{persistenceError}</p>}
-            {recoveryCandidate && (
-              <div className="start-screen__recovery">
-                <Button onClick={restore}>Sessie herstellen</Button>
+            {persistenceError && (
+              <div role="alert">
                 <p>
-                  {recoveryCandidate.fileName} · bewaard om{" "}
-                  {new Intl.DateTimeFormat("nl-BE", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }).format(new Date(recoveryCandidate.savedAt))}
+                  {persistenceError} Bewaar de ruwe herstelkopie vóór je
+                  verdergaat.
                 </p>
-                {recoveryActor && <p>Verder als {recoveryActor.displayName}</p>}
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    void downloadRecoveryCopy().catch(() =>
+                      useAppStore.setState({
+                        persistenceError:
+                          "De herstelkopie is niet toegankelijk.",
+                      }),
+                    )
+                  }
+                >
+                  Herstelkopie downloaden
+                </Button>
               </div>
             )}
-            <div className="start-screen__actions">
-              <Button
-                variant={recoveryCandidate ? "secondary" : "primary"}
-                onClick={() => openDataFile(false)}
-              >
-                JSON openen
-              </Button>
-              <Button variant="secondary" onClick={() => openDataFile(true)}>
-                Nieuw
-              </Button>
-            </div>
+            {preview && recoveryCandidate ? (
+              <div className="start-screen__recovery">
+                <h1>Sessie herstellen</h1>
+                <strong>{recoveryCandidate.fileName}</strong>
+                <p>
+                  Lokaal bewaard ·{" "}
+                  {new Date(recoveryCandidate.savedAt).toLocaleString("nl-BE")}
+                </p>
+                {recoveryActor && <p>Verder als {recoveryActor.displayName}</p>}
+                {recoveryCandidate.dirty && (
+                  <p>Bevat wijzigingen sinds de laatste download.</p>
+                )}
+                <div className="start-screen__actions">
+                  <Button variant="secondary" onClick={() => setPreview(false)}>
+                    Terug
+                  </Button>
+                  <Button onClick={restore}>Sessie herstellen</Button>
+                </div>
+              </div>
+            ) : (
+              <div className="start-screen__actions">
+                <Button
+                  variant={recoveryCandidate ? "secondary" : "primary"}
+                  onClick={() => openDataFile(true)}
+                >
+                  Nieuw
+                </Button>
+                <Button
+                  disabled={!recoveryCandidate}
+                  variant={recoveryCandidate ? "primary" : "secondary"}
+                  onClick={() => setPreview(true)}
+                >
+                  Herstellen
+                </Button>
+                <Button
+                  aria-label="JSON openen"
+                  variant="secondary"
+                  onClick={() => openDataFile(false)}
+                >
+                  Openen
+                </Button>
+              </div>
+            )}
           </div>
         </main>
       )}

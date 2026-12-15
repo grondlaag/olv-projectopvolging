@@ -11,7 +11,10 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page.getByRole("button", { name: "JSON openen", exact: true }).click()
   let dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await dialog.getByRole("button", { name: "Nieuwe gegevensset" }).click()
-  await dialog.getByRole("button", { name: "Gegevensset starten" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Leeg starten in Instellingen" })
+    .click()
   await page.getByRole("tab", { name: "Actoren", exact: true }).click()
   await page.getByRole("button", { name: "+ Actor", exact: true }).click()
   await page

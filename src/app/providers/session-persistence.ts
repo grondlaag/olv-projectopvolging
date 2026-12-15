@@ -1,3 +1,4 @@
+import { BrowserDownloadService } from "../../infrastructure/files"
 import { IndexedDbSessionSnapshotRepository } from "../../infrastructure/indexed-db"
 import {
   createDataSessionSnapshot,
@@ -24,4 +25,13 @@ export function preserveSessionBeforeReplacement(
 
 export function loadSessionBeforeReplacement() {
   return sessionSnapshotRepository.load("before-import")
+}
+
+export async function downloadRecoveryCopy() {
+  const raw = await sessionSnapshotRepository.readRaw()
+  if (raw === undefined) throw Error("Geen herstelkopie beschikbaar.")
+  new BrowserDownloadService().download(
+    new Blob([JSON.stringify(raw)], { type: "application/json" }),
+    "OLV-herstelkopie.json",
+  )
 }

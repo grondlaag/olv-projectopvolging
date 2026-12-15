@@ -68,6 +68,7 @@ export const useAppStore = create<AppState>((set) => ({
         return state
       return {
         session: state.pendingSession,
+        portfolioFilters: defaultPortfolioFilters,
         loadedFileName: state.pendingSession.fileName,
         pendingSession: undefined,
         recoveryCandidate: undefined,

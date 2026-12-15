@@ -795,3 +795,21 @@ De vaste naamkolom opent het profiel en vervangt de dubbele rij met assetknoppen
 De fasetabel staat op brede schermen naast de tijdas. De plus in een faseregel voegt inzet toe. Inzetbalken zijn smaller dan fasebalken. De geselecteerde wijziging heeft een eigen regel met gevolgen en knoppen. De naam blijft de ingang naar eigenschappen.
 
 Op maximaal 850 pixels begint de bewerking in de tabel. Alleen Gantt toont de balken en Fasetabel tonen keert terug naar de cellen. Op telefoons staan beide datums onder de naam en de inzet. De knoppen om planning toe te voegen schuiven horizontaal binnen hun eigen rij.
+
+## Start en herstel
+
+Zonder actieve gegevensset toont ook een rechtstreekse dossierlink alleen Nieuw,
+Herstellen en Openen. Herstellen blijft uitgeschakeld tot de lokale kopie is
+gecontroleerd. Bestandsnaam, tijd en auteur volgen pas na de keuze voor herstel.
+Bij een opslagfout krijgt de gebruiker wel een waarschuwing.
+
+Een eerste project start met een titel, code P-001 en een wijzigbaar voorstel
+H2 (Gebouw en ruimte). De naam van de auteur is optioneel. Een losse notitie
+gebruikt de algemene opvang P-000 / T-000. Beide routes openen het journaal.
+Leeg beginnen in Instellingen blijft mogelijk. Openen valideert de gekozen JSON
+en biedt een keuze uit de actieve actoren. Een gewijzigde auteur vraagt een
+nieuwe download. Bij vervanging blijft één herstelpunt vóór import beschikbaar.
+
+Snel bereikbaar bewaart links per dataSetId en haalt de actuele titel en
+geldigheid uit de geopende gegevensset. Oude lokale links zonder dataSetId
+blijven buiten beeld. Persoonlijke tabelvoorkeuren blijven behouden.

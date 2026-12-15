@@ -111,7 +111,7 @@ export function createAppRouter() {
       path: "/",
       element: <AppShell />,
       children: [
-        { index: true, element: <Navigate to="/dashboard" replace /> },
+        { index: true, element: <DashboardPage /> },
         {
           path: "dashboard",
           element: <DashboardPage />,

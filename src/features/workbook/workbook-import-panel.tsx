@@ -6,7 +6,12 @@ import {
   loadSessionBeforeReplacement,
   preserveSessionBeforeReplacement,
 } from "../../app/providers/session-persistence"
-import { restoreDataSession } from "../../application/services"
+import { inbox } from "../../application/services/meeting-workflow"
+import {
+  ProjectManagementService,
+  SettingsManagementService,
+  restoreDataSession,
+} from "../../application/services"
 import type { DataValidationLevel } from "../../application/services"
 import {
   Badge,
@@ -36,7 +41,14 @@ function userImportError(cause: unknown): string {
 export function DataFilePanel() {
   const navigate = useNavigate()
   const open = useAppStore((state) => state.importPanelOpen)
-  const dirty = useAppStore((state) => state.dirty)
+  const dirty = useAppStore((state) =>
+    state.session ? state.dirty : state.recoveryCandidate?.dirty,
+  )
+  const recovery = useAppStore((state) => state.recoveryCandidate)
+  const [title, setTitle] = useState("")
+  const [author, setAuthor] = useState("")
+  const [chapter, setChapter] = useState("H2")
+  const [selectedActor, setSelectedActor] = useState("")
   const pendingSession = useAppStore((state) => state.pendingSession)
   const setOpen = useAppStore((state) => state.setImportPanelOpen)
   const setPendingSession = useAppStore((state) => state.setPendingSession)
@@ -46,17 +58,24 @@ export function DataFilePanel() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
-  useEscapeKey(() => {
+  useEscapeKey(close, open)
+  function close() {
+    if (busy) return
+    setTitle("")
+    setChapter("H2")
+    setAuthor("")
+    setSelectedActor("")
     setPendingSession(undefined)
     setError(undefined)
     setOpen(false)
-  }, open)
+  }
 
   if (!open) return null
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    setSelectedActor("")
     setBusy(true)
     setError(undefined)
     setPendingSession(undefined)
@@ -75,16 +94,73 @@ export function DataFilePanel() {
     setPendingSession(jsonDataFileService.createNewSession())
   }
 
-  function close() {
-    setPendingSession(undefined)
-    setError(undefined)
-    setOpen(false)
+  function downloadPrevious() {
+    try {
+      const current = useAppStore.getState()
+      const previous =
+        current.session ?? (recovery && restoreDataSession(recovery))
+      if (previous)
+        jsonDataFileService.exportAndDownload(
+          previous.state,
+          previous.preservation,
+        )
+    } catch {
+      setError("Download mislukt. Ga terug en herstel de vorige sessie.")
+    }
   }
-
-  async function confirm() {
+  async function confirm(mode: "empty" | "project" | "note" = "empty") {
     if (!pendingSession || pendingSession.hasBlockingIssues) return
     setBusy(true)
     setError(undefined)
+    let state = pendingSession.state
+    let route = pendingSession.origin === "new" ? "/settings" : "/dashboard"
+    try {
+      const settings = new SettingsManagementService()
+      if (pendingSession.origin === "new" && author.trim()) {
+        const created = settings.createActor(state, {
+          type: "Intern",
+          active: true,
+          displayName: author,
+        })
+        state = settings.updateGeneral(created.state, {
+          defaultCurrency: "EUR",
+          currentActorId: created.record.id,
+        }).state
+      }
+      const selected = state.records.actors.find(
+        (a) => a.id === selectedActor && a.active && a.audit.active,
+      )
+      if (selected && pendingSession.origin !== "new")
+        state = settings.updateGeneral(state, {
+          defaultCurrency: state.records.config[0]?.defaultCurrency ?? "EUR",
+          currentActorId: selected.id,
+        }).state
+      if (mode === "project") {
+        const target = state.records.chapters.find((c) => c.code === chapter)
+        if (!target || !title.trim())
+          throw Error("Vul een projectnaam in en kies een hoofdstuk.")
+        const created = new ProjectManagementService().createProject(state, {
+          chapterId: target.id,
+          code: "P-001",
+          description: "",
+          title: title.trim(),
+          status: "Voorbereiding",
+          phase: "Algemeen",
+        })
+        state = created.state
+        route = "/projects/" + created.record.id
+      } else if (mode === "note") {
+        const result = inbox(state)
+        state = result.state
+        route = "/projects/" + result.project.id
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Controleer de gegevens.",
+      )
+      setBusy(false)
+      return
+    }
     try {
       const current = useAppStore.getState()
       if (current.session)
@@ -101,8 +177,17 @@ export function DataFilePanel() {
           snapshot.version === 1 ? snapshot.lastExportAt : snapshot.lastSavedAt,
         )
       }
+      await navigate(route, {
+        flushSync: true,
+        state: { focusContribution: mode !== "empty" },
+      })
+      setPendingSession({ ...pendingSession, state })
       confirmPendingSession()
-      navigate(pendingSession.origin === "new" ? "/settings" : "/dashboard")
+      if (state !== pendingSession.state) useAppStore.getState().setDirty(true)
+      setTitle("")
+      setAuthor("")
+      setChapter("H2")
+      setSelectedActor("")
     } catch {
       setError(
         "De huidige sessie kon niet als herstelpunt worden bewaard. Download eerst een JSON-back-up; de actieve gegevensset is niet vervangen.",
@@ -113,6 +198,7 @@ export function DataFilePanel() {
   }
 
   async function recoverPrevious() {
+    setSelectedActor("")
     setBusy(true)
     setError(undefined)
     try {
@@ -129,6 +215,91 @@ export function DataFilePanel() {
     }
   }
 
+  const warning = dirty && (
+    <div className="workbook-panel__warning" role="status">
+      Er zijn nog wijzigingen sinds de laatste download. Bij doorgaan bewaren we
+      de vorige sessie als herstelpunt.{" "}
+      <Button variant="secondary" disabled={busy} onClick={downloadPrevious}>
+        Vorige sessie downloaden
+      </Button>
+    </div>
+  )
+  if (pendingSession?.origin === "new")
+    return (
+      <div className="workbook-panel__backdrop">
+        <form
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="new-title"
+          className="new-file"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void confirm("project")
+          }}
+        >
+          <h2 id="new-title">Nieuw gegevensbestand</h2>
+          {warning}
+          <label>
+            Projectnaam
+            <input
+              required
+              autoFocus
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Bijvoorbeeld A51 – Deuren"
+            />
+          </label>
+          <label>
+            P-001 · Hoofdstuk
+            <select
+              value={chapter}
+              onChange={(event) => setChapter(event.target.value)}
+            >
+              {pendingSession.state.records.chapters.map((c) => (
+                <option key={c.id} value={c.code}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Je naam (optioneel)
+            <input
+              value={author}
+              onChange={(event) => setAuthor(event.target.value)}
+            />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <Button disabled={busy} type="submit">
+            Project aanmaken
+          </Button>
+          <Button
+            disabled={busy}
+            variant="secondary"
+            onClick={() => void confirm("note")}
+          >
+            Eerst een losse notitie
+          </Button>
+          <Button
+            disabled={busy}
+            variant="tertiary"
+            onClick={() => void confirm()}
+          >
+            Leeg starten in Instellingen
+          </Button>
+          <Button disabled={busy} variant="tertiary" onClick={close}>
+            Terug
+          </Button>
+        </form>
+      </div>
+    )
+  const actors =
+    pendingSession?.state.records.actors.filter(
+      (a) => a.active && a.audit.active,
+    ) ?? []
+  const currentActor = actors.find(
+    (a) => a.id === pendingSession?.state.records.config[0]?.currentActorId,
+  )
   const issueCounts = new Map<DataValidationLevel, number>()
   for (const issue of pendingSession?.issues ?? []) {
     issueCounts.set(issue.level, (issueCounts.get(issue.level) ?? 0) + 1)
@@ -163,12 +334,7 @@ export function DataFilePanel() {
             Open een eerder opgeslagen OLV-gegevensbestand of start een nieuwe
             lege gegevensset. Alles blijft uitsluitend in deze browser.
           </p>
-          {dirty ? (
-            <p className="workbook-panel__warning" role="status">
-              De huidige sessie bevat nog niet opgeslagen wijzigingen. Een
-              andere gegevensset vervangt die pas na jouw bevestiging.
-            </p>
-          ) : null}
+          {warning}
           <div className="workbook-panel__actions">
             <label className="workbook-panel__file">
               JSON-bestand kiezen
@@ -201,6 +367,22 @@ export function DataFilePanel() {
 
         {pendingSession ? (
           <div className="workbook-panel__report">
+            {actors.length > 0 && !pendingSession.hasBlockingIssues && (
+              <label>
+                Werken als{" "}
+                <select
+                  value={selectedActor || currentActor?.id || ""}
+                  onChange={(e) => setSelectedActor(e.target.value)}
+                >
+                  {!currentActor && <option value="">Later kiezen</option>}
+                  {actors.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="workbook-panel__report-heading">
               <div>
                 <p>Gegevenscontrole</p>
@@ -240,9 +422,7 @@ export function DataFilePanel() {
                 disabled={busy || pendingSession.hasBlockingIssues}
                 onClick={() => void confirm()}
               >
-                {pendingSession.origin === "new"
-                  ? "Gegevensset starten"
-                  : "Bestand openen"}
+                Bestand openen
               </Button>
             </footer>
           </div>

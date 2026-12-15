@@ -6,9 +6,11 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
 }) => {
   await page.goto("/#/dashboard")
   await page.getByRole("button", { name: "Nieuw", exact: true }).click()
-  let dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
-  await dialog.getByRole("button", { name: "Gegevensset starten" }).click()
+  let dialog = page.getByRole("dialog", { name: "Nieuw gegevensbestand" })
+  await expect(dialog.getByLabel("Projectnaam")).toBeVisible()
+  await dialog
+    .getByRole("button", { name: "Leeg starten in Instellingen" })
+    .click()
 
   await expect(
     page.getByRole("heading", { name: "Instellingen", exact: true }),

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import { budgetEnabled } from "../src/config/features"
 import { expect, test, type Page } from "@playwright/test"
 
@@ -14,16 +15,38 @@ async function openPortfolio(page: Page) {
 test("een directe route zonder gegevens toont het startscherm", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "olv-projectopvolging.workspace-preferences.v1",
+      JSON.stringify({
+        links: [
+          {
+            route: "/projects/50000000-0000-4000-8000-000000000001",
+            label: "Vorig project",
+            kind: "Project",
+            favorite: true,
+            visitedAt: "2026-12-14T10:00:00Z",
+          },
+        ],
+      }),
+    )
+  })
   await page.goto("/#/portfolio")
-  await expect(
-    page.getByRole("heading", { name: "Projectopvolging" }),
-  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "Herstellen" })).toBeVisible()
   await expect(
     page.getByRole("navigation", { name: "Hoofdnavigatie" }),
   ).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "Sessie herstellen" }),
   ).toHaveCount(0)
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Leeg starten in Instellingen" })
+    .click()
+  await expect(
+    page.getByRole("heading", { name: "Instellingen", exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText("Snel bereikbaar")).toHaveCount(0)
 })
 
 test("hashroutes werken na openen van een bestand", async ({ page }) => {
@@ -74,6 +97,7 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
   await page.getByLabel("Bestandsmenu").click()
   await expect(page.getByText("Bestand geopend", { exact: true })).toBeVisible()
   await page.reload()
+  await page.getByRole("button", { name: "Herstellen", exact: true }).click()
   await page.getByRole("button", { name: "Sessie herstellen" }).click()
   await expect(
     page.getByRole("button", { name: "Navigatie uitklappen" }),
@@ -111,4 +135,77 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width)
   }
+})
+test("eerste project opent meteen in het journaal en kan worden hersteld", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/#/projects/oud")
+  await expect(page.locator("body")).toHaveText(/Nieuw\s*Herstellen\s*Openen/)
+  await expect(page.getByRole("button", { name: "Herstellen" })).toBeDisabled()
+  await page.getByText("Nieuw", { exact: true }).click()
+  await page.getByLabel("Je naam").fill("Testpersoon")
+  await page.getByLabel("Projectnaam").fill("A51 Deuren")
+  await page.getByLabel("Projectnaam").press("Enter")
+  await expect(page).toHaveURL(/#\/projects\/[a-f0-9-]+$/)
+  await expect(
+    page.getByText("A51 Deuren", { exact: true }).first(),
+  ).toBeVisible()
+  await page.waitForTimeout(600)
+  await page.reload()
+  await expect(page.getByText("A51 Deuren")).toHaveCount(0)
+  await page.getByText("Herstellen", { exact: true }).click()
+  await expect(page.getByText("Verder als Testpersoon")).toBeVisible()
+  await page.getByRole("button", { name: "Sessie herstellen" }).click()
+  await expect(
+    page.getByText("A51 Deuren", { exact: true }).first(),
+  ).toBeVisible()
+})
+test("losse notitie vanaf de basis-URL blijft in het algemene journaal", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByText("Nieuw", { exact: true }).click()
+  await page.getByText("Eerst een losse notitie").click()
+  await expect(
+    page.getByRole("textbox", { name: /Nieuwe bijdrage/ }),
+  ).toBeFocused()
+  await page.keyboard.type("Eerste melding")
+  await expect(
+    page.getByRole("textbox", { name: /Nieuwe bijdrage/ }),
+  ).toHaveValue("Eerste melding")
+  await expect(page).toHaveURL(/#\/projects\/[a-f0-9-]+$/)
+})
+
+test("Snel bereikbaar scheidt gegevenssets met identieke project-ID’s", async ({
+  page,
+}) => {
+  const source = JSON.parse(
+    await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
+  )
+  const other = structuredClone(source)
+  other.dataSetId = "10000000-0000-4000-8000-000000000022"
+  other.records.config[0].dataSetId = other.dataSetId
+  async function open(data: unknown) {
+    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    })
+    await page.getByRole("button", { name: "Bestand openen" }).click()
+    await expect(
+      page.getByRole("navigation", { name: "Hoofdnavigatie" }),
+    ).toBeVisible()
+  }
+  await page.goto("/")
+  await open(source)
+  await page.goto("/#/projects/" + source.records.projects[0].id)
+  await expect(page.getByText("Snel bereikbaar")).toHaveCount(1)
+  await page.reload()
+  await open(other)
+  await expect(page.getByText("Snel bereikbaar")).toHaveCount(0)
+  await page.reload()
+  await open(source)
+  await expect(page.getByText("Snel bereikbaar")).toHaveCount(1)
 })

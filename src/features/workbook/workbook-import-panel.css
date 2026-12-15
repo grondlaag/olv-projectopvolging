@@ -162,3 +162,38 @@
     flex-direction: column;
   }
 }
+.new-file {
+  place-self: center;
+  display: grid;
+  width: min(27rem, calc(100vw - 2rem));
+  max-height: 94dvh;
+  overflow: auto;
+  gap: 0.65rem;
+  padding: clamp(1rem, 5vw, 2rem);
+  background: var(--color-surface);
+  border: var(--border-thin);
+  border-radius: var(--radius-sm);
+}
+.new-file h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+}
+.new-file label {
+  display: grid;
+  gap: 0.22rem;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.new-file :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 1rem;
+  border: var(--border-thin);
+  padding: 0.55rem;
+  border-radius: var(--radius-sm);
+  background: white;
+}
+.new-file .button {
+  min-height: 44px;
+}

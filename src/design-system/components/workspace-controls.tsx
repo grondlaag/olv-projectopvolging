@@ -1,3 +1,4 @@
+import { useAppStore } from "../../app/state/app-store"
 import { useMemo, useState, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
@@ -195,14 +196,20 @@ export function FavoriteButton({
   kind,
 }: Omit<WorkspaceLink, "visitedAt" | "favorite">) {
   const preferences = useWorkspacePreferences()
+  const dataSetId = useAppStore(
+    (store) => store.session?.state.records.config[0]?.dataSetId,
+  )
   const favorite = preferences.links.some(
-    (item) => item.route === route && item.favorite,
+    (item) =>
+      item.dataSetId === dataSetId && item.route === route && item.favorite,
   )
   return (
     <Button
       variant="tertiary"
       aria-pressed={favorite}
-      onClick={() => toggleFavoriteWorkspaceLink({ route, label, kind })}
+      onClick={() =>
+        toggleFavoriteWorkspaceLink({ dataSetId, route, label, kind })
+      }
     >
       <span aria-hidden="true">{favorite ? "★" : "☆"}</span>{" "}
       {favorite ? "Favoriet" : "Als favoriet"}

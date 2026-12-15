@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -68,6 +68,13 @@ export function JournalBoard({
   const dirty = drafts.length > 0
   const { blocker } = useUnsavedFormGuard(dirty)
   const root = useRef<HTMLElement>(null)
+  const focusContribution = useLocation().state?.focusContribution
+  useEffect(() => {
+    if (focusContribution)
+      root.current
+        ?.querySelector<HTMLTextAreaElement>(".journal-composer textarea")
+        ?.focus()
+  }, [focusContribution, project])
   const [params] = useSearchParams()
   const sourceId = params.get("bron")
   const source = sourceId

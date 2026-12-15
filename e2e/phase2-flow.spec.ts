@@ -53,6 +53,7 @@ test("fase-2-hoofdflow werkt volledig lokaal en herstelt de projectroute", async
 
   await page.waitForTimeout(500)
   await page.reload()
+  await page.getByRole("button", { name: "Herstellen", exact: true }).click()
   await page.getByRole("button", { name: "Sessie herstellen" }).click()
 
   await expect(page).toHaveURL(

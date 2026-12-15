@@ -42,6 +42,13 @@ export class IndexedDbSessionSnapshotRepository implements SessionSnapshotReposi
   async load(
     key = activeSessionKey,
   ): Promise<RecoverableSessionSnapshot | undefined> {
+    const value = await this.readRaw(key)
+    if (value === undefined) return undefined
+    const snapshot = value as RecoverableSessionSnapshot
+    if (snapshot?.version === 1 || snapshot?.version === 2) return snapshot
+    throw new Error("Onbekend formaat van de herstelkopie.")
+  }
+  async readRaw(key = activeSessionKey): Promise<unknown> {
     const database = await openDatabase()
     if (!database) return undefined
     try {
@@ -51,11 +58,7 @@ export class IndexedDbSessionSnapshotRepository implements SessionSnapshotReposi
         transaction.objectStore(storeName).get(key),
       )
       await completed
-      if (!value || typeof value !== "object") return undefined
-      const snapshot = value as RecoverableSessionSnapshot
-      return snapshot.version === 1 || snapshot.version === 2
-        ? snapshot
-        : undefined
+      return value
     } finally {
       database.close()
     }

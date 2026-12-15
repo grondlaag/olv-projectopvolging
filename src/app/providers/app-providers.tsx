@@ -18,7 +18,18 @@ export function AppProviders({ children }: PropsWithChildren) {
       .load()
       .then((snapshot) => {
         if (!active || !snapshot || useAppStore.getState().session) return
-        useAppStore.setState({ recoveryCandidate: snapshot })
+        try {
+          restoreDataSession(snapshot)
+          useAppStore.setState({ recoveryCandidate: snapshot })
+        } catch (error) {
+          useAppStore.setState({
+            recoveryCandidate: undefined,
+            persistenceError:
+              error instanceof Error
+                ? error.message
+                : "Lokale back-up kan niet worden hersteld.",
+          })
+        }
       })
       .catch(() => {
         if (active)
@@ -51,22 +62,5 @@ export function AppProviders({ children }: PropsWithChildren) {
     return () => window.clearTimeout(timer)
   }, [dirty, hydrated, lastSavedAt, session])
 
-  useEffect(() => {
-    const snapshot = useAppStore.getState().recoveryCandidate
-    if (!snapshot || useAppStore.getState().session) return
-    // Validate that a recoverable snapshot can be normalized before offering it.
-    try {
-      restoreDataSession(snapshot)
-    } catch (error) {
-      useAppStore.setState({
-        recoveryCandidate: undefined,
-        persistenceError:
-          error instanceof Error
-            ? error.message
-            : "Lokale back-up kan niet worden hersteld. Het oorspronkelijke herstelbestand blijft bewaard.",
-      })
-    }
-  }, [hydrated])
-
-  return children
+  return hydrated ? children : null
 }

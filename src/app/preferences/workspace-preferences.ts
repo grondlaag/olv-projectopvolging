@@ -15,6 +15,7 @@ export interface SavedWorkspaceView {
 }
 
 export interface WorkspaceLink {
+  dataSetId?: string | undefined
   route: string
   label: string
   kind: "Project" | "Topic" | "Overleg"
@@ -182,7 +183,9 @@ export function removeWorkspaceView(viewId: string) {
 export function recordRecentWorkspaceLink(
   link: Omit<WorkspaceLink, "visitedAt" | "favorite">,
 ) {
-  const existing = snapshot.links.find((item) => item.route === link.route)
+  const existing = snapshot.links.find(
+    (item) => item.dataSetId === link.dataSetId && item.route === link.route,
+  )
   const next: WorkspaceLink = {
     ...link,
     visitedAt: new Date().toISOString(),
@@ -190,16 +193,27 @@ export function recordRecentWorkspaceLink(
   }
   publish({
     ...snapshot,
-    links: [next, ...snapshot.links.filter((item) => item.route !== link.route)]
-      .sort((left, right) => right.visitedAt.localeCompare(left.visitedAt))
-      .slice(0, 12),
+    links: [
+      ...snapshot.links.filter((item) => item.dataSetId !== link.dataSetId),
+      ...[
+        next,
+        ...snapshot.links.filter(
+          (item) =>
+            item.dataSetId === link.dataSetId && item.route !== link.route,
+        ),
+      ]
+        .sort((left, right) => right.visitedAt.localeCompare(left.visitedAt))
+        .filter((item, index) => item.favorite || index < 12),
+    ],
   })
 }
 
 export function toggleFavoriteWorkspaceLink(
   link: Omit<WorkspaceLink, "visitedAt" | "favorite">,
 ) {
-  const existing = snapshot.links.find((item) => item.route === link.route)
+  const existing = snapshot.links.find(
+    (item) => item.dataSetId === link.dataSetId && item.route === link.route,
+  )
   const next: WorkspaceLink = {
     ...link,
     visitedAt: existing?.visitedAt ?? new Date().toISOString(),
@@ -209,7 +223,10 @@ export function toggleFavoriteWorkspaceLink(
     ...snapshot,
     links: [
       next,
-      ...snapshot.links.filter((item) => item.route !== link.route),
+      ...snapshot.links.filter(
+        (item) =>
+          item.dataSetId !== link.dataSetId || item.route !== link.route,
+      ),
     ],
   })
 }

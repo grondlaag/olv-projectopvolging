@@ -19,7 +19,7 @@
   height: calc(100dvh - var(--header-height));
   min-height: 300px;
   font-size: 13px;
-  background: white;
+  background: var(--grid-base);
   --line: 1px solid #eceef0;
   --pinned: calc(32px + var(--code) + var(--name));
 }
@@ -35,7 +35,7 @@
   padding: 0 5px;
 }
 .sheet button:hover:not(:disabled) {
-  background: #fff5c7;
+  background: var(--grid-select);
 }
 .sheet button:disabled {
   opacity: 0.55;
@@ -61,12 +61,12 @@
   min-height: 28px;
   border: 1px solid #d6d6cf;
   border-radius: 3px;
-  background: white;
+  background: var(--grid-base);
   padding: 0 7px;
   line-height: 26px;
 }
 .sheet-edit {
-  background: #fff5c7;
+  background: var(--grid-select);
 }
 .sheet-error {
   background: #fae3df;
@@ -106,7 +106,7 @@
 }
 .sheet-scroll :is(td, th) {
   box-sizing: border-box;
-  background: #fff;
+  background: var(--grid-base);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +127,7 @@
   height: 28px;
   font-weight: 600;
   font-size: 12px;
-  background: #f7f8f9;
+  background: var(--grid-head);
   padding: 0;
 }
 .sheet-scroll th > div {
@@ -198,12 +198,12 @@
   accent-color: #927b19;
 }
 .sheet-scroll .group td {
-  background: #f4f6f8;
+  background: var(--grid-child);
   font-weight: 600;
   height: 24px;
 }
 .sheet-scroll .chapter td {
-  background: #e9ecf0;
+  background: var(--grid-group);
   height: 24px;
   font-weight: 650;
 }
@@ -275,12 +275,12 @@
   background: #c68a2b;
 }
 .sheet-scroll .portfolio-row--project:hover td {
-  background: #f8f8f3;
+  background: var(--grid-hover);
 }
 .sheet-scroll .marked td,
 .sheet-scroll td.range,
 .sheet-scroll .portfolio-row--project td.current {
-  background: #fff5c7;
+  background: var(--grid-select);
 }
 .sheet-scroll td.current {
   outline: 2px solid #c5a52d;
@@ -294,14 +294,14 @@
   height: calc(var(--rh) - 2px);
   padding: 0 5px;
   border: none;
-  background: #fff;
+  background: var(--grid-base);
 }
 .grid-context {
   position: fixed;
   z-index: 45;
   display: grid;
   min-width: 175px;
-  background: white;
+  background: var(--grid-base);
   border: var(--line);
   box-shadow: var(--shadow-md);
   padding: 4px;
@@ -319,7 +319,7 @@
 .board section {
   flex: 0 0 230px;
   overflow: auto;
-  background: #f7f8f9;
+  background: var(--grid-head);
   padding: 8px;
 }
 .board h2 {
@@ -331,7 +331,7 @@
   gap: 7px;
   padding: 10px;
   margin-bottom: 8px;
-  background: white;
+  background: var(--grid-base);
   border: var(--line);
   cursor: grab;
 }
@@ -353,11 +353,11 @@
   border-bottom: var(--line);
 }
 .mobile-projects .chapter {
-  background: #e9ecf0;
+  background: var(--grid-group);
   font-weight: 600;
 }
 .mobile-projects .cluster {
-  background: #f4f6f8;
+  background: var(--grid-child);
   padding-left: 18px;
 }
 .mobile-row strong {

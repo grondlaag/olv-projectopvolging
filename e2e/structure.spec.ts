@@ -24,6 +24,15 @@ test("boom en canvas delen projecten, wijzigingen en herstel", async ({
   await org.getByLabel("Groepsnaam").press("Enter")
   await views.click()
   await page.getByRole("button", { name: "Boom", exact: true }).click()
+  const insert = org.getByLabel("Invoegen voor Gebouw A")
+  await org.getByText("Gebouw A", { exact: false }).first().hover()
+  await expect(insert).toHaveCSS("opacity", "0")
+  await insert.hover()
+  await expect(insert).toHaveCSS("opacity", "1")
+  await expect(org.locator(".org-node.subgroup").first()).toHaveCSS(
+    "background-color",
+    "rgb(244, 246, 248)",
+  )
   const source = org.locator(".project").first()
   const name = await source.locator(".org-title").innerText()
   await source.dragTo(org.locator(".org-node").filter({ hasText: "Gebouw A" }))

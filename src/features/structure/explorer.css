@@ -1,6 +1,6 @@
 .org {
   min-width: 0;
-  background: var(--color-surface);
+  background: var(--grid-base);
   border: var(--border-thin);
   font-size: 13px;
   color: var(--color-ink);
@@ -35,7 +35,7 @@
 }
 .org-selection,
 .org-root {
-  background: #f5f4ef;
+  background: var(--grid-head);
   padding: 6px 10px;
 }
 .org-selection strong {
@@ -59,17 +59,20 @@
   height: 68dvh;
   cursor: grab;
   background:
-    radial-gradient(#d9d7cd 1px, transparent 1px) 0 0/18px 18px,
-    #faf9f5;
+    radial-gradient(#e1e5ea 1px, transparent 1px) 0 0/18px 18px,
+    var(--grid-base);
 }
 .org-graph:active {
   cursor: grabbing;
 }
 .org-node {
-  background: #f9f8f3;
+  background: var(--grid-group);
   border-bottom: var(--border-thin);
   padding: 2px 6px;
   cursor: grab;
+}
+.org-node.subgroup {
+  background: var(--grid-child);
 }
 .org-node.project {
   background: white;
@@ -126,9 +129,11 @@
 .org-graph small {
   display: block;
 }
-.org-node.chosen,
-.org-node:hover {
-  background: #fff6ce;
+.org .org-node:hover {
+  background: var(--grid-hover);
+}
+.org .org-node.chosen {
+  background: var(--grid-select);
   box-shadow: inset 0 0 0 2px #d5b22d;
 }
 .org-node.drop-here {
@@ -236,7 +241,7 @@
   max-width: 250px;
 }
 .org .org-bar select[aria-label="Weergave"] {
-  background: #f9f8f3;
+  background: var(--grid-group);
   font-weight: 600;
 }
 .org-zoom {
@@ -256,10 +261,10 @@
 }
 .org .org-row .org-between {
   position: absolute;
-  top: -8px;
-  height: 16px;
+  top: -11px;
+  height: 22px;
   min-height: 0;
-  left: 1px;
+  left: -24px;
   width: 22px;
   padding: 0;
   z-index: 1;
@@ -268,12 +273,12 @@
   background: var(--color-accent);
   line-height: 16px;
 }
-.org .org-row:hover .org-between,
+.org .org-row .org-between:hover,
 .org .org-between:focus-visible {
   opacity: 1;
 }
 .org-list {
-  padding: 9px 0 10px 20px;
+  padding: 12px 0 12px 26px;
 }
 .org-inline {
   display: flex;
@@ -360,4 +365,29 @@
   .org-graph .org-inline input {
     box-sizing: border-box;
   }
+}
+
+.org .org-row .org-between:is(:hover, :focus-visible)::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: min(48vw, 560px);
+  height: 2px;
+  background: #d5b22d;
+  pointer-events: none;
+}
+.org .org-row .org-between {
+  border-radius: 50%;
+}
+.org .org-node .org-title:hover {
+  background: transparent;
+}
+.app-shell__main:has(.settings-page),
+.settings-page.workspace-page,
+.settings-page .settings-form--inline {
+  background: var(--grid-base);
+}
+.settings-page.workspace-page .settings-section__heading {
+  background: var(--grid-head);
 }

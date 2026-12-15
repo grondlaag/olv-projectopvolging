@@ -345,7 +345,7 @@ export function StructureExplorer({
         data-node={n.id}
         className={
           "org-node" +
-          (n.project ? " project" : "") +
+          (n.project ? " project" : n.depth ? " subgroup" : "") +
           (selected === n.id ? " chosen" : "") +
           (layer === "Acties" && n.late ? " late" : "")
         }
@@ -845,20 +845,33 @@ export function StructureExplorer({
               </div>
             </div>
           ) : (
-            nodes.map((n) => (
-              <div key={n.id} className="org-row">
+            <>
+              {nodes.map((n) => (
+                <div key={n.id} className="org-row">
+                  <button
+                    className="org-between"
+                    aria-label={"Invoegen voor " + n.title}
+                    onClick={() =>
+                      start(n.parent, undefined, false, false, n.id)
+                    }
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => drop(e, n.parent, n.id)}
+                  >
+                    ＋
+                  </button>
+                  {card(n)}
+                </div>
+              ))}
+              <div className="org-row org-end">
                 <button
                   className="org-between"
-                  aria-label={"Invoegen voor " + n.title}
-                  onClick={() => start(n.parent, undefined, false, false, n.id)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => drop(e, n.parent, n.id)}
+                  aria-label="Invoegen na de laatste rij"
+                  onClick={() => start(root)}
                 >
                   ＋
                 </button>
-                {card(n)}
               </div>
-            ))
+            </>
           )}
         </div>
       </div>

@@ -1,5 +1,11 @@
 :root {
   color-scheme: light;
+  --grid-base: #fff;
+  --grid-head: #f7f8f9;
+  --grid-group: #e9ecf0;
+  --grid-child: #f4f6f8;
+  --grid-hover: #f8f8f3;
+  --grid-select: #fff5c7;
 
   /* Grondlaag material palette */
   --color-paper: #f6f4ef;

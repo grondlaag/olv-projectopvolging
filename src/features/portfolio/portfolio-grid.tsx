@@ -1,3 +1,4 @@
+import { projectGroups } from "../../application/queries/project-groups"
 import { FieldTypes } from "../custom-fields/field-types"
 import type { ProjectField } from "../../application/services/project-fields"
 import {
@@ -368,8 +369,7 @@ export function PortfolioGrid({
     list.scrollLeft = back.left
     restored.current = true
   })
-  function inspect(id: UUID, direct = false) {
-    setSelected(new Set())
+  function returnContext() {
     const list = grid.current ?? mobileList.current
     const portfolio: PortfolioReturn = {
       dataset,
@@ -383,6 +383,21 @@ export function PortfolioGrid({
       kanban,
       filters: fieldFilter,
     }
+    return portfolio
+  }
+  function newProject() {
+    const group = query.get("cluster") || query.get("groep")
+    const suffix =
+      group && group !== "ungrouped"
+        ? "?groep=" + encodeURIComponent(group)
+        : ""
+    navigate("/projects/new" + suffix, {
+      state: { portfolio: returnContext() },
+    })
+  }
+  function inspect(id: UUID, direct = false) {
+    setSelected(new Set())
+    const portfolio = returnContext()
     if (direct) navigate("/projects/" + id, { state: { portfolio } })
     else openProject(id, portfolio)
   }
@@ -1020,12 +1035,12 @@ export function PortfolioGrid({
               ),
             )}
           </div>
-          {!canvas && (
+          {!canvas && total > 0 && (
             <button
               className="add-project"
               aria-label="+ Nieuw project"
               title="Nieuw project"
-              onClick={() => navigate("/projects/new")}
+              onClick={newProject}
             >
               <Icon name="plus" />
               <span>Project</span>
@@ -1186,13 +1201,11 @@ export function PortfolioGrid({
           >
             <option value="">Naar groep…</option>
             <option value="top">Hoogste niveau</option>
-            {[...groupsOf(state.records).values()]
-              .filter((g) => g.audit.active && g.code !== "H-000")
-              .map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.code} · {g.title}
-                </option>
-              ))}
+            {projectGroups(state.records).map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.label}
+              </option>
+            ))}
           </select>
           <button
             disabled={!moveTarget}
@@ -1226,6 +1239,13 @@ export function PortfolioGrid({
       )}
       {canvas ? (
         <StructureExplorer rows={filtered} mode={canvas} />
+      ) : !total ? (
+        <div className="portfolio-first">
+          <h2>Nog geen projecten</h2>
+          <button className="button button--primary" onClick={newProject}>
+            Eerste project aanmaken
+          </button>
+        </div>
       ) : !filtered.length ? (
         <div className="sheet-edit">
           Geen projecten binnen deze selectie{" "}

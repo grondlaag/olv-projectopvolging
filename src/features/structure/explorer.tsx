@@ -1,3 +1,4 @@
+import { projectInGroup } from "../../application/services/project-start"
 import {
   SelectionPanel,
   sharedValue,
@@ -17,7 +18,6 @@ import {
   editGroup,
   orderBefore,
   renameNode,
-  projectInGroup,
   moveNode,
   groupParent,
   groupsOf,

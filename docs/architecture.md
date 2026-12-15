@@ -223,10 +223,12 @@ Een store-abonnement start de lokale transactie zodra een wijziging bevestigd is
 Hoofdstuk-, cluster-, actor- en keuzelijstcodes worden gevalideerd; deactivatie
 mag bestaande actieve relaties niet verbreken.
 
-Het projectformulier hergebruikt dezelfde hoofdstukservice en bestaande project-
-en actorservices voor inline creatie. `flushSync` zorgt dat het nieuwe record in
-de genormaliseerde state staat voordat React Hook Form het GUID selecteert. De
-overige, nog niet opgeslagen formulierwaarden blijven lokale form state.
+Start, Portfolio en Structuur gebruiken `projectInGroup` voor de korte invoer.
+De projectfiche en het eigenschappenpaneel delen dezelfde editor en groepskeuze.
+`projectGroups` en `groupPath` lezen de zichtbare groepsboom via `groupParent`.
+Bij een nieuwe subgroep bewaart de applicatie de zichtbare ouder los van het
+hoofdstuk dat het JSON-contract vereist. De formulierwaarden blijven behouden
+wanneer een gebruiker een groep of actor toevoegt. Zie [ADR 034](decisions/ADR-034-projectstart.md).
 
 ## Mutatie- en auditregels
 

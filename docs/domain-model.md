@@ -33,13 +33,11 @@ Maps en aggregaties zijn afgeleide runtime-indices.
 - status;
 - audit.
 
-Initiële hoofdstukken voor nieuwe gegevenssets (bestaande indelingen blijven behouden):
-
-- Zorg en werking;
-- Gebouw en ruimte;
-- Site en omgeving;
-- Technieken;
-- Beleid.
+Nieuwe gegevenssets starten zonder vooraf ingevulde groepen. Het technische
+hoofdstuk `H-000` ontstaat zodra een project zonder groep opslag nodig heeft.
+De groepskeuze verbergt dit hoofdstuk. De zichtbare indeling volgt
+`parentGroupId` tot maximaal zes niveaus. Bij een cluster zonder expliciete
+ouder geldt het bijbehorende hoofdstuk als ouder. Zie ADR-034.
 
 ## Cluster
 

@@ -26,7 +26,7 @@ geschreven naar een bestand dat de gebruiker zelf kiest.
 6. Nieuwe persistente records krijgen UUID v4.
 7. Financiële waarden gebruiken integer cents.
 8. Niet-opgeslagen wijzigingen zijn altijd zichtbaar.
-9. Context blijft behouden bij inline beheer van hoofdstuk, cluster en actor.
+9. Context blijft behouden bij inline beheer van groepen en actoren.
 10. GitHub Pages bevat uitsluitend code en statische assets.
 
 ## Gebruikers en kerntaken
@@ -86,14 +86,21 @@ De instellingenpagina beheert de echte domeinrecords:
 - gegevensbestand: bestandsstatus, recordaantal, openen en opslaan.
 
 Deactiveren is geblokkeerd wanneer actieve relaties ongeldig zouden worden.
-Projectformulieren bieden daarnaast compacte inline acties voor een nieuw
-hoofdstuk, cluster en actor, met behoud van alle reeds ingevulde waarden.
+De uitgebreide fiche laat toe om een groep, subgroep of actor toe te voegen.
+De reeds ingevulde waarden blijven behouden.
 
-## Projecten en clusters
+## Een project starten
+
+Een projectnaam volstaat. De app stelt de eerste vrije code vanaf P-001 voor.
+Na aanmaak vanuit Start of Portfolio opent het journaal. In Structuur kan de
+gebruiker op dezelfde plaats verder invoeren. Via Meer gegevens of het
+eigenschappenpaneel kan de gebruiker de fiche aanvullen.
+
+## Projecten en groepen
 
 - Een project hoort bij exact één hoofdstuk.
 - Een cluster is optioneel en hoort bij hetzelfde hoofdstuk.
-- Projecten zonder cluster staan onder **Zonder cluster**.
+- De gebruiker kiest één optionele groep. De projectkop toont het groepspad en laat het weg als er geen groep gekozen is.
 - Clusterwijziging sluit de bestaande open historie en opent zo nodig een
   nieuwe koppeling.
 - Projectdossiers tonen status, fase, coördinator, planning, topics, acties,
@@ -194,7 +201,7 @@ Het projectoverzicht zet de actuele stand, eerstvolgende actie en het volgende
 planningsmoment voorop. Aanvullende informatie staat onder Dossierdetails.
 Een nieuwe stand wordt als nieuw Projectstatus-moment bewaard; eerdere bijdragen
 blijven beschikbaar. De volledige projectpagina en inspector gebruiken dezelfde
-editor, inclusief inline hoofdstuk-, cluster- en actorbeheer. Zie ADR-020.
+editor, inclusief inline beheer van groepen en actoren. Zie ADR-020 en ADR-034.
 
 De primaire workflow begint bij “Mijn werk” en blijft vanuit elke route
 toegankelijk via globaal zoeken en “+ Nieuw”. Portfolio ondersteunt compacte

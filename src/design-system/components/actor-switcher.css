@@ -19,7 +19,8 @@
   background: #fff3bd;
   border-color: #c3a633;
 }
-.app-header .identity-switcher[popover]:popover-open {
+.app-header .identity-switcher[popover]:popover-open,
+#contribution-author:popover-open {
   position: fixed;
   inset: calc(var(--header-height, 46px) + 4px) 8px auto auto;
   display: grid;

@@ -2,7 +2,7 @@ import { chooseJson } from "./choose-json"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
 
-test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", async ({
+test("nieuwe JSON-set ondersteunt instellingen en inline groepen en subgroepen", async ({
   page,
 }) => {
   await page.goto("/#/dashboard")
@@ -25,7 +25,8 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
   })
 
   await page.getByRole("link", { name: "Portfolio" }).click()
-  await page.getByRole("button", { name: "+ Nieuw project" }).click()
+  await page.getByRole("button", { name: "Eerste project aanmaken" }).click()
+  await page.getByRole("button", { name: "Meer gegevens" }).click()
   await page.getByLabel("Projectcode").fill("PRJ-JSON-01")
   await page.getByLabel("Titel").fill("JSON beheerproef")
   await page
@@ -33,21 +34,21 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
     .fill("Project met inline structuurbeheer.")
   await page.getByLabel("Fase").fill("Initiatie")
 
-  await page.getByRole("button", { name: "+ Nieuw hoofdstuk" }).click()
-  dialog = page.getByRole("dialog", { name: "Nieuw hoofdstuk" })
-  await dialog.getByLabel("Hoofdstukcode").fill("H9")
-  await dialog.getByLabel("Hoofdstuktitel").fill("Digitale werkplek")
-  await dialog.getByRole("button", { name: "Hoofdstuk opslaan" }).click()
+  await page.getByRole("button", { name: "+ Nieuwe groep" }).click()
+  dialog = page.getByRole("dialog", { name: "Nieuwe groep" })
+  await dialog.getByLabel("Groepscode").fill("H9")
+  await dialog.getByLabel("Groepsnaam").fill("Digitale werkplek")
+  await dialog.getByRole("button", { name: "Groep opslaan" }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByLabel("Hoofdstuk")).not.toHaveValue("")
+  await expect(page.getByLabel("Groep")).not.toHaveValue("")
 
-  await page.getByRole("button", { name: "+ Nieuwe cluster" }).click()
-  dialog = page.getByRole("dialog", { name: "Nieuwe cluster" })
-  await dialog.getByLabel("Clustercode").fill("CL-DIG")
-  await dialog.getByLabel("Clusternaam").fill("Digitale werkplek")
-  await dialog.getByRole("button", { name: "Cluster opslaan" }).click()
+  await page.getByRole("button", { name: "+ Nieuwe subgroep" }).click()
+  dialog = page.getByRole("dialog", { name: "Nieuwe groep" })
+  await dialog.getByLabel("Groepscode").fill("CL-DIG")
+  await dialog.getByLabel("Groepsnaam").fill("Digitale werkplek")
+  await dialog.getByRole("button", { name: "Groep opslaan" }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByLabel("Cluster (optioneel)")).not.toHaveValue("")
+  await expect(page.getByLabel("Groep")).not.toHaveValue("")
   await page.screenshot({
     path: "test-results/json-project-form.png",
     fullPage: true,

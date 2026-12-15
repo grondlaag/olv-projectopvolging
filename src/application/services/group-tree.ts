@@ -7,6 +7,7 @@ import { normalizeDomainState } from "./domain-state"
 import { cloneDomainCollections } from "./semantic-comparison"
 import { SettingsManagementService } from "./settings-management-service"
 import { ProjectManagementService } from "./project-management-service"
+import { projectCodeAvailable } from "./project-start"
 import { ensureInboxChapter } from "./meeting-workflow"
 
 import { groupsOf, groupParent, validateGroups } from "./group-validation"
@@ -120,29 +121,43 @@ export function retireGroup(state: State, id: UUID, target: UUID | null) {
   return next
 }
 
-export function projectInGroup(
+// Keep the existing subgroup description and membership history. The visible
+// parent may be nested below the chapter required by the JSON contract.
+export function addProjectGroup(
   state: State,
   parent: UUID | null,
   title: string,
+  code: string,
+  description: string,
 ) {
-  const next = parent ? state : ensureInboxChapter(state).state
-  const group = parent
-    ? groupsOf(next.records).get(parent)
-    : next.records.chapters.find((g) => g.code === "H-000" && g.audit.active)
-  if (!group?.audit.active) throw Error("Kies een actieve groep.")
-  const codes = new Set(next.records.projects.map((p) => p.code.toUpperCase()))
+  const groups = groupsOf(state.records)
+  const codes = new Set(
+    [...groups.values()].map((g) => g.code.trim().toUpperCase()),
+  )
   let i = 1
-  while (codes.has("P-" + String(i).padStart(3, "0"))) i++
-  return new ProjectManagementService().createProject(next, {
-    ...(isCluster(group)
-      ? { chapterId: group.chapterId, clusterId: group.id }
-      : { chapterId: group.id }),
-    code: "P-" + String(i).padStart(3, "0"),
-    title: title.trim(),
-    description: "",
-    status: "Idee",
-    phase: "",
+  while (codes.has("G-" + i)) i++
+  const number = code.trim() || "G-" + i
+  if (number.toUpperCase() === "H-000" || codes.has(number.toUpperCase()))
+    throw Error("Kies een vrije groepscode.")
+  if (!title.trim()) throw Error("Vul een groepsnaam in.")
+  if (!parent)
+    return service.createChapter(state, {
+      title: title.trim(),
+      code: number,
+      active: true,
+    })
+  const group = groups.get(parent)
+  if (!group?.audit.active || group.code === "H-000")
+    throw Error("Kies een actieve groep.")
+  const result = new ProjectManagementService().createCluster(state, {
+    title,
+    code: number,
+    description,
+    chapterId: isCluster(group) ? group.chapterId : group.id,
   })
+  result.record.parentGroupId = parent
+  validateGroups(result.state.records)
+  return result
 }
 export function renameNode(
   state: State,
@@ -154,12 +169,8 @@ export function renameNode(
     throw Error("Naam en nummer zijn verplicht.")
   const project = state.indices.projectById.get(id)
   if (!project) return editGroup(state, title, null, id, code)
-  if (
-    state.records.projects.some(
-      (p) => p.id !== id && p.code.toLowerCase() === code.trim().toLowerCase(),
-    )
-  )
-    throw Error("Dit projectnummer bestaat al.")
+  if (!projectCodeAvailable(state.records, code, project))
+    throw Error("Kies een vrije projectcode.")
   return new ProjectManagementService().updateProject(state, id, {
     ...project,
     title,

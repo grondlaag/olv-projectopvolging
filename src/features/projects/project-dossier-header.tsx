@@ -1,3 +1,5 @@
+import { groupPath } from "../../application/queries/project-groups"
+import { groupsOf } from "../../application/services/group-validation"
 import { projectFields } from "../../application/services/project-fields"
 import { budgetEnabled } from "../../config/features"
 import { InlineDate } from "./inline-date"
@@ -60,10 +62,12 @@ export function ProjectDossierHeader({
   const secondary = visible.filter((f) =>
     ["phase", "startDate", "plannedEndDate", "progressPercent"].includes(f.key),
   )
-  const chapter = state.indices.chapterById.get(project.chapterId)
-  const cluster = project.clusterId
-    ? state.indices.clusterById.get(project.clusterId)
-    : undefined
+  const pathLabel = groupPath(
+    groupsOf(state.records),
+    project.clusterId ?? project.chapterId,
+  )
+    .map((g) => g.title)
+    .join(" · ")
   const back = portfolioReturn(
     location.state,
     state.records.config[0]!.dataSetId,
@@ -157,9 +161,9 @@ export function ProjectDossierHeader({
         </div>
       )}
       <div className="project-identity">
-        <small>
-          {project.code} · {chapter?.title} ·{" "}
-          {cluster?.title ?? "Zonder cluster"}
+        <small title={pathLabel || "Zonder groep"}>
+          {project.code}
+          {pathLabel ? " · " + pathLabel : ""}
         </small>
         <h1 title={project.title}>
           <Link

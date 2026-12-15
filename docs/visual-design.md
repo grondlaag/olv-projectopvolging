@@ -235,7 +235,7 @@ Instellingen is een beheerwerkruimte, geen ruwe database-editor:
 - contextlabels en concrete deactivatiefouten;
 - gegevensbestandsstatus en privacy-uitleg in een afzonderlijke sectie.
 
-Inline hoofdstuk-, cluster- en actorbeheer in een project gebruikt dezelfde
+Inline beheer van groepen en actoren in een project gebruikt dezelfde
 drawermaat en laat het hoofdformulier zichtbaar. Geen modalstapeling.
 
 ## Kaarten
@@ -803,17 +803,24 @@ Herstellen en Openen. Herstellen blijft uitgeschakeld tot de lokale kopie is
 gecontroleerd. Bestandsnaam, tijd en auteur volgen pas na de keuze voor herstel.
 Bij een opslagfout krijgt de gebruiker wel een waarschuwing.
 
-Een eerste project start met een titel en code P-001, zonder hoofdstukkeuze.
-Alleen bij een eerste project of losse notitie ontstaat de technische opvang
-H-000 voor projecten die nog ingedeeld moeten worden. De naam van de auteur is optioneel. Een losse notitie
+Een eerste project start met een naam en code P-001. Een lege portfoliolijst
+toont Eerste project aanmaken. Filters wissen hoort bij een selectie zonder
+resultaten. De korte invoer toont Groep zodra er groepen beschikbaar zijn.
+Meer gegevens behoudt naam en groepskeuze. Na aanmaak vanuit Start of Portfolio
+staat de cursor klaar voor de eerste journaalbijdrage. De projectkop toont de
+code en het groepspad. Technische opvang H-000 blijft buiten beeld.
+
+Wie nog geen naam koos, kan bij het verzenden een bestaande actor kiezen of een
+nieuwe naam toevoegen. De bevestiging plaatst de bijdrage. Annuleren en Escape
+laten het klad staan. Een losse notitie
 gebruikt de algemene opvang P-000 / T-000. Beide routes openen het journaal.
 Leeg beginnen in Instellingen blijft mogelijk. Openen toont direct de bestandskiezer.
 Bij annuleren blijft de actieve sessie behouden. Een compact venster toont de
 bestandscontrole en biedt bij wijzigingen een download van de vorige sessie aan.
 Het herstelpunt vóór import blijft via Instellingen > Gegevensbestand bereikbaar.
-De toepassing valideert de gekozen JSON
-en biedt een keuze uit de actieve actoren. Een gewijzigde auteur vraagt een
-nieuwe download. Bij vervanging blijft één herstelpunt vóór import beschikbaar.
+De toepassing valideert de gekozen JSON. De persoonlijke keuze bij Werken als
+blijft lokaal per gegevensset. Een nieuwe actor of bijdrage komt mee in de
+volgende download. Bij vervanging blijft één herstelpunt vóór import beschikbaar.
 
 Snel bereikbaar bewaart links per dataSetId en haalt de actuele titel en
 geldigheid uit de geopende gegevensset. Oude lokale links zonder dataSetId

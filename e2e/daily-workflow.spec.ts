@@ -23,9 +23,10 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
     .getByRole("link", { name: "Portfolio" })
     .click()
   await page.getByRole("button", { name: "+ Nieuw project" }).click()
+  await page.getByRole("button", { name: "Meer gegevens" }).click()
   await page.getByLabel("Projectcode").fill("PRJ-DAG")
   await page.getByLabel("Titel", { exact: true }).fill("Dagelijkse opvolging")
-  await page.getByLabel("Hoofdstuk").selectOption({ index: 1 })
+  await page.getByLabel("Groep").selectOption({ index: 1 })
   await page.getByLabel("Fase", { exact: true }).fill("Voorbereiding")
   await page
     .getByRole("button", { name: "Project opslaan", exact: true })

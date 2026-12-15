@@ -1,10 +1,17 @@
-import { useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { useLayoutEffect, useRef, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import { SettingsManagementService } from "../../application/services"
 import type { UUID } from "../../domain"
 import "./actor-switcher.css"
 
-export function ActorSwitcher() {
+type Contribution = { place: () => void; cancel: () => void }
+
+export function ActorSwitcher({
+  contribution,
+}: {
+  contribution?: Contribution
+}) {
   const session = useAppStore((s) => s.session)
   const localOnly = useAppStore((s) => s.actorLocalOnly)
   const menu = useRef<HTMLDivElement>(null)
@@ -12,6 +19,10 @@ export function ActorSwitcher() {
   const [open, setOpen] = useState(false)
   const [query, filter] = useState("")
   const [error, setError] = useState("")
+  const composing = !!contribution
+  useLayoutEffect(() => {
+    if (composing) menu.current?.showPopover?.()
+  }, [composing])
   if (!session) return null
   const config = session.state.records.config[0]
   const current = config?.currentActorId
@@ -34,8 +45,17 @@ export function ActorSwitcher() {
     )
     .sort((a, b) => a.displayName.localeCompare(b.displayName, "nl"))
   function choose(id?: UUID) {
-    useAppStore.getState().chooseActor(id)
-    menu.current?.hidePopover()
+    if (!menu.current?.matches(":popover-open")) return
+    const store = useAppStore.getState()
+    store.chooseActor(id)
+    if (
+      contribution &&
+      id &&
+      useAppStore.getState().session?.state.records.config[0]
+        ?.currentActorId === id
+    )
+      contribution.place()
+    else menu.current.hidePopover()
   }
   function add() {
     const store = useAppStore.getState()
@@ -52,6 +72,148 @@ export function ActorSwitcher() {
     }
   }
   const label = name ? "Werken als " + name + " · wisselen" : "Mijn naam kiezen"
+  const picker = (
+    <div
+      popover="auto"
+      ref={menu}
+      className="identity-switcher"
+      id={composing ? "contribution-author" : "actor-switcher"}
+      role={open ? "dialog" : undefined}
+      aria-label={composing ? "Bijdrage plaatsen als" : "Werken als"}
+      onBeforeToggle={(e) => {
+        // Close the contribution prompt before an immediate second Enter.
+        if (e.newState === "closed") contribution?.cancel()
+      }}
+      onToggle={(e) => {
+        const visible = e.currentTarget.matches(":popover-open")
+        setOpen(visible)
+        if (visible) {
+          filter("")
+          setError("")
+          input.current?.focus()
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault()
+          e.stopPropagation()
+          menu.current?.hidePopover()
+        }
+      }}
+    >
+      <div>
+        <strong>{composing ? "Bijdrage plaatsen als" : "Werken als"}</strong>
+        <small>
+          {composing
+            ? "Kies je naam om deze bijdrage meteen te plaatsen."
+            : config?.workspace?.name || session.fileName}
+        </small>
+      </div>
+      <input
+        type="search"
+        autoComplete="off"
+        ref={input}
+        aria-label="Persoon zoeken"
+        placeholder="Zoek naam of organisatie…"
+        maxLength={100}
+        value={query}
+        onChange={(e) => {
+          filter(e.target.value)
+          setError("")
+        }}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            composing &&
+            search &&
+            !results.length &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault()
+            add()
+            return
+          }
+          if (
+            e.key === "Enter" &&
+            results.length === 1 &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault()
+            choose(results[0]!.id)
+          }
+          if (e.key === "ArrowDown") {
+            e.preventDefault()
+            menu.current
+              ?.querySelector<HTMLButtonElement>(".identity-list button")
+              ?.focus()
+          }
+        }}
+      />
+      <div
+        className="identity-list"
+        onKeyDown={(e) => {
+          const target = e.target as HTMLElement
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault()
+            const next =
+              e.key === "ArrowDown"
+                ? target.nextElementSibling
+                : (target.previousElementSibling ?? input.current)
+            if (next instanceof HTMLElement) next.focus()
+          }
+        }}
+      >
+        {results.map((a) => (
+          <button
+            type="button"
+            key={a.id}
+            onClick={() => choose(a.id)}
+            aria-pressed={a.id === current?.id}
+          >
+            <span>{a.displayName}</span>
+            {(a.organization || a.email) && (
+              <small>
+                {[a.organization, a.email].filter(Boolean).join(" · ")}
+              </small>
+            )}
+          </button>
+        ))}
+        {!results.length && (
+          <small>
+            {actors.length
+              ? "Geen overeenkomst."
+              : "Typ je naam om jezelf toe te voegen."}
+          </small>
+        )}
+      </div>
+      {search &&
+        !actors.some((a) => a.displayName.toLocaleLowerCase() === search) && (
+          <button type="button" onClick={add}>
+            ＋ ‘{query.trim()}’{" "}
+            {composing
+              ? "toevoegen en plaatsen"
+              : "toevoegen aan Actoren en kiezen"}
+          </button>
+        )}
+      {error && <span role="alert">{error}</span>}
+      {composing && (
+        <button type="button" onClick={() => menu.current?.hidePopover()}>
+          Annuleren
+        </button>
+      )}
+      {current && !composing && (
+        <button type="button" onClick={() => choose()}>
+          Zonder naam verdergaan
+        </button>
+      )}
+      <small>
+        {localOnly
+          ? "Lokale opslag is geblokkeerd. Deze keuze geldt voor deze sessie."
+          : "Je keuze blijft in deze browser bij deze gegevensset."}
+      </small>
+    </div>
+  )
+  if (composing) return createPortal(picker, document.body)
   return (
     <>
       <button
@@ -79,114 +241,7 @@ export function ActorSwitcher() {
           </svg>
         )}
       </button>
-      <div
-        popover="auto"
-        ref={menu}
-        className="identity-switcher"
-        id="actor-switcher"
-        role={open ? "dialog" : undefined}
-        aria-label="Werken als"
-        onToggle={(e) => {
-          const visible = e.currentTarget.matches(":popover-open")
-          setOpen(visible)
-          if (visible) {
-            filter("")
-            setError("")
-            input.current?.focus()
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault()
-            e.stopPropagation()
-            menu.current?.hidePopover()
-          }
-        }}
-      >
-        <div>
-          <strong>Werken als</strong>
-          <small>{config?.workspace?.name || session.fileName}</small>
-        </div>
-        <input
-          type="search"
-          autoComplete="off"
-          ref={input}
-          aria-label="Persoon zoeken"
-          placeholder="Zoek naam of organisatie…"
-          maxLength={100}
-          value={query}
-          onChange={(e) => {
-            filter(e.target.value)
-            setError("")
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && results.length === 1) {
-              e.preventDefault()
-              choose(results[0]!.id)
-            }
-            if (e.key === "ArrowDown") {
-              e.preventDefault()
-              menu.current
-                ?.querySelector<HTMLButtonElement>(".identity-list button")
-                ?.focus()
-            }
-          }}
-        />
-        <div
-          className="identity-list"
-          onKeyDown={(e) => {
-            const target = e.target as HTMLElement
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-              e.preventDefault()
-              const next =
-                e.key === "ArrowDown"
-                  ? target.nextElementSibling
-                  : (target.previousElementSibling ?? input.current)
-              if (next instanceof HTMLElement) next.focus()
-            }
-          }}
-        >
-          {results.map((a) => (
-            <button
-              type="button"
-              key={a.id}
-              onClick={() => choose(a.id)}
-              aria-pressed={a.id === current?.id}
-            >
-              <span>{a.displayName}</span>
-              {(a.organization || a.email) && (
-                <small>
-                  {[a.organization, a.email].filter(Boolean).join(" · ")}
-                </small>
-              )}
-            </button>
-          ))}
-          {!results.length && (
-            <small>
-              {actors.length
-                ? "Geen overeenkomst."
-                : "Typ je naam om jezelf toe te voegen."}
-            </small>
-          )}
-        </div>
-        {search &&
-          !actors.some((a) => a.displayName.toLocaleLowerCase() === search) && (
-            <button type="button" onClick={add}>
-              ＋ ‘{query.trim()}’ toevoegen aan Actoren en kiezen
-            </button>
-          )}
-        {error && <span role="alert">{error}</span>}
-        {current && (
-          <button type="button" onClick={() => choose()}>
-            Zonder naam verdergaan
-          </button>
-        )}
-        <small>
-          {localOnly
-            ? "Lokale opslag is geblokkeerd. Deze keuze geldt voor deze sessie."
-            : "Je keuze blijft in deze browser bij deze gegevensset."}
-        </small>
-      </div>
+      {picker}
     </>
   )
 }

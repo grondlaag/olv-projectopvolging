@@ -27,13 +27,16 @@ describe("projectformulier met inline beheer", () => {
     const router = createAppRouter()
     render(<RouterProvider router={router} />)
 
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Meer gegevens" }),
+    )
     fireEvent.change(await screen.findByLabelText("Projectcode"), {
       target: { value: "PRJ-NEW" },
     })
     fireEvent.change(screen.getByLabelText("Titel"), {
       target: { value: "Project met bewaarde invoer" },
     })
-    fireEvent.change(screen.getByLabelText("Hoofdstuk"), {
+    fireEvent.change(screen.getByLabelText("Groep"), {
       target: { value: "10000000-0000-4000-8000-000000000001" },
     })
 
@@ -58,28 +61,28 @@ describe("projectformulier met inline beheer", () => {
       "Inline coördinator",
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe cluster" }))
-    const clusterDialog = screen.getByRole("dialog", { name: "Nieuwe cluster" })
-    fireEvent.change(within(clusterDialog).getByLabelText("Clustercode"), {
+    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe subgroep" }))
+    const clusterDialog = screen.getByRole("dialog", { name: "Nieuwe groep" })
+    fireEvent.change(within(clusterDialog).getByLabelText("Groepscode"), {
       target: { value: "CL-INLINE" },
     })
-    fireEvent.change(within(clusterDialog).getByLabelText("Clusternaam"), {
+    fireEvent.change(within(clusterDialog).getByLabelText("Groepsnaam"), {
       target: { value: "Inline cluster" },
     })
     fireEvent.click(
-      within(clusterDialog).getByRole("button", { name: "Cluster opslaan" }),
+      within(clusterDialog).getByRole("button", { name: "Groep opslaan" }),
     )
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Nieuwe cluster" }),
+        screen.queryByRole("dialog", { name: "Nieuwe groep" }),
       ).not.toBeInTheDocument(),
     )
     expect(screen.getByLabelText("Titel")).toHaveValue(
       "Project met bewaarde invoer",
     )
-    expect(screen.getByLabelText(/Cluster/)).toHaveDisplayValue(
-      "CL-INLINE · Inline cluster",
+    expect(screen.getByLabelText("Groep")).toHaveDisplayValue(
+      /CL-INLINE · Inline cluster$/,
     )
     fireEvent.click(screen.getByRole("button", { name: "Project opslaan" }))
 
@@ -119,6 +122,12 @@ describe("projectformulier met inline beheer", () => {
   it("toont rustige veldfouten en muteert niets bij ongeldige invoer", async () => {
     const router = createAppRouter()
     render(<RouterProvider router={router} />)
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Meer gegevens" }),
+    )
+    fireEvent.change(screen.getByLabelText("Projectcode"), {
+      target: { value: "" },
+    })
     const originalCount =
       useAppStore.getState().session?.state.records.projects.length ?? 0
 
@@ -130,7 +139,9 @@ describe("projectformulier met inline beheer", () => {
       await screen.findByText("Projectcode is verplicht."),
     ).toBeInTheDocument()
     expect(screen.getByText("Titel is verplicht.")).toBeInTheDocument()
-    expect(screen.getByText("Hoofdstuk is verplicht.")).toBeInTheDocument()
+    expect(
+      screen.queryByText("Hoofdstuk is verplicht."),
+    ).not.toBeInTheDocument()
     expect(useAppStore.getState().session?.state.records.projects).toHaveLength(
       originalCount,
     )
@@ -141,52 +152,55 @@ describe("projectformulier met inline beheer", () => {
     const router = createAppRouter()
     render(<RouterProvider router={router} />)
 
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Meer gegevens" }),
+    )
     fireEvent.change(await screen.findByLabelText("Projectcode"), {
       target: { value: "PRJ-STRUCT" },
     })
     fireEvent.change(screen.getByLabelText("Titel"), {
       target: { value: "Project met nieuwe structuur" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuw hoofdstuk" }))
+    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe groep" }))
     const chapterDialog = screen.getByRole("dialog", {
-      name: "Nieuw hoofdstuk",
+      name: "Nieuwe groep",
     })
-    fireEvent.change(within(chapterDialog).getByLabelText("Hoofdstukcode"), {
+    fireEvent.change(within(chapterDialog).getByLabelText("Groepscode"), {
       target: { value: "H-NEW" },
     })
-    fireEvent.change(within(chapterDialog).getByLabelText("Hoofdstuktitel"), {
+    fireEvent.change(within(chapterDialog).getByLabelText("Groepsnaam"), {
       target: { value: "Nieuw beheerhoofdstuk" },
     })
     fireEvent.click(
       within(chapterDialog).getByRole("button", {
-        name: "Hoofdstuk opslaan",
+        name: "Groep opslaan",
       }),
     )
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     )
-    expect(screen.getByLabelText("Hoofdstuk")).toHaveDisplayValue(
+    expect(screen.getByLabelText("Groep")).toHaveDisplayValue(
       "H-NEW · Nieuw beheerhoofdstuk",
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe cluster" }))
-    const clusterDialog = screen.getByRole("dialog", { name: "Nieuwe cluster" })
-    fireEvent.change(within(clusterDialog).getByLabelText("Clustercode"), {
+    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe subgroep" }))
+    const clusterDialog = screen.getByRole("dialog", { name: "Nieuwe groep" })
+    fireEvent.change(within(clusterDialog).getByLabelText("Groepscode"), {
       target: { value: "CL-NEW" },
     })
-    fireEvent.change(within(clusterDialog).getByLabelText("Clusternaam"), {
+    fireEvent.change(within(clusterDialog).getByLabelText("Groepsnaam"), {
       target: { value: "Nieuwe beheercluster" },
     })
     fireEvent.click(
-      within(clusterDialog).getByRole("button", { name: "Cluster opslaan" }),
+      within(clusterDialog).getByRole("button", { name: "Groep opslaan" }),
     )
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     )
-    expect(screen.getByLabelText(/Cluster/)).toHaveDisplayValue(
-      "CL-NEW · Nieuwe beheercluster",
+    expect(screen.getByLabelText("Groep")).toHaveDisplayValue(
+      "H-NEW · Nieuw beheerhoofdstuk › CL-NEW · Nieuwe beheercluster",
     )
 
     fireEvent.click(screen.getByRole("button", { name: "Project opslaan" }))
@@ -244,13 +258,11 @@ describe("projectformulier met inline beheer", () => {
     const router = createAppRouter()
     render(<RouterProvider router={router} />)
 
-    fireEvent.change(await screen.findByLabelText("Hoofdstuk"), {
+    fireEvent.change(await screen.findByLabelText("Groep"), {
       target: { value: otherChapter.id },
     })
-    await waitFor(() =>
-      expect(screen.getByLabelText(/Cluster/)).toHaveValue(""),
-    )
-    fireEvent.change(screen.getByLabelText(/Cluster/), {
+    expect(screen.getByLabelText("Groep")).toHaveValue(otherChapter.id)
+    fireEvent.change(screen.getByLabelText("Groep"), {
       target: { value: otherCluster.id },
     })
     fireEvent.click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))

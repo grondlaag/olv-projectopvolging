@@ -19,12 +19,13 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
     .getByRole("link", { name: "Portfolio" })
     .click()
   await page.getByRole("button", { name: "+ Nieuw project" }).click()
+  await page.getByRole("button", { name: "Meer gegevens" }).click()
   await page.getByLabel("Projectcode").fill("PRJ-F3-E2E")
   await page.getByLabel("Titel").fill("Fase 3 hoofdflow")
   await page
     .getByLabel("Omschrijving")
     .fill("Synthetisch project voor de browserhoofdflow.")
-  await page.getByLabel("Hoofdstuk").selectOption({ index: 1 })
+  await page.getByLabel("Groep").selectOption({ index: 1 })
   await page.getByLabel("Status").selectOption("Uitvoering")
   await page.getByLabel("Fase").fill("Realisatie")
   await page.getByLabel("Site").fill("Campus Test")
@@ -41,17 +42,17 @@ test("fase-3-hoofdflow beheert en roundtript een project volledig lokaal", async
   await actorDialog.getByRole("button", { name: "Actor opslaan" }).click()
   await expect(page.getByLabel(/Projectcoördinator/)).toHaveValue(/.+/)
 
-  await page.getByRole("button", { name: "+ Nieuwe cluster" }).click()
-  const clusterDialog = page.getByRole("dialog", { name: "Nieuwe cluster" })
-  await clusterDialog.getByLabel("Clustercode").fill("CL-F3-E2E")
-  await clusterDialog.getByLabel("Clusternaam").fill("E2E cluster")
+  await page.getByRole("button", { name: "+ Nieuwe subgroep" }).click()
+  const clusterDialog = page.getByRole("dialog", { name: "Nieuwe groep" })
+  await clusterDialog.getByLabel("Groepscode").fill("CL-F3-E2E")
+  await clusterDialog.getByLabel("Groepsnaam").fill("E2E cluster")
   await clusterDialog.getByLabel("Omschrijving").fill("Synthetische cluster.")
   await page.screenshot({
     path: "test-results/phase3-project-form.png",
     fullPage: true,
   })
-  await clusterDialog.getByRole("button", { name: "Cluster opslaan" }).click()
-  await expect(page.getByLabel(/Cluster/)).toHaveValue(/.+/)
+  await clusterDialog.getByRole("button", { name: "Groep opslaan" }).click()
+  await expect(page.getByLabel("Groep")).toHaveValue(/.+/)
   await expect(page.getByLabel("Titel")).toHaveValue("Fase 3 hoofdflow")
 
   await page.getByRole("button", { name: "Project opslaan" }).click()

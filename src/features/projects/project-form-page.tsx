@@ -1,3 +1,12 @@
+import { projectGroups } from "../../application/queries/project-groups"
+import {
+  projectInGroup,
+  nextProjectCode,
+  projectCodeAvailable,
+} from "../../application/services/project-start"
+import { addProjectGroup } from "../../application/services/group-tree"
+import { ensureInboxChapter } from "../../application/services/meeting-workflow"
+import { portfolioReturn } from "../portfolio/portfolio-return"
 import {
   projectFields,
   projectFieldError,
@@ -12,7 +21,7 @@ import {
   saveCustomValues,
 } from "../../application/services/customization-service"
 import type { CustomFieldValues } from "../../domain"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { flushSync } from "react-dom"
 import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import {
@@ -25,8 +34,6 @@ import {
 import {
   ProjectManagementError,
   ProjectManagementService,
-  SettingsManagementError,
-  SettingsManagementService,
 } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
 import { safeReturnTo } from "../../app/routing"
@@ -45,25 +52,17 @@ import {
   projectStatuses,
   projectSizes,
   projectSizeFte,
-  type Chapter,
-  type Cluster,
   type Project,
   type UUID,
 } from "../../domain"
 import {
-  chapterFormSchema,
-  clusterFormSchema,
-  clusterValuesToInput,
   projectFormSchema,
   projectValuesToInput,
-  type ChapterFormValues,
-  type ClusterFormValues,
   type ProjectFormValues,
 } from "./project-form-schema"
 import "./project-form-page.css"
 
 const projectManagementService = new ProjectManagementService()
-const settingsManagementService = new SettingsManagementService()
 
 function emptyProjectValues(): ProjectFormValues {
   return {
@@ -109,194 +108,75 @@ function projectValues(project: Project): ProjectFormValues {
   }
 }
 
-interface InlineChapterPanelProps {
-  onClose: () => void
-  onSaved: (chapter: Chapter) => void
-}
-
-function InlineChapterPanel({ onClose, onSaved }: InlineChapterPanelProps) {
-  useEscapeKey(onClose)
-  const replaceDomainState = useAppStore((state) => state.replaceDomainState)
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<ChapterFormValues>({ defaultValues: { code: "", title: "" } })
-
-  const submit = handleSubmit((values) => {
-    const parsed = chapterFormSchema.safeParse(values)
-    if (!parsed.success) {
-      applyZodErrors(parsed.error.issues, setError)
-      return
-    }
-    const state = useAppStore.getState().session?.state
-    if (!state) return
-    try {
-      const result = settingsManagementService.createChapter(state, {
-        ...parsed.data,
-        active: true,
-      })
-      flushSync(() => replaceDomainState(result.state))
-      onSaved(result.record)
-    } catch (error) {
-      if (error instanceof SettingsManagementError) {
-        setError(error.field as FieldPath<ChapterFormValues>, {
-          message: error.message,
-        })
-      }
-    }
-  })
-
-  return (
-    <aside
-      className="project-inline-panel"
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="new-chapter-title"
-    >
-      <header>
-        <div>
-          <span>In projectcontext</span>
-          <h2 id="new-chapter-title">Nieuw hoofdstuk</h2>
-        </div>
-        <Button
-          variant="tertiary"
-          onClick={onClose}
-          aria-label="Hoofdstukpaneel sluiten"
-        >
-          Sluiten
-        </Button>
-      </header>
-      <p>
-        Het hoofdstuk wordt in de gegevensset bewaard en meteen voor dit project
-        geselecteerd.
-      </p>
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <label>
-          <span>Hoofdstukcode</span>
-          <input {...register("code")} aria-invalid={Boolean(errors.code)} />
-          {errors.code ? (
-            <small role="alert">{errors.code.message}</small>
-          ) : null}
-        </label>
-        <label>
-          <span>Hoofdstuktitel</span>
-          <input {...register("title")} aria-invalid={Boolean(errors.title)} />
-          {errors.title ? (
-            <small role="alert">{errors.title.message}</small>
-          ) : null}
-        </label>
-        <div className="project-inline-panel__actions">
-          <Button type="submit" disabled={isSubmitting}>
-            Hoofdstuk opslaan
-          </Button>
-          <Button variant="tertiary" onClick={onClose}>
-            Annuleren
-          </Button>
-        </div>
-      </form>
-    </aside>
-  )
-}
-
-interface InlineClusterPanelProps {
-  chapterId: UUID
-  onClose: () => void
-  onSaved: (cluster: Cluster) => void
-}
-
-function InlineClusterPanel({
-  chapterId,
+function InlineGroupPanel({
+  parent,
+  label,
   onClose,
   onSaved,
-}: InlineClusterPanelProps) {
+}: {
+  parent: UUID | null
+  label: string
+  onClose: () => void
+  onSaved: (id: UUID) => void
+}) {
   useEscapeKey(onClose)
-  const replaceDomainState = useAppStore((state) => state.replaceDomainState)
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<ClusterFormValues>({
-    defaultValues: { code: "", title: "", description: "" },
-  })
-
-  const submit = handleSubmit((values) => {
-    const parsed = clusterFormSchema.safeParse(values)
-    if (!parsed.success) {
-      applyZodErrors(parsed.error.issues, setError)
-      return
-    }
-    const state = useAppStore.getState().session?.state
-    if (!state) return
-    try {
-      const result = projectManagementService.createCluster(
-        state,
-        clusterValuesToInput(parsed.data, chapterId),
-      )
-      flushSync(() => replaceDomainState(result.state))
-      onSaved(result.record)
-    } catch (error) {
-      if (error instanceof ProjectManagementError) {
-        for (const issue of error.issues) {
-          setError(issue.field as FieldPath<ClusterFormValues>, {
-            message: issue.message,
-          })
-        }
-      }
-    }
-  })
-
+  const [error, setError] = useState("")
   return (
     <aside
       className="project-inline-panel"
       role="dialog"
       aria-modal="false"
-      aria-labelledby="new-cluster-title"
+      aria-labelledby="new-group-title"
     >
       <header>
         <div>
-          <span>In projectcontext</span>
-          <h2 id="new-cluster-title">Nieuwe cluster</h2>
+          <span>{parent ? "Onder " + label : "Hoogste niveau"}</span>
+          <h2 id="new-group-title">Nieuwe groep</h2>
         </div>
-        <Button
-          variant="tertiary"
-          onClick={onClose}
-          aria-label="Clusterpaneel sluiten"
-        >
+        <Button variant="tertiary" onClick={onClose}>
           Sluiten
         </Button>
       </header>
-      <p>
-        De cluster wordt bewaard in de huidige sessie en meteen in het project
-        geselecteerd.
-      </p>
-      <form onSubmit={(event) => void submit(event)} noValidate>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          const store = useAppStore.getState()
+          if (!store.session) return
+          try {
+            const result = addProjectGroup(
+              store.session.state,
+              parent,
+              String(data.get("name")),
+              String(data.get("code")),
+              String(data.get("description") ?? ""),
+            )
+            flushSync(() => store.replaceDomainState(result.state))
+            onSaved(result.record.id)
+          } catch (e) {
+            setError(
+              e instanceof Error ? e.message : "Groep toevoegen mislukt.",
+            )
+          }
+        }}
+      >
         <label>
-          <span>Clustercode</span>
-          <input {...register("code")} aria-invalid={Boolean(errors.code)} />
-          {errors.code ? (
-            <small role="alert">{errors.code.message}</small>
-          ) : null}
+          Groepsnaam
+          <input autoFocus required autoComplete="off" name="name" />
         </label>
         <label>
-          <span>Clusternaam</span>
-          <input {...register("title")} aria-invalid={Boolean(errors.title)} />
-          {errors.title ? (
-            <small role="alert">{errors.title.message}</small>
-          ) : null}
+          Groepscode
+          <input name="code" placeholder="Automatisch" autoComplete="off" />
         </label>
-        <label>
-          <span>
-            Omschrijving <em>optioneel</em>
-          </span>
-          <textarea rows={4} {...register("description")} />
-        </label>
+        {parent && (
+          <label>
+            Omschrijving
+            <textarea name="description" rows={3} />
+          </label>
+        )}
+        {error && <small role="alert">{error}</small>}
         <div className="project-inline-panel__actions">
-          <Button type="submit" disabled={isSubmitting}>
-            Cluster opslaan
-          </Button>
+          <Button type="submit">Groep opslaan</Button>
           <Button variant="tertiary" onClick={onClose}>
             Annuleren
           </Button>
@@ -333,12 +213,11 @@ export function ProjectEditor({
   }>()
   const [saved, setSaved] = useState(false)
   const isEditing = Boolean(projectId)
+  const [short, setShort] = useState(!isEditing)
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
-  const [inlinePanel, setInlinePanel] = useState<
-    "chapter" | "cluster" | "actor"
-  >()
+  const [inlinePanel, setInlinePanel] = useState<"group" | "actor">()
   const project = projectId
     ? session?.state.indices.projectById.get(projectId as UUID)
     : undefined
@@ -346,6 +225,20 @@ export function ProjectEditor({
   const groupId = searchParameters.get("groep") as UUID
   const groupCluster = session?.state.indices.clusterById.get(groupId)
   const groupChapter = session?.state.indices.chapterById.get(groupId)
+  const proposedCode = useMemo(
+    () => (!project && session ? nextProjectCode(session.state.records) : ""),
+    [project, session],
+  )
+  const groupOptions = useMemo(
+    () =>
+      session
+        ? projectGroups(
+            session.state.records,
+            project?.clusterId ?? project?.chapterId,
+          )
+        : [],
+    [session, project],
+  )
   const [customValues, setCustomValues] = useState<CustomFieldValues>(
     project?.customFields ?? {},
   )
@@ -364,8 +257,13 @@ export function ProjectEditor({
       ? projectValues(project)
       : {
           ...emptyProjectValues(),
-          chapterId: groupCluster?.chapterId ?? groupChapter?.id ?? "",
-          clusterId: groupCluster?.id ?? "",
+          code: proposedCode,
+          chapterId: groupCluster?.audit.active
+            ? groupCluster.chapterId
+            : groupChapter?.audit.active
+              ? groupChapter.id
+              : "",
+          clusterId: groupCluster?.audit.active ? groupCluster.id : "",
         },
   })
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
@@ -378,15 +276,19 @@ export function ProjectEditor({
 
   const chapterId = useWatch({ control, name: "chapterId" })
   const clusterId = useWatch({ control, name: "clusterId" })
-  const clusters = useMemo(
-    () =>
-      session?.state.records.clusters
-        .filter(
-          (cluster) => cluster.audit.active && cluster.chapterId === chapterId,
-        )
-        .sort((left, right) => left.order - right.order) ?? [],
-    [chapterId, session],
-  )
+  const selectedGroup =
+    clusterId ||
+    (session?.state.indices.chapterById.get(chapterId as UUID)?.code === "H-000"
+      ? ""
+      : chapterId)
+  function pickGroup(value: string) {
+    const id = value as UUID
+    const cluster = useAppStore
+      .getState()
+      .session?.state.indices.clusterById.get(id)
+    setValue("chapterId", cluster?.chapterId ?? id, { shouldDirty: true })
+    setValue("clusterId", cluster?.id ?? "", { shouldDirty: true })
+  }
   const actors = useMemo(
     () =>
       session?.state.records.actors
@@ -405,14 +307,6 @@ export function ProjectEditor({
         : [],
     [session],
   )
-  useEffect(() => {
-    if (!clusterId) return
-    const cluster = session?.state.indices.clusterById.get(clusterId as UUID)
-    if (!cluster || cluster.chapterId !== chapterId) {
-      setValue("clusterId", "", { shouldDirty: true })
-    }
-  }, [chapterId, clusterId, session, setValue])
-
   if (!session) {
     return (
       <EmptyState
@@ -437,6 +331,21 @@ export function ProjectEditor({
   }
 
   const submit = handleSubmit((values) => {
+    const source = useAppStore.getState().session?.state
+    if (!source) return
+    let latestState = source
+    if (!values.chapterId) {
+      try {
+        const target = ensureInboxChapter(source)
+        latestState = target.state
+        values = { ...values, chapterId: target.chapter.id, clusterId: "" }
+      } catch (e) {
+        setError("root", {
+          message: e instanceof Error ? e.message : "Groep instellen mislukt.",
+        })
+        return
+      }
+    }
     const parsed = projectFormSchema.safeParse(values)
     if (!parsed.success) {
       applyZodErrors(parsed.error.issues, setError)
@@ -471,9 +380,11 @@ export function ProjectEditor({
     }
     if (missing) return
     try {
-      const latestState = useAppStore.getState().session?.state
-      if (!latestState) return
       const input = projectValuesToInput(parsed.data)
+      if (!projectCodeAvailable(source.records, input.code, project)) {
+        setError("code", { message: "Kies een vrije projectcode." })
+        return
+      }
       const result = project
         ? projectManagementService.updateProject(latestState, project.id, input)
         : projectManagementService.createProject(latestState, input)
@@ -485,7 +396,7 @@ export function ProjectEditor({
             customValues,
           )
         : result.state
-      if (isPanel) remember({ before: latestState, after: nextState })
+      if (isPanel) remember({ before: source, after: nextState })
       replaceDomainState(nextState)
       setCustomDirty(false)
       reset(projectValues(result.record))
@@ -498,8 +409,12 @@ export function ProjectEditor({
           ? safeReturnTo(searchParameters.get("returnTo"), fallback)
           : fallback,
         {
-          replace: isEditing,
-          state: { saved: true },
+          replace: true,
+          state: {
+            ...origin.state,
+            saved: true,
+            focusContribution: !isEditing,
+          },
         },
       )
     } catch (error) {
@@ -538,9 +453,97 @@ export function ProjectEditor({
     setSaved(false)
     remember(undefined)
   }
+  const back = portfolioReturn(
+    origin.state,
+    session.state.records.config[0]!.dataSetId,
+  )
   const cancelTarget = project
     ? safeReturnTo(searchParameters.get("returnTo"), `/projects/${project.id}`)
-    : "/portfolio"
+    : (back?.route ?? "/portfolio")
+  const groupField = (
+    <label className="project-form__full">
+      <span>Groep</span>
+      <select
+        aria-label="Groep"
+        name="group"
+        value={selectedGroup}
+        onChange={(event) => pickGroup(event.target.value)}
+      >
+        <option value="">Zonder groep</option>
+        {groupOptions.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.label}
+          </option>
+        ))}
+      </select>
+      {(errors.chapterId || errors.clusterId) && (
+        <small role="alert">
+          {errors.chapterId?.message ?? errors.clusterId?.message}
+        </small>
+      )}
+    </label>
+  )
+
+  if (short && !project)
+    return (
+      <div className="project-start">
+        <form
+          className="project-form"
+          onSubmit={handleSubmit((values) => {
+            const store = useAppStore.getState()
+            if (!store.session) return
+            try {
+              const created = projectInGroup(
+                store.session.state,
+                (selectedGroup || null) as UUID | null,
+                values.title,
+              )
+              replaceDomainState(created.state)
+              allowNextNavigation()
+              navigate("/projects/" + created.record.id, {
+                replace: true,
+                state: { ...origin.state, focusContribution: true },
+              })
+            } catch (e) {
+              setError("root", {
+                message:
+                  e instanceof Error ? e.message : "Project aanmaken mislukt.",
+              })
+            }
+          })}
+        >
+          <header>
+            <h1>Nieuw project</h1>
+            <span>{proposedCode}</span>
+          </header>
+          <label>
+            Projectnaam
+            <input
+              autoFocus
+              autoComplete="off"
+              placeholder="Bijvoorbeeld A51 – Deuren"
+              {...register("title")}
+            />
+          </label>
+          {groupOptions.length > 0 && groupField}
+          {errors.root?.message && (
+            <small role="alert">{errors.root.message}</small>
+          )}
+          <Button type="submit" disabled={isSubmitting}>
+            Project aanmaken
+          </Button>
+          <div className="project-start__actions">
+            <Button variant="tertiary" onClick={() => setShort(false)}>
+              Meer gegevens
+            </Button>
+            <Link to={cancelTarget} state={origin.state}>
+              Annuleren
+            </Link>
+          </div>
+        </form>
+        <UnsavedFormDialog blocker={blocker} />
+      </div>
+    )
 
   return (
     <div
@@ -594,7 +597,11 @@ export function ProjectEditor({
                 lokale sessie verwerkt.
               </span>
             </div>
-            <Link className="project-form-page__cancel" to={cancelTarget}>
+            <Link
+              className="project-form-page__cancel"
+              to={cancelTarget}
+              state={origin.state}
+            >
               Annuleren
             </Link>
           </header>
@@ -677,95 +684,14 @@ export function ProjectEditor({
                   ))}
                 </select>
               </label>
-              {isPanel && project ? (
-                <label className="project-form__full">
-                  Groep
-                  <select
-                    value={clusterId || chapterId}
-                    onChange={(e) => {
-                      const id = e.target.value as UUID
-                      const c = session.state.indices.clusterById.get(id)
-                      setValue("chapterId", c?.chapterId ?? id, {
-                        shouldDirty: true,
-                      })
-                      setValue("clusterId", c?.id ?? "", { shouldDirty: true })
-                    }}
-                  >
-                    {[
-                      ...session.state.records.chapters,
-                      ...session.state.records.clusters,
-                    ]
-                      .filter(
-                        (g) =>
-                          g.audit.active || g.id === (clusterId || chapterId),
-                      )
-                      .map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.code === "H-000"
-                            ? "Hoogste niveau"
-                            : g.code + " · " + g.title}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              ) : (
-                <>
-                  <SearchableSelect
-                    label="Hoofdstuk"
-                    emptyLabel="Kies een hoofdstuk"
-                    options={session.state.records.chapters
-                      .filter(
-                        (chapter) =>
-                          chapter.audit.active ||
-                          chapter.id === project?.chapterId,
-                      )
-                      .sort((left, right) => left.order - right.order)
-                      .map((chapter) => ({
-                        value: chapter.id,
-                        label: `${chapter.code} · ${chapter.title}`,
-                      }))}
-                    action={
-                      <Button
-                        variant="tertiary"
-                        onClick={() => setInlinePanel("chapter")}
-                      >
-                        + Nieuw hoofdstuk
-                      </Button>
-                    }
-                    aria-invalid={Boolean(errors.chapterId)}
-                    error={
-                      errors.chapterId ? (
-                        <small role="alert">{errors.chapterId.message}</small>
-                      ) : null
-                    }
-                    {...register("chapterId")}
-                  />
-                  <SearchableSelect
-                    label="Cluster (optioneel)"
-                    emptyLabel="Zonder cluster"
-                    options={clusters.map((cluster) => ({
-                      value: cluster.id,
-                      label: `${cluster.code} · ${cluster.title}`,
-                    }))}
-                    disabled={!chapterId}
-                    action={
-                      <Button
-                        variant="tertiary"
-                        disabled={!chapterId}
-                        onClick={() => setInlinePanel("cluster")}
-                      >
-                        + Nieuwe cluster
-                      </Button>
-                    }
-                    aria-invalid={Boolean(errors.clusterId)}
-                    error={
-                      errors.clusterId ? (
-                        <small role="alert">{errors.clusterId.message}</small>
-                      ) : null
-                    }
-                    {...register("clusterId")}
-                  />
-                </>
+              {groupField}
+              {!isPanel && (
+                <Button
+                  variant="tertiary"
+                  onClick={() => setInlinePanel("group")}
+                >
+                  {selectedGroup ? "+ Nieuwe subgroep" : "+ Nieuwe groep"}
+                </Button>
               )}
             </div>
           </section>
@@ -952,32 +878,19 @@ export function ProjectEditor({
           </footer>
         </form>
 
-        {inlinePanel === "chapter" ? (
-          <InlineChapterPanel
+        {inlinePanel === "group" && (
+          <InlineGroupPanel
+            parent={(selectedGroup || null) as UUID | null}
+            label={
+              groupOptions.find((g) => g.id === selectedGroup)?.label ?? ""
+            }
             onClose={() => setInlinePanel(undefined)}
-            onSaved={(chapter) => {
-              setValue("chapterId", chapter.id, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-              setValue("clusterId", "", { shouldDirty: true })
+            onSaved={(id) => {
+              pickGroup(id)
               setInlinePanel(undefined)
             }}
           />
-        ) : null}
-        {inlinePanel === "cluster" && chapterId ? (
-          <InlineClusterPanel
-            chapterId={chapterId as UUID}
-            onClose={() => setInlinePanel(undefined)}
-            onSaved={(cluster) => {
-              setValue("clusterId", cluster.id, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-              setInlinePanel(undefined)
-            }}
-          />
-        ) : null}
+        )}
         {inlinePanel === "actor" ? (
           <InlineActorPanel
             onClose={() => setInlinePanel(undefined)}

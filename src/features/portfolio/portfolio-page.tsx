@@ -1,3 +1,4 @@
+import { projectGroups } from "../../application/queries/project-groups"
 import {
   projectFields,
   portfolioFieldLabels,
@@ -198,6 +199,16 @@ function PortfolioWorkspace() {
   )
   const groups = useMemo(
     () => (session ? groupsOf(session.state.records) : new Map<UUID, never>()),
+    [session],
+  )
+  const groupOptions = useMemo(
+    () =>
+      session
+        ? projectGroups(session.state.records).map((g) => ({
+            value: g.id,
+            label: g.label,
+          }))
+        : [],
     [session],
   )
   const filterOptions = useMemo(() => getPortfolioFilterOptions(rows), [rows])
@@ -517,9 +528,7 @@ function PortfolioWorkspace() {
           value={filters.chapterId}
           options={[
             { value: "ungrouped", label: "Zonder groep" },
-            ...[...groups.values()]
-              .filter((g) => g.audit.active && g.code !== "H-000")
-              .map((g) => ({ value: g.id, label: g.code + " · " + g.title })),
+            ...groupOptions,
           ]}
           onChange={(chapterId) => updateFilters({ chapterId, clusterId: "" })}
         />

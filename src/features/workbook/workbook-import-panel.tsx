@@ -6,12 +6,9 @@ import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { useAppStore } from "../../app/state/app-store"
 import { WriterConflict } from "../../app/providers/writer-lock"
 import { prepareReplacement } from "../../app/providers/session-persistence"
+import { inbox } from "../../application/services/meeting-workflow"
+import { projectInGroup } from "../../application/services/project-start"
 import {
-  inbox,
-  ensureInboxChapter,
-} from "../../application/services/meeting-workflow"
-import {
-  ProjectManagementService,
   SettingsManagementService,
   restoreDataSession,
 } from "../../application/services"
@@ -124,19 +121,7 @@ export function DataFilePanel() {
         state = withSessionActor(created.state, created.record.id)
       }
       if (mode === "project") {
-        if (!title.trim()) throw Error("Vul een projectnaam in.")
-        const target = ensureInboxChapter(state)
-        const created = new ProjectManagementService().createProject(
-          target.state,
-          {
-            chapterId: target.chapter.id,
-            code: "P-001",
-            description: "",
-            title: title.trim(),
-            status: "Voorbereiding",
-            phase: "Algemeen",
-          },
-        )
+        const created = projectInGroup(state, null, title)
         state = created.state
         route = "/projects/" + created.record.id
       } else if (mode === "note") {

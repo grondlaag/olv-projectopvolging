@@ -85,7 +85,7 @@ Pure domein- en applicationlogica:
 - JSON open → mutate → save → reopen → semantic compare;
 - IndexedDB snapshot v2 en herstel van een legacy-v1-snapshot;
 - instellingenpagina tegen de echte store;
-- projectformulier met inline hoofdstuk, cluster en actor;
+- projectformulier met inline groep, subgroep en actor;
 - dirty state en handmatige save;
 - router en GitHub Pages base-assets.
 
@@ -133,18 +133,21 @@ legacyadapter pas verwijderen na een expliciete migratiebeslissing.
 Minimaal geautomatiseerd:
 
 - nieuwe gegevensset bevat geen standaardhoofdstukken;
-- hoofdstuk selecteren in een nieuw project;
-- hoofdstuk inline toevoegen zonder formulierverlies;
-- cluster inline toevoegen en onmiddellijk selecteren;
-- project zonder cluster;
+- project aanmaken met alleen een naam vanuit Start, Portfolio en Structuur
+- optionele groep kiezen en behouden bij Meer gegevens
+- groep of subgroep inline toevoegen zonder formulierverlies
+- groepspad en historie van een nieuw project na JSON-heropening controleren
 - ongeldige cluster/hoofdstukcombinatie;
 - actor inline toevoegen;
 - instellingen: hoofdstuk, cluster, actor en keuzewaarde beheren;
 - gebruikte structuur/actor niet ongeldig kunnen deactiveren;
 - project opslaan, dirty state, JSON downloaden en opnieuw vinden.
 
-Playwrightspec `json-settings-project.spec.ts` is de gerichte regressie voor de
-oorspronkelijke hoofdstuk/cluster/settings-bug.
+`json-settings-project.spec.ts` controleert het beheer in het uitgebreide
+formulier. `project-start.spec.ts` controleert de drie invoerroutes, de
+lege lijst, de codekeuze en de eerste bijdrage. Op mobiel annuleert de gebruiker
+de naamkeuze met de knop en met Escape. De tekst blijft staan en verschijnt na
+bevestiging precies één keer in het journaal en de export.
 
 ## JSON-roundtripacceptatie
 

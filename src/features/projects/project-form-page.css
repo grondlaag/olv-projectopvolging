@@ -357,3 +357,47 @@
   min-width: 0;
   scroll-margin-block: 8rem;
 }
+.project-start {
+  max-width: 29rem;
+  margin: clamp(8px, 7vh, 72px) auto;
+  background: var(--color-surface);
+  border: var(--border-thin);
+  border-radius: var(--radius-sm);
+  padding: clamp(16px, 4vw, 28px);
+}
+.project-start .project-form {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.project-start header,
+.project-start__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.project-start h1 {
+  font-size: 20px;
+  margin: 0;
+}
+.project-start header span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+.project-start__actions a {
+  color: inherit;
+  font-size: 14px;
+}
+.project-start .project-form :is(input, select, button[type="submit"]) {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+}
+.project-start label {
+  min-width: 0;
+}
+.project-start small[role="alert"] {
+  color: var(--color-danger, #9b2b21);
+}

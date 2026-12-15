@@ -1,5 +1,11 @@
+import { projectGroups } from "../application/queries/project-groups"
+import {
+  nextProjectCode,
+  projectInGroup,
+} from "../application/services/project-start"
 import { expect, it } from "vitest"
 import {
+  addProjectGroup,
   editGroup,
   moveNode,
   retireGroup,
@@ -42,4 +48,60 @@ it("verplaatst project en bewaart de toewijzingshistoriek bij archiveren", () =>
     project.chapterId,
   )
   expect(archived.records.topics).toEqual(initial.records.topics)
+})
+
+it("bewaart de zes gekozen niveaus en de koppeling na downloaden en openen", async () => {
+  const gateway = new JsonDataFileGateway()
+  let state = gateway.createNewSession().state
+  let parent: UUID | null = null
+  for (let i = 1; i <= 6; i++) {
+    const group: ReturnType<typeof addProjectGroup> = addProjectGroup(
+      state,
+      parent,
+      "Laag " + i,
+      "",
+      "",
+    )
+    state = group.state
+    parent = group.record.id
+  }
+  expect(() => addProjectGroup(state, parent, "Extra", "", "")).toThrow(/zes/)
+  expect(() => addProjectGroup(state, null, "Extra", "g-2", "")).toThrow(
+    /vrije groepscode/,
+  )
+  const project = projectInGroup(state, parent, "  Gevel  ")
+  const file = gateway.export(project.state)
+  const result = await gateway.importText(file.text, file.fileName)
+  expect(result.hasBlockingIssues).toBe(false)
+  const records = result.state.records
+  expect(
+    projectGroups(records)
+      .at(-1)
+      ?.path.map((g) => g.title),
+  ).toEqual(["Laag 1", "Laag 2", "Laag 3", "Laag 4", "Laag 5", "Laag 6"])
+  expect(records.projects[0]).toMatchObject({
+    chapterId: records.chapters[0]!.id,
+    clusterId: parent,
+    title: "Gevel",
+    code: "P-001",
+  })
+  expect(records.projectClusterHistory).toEqual(
+    project.state.records.projectClusterHistory,
+  )
+  expect(records.projectClusterHistory).toHaveLength(1)
+})
+
+it("kiest een vrije code en maakt geen zichtbare groep aan voor losse projecten", () => {
+  const state = new JsonDataFileGateway().createNewSession().state
+  expect(() => projectInGroup(state, null, "  ")).toThrow(/projectnaam/)
+  expect(state.records.chapters).toHaveLength(0)
+  const first = projectInGroup(state, null, "Dak")
+  const second = projectInGroup(first.state, null, "Deuren")
+  const records = second.state.records
+  expect(records.chapters).toHaveLength(1)
+  expect(projectGroups(records)).toEqual([])
+  records.projects[0]!.code = " p-001 "
+  records.projects[0]!.audit.active = false
+  records.projects[1]!.code = "P-003"
+  expect(nextProjectCode(records)).toBe("P-002")
 })

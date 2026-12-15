@@ -1,3 +1,4 @@
+import { ActorSwitcher } from "../../design-system/components/actor-switcher"
 import {
   draftKey,
   emptyDraft,
@@ -454,10 +455,17 @@ export function TopicComposer({
           .includes(mentionMatch[1]!.toLocaleLowerCase("nl")),
       )
     : actors
+  const [askAuthor, setAskAuthor] = useState(false)
   const submit = () => {
     if (!value.trim() && !photo) return
     try {
-      const state = useAppStore.getState().session!.state
+      const store = useAppStore.getState()
+      if (!store.session || store.drafts[key] !== draft) return
+      const state = store.session.state
+      if (!state.records.config[0]?.currentActorId) {
+        setAskAuthor(true)
+        return
+      }
       if (
         agendaItemId ||
         (project &&
@@ -524,19 +532,6 @@ export function TopicComposer({
       onMutation("Bijdrage toegevoegd")
       if (extended) textareaRef.current?.focus()
     } catch (error) {
-      if (
-        !useAppStore.getState().session?.state.records.config[0]
-          ?.currentActorId &&
-        error instanceof Error &&
-        /auteur|eigenaar|actor|naam bovenaan/i.test(error.message)
-      ) {
-        document.getElementById("actor-switcher")?.showPopover?.()
-        onMutation(
-          "Kies je naam bovenaan en dien je bijdrage opnieuw in. Je tekst blijft staan.",
-          true,
-        )
-        return
-      }
       onMutation(
         error instanceof Error ? error.message : "Toevoegen mislukt",
         true,
@@ -622,6 +617,20 @@ export function TopicComposer({
   }
   return (
     <div className="journal-composer" data-draft={draft !== emptyDraft}>
+      {askAuthor && (
+        <ActorSwitcher
+          contribution={{
+            place: () => {
+              setAskAuthor(false)
+              submit()
+            },
+            cancel: () => {
+              setAskAuthor(false)
+              textareaRef.current?.focus()
+            },
+          }}
+        />
+      )}
       <textarea
         ref={textareaRef}
         rows={Math.min(

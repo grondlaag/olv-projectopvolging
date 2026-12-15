@@ -9,11 +9,7 @@ import {
   type UUID,
 } from "../../domain"
 import { localDateSchema, uuidSchema } from "../../validation"
-import type {
-  ActorInput,
-  ClusterInput,
-  ProjectInput,
-} from "../../application/services"
+import type { ActorInput, ProjectInput } from "../../application/services"
 
 const optionalDate = z
   .string()
@@ -38,7 +34,7 @@ export const projectFormSchema = z
       .string()
       .refine(
         (value) => uuidSchema.safeParse(value).success,
-        "Hoofdstuk is verplicht.",
+        "Kies een geldige groep.",
       ),
     clusterId: optionalUuid,
     status: z.enum(projectStatuses),
@@ -78,21 +74,6 @@ export const projectFormSchema = z
   })
 
 export type ProjectFormValues = z.input<typeof projectFormSchema>
-
-export const clusterFormSchema = z.object({
-  code: z.string().trim().min(1, "Clustercode is verplicht."),
-  title: z.string().trim().min(1, "Clusternaam is verplicht."),
-  description: z.string(),
-})
-
-export type ClusterFormValues = z.input<typeof clusterFormSchema>
-
-export const chapterFormSchema = z.object({
-  code: z.string().trim().min(1, "Hoofdstukcode is verplicht."),
-  title: z.string().trim().min(1, "Hoofdstuktitel is verplicht."),
-})
-
-export type ChapterFormValues = z.input<typeof chapterFormSchema>
 
 export const actorFormSchema = z.object({
   displayName: z.string().trim().min(1, "Naam is verplicht."),
@@ -138,13 +119,6 @@ export function projectValuesToInput(values: ProjectFormValues): ProjectInput {
     ...(values.size ? { size: values.size } : {}),
     ...(values.documentsUrl ? { documentsUrl: values.documentsUrl } : {}),
   }
-}
-
-export function clusterValuesToInput(
-  values: ClusterFormValues,
-  chapterId: UUID,
-): ClusterInput {
-  return { ...values, chapterId }
 }
 
 export function actorValuesToInput(values: ActorFormValues): ActorInput {

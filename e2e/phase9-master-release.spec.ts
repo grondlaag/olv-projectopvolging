@@ -61,12 +61,13 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     .getByRole("link", { name: "Portfolio" })
     .click()
   await page.getByRole("button", { name: "+ Nieuw project" }).click()
+  await page.getByRole("button", { name: "Meer gegevens" }).click()
   await page.getByLabel("Projectcode").fill("PRJ-REL-09")
   await page.getByLabel("Titel").fill("Releaseproef patiëntenzone")
   await page
     .getByLabel("Omschrijving")
     .fill("Volledige lokale masterflow voor de productierelease.")
-  await page.getByLabel("Hoofdstuk").selectOption({ index: 1 })
+  await page.getByLabel("Groep").selectOption({ index: 1 })
   await page.getByLabel("Status").selectOption("Uitvoering")
   await page.getByLabel("Fase").fill("Realisatie")
   await page.getByLabel(/Startdatum/).fill("2026-08-10")
@@ -77,14 +78,14 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     "Releasecoördinator",
     "Projectcoördinator",
   )
-  await page.getByRole("button", { name: "+ Nieuwe cluster" }).click()
-  let panel = page.getByRole("dialog", { name: "Nieuwe cluster" })
-  await panel.getByLabel("Clustercode").fill("CL-REL-09")
-  await panel.getByLabel("Clusternaam").fill("Releasecluster")
+  await page.getByRole("button", { name: "+ Nieuwe subgroep" }).click()
+  let panel = page.getByRole("dialog", { name: "Nieuwe groep" })
+  await panel.getByLabel("Groepscode").fill("CL-REL-09")
+  await panel.getByLabel("Groepsnaam").fill("Releasecluster")
   await panel
     .getByLabel("Omschrijving")
     .fill("Cluster aangemaakt zonder formuliercontextverlies.")
-  await panel.getByRole("button", { name: "Cluster opslaan" }).click()
+  await panel.getByRole("button", { name: "Groep opslaan" }).click()
   await expect(page.getByLabel("Titel")).toHaveValue(
     "Releaseproef patiëntenzone",
   )

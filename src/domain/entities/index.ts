@@ -360,6 +360,8 @@ export interface Config extends AuditedEntity {
   createdAt: DateTime
   appVersion: string
   defaultCurrency: string
+  planningZoom?: "week" | "month" | "quarter" | "year"
+  capacityStep?: "week" | "month"
   currentActorId?: UUID
 }
 export * from "./customization"

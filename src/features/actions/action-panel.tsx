@@ -126,6 +126,7 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
           <span>Naam</span>
           <input
             autoFocus
+            autoComplete="off"
             {...register("displayName")}
             aria-invalid={Boolean(errors.displayName)}
           />
@@ -143,7 +144,7 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
         </label>
         <label>
           <span>E-mail</span>
-          <input type="email" {...register("email")} />
+          <input type="email" autoComplete="off" {...register("email")} />
           {errors.email ? (
             <small role="alert">{errors.email.message}</small>
           ) : null}

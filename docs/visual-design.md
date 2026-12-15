@@ -832,3 +832,9 @@ Bij archivering gaan onderliggende groepen en actieve projecten naar de gekozen 
 De navigatie van Instellingen blijft bovenaan. In Portfolio kies je Boom of Grafisch via Weergaven. De zoekterm en filters blijven actief. De filter Groep omvat de hele tak.
 
 Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de naam om die ter plaatse te wijzigen. Met de plus op een groep start je eronder, met de plus tussen rijen vóór de volgende rij op hetzelfde niveau. Kies Groep of Project in de nieuwe rij of kaart. Alleen de naam is nodig. Enter bevestigt, Escape annuleert. De tabel behoudt haar eigen dubbelklik om een dossier te openen.
+
+## Actoren en keuzelijsten
+
+In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type. Bij een ongeldige rij wordt de volledige invoer geweigerd. Met Ik kies je de huidige actor voor het bestand. Algemeen laat ook een lege selectie toe.
+
+Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie uit de keuzelijst en bewaart de eerdere invoer. Een begrotingscode kan als gewoon eigen tekstveld worden toegevoegd.

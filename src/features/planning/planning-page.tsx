@@ -61,7 +61,9 @@ export function PlanningPage() {
     }),
     [searchParameters],
   )
-  const requestedZoom = searchParameters.get("zoom")
+  const requestedZoom =
+    searchParameters.get("zoom") ??
+    session?.state.records.config[0]?.planningZoom
   const zoom: PlanningZoom =
     requestedZoom === "week" ||
     requestedZoom === "month" ||
@@ -85,7 +87,10 @@ export function PlanningPage() {
   const view =
     searchParameters.get("weergave") === "capaciteit" ? "capacity" : "planning"
   const capacityGranularity =
-    searchParameters.get("capaciteit") === "month" ? "month" : "week"
+    (searchParameters.get("capaciteit") ??
+      session?.state.records.config[0]?.capacityStep) === "month"
+      ? "month"
+      : "week"
   const today = todayAsLocalDate()
   const model = useMemo(
     () =>
@@ -404,13 +409,15 @@ export function PlanningPage() {
   function selectCapacityGranularity(value: "week" | "month") {
     setSelectedCapacity(undefined)
     const parameters = new URLSearchParams(searchParameters)
-    if (value === "month") parameters.set("capaciteit", "month")
+    if (value !== (session?.state.records.config[0]?.capacityStep ?? "week"))
+      parameters.set("capaciteit", value)
     else parameters.delete("capaciteit")
     setSearchParameters(parameters, { replace: true })
   }
   function selectZoom(value: PlanningZoom) {
     const parameters = new URLSearchParams(searchParameters)
-    if (value === "quarter") parameters.delete("zoom")
+    if (value === (session?.state.records.config[0]?.planningZoom ?? "quarter"))
+      parameters.delete("zoom")
     else parameters.set("zoom", value)
     setSearchParameters(parameters, { replace: true })
   }

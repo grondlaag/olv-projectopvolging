@@ -233,6 +233,7 @@ export function DataFilePanel() {
           <label>
             Je naam (optioneel)
             <input
+              autoComplete="off"
               value={author}
               onChange={(event) => setAuthor(event.target.value)}
             />

@@ -246,8 +246,6 @@ test("mobiele werkbalk houdt zoeken, filters en actorbeheer bereikbaar", async (
   await expect(page.getByText("Geen overeenkomende actoren.")).toBeVisible()
   await actors.fill("TEST")
   await expect(
-    page
-      .locator(".settings-list strong")
-      .filter({ hasText: "Testcoördinator" }),
+    page.getByLabel("Naam · Testcoördinator", { exact: true }),
   ).toBeVisible()
 })

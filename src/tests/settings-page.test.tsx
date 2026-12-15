@@ -23,6 +23,40 @@ describe("volwaardige instellingenpagina", () => {
     window.location.hash = "#/settings"
   })
 
+  it("start leeg, verwerkt Excel als één wijziging en bewaart de voorkeuren", async () => {
+    const gateway = new JsonDataFileGateway()
+    const records = () => useAppStore.getState().session!.state.records
+    expect(records().actors).toHaveLength(0)
+    expect(records().choiceLists).toHaveLength(0)
+    render(<RouterProvider router={createAppRouter()} />)
+    const entry = await screen.findByLabelText(
+      "Nieuwe actornaam",
+      {},
+      { timeout: 5000 },
+    )
+    expect(entry).toHaveAttribute("autocomplete", "off")
+    const paste = (v: string) =>
+      fireEvent.paste(entry, { clipboardData: { getData: () => v } })
+    paste("Test A\nTest B\t\t\tinvalid")
+    expect(records().actors).toHaveLength(0)
+    paste("Test A\tTeam A\nTest B\tTeam B")
+    expect(records().actors).toHaveLength(2)
+    fireEvent.click(screen.getByLabelText("Werken als Test B"))
+    fireEvent.change(screen.getByLabelText("Planning openen per"), {
+      target: { value: "year" },
+    })
+    const site = screen.getByLabelText("Toevoegen aan Site")
+    fireEvent.change(site, { target: { value: "Campus" } })
+    fireEvent.keyDown(site, { key: "Enter" })
+    expect(records().choiceLists[0]?.label).toBe("Campus")
+    const file = gateway.export(useAppStore.getState().session!.state)
+    const next = await gateway.importText(file.text, file.fileName)
+    expect(next.hasBlockingIssues).toBe(false)
+    expect(next.state.records.config[0]?.currentActorId).toBe(
+      records().actors[1]?.id,
+    )
+    expect(next.state.records.config[0]?.planningZoom).toBe("year")
+  })
   it("voegt hoofdstuk, cluster, actor en keuzewaarde toe", async () => {
     const router = createAppRouter()
     render(<RouterProvider router={router} />)

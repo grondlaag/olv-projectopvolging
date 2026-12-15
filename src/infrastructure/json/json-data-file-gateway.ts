@@ -9,13 +9,7 @@ import {
   type NormalizedDomainState,
 } from "../../application/services"
 import { APP_VERSION } from "../../config/app-metadata"
-import type {
-  AuditFields,
-  ChoiceList,
-  Config,
-  DateTime,
-  UUID,
-} from "../../domain"
+import type { AuditFields, Config, DateTime, UUID } from "../../domain"
 import {
   JSON_DATA_FORMAT,
   JSON_DATA_SCHEMA_VERSION,
@@ -151,41 +145,10 @@ function importedSession(
   }
 }
 
-const initialChoices = [
-  ["project-phase", "initiatie", "Initiatie"],
-  ["project-phase", "haalbaarheid-programma", "Haalbaarheid/programma"],
-  ["project-phase", "ontwerp", "Ontwerp"],
-  ["project-phase", "vergunningen", "Vergunningen"],
-  ["project-phase", "aanbesteding", "Aanbesteding"],
-  ["project-phase", "uitvoering", "Uitvoering"],
-  ["project-phase", "oplevering", "Oplevering"],
-  ["project-phase", "nazorg", "Nazorg"],
-  ["budget-category", "bouw", "Bouw"],
-  ["budget-category", "technieken", "Technieken"],
-  ["budget-category", "inrichting", "Inrichting"],
-  ["budget-category", "honoraria", "Honoraria"],
-  ["budget-category", "overig", "Overig"],
-  ["meeting-type", "projectoverleg", "Projectoverleg"],
-  ["meeting-type", "werfvergadering", "Werfvergadering"],
-  ["meeting-type", "stuurgroep", "Stuurgroep"],
-] as const
-
 function createInitialRecords() {
   const records = createEmptyDomainCollections()
   const timestamp = nowIso()
   const dataSetId = uuid()
-  records.choiceLists.push(
-    ...initialChoices.map(([listKey, valueKey, label], index): ChoiceList => ({
-      id: uuid(),
-      listKey,
-      valueKey,
-      label,
-      order: index + 1,
-      system: false,
-      active: true,
-      audit: audit(timestamp),
-    })),
-  )
   const config: Config = {
     id: uuid(),
     schemaVersion: JSON_DATA_SCHEMA_VERSION,

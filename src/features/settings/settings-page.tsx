@@ -1,3 +1,4 @@
+import { ActorGrid, ChoiceGrid } from "./settings-grid"
 import { StructureExplorer } from "../structure/explorer"
 import { buildPortfolioRows } from "../../application/queries"
 import { todayAsLocalDate } from "../../utils"
@@ -26,12 +27,10 @@ import {
   SettingsManagementService,
 } from "../../application/services"
 import {
-  Badge,
   Button,
   EmptyState,
   PageHeader,
   ModuleHeading,
-  SearchableSelect,
 } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
 import {
@@ -46,11 +45,8 @@ import {
   choiceSettingsInput,
   choiceSettingsSchema,
   configurableChoiceLists,
-  generalSettingsInput,
-  generalSettingsSchema,
   type ActorSettingsValues,
   type ChoiceSettingsValues,
-  type GeneralSettingsValues,
 } from "./settings-form-schema"
 import "./settings-page.css"
 import { FieldSettings } from "../custom-fields/field-settings"
@@ -201,6 +197,7 @@ export function ActorForm({
   })
   return (
     <form
+      autoComplete="off"
       className="settings-form"
       onSubmit={(event) => void submit(event)}
       noValidate
@@ -208,6 +205,7 @@ export function ActorForm({
       <label>
         <span>Naam</span>
         <input
+          autoComplete="off"
           {...register("displayName")}
           aria-invalid={Boolean(errors.displayName)}
         />
@@ -229,6 +227,7 @@ export function ActorForm({
         </span>
         <input
           type="email"
+          autoComplete="off"
           {...register("email")}
           aria-invalid={Boolean(errors.email)}
         />
@@ -321,6 +320,7 @@ function ChoiceForm({
   })
   return (
     <form
+      autoComplete="off"
       className="settings-form"
       onSubmit={(event) => void submit(event)}
       noValidate
@@ -382,74 +382,78 @@ function GeneralSettings() {
   const session = useAppStore((state) => state.session)!
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const config = session.state.records.config[0]
-  const [feedback, setFeedback] = useState("")
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors },
-  } = useForm<GeneralSettingsValues>({
-    defaultValues: {
-      defaultCurrency: config?.defaultCurrency ?? "EUR",
-      currentActorId: config?.currentActorId ?? "",
-    },
-  })
-  const submit = handleSubmit((values) => {
-    const parsed = generalSettingsSchema.safeParse(values)
-    if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
-    try {
-      const result = service.updateGeneral(
-        useAppStore.getState().session!.state,
-        generalSettingsInput(parsed.data),
-      )
-      replaceDomainState(result.state)
-      setFeedback("Algemene instellingen opgeslagen in de lokale sessie.")
-    } catch (error) {
-      mutationError(error, setError)
-    }
-  })
-  const actors = session.state.records.actors
-    .filter((item) => item.active && item.audit.active)
-    .sort((a, b) => a.displayName.localeCompare(b.displayName, "nl"))
+  if (!config) return null
+  function update(
+    patch: Partial<
+      Pick<NonNullable<typeof config>, "planningZoom" | "capacityStep">
+    >,
+    id = config?.currentActorId,
+  ) {
+    const state = useAppStore.getState().session!.state
+    replaceDomainState(
+      service.updateGeneral(state, {
+        defaultCurrency: state.records.config[0]!.defaultCurrency,
+        ...patch,
+        ...(id ? { currentActorId: id } : {}),
+      }).state,
+    )
+  }
   return (
-    <section
-      className="settings-section"
-      aria-labelledby="general-settings-title"
-    >
+    <section className="settings-section">
       <div className="settings-section__heading">
-        <div>
-          <p>Gebruikerscontext</p>
-          <h2 id="general-settings-title">Algemene instellingen</h2>
-        </div>
+        <h2>Algemene instellingen</h2>
       </div>
-      <form
-        className="settings-form settings-form--inline"
-        onSubmit={(event) => void submit(event)}
-        noValidate
-      >
-        <SearchableSelect
-          label="Huidige actor"
-          emptyLabel="Geen huidige actor"
-          options={actors.map((item) => ({
-            value: item.id,
-            label: item.displayName,
-          }))}
-          error={
-            errors.currentActorId ? (
-              <small role="alert">{errors.currentActorId.message}</small>
-            ) : null
-          }
-          {...register("currentActorId")}
-        />
-        <div className="settings-form__actions">
-          <Button type="submit">Algemeen opslaan</Button>
-          {feedback ? <span role="status">{feedback}</span> : null}
-        </div>
-      </form>
+      <div className="settings-defaults">
+        <label>
+          Huidige actor
+          <select
+            value={config.currentActorId ?? ""}
+            onChange={(e) => update({}, e.target.value as UUID)}
+          >
+            <option value="">Geen huidige actor</option>
+            {session.state.records.actors
+              .filter((a) => a.active && a.audit.active)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.displayName}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Planning openen per
+          <select
+            value={config.planningZoom ?? "quarter"}
+            onChange={(e) =>
+              update({
+                planningZoom: e.target.value as NonNullable<
+                  typeof config.planningZoom
+                >,
+              })
+            }
+          >
+            <option value="week">Week</option>
+            <option value="month">Maand</option>
+            <option value="quarter">Kwartaal</option>
+            <option value="year">Jaar</option>
+          </select>
+        </label>
+        <label>
+          Teamcapaciteit per
+          <select
+            value={config.capacityStep ?? "week"}
+            onChange={(e) =>
+              update({ capacityStep: e.target.value as "week" | "month" })
+            }
+          >
+            <option value="week">Week</option>
+            <option value="month">Maand</option>
+          </select>
+        </label>
+      </div>
     </section>
   )
 }
-
 export function SettingsPage() {
   const [searchParameters, setSearchParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
@@ -592,6 +596,7 @@ export function SettingsPage() {
                 </Button>
               </div>
               <input
+                autoComplete="off"
                 className="actor-search"
                 type="search"
                 aria-label="Actoren zoeken"
@@ -602,37 +607,10 @@ export function SettingsPage() {
               {!visibleActors.length && !!actors.length && (
                 <p role="status">Geen overeenkomende actoren.</p>
               )}
-              {actors.length ? (
-                <div className="settings-list">
-                  {visibleActors.map((actor) => (
-                    <article key={actor.id}>
-                      <div>
-                        <strong>{actor.displayName}</strong>
-                        <span>
-                          {actor.type}
-                          {actor.organization ? ` · ${actor.organization}` : ""}
-                        </span>
-                      </div>
-                      <Badge tone={actor.active ? "success" : "neutral"}>
-                        {actor.active ? "Actief" : "Inactief"}
-                      </Badge>
-                      <Button
-                        variant="tertiary"
-                        onClick={() =>
-                          setEditor({ kind: "actor", id: actor.id })
-                        }
-                      >
-                        Bewerken
-                      </Button>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="settings-empty">
-                  Nog geen actoren. Voeg minstens één actor toe voor
-                  eigenaarschap en historiek.
-                </p>
-              )}
+              <ActorGrid
+                actors={visibleActors}
+                open={(id) => setEditor({ kind: "actor", id })}
+              />
             </section>
           </div>
           <div id="settings-general">
@@ -645,13 +623,16 @@ export function SettingsPage() {
             >
               <div className="settings-section__heading">
                 <div>
-                  <p>Configureerbare invoer</p>
                   <h2 id="choices-title">Keuzelijsten</h2>
                 </div>
                 <Button onClick={() => setEditor({ kind: "choice" })}>
                   + Waarde
                 </Button>
               </div>
+              <p className="settings-hint">
+                Wijzigingen bepalen de suggesties voor nieuwe invoer. Bestaande
+                waarden blijven behouden.
+              </p>
               <div className="settings-choice-groups">
                 {configurableChoiceLists.map((definition) => {
                   const values = session.state.records.choiceLists
@@ -660,7 +641,12 @@ export function SettingsPage() {
                   return (
                     <section key={definition.key}>
                       <header>
-                        <h3>{definition.label}</h3>
+                        <h3>
+                          {definition.key === "meeting-type"
+                            ? "Overleg"
+                            : "Project"}{" "}
+                          · {definition.label}
+                        </h3>
                         <Button
                           variant="tertiary"
                           onClick={() =>
@@ -673,36 +659,12 @@ export function SettingsPage() {
                           + Waarde
                         </Button>
                       </header>
-                      {values.length ? (
-                        <ul>
-                          {values.map((value) => (
-                            <li key={value.id}>
-                              <span>
-                                {value.label}
-                                <small>{value.valueKey}</small>
-                              </span>
-                              <Badge
-                                tone={value.active ? "success" : "neutral"}
-                              >
-                                {value.active ? "Actief" : "Inactief"}
-                              </Badge>
-                              <Button
-                                variant="tertiary"
-                                onClick={() =>
-                                  setEditor({ kind: "choice", id: value.id })
-                                }
-                              >
-                                Bewerken
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p>
-                          Vrije invoer blijft mogelijk; er zijn nog geen
-                          suggesties.
-                        </p>
-                      )}
+                      <ChoiceGrid
+                        title={definition.label}
+                        listKey={definition.key}
+                        values={values}
+                        open={(id) => setEditor({ kind: "choice", id })}
+                      />
                     </section>
                   )
                 })}

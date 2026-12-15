@@ -98,6 +98,7 @@ export function InlineActorPanel({
         <label>
           <span>Naam</span>
           <input
+            autoComplete="off"
             {...register("displayName")}
             aria-invalid={Boolean(errors.displayName)}
           />
@@ -119,6 +120,7 @@ export function InlineActorPanel({
           </span>
           <input
             type="email"
+            autoComplete="off"
             {...register("email")}
             aria-invalid={Boolean(errors.email)}
           />

@@ -298,3 +298,7 @@ Hoofdstukken en clusters ondersteunen een optionele parentGroupId (UUID of null)
 Een tak bevat maximaal zes groepen, exclusief het project. Ontbrekende ouders, cycli en actieve groepen onder gearchiveerde ouders zijn ongeldig. De technische groep H-000 blijft verborgen in de boom.
 
 Projecten kunnen een optionele structureOrder hebben (niet-negatief geheel getal). De boom en het diagram sorteren deze samen met de volgorde van de groepen binnen dezelfde tak. Zonder expliciete positie komen projecten na de genummerde items. De sorteervolgorde van de portfoliotabel blijft onafhankelijk.
+
+## Instellingen per gegevensset
+
+Nieuwe bestanden starten zonder actoren en zonder suggesties in choiceLists. Bestaande bestanden behouden hun gegevens. De optionele config-velden planningZoom (week, month, quarter, year) en capacityStep (week, month) bepalen de startweergave. Bij afwezigheid gelden kwartaal en week. Een expliciete tijdschaal in een link heeft voorrang.

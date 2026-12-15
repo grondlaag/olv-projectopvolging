@@ -463,6 +463,8 @@ const configSchema = z
     createdAt: dateTimeSchema,
     appVersion: z.string(),
     defaultCurrency: z.string(),
+    planningZoom: z.enum(["week", "month", "quarter", "year"]).optional(),
+    capacityStep: z.enum(["week", "month"]).optional(),
     currentActorId: uuidSchema.optional(),
   })
   .passthrough()

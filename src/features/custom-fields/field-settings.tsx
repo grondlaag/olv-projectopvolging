@@ -83,14 +83,6 @@ export function FieldSettings() {
           </select>
         </label>
         <Button onClick={() => create()}>+ Eigen veld</Button>
-        {entity === "projects" &&
-        !fields.some(
-          (f) => f.name.toLocaleLowerCase("nl") === "begrotingscode",
-        ) ? (
-          <Button variant="secondary" onClick={() => create("Begrotingscode")}>
-            Begrotingscode toevoegen
-          </Button>
-        ) : null}
       </div>
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}

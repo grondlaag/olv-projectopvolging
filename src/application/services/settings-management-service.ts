@@ -49,6 +49,8 @@ export interface ChoiceListSettingsInput {
 
 export interface GeneralSettingsInput {
   defaultCurrency: string
+  planningZoom?: "week" | "month" | "quarter" | "year"
+  capacityStep?: "week" | "month"
   currentActorId?: UUID
 }
 
@@ -537,6 +539,8 @@ export class SettingsManagementService {
       appVersion: APP_VERSION,
       audit: updatedAudit(existing.audit, now, currentActorId(state), true),
     }
+    if (input.planningZoom) record.planningZoom = input.planningZoom
+    if (input.capacityStep) record.capacityStep = input.capacityStep
     if (input.currentActorId) record.currentActorId = input.currentActorId
     else delete record.currentActorId
     const records = cloneDomainCollections(state.records)

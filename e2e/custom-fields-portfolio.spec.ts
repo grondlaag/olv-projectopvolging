@@ -29,13 +29,11 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .click()
   await page.getByRole("tab", { name: "Algemeen", exact: true }).click()
   await page
-    .getByLabel("Huidige actor", { exact: true })
+    .getByRole("combobox", { name: "Huidige actor", exact: true })
     .selectOption({ label: "Testcoördinator" })
-  await page
-    .getByRole("button", { name: "Algemeen opslaan", exact: true })
-    .click()
   await page.getByRole("tab", { name: "Velden", exact: true }).click()
-  await page.getByRole("button", { name: "Begrotingscode toevoegen" }).click()
+  await page.getByRole("button", { name: "+ Eigen veld", exact: true }).click()
+  await page.getByLabel("Veldnaam", { exact: true }).fill("Begrotingscode")
   await page.getByRole("button", { name: "Veld opslaan", exact: true }).click()
   await expect(
     page.getByText("Veldinstellingen opgeslagen in de sessie."),

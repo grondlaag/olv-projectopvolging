@@ -1,3 +1,4 @@
+import { validateGroups } from "./group-validation"
 import type {
   Actor,
   ActorType,
@@ -163,6 +164,7 @@ export class SettingsManagementService {
     }
     const records = cloneDomainCollections(state.records)
     records.chapters.push(record)
+    validateGroups(records)
     return { record, state: normalizeDomainState(records) }
   }
 
@@ -214,6 +216,7 @@ export class SettingsManagementService {
     records.chapters[
       records.chapters.findIndex((item) => item.id === chapterId)
     ] = record
+    validateGroups(records)
     return { record, state: normalizeDomainState(records) }
   }
 
@@ -254,6 +257,7 @@ export class SettingsManagementService {
     }
     const records = cloneDomainCollections(state.records)
     records.clusters.push(record)
+    validateGroups(records)
     return { record, state: normalizeDomainState(records) }
   }
 
@@ -326,6 +330,7 @@ export class SettingsManagementService {
     records.clusters[
       records.clusters.findIndex((item) => item.id === clusterId)
     ] = record
+    validateGroups(records)
     return { record, state: normalizeDomainState(records) }
   }
 

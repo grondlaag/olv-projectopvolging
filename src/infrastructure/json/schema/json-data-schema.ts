@@ -59,6 +59,7 @@ const audited = {
 
 const chapterSchema = z
   .object({
+    parentGroupId: uuidSchema.nullable().optional(),
     ...audited,
     code: z.string(),
     title: z.string(),
@@ -69,6 +70,7 @@ const chapterSchema = z
 
 const clusterSchema = z
   .object({
+    parentGroupId: uuidSchema.nullable().optional(),
     ...audited,
     chapterId: uuidSchema,
     code: z.string(),

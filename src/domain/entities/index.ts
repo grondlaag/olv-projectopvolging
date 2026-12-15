@@ -40,6 +40,7 @@ export interface AuditedEntity extends Entity {
 }
 
 export interface Chapter extends AuditedEntity {
+  parentGroupId?: UUID | null
   code: string
   title: string
   order: number
@@ -47,6 +48,7 @@ export interface Chapter extends AuditedEntity {
 }
 
 export interface Cluster extends AuditedEntity {
+  parentGroupId?: UUID | null
   chapterId: UUID
   code: string
   title: string

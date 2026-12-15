@@ -290,3 +290,9 @@ Optionele velden binnen de bestaande JSON-versie. Projecten kunnen `systemInbox`
 ## Dossieromzettingen
 
 De bestaande evidencecollectie bevat na bevestiging een record van type `TopicToProject` of `ProjectToTopic` op het bronproject. De beschrijving bevat JSON met `topicId`, `destination`, `topics` (oude ID's en codes) en `changedCodes`. De verwijzing volgt de actuele projectouder van het topic. Oudere bestanden zonder deze records blijven bruikbaar. Zie ADR 025.
+
+## Groepsstructuur
+
+Hoofdstukken en clusters ondersteunen een optionele parentGroupId (UUID of null). Null plaatst de groep op het hoogste niveau. Zonder deze eigenschap staat een hoofdstuk bovenaan en volgt een cluster zijn chapterId. Nieuwe vrije groepen worden als hoofdstuk opgeslagen. De bestaande projectverwijzingen chapterId en clusterId blijven behouden.
+
+Een tak bevat maximaal zes groepen, exclusief het project. Ontbrekende ouders, cycli en actieve groepen onder gearchiveerde ouders zijn ongeldig. De technische groep H-000 blijft verborgen in de boom.

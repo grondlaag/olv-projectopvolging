@@ -1,3 +1,4 @@
+import { validateGroups } from "./group-validation"
 import {
   hasPlanningDependencyCycle,
   validateActionCompletion,
@@ -53,6 +54,15 @@ export function validateDomainIntegrity(
       ...(recordId ? { recordId } : {}),
     })
 
+  try {
+    validateGroups(records)
+  } catch (error) {
+    add(
+      "chapters",
+      "groups.invalid",
+      error instanceof Error ? error.message : "Ongeldige structuur",
+    )
+  }
   const collections = Object.entries(records) as [
     DomainCollectionKey,
     DomainCollections[DomainCollectionKey],

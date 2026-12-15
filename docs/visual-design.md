@@ -818,3 +818,11 @@ nieuwe download. Bij vervanging blijft één herstelpunt vóór import beschikba
 Snel bereikbaar bewaart links per dataSetId en haalt de actuele titel en
 geldigheid uit de geopende gegevensset. Oude lokale links zonder dataSetId
 blijven buiten beeld. Persoonlijke tabelvoorkeuren blijven behouden.
+
+## Projectstructuur
+
+Portfolio opent in de tabel. Kies Grafisch voor de kaart of Boom voor compacte invoer. Instellingen toont de boom bovenaan op één doorlopende pagina. Via de sectienamen spring je naar het gewenste onderdeel.
+
+Met + Groep begin je op het hoogste niveau. De plus op een groep maakt er een subgroep onder. Enter bevestigt, Escape annuleert. Selecteer een groep om een project toe te voegen, de tak te isoleren of een bestemming te kiezen. Slepen en verplaatsen gebruiken dezelfde controles. De laatste structuurwijziging kan je binnen deze weergave ongedaan maken zolang de gegevens niet opnieuw gewijzigd zijn.
+
+Bij archivering gaan onderliggende groepen en actieve projecten naar de gekozen bestemming, ook als ze uit beeld zijn. Bij oudere clusters met eigen topics moeten die eerst verplaatst worden.

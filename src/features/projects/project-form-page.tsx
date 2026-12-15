@@ -333,6 +333,9 @@ export function ProjectEditor({
     ? session?.state.indices.projectById.get(projectId as UUID)
     : undefined
 
+  const groupId = searchParameters.get("groep") as UUID
+  const groupCluster = session?.state.indices.clusterById.get(groupId)
+  const groupChapter = session?.state.indices.chapterById.get(groupId)
   const [customValues, setCustomValues] = useState<CustomFieldValues>(
     project?.customFields ?? {},
   )
@@ -347,7 +350,13 @@ export function ProjectEditor({
     reset,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ProjectFormValues>({
-    defaultValues: project ? projectValues(project) : emptyProjectValues(),
+    defaultValues: project
+      ? projectValues(project)
+      : {
+          ...emptyProjectValues(),
+          chapterId: groupCluster?.chapterId ?? groupChapter?.id ?? "",
+          clusterId: groupCluster?.id ?? "",
+        },
   })
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
     isDirty || customDirty,

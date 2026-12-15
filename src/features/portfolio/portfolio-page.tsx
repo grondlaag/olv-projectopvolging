@@ -1,3 +1,4 @@
+import { StructureExplorer } from "../structure/explorer"
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { PortfolioGrid } from "./portfolio-grid"
 import { readLayout, layoutKey } from "./grid-layout"
@@ -325,6 +326,18 @@ function PortfolioWorkspace() {
     )
   }
 
+  if (searchParameters.has("structuur"))
+    return (
+      <StructureExplorer
+        rows={filteredRows}
+        initialGraph={searchParameters.get("structuur") === "grafisch"}
+        table={() => {
+          const params = new URLSearchParams(searchParameters)
+          params.delete("structuur")
+          setSearchParameters(params)
+        }}
+      />
+    )
   return (
     <PortfolioGrid
       presets={

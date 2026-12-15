@@ -1,3 +1,7 @@
+import { StructureExplorer } from "../structure/explorer"
+import { buildPortfolioRows } from "../../application/queries"
+import { todayAsLocalDate } from "../../utils"
+import { useEffect } from "react"
 import { loadSessionBeforeReplacement } from "../../app/providers/session-persistence"
 import { restoreDataSession } from "../../application/services"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
@@ -25,7 +29,6 @@ import {
   Badge,
   Button,
   EmptyState,
-  KpiStrip,
   PageHeader,
   ModuleHeading,
   SearchableSelect,
@@ -71,9 +74,9 @@ type Editor =
   | { kind: "choice"; id?: UUID; listKey?: string }
 
 const tabs: readonly { key: SettingsTab; label: string }[] = [
-  { key: "general", label: "Algemeen" },
   { key: "structure", label: "Hoofdstukken en clusters" },
   { key: "actors", label: "Actoren" },
+  { key: "general", label: "Algemeen" },
   { key: "choices", label: "Keuzelijsten" },
   { key: "fields", label: "Velden" },
   { key: "data", label: "Gegevensbestand" },
@@ -661,17 +664,6 @@ function GeneralSettings() {
         onSubmit={(event) => void submit(event)}
         noValidate
       >
-        <label>
-          <span>Standaardvaluta</span>
-          <input
-            maxLength={3}
-            {...register("defaultCurrency")}
-            aria-invalid={Boolean(errors.defaultCurrency)}
-          />
-          {errors.defaultCurrency ? (
-            <small role="alert">{errors.defaultCurrency.message}</small>
-          ) : null}
-        </label>
         <SearchableSelect
           label="Huidige actor"
           emptyLabel="Geen huidige actor"
@@ -705,14 +697,22 @@ export function SettingsPage() {
   const requestedTab = searchParameters.get("tab")
   const tab: SettingsTab = tabs.some((item) => item.key === requestedTab)
     ? (requestedTab as SettingsTab)
-    : "general"
+    : "structure"
   const [editor, setEditor] = useState<Editor>()
   const [saveFeedback, setSaveFeedback] = useState("")
 
+  useEffect(() => {
+    if (requestedTab)
+      requestAnimationFrame(() =>
+        document.getElementById("settings-" + requestedTab)?.scrollIntoView(),
+      )
+  }, [requestedTab])
   function selectTab(nextTab: SettingsTab) {
     const parameters = new URLSearchParams(searchParameters)
-    if (nextTab === "general") parameters.delete("tab")
-    else parameters.set("tab", nextTab)
+    parameters.set("tab", nextTab)
+    requestAnimationFrame(() =>
+      document.getElementById("settings-" + nextTab)?.scrollIntoView(),
+    )
     setSearchParameters(parameters, { replace: true })
     setEditor(undefined)
   }
@@ -785,41 +785,6 @@ export function SettingsPage() {
   return (
     <div className="settings-page workspace-page">
       <ModuleHeading title="Instellingen" />
-      <KpiStrip
-        ariaLabel="Beheersamenvatting"
-        items={[
-          {
-            id: "chapters",
-            label: "Hoofdstukken",
-            value: chapters.filter((item) => item.audit.active).length,
-            supportingText: "actief",
-          },
-          {
-            id: "clusters",
-            label: "Clusters",
-            value: clusters.filter((item) => item.audit.active).length,
-            supportingText: "actief",
-          },
-          {
-            id: "actors",
-            label: "Actoren",
-            value: actors.filter((item) => item.active).length,
-            supportingText: "actief",
-          },
-          {
-            id: "choices",
-            label: "Keuzewaarden",
-            value: session.state.records.choiceLists.filter(
-              (item) =>
-                item.active &&
-                configurableChoiceLists.some(
-                  (list) => list.key === item.listKey,
-                ),
-            ).length,
-            supportingText: "beschikbaar",
-          },
-        ]}
-      />
       <select
         aria-label="Instellingencategorie"
         className="settings-picker"
@@ -853,10 +818,12 @@ export function SettingsPage() {
         className={`settings-workspace${editor ? " settings-workspace--drawer" : ""}`}
       >
         <div className="settings-content">
-          {tab === "general" ? <GeneralSettings /> : null}
-          {tab === "fields" ? <FieldSettings /> : null}
-          {tab === "structure" ? (
-            <>
+          <div id="settings-structure">
+            <StructureExplorer
+              rows={buildPortfolioRows(session.state, todayAsLocalDate())}
+            />
+            <details open={tab === "structure" && requestedTab === "structure"}>
+              <summary>Hoofdstukken en clusters beheren</summary>
               <section
                 className="settings-section"
                 aria-labelledby="chapters-title"
@@ -966,9 +933,9 @@ export function SettingsPage() {
                   </p>
                 )}
               </section>
-            </>
-          ) : null}
-          {tab === "actors" ? (
+            </details>
+          </div>
+          <div id="settings-actors">
             <section
               className="settings-section"
               aria-labelledby="actors-title"
@@ -1025,8 +992,11 @@ export function SettingsPage() {
                 </p>
               )}
             </section>
-          ) : null}
-          {tab === "choices" ? (
+          </div>
+          <div id="settings-general">
+            <GeneralSettings />
+          </div>
+          <div id="settings-choices">
             <section
               className="settings-section"
               aria-labelledby="choices-title"
@@ -1096,8 +1066,11 @@ export function SettingsPage() {
                 })}
               </div>
             </section>
-          ) : null}
-          {tab === "data" ? (
+          </div>
+          <div id="settings-fields">
+            <FieldSettings />
+          </div>
+          <div id="settings-data">
             <section className="settings-section" aria-labelledby="data-title">
               <div className="settings-section__heading">
                 <div>
@@ -1175,7 +1148,7 @@ export function SettingsPage() {
                 projectdata naar een server verzonden.
               </p>
             </section>
-          ) : null}
+          </div>
         </div>
         {editor ? (
           <SettingsDrawer

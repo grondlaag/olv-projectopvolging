@@ -720,11 +720,26 @@ export function PortfolioGrid({
           >
             Portfolio <span>{saved?.name ?? template}</span> ⌄
           </button>
+          <button
+            onClick={() =>
+              navigate(
+                "?" +
+                  new URLSearchParams({
+                    ...Object.fromEntries(new URLSearchParams(location.search)),
+                    structuur: "grafisch",
+                  }),
+              )
+            }
+          >
+            Grafisch
+          </button>
           <div id="view-list" className="work-panel" popover="auto">
             <strong>Weergaven</strong>
             <div className="mode-buttons">
               {[
                 ["tree", "Structuur"],
+                ["/portfolio?structuur=boom", "Boom"],
+                ["/portfolio?structuur=grafisch", "Grafisch"],
                 ["flat", "Tabel"],
                 ["board", "Kanban"],
               ].map(([key, name]) => (

@@ -1,6 +1,10 @@
+import {
+  SelectionPanel,
+  sharedValue,
+} from "../../design-system/components/selection-panel"
 import { ScheduleAction } from "./schedule-action"
 import { useLocalDay } from "./use-local-day"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useRef } from "react"
 import {
   Link,
   useLocation,
@@ -164,7 +168,7 @@ interface ActionTableProps {
   onEdit: (actionId: UUID) => void
   onSaved: (message: string) => void
   selectedIds: ReadonlySet<UUID>
-  onToggleSelected: (actionId: UUID) => void
+  onToggleSelected: (actionId: UUID, extend: boolean) => void
   onToggleAll: (selected: boolean) => void
   hiddenColumns: ReadonlySet<string>
   density: "comfortable" | "compact"
@@ -236,7 +240,12 @@ function ActionTable({
                   type="checkbox"
                   aria-label={`Selecteer ${item.action.title}`}
                   checked={selectedIds.has(item.action.id)}
-                  onChange={() => onToggleSelected(item.action.id)}
+                  onChange={(e) =>
+                    onToggleSelected(
+                      item.action.id,
+                      (e.nativeEvent as MouseEvent).shiftKey,
+                    )
+                  }
                 />
               </td>
               <td className="action-title">
@@ -363,6 +372,7 @@ export function ActionsPage() {
       ? { objectType: newObjectType, objectId: newObjectId }
       : undefined
   const [statusMessage, setStatusMessage] = useState("")
+  const lastChecked = useRef<UUID | undefined>(undefined)
   const [selectedIds, setSelectedIds] = useState<Set<UUID>>(new Set())
   const [bulkStatus, setBulkStatus] = useState<"" | ActionStatus>("")
   const [bulkOwnerId, setBulkOwnerId] = useState("")
@@ -668,7 +678,26 @@ export function ActionsPage() {
     setSelectedIds(new Set())
     setSearchParameters(params, { replace: true })
   }
-  function toggleSelected(actionId: UUID) {
+  function toggleSelected(actionId: UUID, extend = false) {
+    setBulkStatus("")
+    setBulkOwnerId("")
+    const start = pageItems.findIndex(
+      (x) => x.action.id === lastChecked.current,
+    )
+    const end = pageItems.findIndex((x) => x.action.id === actionId)
+    if (extend && start >= 0 && end >= 0) {
+      setSelectedIds(
+        (prev) =>
+          new Set([
+            ...prev,
+            ...pageItems
+              .slice(Math.min(start, end), Math.max(start, end) + 1)
+              .map((x) => x.action.id),
+          ]),
+      )
+      return
+    }
+    lastChecked.current = actionId
     setSelectedIds((current) => {
       const next = new Set(current)
       if (next.has(actionId)) next.delete(actionId)
@@ -919,8 +948,31 @@ export function ActionsPage() {
         </nav>
       )}
       {visibleSelectedIds.size ? (
-        <section className="actions-bulk-bar" aria-label="Bulkacties">
-          <strong>{visibleSelectedIds.size} geselecteerd</strong>
+        <SelectionPanel
+          label="Bulkacties"
+          count={visibleSelectedIds.size}
+          clear={() => setSelectedIds(new Set())}
+        >
+          <small>
+            Huidige status ·{" "}
+            {sharedValue(
+              pageItems
+                .filter((x) => visibleSelectedIds.has(x.action.id))
+                .map((x) => x.action.status),
+            )}
+          </small>
+          <small>
+            Huidige eigenaar ·{" "}
+            {sharedValue(
+              pageItems
+                .filter((x) => visibleSelectedIds.has(x.action.id))
+                .map(
+                  (x) =>
+                    activeActors.find((a) => a.id === x.action.ownerActorId)
+                      ?.displayName ?? "",
+                ),
+            )}
+          </small>
           <label>
             <span>Status</span>
             <select
@@ -958,7 +1010,7 @@ export function ActionsPage() {
           <Button variant="tertiary" onClick={() => setSelectedIds(new Set())}>
             Selectie wissen
           </Button>
-        </section>
+        </SelectionPanel>
       ) : null}
 
       {visible.length ? (

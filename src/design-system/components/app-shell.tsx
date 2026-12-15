@@ -1,3 +1,4 @@
+import { InspectorDock } from "./inspector-dock"
 import { downloadRecoveryCopy } from "../../app/providers/session-persistence"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { LoadingState } from "./feedback-state"
@@ -114,6 +115,7 @@ export function AppShell() {
             </main>
           </div>
           <RecordInspectorController />
+          <InspectorDock key={session.state.records.config[0]?.dataSetId} />
         </>
       ) : (
         <main className="start-screen" id="main-content" tabIndex={-1}>

@@ -1,3 +1,7 @@
+import {
+  SelectionPanel,
+  sharedValue,
+} from "../../design-system/components/selection-panel"
 import { useRef, useState, useMemo, useEffect, type DragEvent } from "react"
 import { ProjectInspector } from "../projects/project-inspector"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
@@ -216,7 +220,18 @@ export function StructureExplorer({
     else next.add(id)
     setFold(next)
   }
+  const explorer = useRef<HTMLDivElement>(null)
+  function mayLeave() {
+    return (
+      !explorer.current?.querySelector(
+        '.record-inspector form[data-dirty="true"]',
+      ) || window.confirm("Niet-opgeslagen invoer in het paneel verwerpen?")
+    )
+  }
   function pick(item: Item) {
+    if (panel && selected === item.id) return
+    if (!mayLeave()) return
+    mark(new Set())
     clearTimeout(timer.current)
     setValues(groupsOf(state.records).get(item.id)?.customFields ?? {})
     setPanel(true)
@@ -233,6 +248,7 @@ export function StructureExplorer({
     before?: UUID,
   ) {
     clearTimeout(timer.current)
+    if (!mayLeave()) return
     setPanel(false)
     select(undefined)
     setError("")
@@ -342,6 +358,7 @@ export function StructureExplorer({
   }
   const [marked, mark] = useState(new Set<UUID>())
   const [target, setTarget] = useState<UUID | null>(null)
+  const lastChecked = useRef<UUID | undefined>(undefined)
   function check(n: Item) {
     return (
       <input
@@ -350,10 +367,34 @@ export function StructureExplorer({
         aria-label={"Selecteer " + n.code}
         checked={marked.has(n.id)}
         onClick={(e) => e.stopPropagation()}
-        onChange={() => {
+        onChange={(e) => {
           clearTimeout(timer.current)
+          if (!mayLeave()) return
           setPanel(false)
           const next = new Set(marked)
+          const range = nodes.filter(
+            (x) =>
+              !table ||
+              (x.title + " " + x.code)
+                .toLowerCase()
+                .includes(query.trim().toLowerCase()),
+          )
+          const first = range.findIndex((x) => x.id === lastChecked.current),
+            last = range.findIndex((x) => x.id === n.id)
+          if (
+            (e.nativeEvent as MouseEvent).shiftKey &&
+            first >= 0 &&
+            last >= 0
+          ) {
+            for (const x of range.slice(
+              Math.min(first, last),
+              Math.max(first, last) + 1,
+            ))
+              next.add(x.id)
+            mark(next)
+            return
+          }
+          lastChecked.current = n.id
           if (!next.delete(n.id)) next.add(n.id)
           mark(next)
         }}
@@ -367,7 +408,7 @@ export function StructureExplorer({
         if (ids.has(p)) return false
       return true
     })
-    if (!ordered.length || (before && ids.has(before))) return
+    if (!ordered.length || (before && ids.has(before)) || !mayLeave()) return
     if (
       change(() => {
         let next = state
@@ -590,8 +631,13 @@ export function StructureExplorer({
   return (
     <div
       className="org"
+      ref={explorer}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          if (panel) {
+            e.preventDefault()
+            if (!mayLeave()) return
+          }
           setEdit(undefined)
           setPanel(false)
           setError("")
@@ -610,6 +656,7 @@ export function StructureExplorer({
                     label === (table ? "Tabel" : graph ? "Grafisch" : "Boom")
                   }
                   onClick={() => {
+                    if (!mayLeave()) return
                     setTable(label === "Tabel")
                     setGraph(label === "Grafisch")
                     setPanel(false)
@@ -663,6 +710,7 @@ export function StructureExplorer({
         {undo?.next === state && (
           <button
             onClick={() => {
+              if (!mayLeave()) return
               replace(undo.previous)
               setUndo(undefined)
               mark(new Set())
@@ -676,8 +724,18 @@ export function StructureExplorer({
         )}
       </div>
       {marked.size > 0 && (
-        <div className="org-bar org-batch">
-          <strong>{marked.size} geselecteerd</strong>
+        <SelectionPanel
+          label="Structuurselectie"
+          count={marked.size}
+          clear={() => mark(new Set())}
+        >
+          <small>
+            {sharedValue(
+              [...marked].map((id) =>
+                items.get(id)?.project ? "Project" : "Groep",
+              ),
+            )}
+          </small>
           <select
             aria-label="Bestemming selectie"
             value={target ?? ""}
@@ -705,7 +763,7 @@ export function StructureExplorer({
           </button>
           <button onClick={() => relocate(marked, target)}>Onderaan</button>
           <button onClick={() => mark(new Set())}>Selectie wissen</button>
-        </div>
+        </SelectionPanel>
       )}
       {panel &&
         active &&
@@ -713,6 +771,7 @@ export function StructureExplorer({
           <ProjectInspector
             projectId={active.id}
             onClose={() => {
+              if (!mayLeave()) return
               select(undefined)
               setPanel(false)
             }}
@@ -727,6 +786,7 @@ export function StructureExplorer({
               <strong>Groep</strong>
               <button
                 onClick={() => {
+                  if (!mayLeave()) return
                   setPanel(false)
                   select(undefined)
                 }}
@@ -736,6 +796,9 @@ export function StructureExplorer({
             </header>
             <form
               key={active.id}
+              onChangeCapture={(e) => {
+                e.currentTarget.dataset.dirty = "true"
+              }}
               onSubmit={(e) => {
                 e.preventDefault()
                 const data = new FormData(e.currentTarget)
@@ -798,6 +861,7 @@ export function StructureExplorer({
               </button>
               <button
                 onClick={() => {
+                  if (!mayLeave()) return
                   setFocus(active.id)
                   setPanel(false)
                 }}

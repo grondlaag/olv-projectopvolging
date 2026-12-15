@@ -44,6 +44,7 @@ export function RecordInspectorTrigger({
       type="button"
       className={`record-inspector-trigger ${className ?? ""}`.trim()}
       aria-label={ariaLabel}
+      aria-pressed={parameters.get("record") === `${type}:${id}`}
       onClick={() => {
         const next = new URLSearchParams(parameters)
         next.set("record", `${type}:${id}`)

@@ -1,4 +1,8 @@
 import {
+  SelectionPanel,
+  sharedValue,
+} from "../../design-system/components/selection-panel"
+import {
   groupsOf,
   groupParent,
   moveNode,
@@ -360,6 +364,7 @@ export function PortfolioGrid({
     restored.current = true
   })
   function inspect(id: UUID, direct = false) {
+    setSelected(new Set())
     const list = grid.current ?? mobileList.current
     const portfolio: PortfolioReturn = {
       dataset,
@@ -646,6 +651,8 @@ export function PortfolioGrid({
     commit(changes)
   }
   function select(id: UUID, extend: boolean, toggleOnly: boolean) {
+    setBulk("")
+    setMoveTarget("")
     const ids = new Set(toggleOnly ? selected : [])
     const start = active ? indices.get(active.id) : undefined
     const to = indices.get(id)!
@@ -1112,9 +1119,13 @@ export function PortfolioGrid({
           </button>
         </form>
       )}
-      {checked.length > 0 && !small && !canvas && !kanban && (
-        <div className="sheet-edit">
-          {checked.length} geselecteerd
+      {checked.length > 0 && !canvas && !kanban && (
+        <SelectionPanel
+          label="Projectselectie"
+          count={checked.length}
+          clear={() => setSelected(new Set())}
+        >
+          <small>{sharedValue(checked.map((r) => r.project.title))}</small>
           <select
             aria-label="Kolom voor selectie"
             value={bulkKey}
@@ -1129,6 +1140,9 @@ export function PortfolioGrid({
               </option>
             ))}
           </select>
+          <span>
+            Huidige waarde · {sharedValue(checked.map((r) => text(r, bulkKey)))}
+          </span>
           {input(bulkKey)}
           <button
             onClick={() => {
@@ -1189,7 +1203,7 @@ export function PortfolioGrid({
           <button onClick={() => setSelected(new Set())}>
             Selectie opheffen
           </button>
-        </div>
+        </SelectionPanel>
       )}
       {canvas ? (
         <StructureExplorer rows={filtered} mode={canvas} />
@@ -1273,31 +1287,38 @@ export function PortfolioGrid({
                 {line.rows.length}
               </button>
             ) : (
-              <button
-                className="mobile-row"
-                key={line.row.project.id}
-                onClick={() => inspect(line.row.project.id, true)}
-                aria-label={
-                  line.row.project.code +
-                  " " +
-                  line.row.project.title +
-                  " journaal openen"
-                }
-              >
-                <strong>
-                  {line.row.project.code} · {line.row.project.title}
-                </strong>
-                <span>
-                  {phone
-                    .map((k) => text(line.row, k))
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                {!phone.includes("overdue") &&
-                  line.row.overdueActionCount > 0 && (
-                    <b>{line.row.overdueActionCount} te laat</b>
-                  )}
-              </button>
+              <div className="mobile-selection" key={line.row.project.id}>
+                <input
+                  type="checkbox"
+                  aria-label={line.row.project.code + " selecteren"}
+                  checked={selected.has(line.row.project.id)}
+                  onChange={() => select(line.row.project.id, false, true)}
+                />
+                <button
+                  className="mobile-row"
+                  onClick={() => inspect(line.row.project.id, true)}
+                  aria-label={
+                    line.row.project.code +
+                    " " +
+                    line.row.project.title +
+                    " journaal openen"
+                  }
+                >
+                  <strong>
+                    {line.row.project.code} · {line.row.project.title}
+                  </strong>
+                  <span>
+                    {phone
+                      .map((k) => text(line.row, k))
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {!phone.includes("overdue") &&
+                    line.row.overdueActionCount > 0 && (
+                      <b>{line.row.overdueActionCount} te laat</b>
+                    )}
+                </button>
+              </div>
             ),
           )}
         </div>

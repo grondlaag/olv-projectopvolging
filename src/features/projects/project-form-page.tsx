@@ -1,3 +1,4 @@
+import type { NormalizedDomainState } from "../../application/services"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { InlineActorPanel } from "./inline-actor-panel"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
@@ -321,6 +322,10 @@ export function ProjectEditor({
   const origin = useLocation()
   const [searchParameters] = useSearchParams()
   const isPanel = Boolean(onClose)
+  const [lastEdit, remember] = useState<{
+    before: NormalizedDomainState
+    after: NormalizedDomainState
+  }>()
   const [saved, setSaved] = useState(false)
   const isEditing = Boolean(projectId)
   const session = useAppStore((state) => state.session)
@@ -449,6 +454,7 @@ export function ProjectEditor({
             customValues,
           )
         : result.state
+      if (isPanel) remember({ before: latestState, after: nextState })
       replaceDomainState(nextState)
       setCustomDirty(false)
       reset(projectValues(result.record))
@@ -483,6 +489,24 @@ export function ProjectEditor({
     }
   })
 
+  const canRestore =
+    isPanel && !isDirty && !customDirty && lastEdit?.after === session.state
+  function restoreEdit() {
+    if (
+      !canRestore ||
+      !lastEdit ||
+      !project ||
+      useAppStore.getState().session?.state !== lastEdit.after
+    )
+      return
+    const original = lastEdit.before.indices.projectById.get(project.id)
+    if (!original) return
+    replaceDomainState(lastEdit.before)
+    reset(projectValues(original))
+    setCustomValues(original.customFields ?? {})
+    setSaved(false)
+    remember(undefined)
+  }
   const cancelTarget = project
     ? safeReturnTo(searchParameters.get("returnTo"), `/projects/${project.id}`)
     : "/portfolio"
@@ -497,6 +521,11 @@ export function ProjectEditor({
             <span>Project · {project?.code}</span>
             <h2 id="project-inspector-title">Projecteigenschappen</h2>
             <p>{project?.title}</p>
+            {canRestore && (
+              <Button type="button" variant="tertiary" onClick={restoreEdit}>
+                Wijziging ongedaan maken
+              </Button>
+            )}
             <Link
               state={origin.pathname === "/portfolio" ? origin.state : null}
               to={`/projects/${projectId}`}
@@ -546,6 +575,38 @@ export function ProjectEditor({
       >
         <form
           className="project-form"
+          data-dirty={isDirty || customDirty}
+          onKeyDown={(e) => {
+            if (
+              canRestore &&
+              (e.ctrlKey || e.metaKey) &&
+              !e.shiftKey &&
+              e.key.toLowerCase() === "z"
+            ) {
+              e.preventDefault()
+              e.stopPropagation()
+              restoreEdit()
+            }
+          }}
+          onBlur={(e) => {
+            const next = e.relatedTarget
+            if (
+              !isPanel ||
+              !project ||
+              !isDirty ||
+              customDirty ||
+              isSubmitting ||
+              inlinePanel ||
+              !(next instanceof HTMLElement) ||
+              !e.currentTarget.contains(next)
+            )
+              return
+            if (
+              e.target.matches("input[name],textarea[name],select[name]") &&
+              next.matches("input[name],textarea[name],select[name]")
+            )
+              void submit()
+          }}
           onSubmit={(event) => void submit(event)}
           noValidate
         >

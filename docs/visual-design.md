@@ -848,3 +848,26 @@ In Instellingen → Structuur → Tabel kies je onderaan de soort en de bovenlig
 Gebruik in Instellingen de knoppen Boom, Grafisch en Tabel. Vink een of meer rijen of kaarten aan. Kies een bestemming en Bovenaan of Onderaan, of sleep de selectie. Een onderliggende selectie reist mee met de geselecteerde groep. Bij verplaatsen openen alleen de nodige bovenliggende groepen.
 
 Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. Definitieve overleggegevens en auteurs blijven bewaard via een inactieve actor. De actieve gebruiker wordt bij verwijdering afgemeld als huidige actor. Conflicterende deelnemers en actieve personeelskoppelingen blokkeren de wijziging.
+
+## Eigenschappen en selectie
+
+De werkruimte reserveert vanaf 960 px ruimte voor één eigenschappenpaneel.
+Sleep de rand of gebruik de pijltjestoetsen op de scheiding. Dubbelklik herstelt
+340 px. De browser onthoudt de breedte. Vastzetten houdt de ruimte vrij als
+de selectie verdwijnt. Inklappen behoudt het formulier. Op smalle schermen
+verschijnt het paneel onderaan met Groter en Kleiner.
+
+De gedeelde bediening volgt de geopende formulieren met de klasse
+`record-inspector`. Bij meerdere formulieren wisselt de keuzelijst tussen
+de panelen. Alleen het zichtbare formulier is bereikbaar met het toetsenbord.
+
+Selectievakjes in de structuur, de projecttabel en het actieregister openen
+een selectie met het aantal en de beschikbare groepsbewerkingen. Shift
+selecteert een bereik. Meerdere waarden betekent dat de selectie verschilt.
+Een groepswijziging vraagt een expliciete opdracht.
+
+In de projectfiche werkt een overgang tussen benoemde standaardvelden
+na validatie de sessie bij. De laatste wijziging is via de knop of Ctrl+Z
+in het formulier terug te draaien zolang de sessie verder ongewijzigd is.
+Gebruik Opslaan voor eigen velden of voor het verlaten van een nog gewijzigd
+veld. Download de JSON om de wijzigingen ook buiten de browser te bewaren.

@@ -1,0 +1,255 @@
+.app-shell[data-dock] {
+  --dock: min(var(--dock-size), 42vw);
+  --dock-top: var(--workspace-top);
+  --dock-bar: 38px;
+}
+.dock-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: fixed;
+  top: var(--dock-top);
+  right: 0;
+  width: var(--dock);
+  height: var(--dock-bar);
+  z-index: 34;
+  border-left: 1px solid #ccd1d6;
+  border-bottom: 1px solid #e1e4e6;
+  background: var(--grid-head);
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.dock-controls strong,
+.dock-controls select {
+  flex: 1;
+  min-width: 0;
+}
+.dock-controls button {
+  border: 0;
+  background: transparent;
+  padding: 5px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  border-radius: 4px;
+}
+.dock-controls button:hover,
+.dock-controls button[aria-pressed="true"] {
+  background: var(--grid-select);
+}
+.dock-grip {
+  position: absolute;
+  top: 0;
+  bottom: auto;
+  height: calc(100dvh - var(--dock-top));
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.dock-grip:is(:focus-visible, :hover, :active) {
+  background: #dbb83388;
+}
+.dock-expand {
+  display: none;
+}
+.app-shell[data-dock="closed"] .dock-controls {
+  width: auto;
+  top: auto;
+  bottom: 8px;
+  right: 10px;
+  border: 1px solid #aeb4bb;
+  border-radius: 5px;
+}
+.app-shell[data-dock="closed"] .record-inspector,
+.app-shell .record-inspector[data-current="false"] {
+  display: none !important;
+}
+.app-shell[data-dock] .record-inspector[data-current="true"],
+.dock-empty {
+  position: fixed;
+  inset: calc(var(--dock-top) + var(--dock-bar)) 0 0 auto;
+  z-index: 33;
+  width: var(--dock);
+  max-width: none;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-left: 1px solid #ccd1d6;
+  border-radius: 0;
+  background: white;
+  box-shadow: none;
+  font-size: 13px;
+  scroll-padding-block: 88px 78px;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.dock-empty {
+  padding: 18px;
+  color: #686e76;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(
+    .project-inspector__header,
+    .action-panel__header,
+    .planning-panel__header,
+    .topic-panel__header,
+    .settings-drawer > header
+  ) {
+  background: white;
+  border-bottom: 1px solid #e1e4e6;
+  padding: 10px 12px;
+  gap: 6px;
+}
+.app-shell[data-dock] .record-inspector :is(h2, h3) {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(
+    .project-form__section-heading > span,
+    .project-form__section-heading p,
+    .project-form__footer > div > span
+  ) {
+  display: none;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(
+    .project-form__section-heading,
+    .project-form__footer,
+    .action-panel__footer
+  ) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(.project-form__footer, .action-panel__footer) {
+  position: static;
+  background: white;
+  padding: 10px;
+  border-top: 1px solid #e1e4e6;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(.project-form > section, .action-panel__form, .planning-panel__form) {
+  padding: 10px 12px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(
+    .project-form__grid,
+    .action-panel__primary,
+    .action-panel__details > div
+  ) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(label, input, select, textarea, fieldset) {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-shell[data-dock] .record-inspector :is(input, select, textarea) {
+  font-size: 13px;
+  scroll-margin-block: 14px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(.project-form__grid, .action-panel__form)
+  textarea {
+  min-height: 66px;
+}
+.app-shell[data-dock] .settings-workspace--drawer {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-shell[data-dock] .meeting-continuous-workspace.has-properties {
+  padding-right: 0;
+}
+.app-shell .record-inspector.selection-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 14px;
+  white-space: normal;
+}
+.app-shell .selection-panel :is(input, select, button) {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  min-height: 32px;
+  padding: 5px 8px;
+  max-width: 100%;
+  background: white;
+}
+.app-shell .selection-panel button:hover {
+  background: var(--grid-select);
+}
+.app-shell .selection-panel label {
+  display: grid;
+  gap: 4px;
+}
+@media (min-width: 960px) {
+  .app-shell:is([data-dock="open"], [data-dock="full"]) > .app-shell__body {
+    margin-right: var(--dock);
+  }
+}
+@media (max-width: 959px) {
+  .app-shell[data-dock] {
+    --dock: 100%;
+    --dock-top: max(calc(var(--workspace-top) + var(--header-height)), 36dvh);
+    --dock-bar: 42px;
+  }
+  .app-shell[data-dock="full"] {
+    --dock-top: calc(var(--workspace-top) + var(--header-height));
+  }
+  .dock-controls:not([hidden]) {
+    border-top: 1px solid #aaa;
+    box-shadow: 0 -4px 12px #0001;
+  }
+  .dock-expand {
+    display: block;
+  }
+  .dock-grip,
+  .dock-pin {
+    display: none;
+  }
+  .app-shell[data-dock="open"] .app-shell__body {
+    padding-bottom: 64dvh;
+  }
+  .app-shell[data-dock]
+    .record-inspector
+    :is(
+      .project-inspector__header,
+      .action-panel__header,
+      .planning-panel__header
+    ) {
+    position: static;
+  }
+}
+.record-inspector-trigger[aria-pressed="true"],
+.mobile-selection:has(:checked) .mobile-row {
+  background: var(--grid-select);
+}
+.mobile-selection {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+}
+.mobile-selection input {
+  justify-self: center;
+  width: 18px;
+  height: 18px;
+}
+.dock-pin[data-empty="true"] {
+  display: block;
+}

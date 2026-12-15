@@ -329,6 +329,13 @@ export function DataFilePanel() {
             )}
           </>
         )}
+        {pendingSession && recovery && (
+          <div className="workbook-panel__warning" role="status">
+            Je kunt de vorige lokale sessie <strong>{recovery.fileName}</strong>{" "}
+            nog herstellen. Kies Annuleren en daarna Herstellen om daarin verder
+            te werken.
+          </div>
+        )}
         {warning}
         {pendingSession && !blocked ? (
           <Button disabled={busy} onClick={() => void confirm()}>

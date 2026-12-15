@@ -232,6 +232,9 @@ test("bestandskeuze beschermt de vorige sessie en laat annuleren toe", async ({
   await chooser.setFiles("src/tests/fixtures/json/small-valid.json")
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await expect(
+    dialog.getByText(/Je kunt de vorige lokale sessie/),
+  ).toBeVisible()
   await expect(dialog.getByText(/Er zijn nog wijzigingen/)).toBeVisible()
   await expect(
     dialog.getByText(/Nieuwe gegevensset|Herstelpunt vóór import/),
@@ -243,7 +246,7 @@ test("bestandskeuze beschermt de vorige sessie en laat annuleren toe", async ({
   expect(file.records.chapters.map((c: { code: string }) => c.code)).toEqual([
     "H-000",
   ])
-  await dialog.getByText("Annuleren").click()
+  await dialog.getByRole("button", { name: "Annuleren", exact: true }).click()
   await page.getByText("Herstellen", { exact: true }).click()
   await page.getByRole("button", { name: "Sessie herstellen" }).click()
   await expect(

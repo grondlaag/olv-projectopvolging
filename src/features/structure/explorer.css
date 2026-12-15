@@ -391,3 +391,74 @@
 .settings-page.workspace-page .settings-section__heading {
   background: var(--grid-head);
 }
+.org .org-node[data-zone="before"] {
+  box-shadow: inset 0 3px #ab8000;
+}
+.org .org-node[data-zone="after"] {
+  box-shadow: inset 0 -3px #ab8000;
+}
+.org .org-node[data-zone="inside"] {
+  background: var(--grid-select);
+  box-shadow: inset 0 0 0 2px #ab8000;
+}
+.org-sheet {
+  overflow: auto;
+  max-height: 65dvh;
+}
+.structure-table table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 660px;
+}
+.structure-table :is(td, th) {
+  border: 1px solid #e6e9ed;
+  text-align: left;
+}
+.structure-table th {
+  position: sticky;
+  top: 0;
+  background: var(--grid-head);
+  padding: 6px;
+}
+.structure-table th:is(:first-child, :last-child) {
+  width: 86px;
+}
+.structure-table th:nth-child(2) {
+  width: 120px;
+}
+.structure-table td:first-child {
+  padding-left: 6px;
+}
+.structure-table tr.group {
+  background: var(--grid-child);
+}
+.org .structure-table td :is(input, select, button) {
+  border: 0;
+  background: transparent;
+  min-height: 28px;
+}
+.structure-table td :is(input, select) {
+  width: 100%;
+  box-sizing: border-box;
+}
+.structure-table button:disabled {
+  opacity: 0.3;
+}
+.bulk-entry {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  background: var(--grid-head);
+}
+.bulk-entry input {
+  flex: 1;
+  min-width: 150px;
+}
+.bulk-entry select {
+  max-width: 230px;
+}

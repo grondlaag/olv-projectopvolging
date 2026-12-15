@@ -65,3 +65,47 @@ test("boom en canvas delen projecten, wijzigingen en herstel", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375)
 })
+test("structuurtabel en slepen voor en na groepen", async ({ page }) => {
+  await page.goto("/#/dashboard")
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Leeg starten in Instellingen" })
+    .click()
+  const org = page.locator(".org")
+  const mode = org.getByLabel("Weergave", { exact: true })
+  await mode.selectOption("tabel")
+  const entry = org.getByLabel("Snel toevoegen")
+  async function paste(text: string) {
+    await entry.evaluate((el, text) => {
+      const d = new DataTransfer()
+      d.setData("text/plain", text)
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData: d,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }, text)
+  }
+  await paste("G1\tBouw\nG2\t")
+  await expect(org.locator("tbody tr")).toHaveCount(0)
+  await paste("G1\tBouw\nG2\tPreventie\nG3\tTechniek")
+  await expect(org.locator("tbody tr")).toHaveCount(3)
+  await org.getByLabel("Toevoegen onder").selectOption({ label: "G1 · Bouw" })
+  await entry.fill("Campus")
+  await entry.press("Enter")
+  await mode.selectOption("boom")
+  const row = (text: string) =>
+    org.locator(".org-node").filter({ hasText: text })
+  await row("Techniek").dragTo(row("Bouw"), { targetPosition: { x: 50, y: 3 } })
+  await expect(org.locator(".org-node").first()).toContainText("Techniek")
+  await row("Bouw").dragTo(row("Preventie"), {
+    targetPosition: { x: 50, y: 30 },
+  })
+  await expect(org.locator(".org-node").last()).toContainText("Campus")
+  await mode.selectOption("grafisch")
+  await row("Bouw").dragTo(row("Techniek"), { targetPosition: { x: 50, y: 5 } })
+  await expect(org.locator(".org-node").first()).toContainText("Bouw")
+  await expect(org.locator(".org-node").nth(1)).toContainText("Campus")
+})

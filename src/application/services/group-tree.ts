@@ -84,15 +84,7 @@ export function moveNode(
   const group = groups.get(id)
   if (!group || group.code === "H-000") throw Error("Deze groep is beschermd.")
   group.parentGroupId = parent
-  const siblings = [...groups.values()]
-    .filter((g) => g.id !== id && groupParent(g) === parent)
-    .sort((a, b) => a.order - b.order)
-  const at = siblings.findIndex((g) => g.id === before)
-  siblings.splice(at < 0 ? siblings.length : at, 0, group)
-  siblings.forEach((g, i) => {
-    g.order = i + 1
-  })
-  return finish(records)
+  return orderBefore(finish(records), id, parent, before)
 }
 export function retireGroup(state: State, id: UUID, target: UUID | null) {
   const groups = groupsOf(state.records)

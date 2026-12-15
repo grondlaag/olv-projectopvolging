@@ -838,3 +838,9 @@ Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de
 In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type. Bij een ongeldige rij wordt de volledige invoer geweigerd. Met Ik kies je de huidige actor voor het bestand. Algemeen laat ook een lege selectie toe.
 
 Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie uit de keuzelijst en bewaart de eerdere invoer. Een begrotingscode kan als gewoon eigen tekstveld worden toegevoegd.
+
+### Structuur ordenen
+
+Sleep naar de bovenste of onderste rand van een rij of kaart om een item op hetzelfde niveau te plaatsen. Het midden van een groep verplaatst het item naar die groep. Een groep verhuist met alle onderliggende items.
+
+In Instellingen → Structuur → Tabel kies je onderaan de soort en de bovenliggende groep. Enter voegt een naam toe. Plak één kolom met namen of twee kolommen met nummer en naam zonder hoofding. De volledige reeks vormt één wijziging. Gebruik de pijlen voor de volgorde binnen een groep.

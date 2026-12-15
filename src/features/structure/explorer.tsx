@@ -265,14 +265,83 @@ export function StructureExplorer({
       return orderBefore(next, id, edit.parent, edit.before)
     })
   }
+  const [table, setTable] = useState(false)
+  const [bulkParent, setBulkParent] = useState<UUID | null>(null)
+  const [bulkType, setBulkType] = useState("Groep")
+  const bulkInput = useRef<HTMLInputElement>(null)
+  function addRows(raw: string) {
+    if (!raw.trim()) return
+    if (
+      change(() => {
+        let next = state
+        for (const [index, line] of raw.split(/\r?\n/).entries()) {
+          if (!line.trim()) continue
+          try {
+            const cells = line.split("\t").map((x) => x.trim())
+            if (cells.length > 2) throw Error("Plak naam of nummer en naam.")
+            const title = cells.pop()!,
+              code = cells[0]
+            if (!title) throw Error("Naam ontbreekt.")
+            const made =
+              bulkType === "Project"
+                ? projectInGroup(next, bulkParent, title)
+                : undefined
+            next = made?.state ?? editGroup(next, title, bulkParent)
+            const id = made?.record.id ?? next.records.chapters.at(-1)!.id
+            if (code) next = renameNode(next, id, title, code)
+            next = orderBefore(next, id, bulkParent)
+          } catch (e) {
+            throw Error(
+              "Rij " +
+                (index + 1) +
+                " · " +
+                (e instanceof Error ? e.message : "Ongeldige invoer"),
+              { cause: e },
+            )
+          }
+        }
+        return next
+      })
+    ) {
+      if (bulkInput.current) bulkInput.current.value = ""
+      setFold(new Set())
+      setQuery("")
+    }
+  }
+  function zone(e: DragEvent, n: Position) {
+    const box = e.currentTarget.getBoundingClientRect()
+    const y = (e.clientY - box.top) / box.height
+    return y < (n.project ? 0.5 : 0.28)
+      ? "before"
+      : y > (n.project ? 0.5 : 0.72)
+        ? "after"
+        : "inside"
+  }
+  function landing(e: DragEvent, n: Position) {
+    const side = zone(e, n)
+    delete (e.currentTarget as HTMLElement).dataset.zone
+    if (side === "inside") return drop(e, n.id)
+    const siblings = children.get(n.parent) ?? []
+    const next = siblings[siblings.findIndex((x) => x.id === n.id) + 1]
+    drop(e, n.parent, side === "before" ? n.id : next?.id)
+  }
   function drop(event: DragEvent, parent: UUID | null, before?: UUID) {
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.classList.remove("drop-here")
     const id = event.dataTransfer.getData("application/x-olv") as UUID
-    if (!items.has(id) || before === id) return
+    if (!items.has(id) || before === id || id === parent) return
     if (
-      change(() => orderBefore(moveNode(state, id, parent), id, parent, before))
+      change(() =>
+        orderBefore(
+          items.get(id)?.parent === parent
+            ? state
+            : moveNode(state, id, parent),
+          id,
+          parent,
+          before,
+        ),
+      )
     ) {
       setDestination(parent)
       setFold(new Set())
@@ -359,15 +428,14 @@ export function StructureExplorer({
           e.dataTransfer.setData("application/x-olv", n.id)
         }}
         onDragOver={(e) => {
-          if (!n.project) {
-            e.preventDefault()
-            e.currentTarget.classList.add("drop-here")
-          }
+          if (editing) return
+          e.preventDefault()
+          e.currentTarget.dataset.zone = zone(e, n)
         }}
-        onDragLeave={(e) => e.currentTarget.classList.remove("drop-here")}
-        onDrop={(e) => {
-          if (!n.project) drop(e, n.id)
+        onDragLeave={(e) => {
+          delete e.currentTarget.dataset.zone
         }}
+        onDrop={(e) => landing(e, n)}
         onClick={() => {
           if (!editing) {
             clearTimeout(timer.current)
@@ -495,9 +563,18 @@ export function StructureExplorer({
             <strong>Structuur</strong>
             <select
               aria-label="Weergave"
-              value={graph ? "grafisch" : "boom"}
-              onChange={(e) => setGraph(e.target.value === "grafisch")}
+              value={table ? "tabel" : graph ? "grafisch" : "boom"}
+              onChange={(e) => {
+                setTable(e.target.value === "tabel")
+                setGraph(e.target.value === "grafisch")
+                setPanel(false)
+                setEdit(undefined)
+                setError("")
+                setFocus(null)
+                setFold(new Set())
+              }}
             >
+              <option value="tabel">Tabel</option>
               <option value="boom">Boom</option>
               <option value="grafisch">Grafisch</option>
             </select>
@@ -511,25 +588,31 @@ export function StructureExplorer({
                 if (e.key === "Enter") search()
               }}
             />
-            <button onClick={search}>Zoek</button>
+            {!table && <button onClick={search}>Zoek</button>}
           </>
         )}
-        <button onClick={() => start(root)}>＋ Groep</button>
-        <button onClick={() => start(root, undefined, false, true)}>
-          ＋ Project
-        </button>
-        <button onClick={() => setFold(new Set(fold.size ? [] : items.keys()))}>
-          {fold.size ? "Uitklappen" : "Inklappen"}
-        </button>
-        <select
-          aria-label="Informatielaag"
-          value={layer}
-          onChange={(e) => setLayer(e.target.value)}
-        >
-          {["Structuur", "Eigenaar", "Acties"].map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
+        {!table && (
+          <>
+            <button onClick={() => start(root)}>＋ Groep</button>
+            <button onClick={() => start(root, undefined, false, true)}>
+              ＋ Project
+            </button>
+            <button
+              onClick={() => setFold(new Set(fold.size ? [] : items.keys()))}
+            >
+              {fold.size ? "Uitklappen" : "Inklappen"}
+            </button>
+            <select
+              aria-label="Informatielaag"
+              value={layer}
+              onChange={(e) => setLayer(e.target.value)}
+            >
+              {["Structuur", "Eigenaar", "Acties"].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </>
+        )}
         {root && <button onClick={() => setFocus(null)}>Alle takken</button>}
         {undo?.next === state && (
           <button
@@ -648,7 +731,7 @@ export function StructureExplorer({
                     list[list.findIndex((x) => x.id === active.id) - 1]
                   if (prev)
                     change(() =>
-                      moveNode(state, active.id, active.parent, prev.id),
+                      orderBefore(state, active.id, active.parent, prev.id),
                     )
                 }}
               >
@@ -764,7 +847,7 @@ export function StructureExplorer({
               pinch.current = distance
             }
           }}
-          className={graph ? "org-graph" : "org-list"}
+          className={table ? "org-sheet" : graph ? "org-graph" : "org-list"}
           onPointerDown={(e) => {
             if (
               graph &&
@@ -790,7 +873,190 @@ export function StructureExplorer({
             pan.current = undefined
           }}
         >
-          {!nodes.length ? (
+          {table ? (
+            <div className="structure-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Nummer</th>
+                    <th>Naam</th>
+                    <th>Bovenliggende groep</th>
+                    <th>Volgorde</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {nodes
+                    .filter((n) =>
+                      (n.title + " " + n.code)
+                        .toLowerCase()
+                        .includes(query.trim().toLowerCase()),
+                    )
+                    .map((n) => {
+                      const list = children.get(n.parent) ?? [],
+                        i = list.findIndex((x) => x.id === n.id)
+                      return (
+                        <tr
+                          key={n.id}
+                          data-node={n.id}
+                          className={n.project ? "" : "group"}
+                        >
+                          <td>{n.project ? "Project" : "Groep"}</td>
+                          {(["code", "title"] as const).map((k) => (
+                            <td
+                              key={k}
+                              style={{
+                                paddingLeft: k === "title" ? n.depth * 12 : 0,
+                              }}
+                            >
+                              <input
+                                autoComplete="off"
+                                key={n[k]}
+                                aria-label={
+                                  (k === "code" ? "Nummer " : "Naam ") + n.code
+                                }
+                                defaultValue={n[k]}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Escape")
+                                    e.currentTarget.value = n[k]
+                                  if (e.key === "Enter" || e.key === "Escape")
+                                    e.currentTarget.blur()
+                                }}
+                                onBlur={(e) => {
+                                  const el = e.currentTarget
+                                  if (
+                                    el.value !== n[k] &&
+                                    !change(() =>
+                                      renameNode(
+                                        state,
+                                        n.id,
+                                        k === "title" ? el.value : n.title,
+                                        k === "code" ? el.value : n.code,
+                                      ),
+                                    )
+                                  )
+                                    el.value = n[k]
+                                }}
+                              />
+                            </td>
+                          ))}
+                          <td>
+                            <select
+                              aria-label={"Groep van " + n.code}
+                              value={n.parent ?? ""}
+                              onChange={(e) => {
+                                const target = (e.target.value ||
+                                  null) as UUID | null
+                                change(() =>
+                                  orderBefore(
+                                    moveNode(state, n.id, target),
+                                    n.id,
+                                    target,
+                                  ),
+                                )
+                              }}
+                            >
+                              <option value="">Hoogste niveau</option>
+                              {nodes
+                                .filter((g) => !g.project && g.id !== n.id)
+                                .map((g) => (
+                                  <option key={g.id} value={g.id}>
+                                    {g.code} · {g.title}
+                                  </option>
+                                ))}
+                            </select>
+                          </td>
+                          <td>
+                            <button
+                              disabled={i === 0}
+                              aria-label={"Omhoog " + n.code}
+                              onClick={() =>
+                                change(() =>
+                                  orderBefore(
+                                    state,
+                                    n.id,
+                                    n.parent,
+                                    list[i - 1]?.id,
+                                  ),
+                                )
+                              }
+                            >
+                              ↑
+                            </button>
+                            <button
+                              disabled={i === list.length - 1}
+                              aria-label={"Omlaag " + n.code}
+                              onClick={() =>
+                                change(() =>
+                                  orderBefore(
+                                    state,
+                                    n.id,
+                                    n.parent,
+                                    list[i + 2]?.id,
+                                  ),
+                                )
+                              }
+                            >
+                              ↓
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                </tbody>
+              </table>
+              <div className="bulk-entry">
+                <select
+                  aria-label="Nieuw type"
+                  value={bulkType}
+                  onChange={(e) => setBulkType(e.target.value)}
+                >
+                  <option>Groep</option>
+                  <option>Project</option>
+                </select>
+                <select
+                  aria-label="Toevoegen onder"
+                  value={bulkParent ?? ""}
+                  onChange={(e) =>
+                    setBulkParent((e.target.value || null) as UUID | null)
+                  }
+                >
+                  <option value="">Hoogste niveau</option>
+                  {nodes
+                    .filter((g) => !g.project)
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.code} · {g.title}
+                      </option>
+                    ))}
+                </select>
+                <input
+                  autoComplete="off"
+                  ref={bulkInput}
+                  aria-label="Snel toevoegen"
+                  placeholder="Naam + Enter of plak Excel-rijen (nummer en naam)"
+                  onPaste={(e) => {
+                    const raw = e.clipboardData.getData("text/plain")
+                    if (/[\t\n]/.test(raw)) {
+                      e.preventDefault()
+                      addRows(raw)
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") addRows(e.currentTarget.value)
+                  }}
+                />
+                <button
+                  onClick={() => {
+                    addRows(bulkInput.current?.value ?? "")
+                    bulkInput.current?.focus()
+                  }}
+                >
+                  ＋ Toevoegen
+                </button>
+              </div>
+            </div>
+          ) : !nodes.length ? (
             <button onClick={() => start(root)}>＋ Groep toevoegen</button>
           ) : graph ? (
             <div

@@ -47,6 +47,7 @@ export function DataFilePanel() {
   const confirmPendingSession = useAppStore(
     (state) => state.confirmPendingSession,
   )
+  const [reading, setReading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -61,7 +62,7 @@ export function DataFilePanel() {
     setOpen(false)
   }
 
-  const choosing = open && !pendingSession && !busy && !error
+  const choosing = open && !pendingSession && !reading && !busy && !error
   useLayoutEffect(() => {
     if (!choosing) return
     const input = picker.current
@@ -71,13 +72,13 @@ export function DataFilePanel() {
     input.click()
     return () => input.removeEventListener("cancel", cancel)
   }, [choosing, setOpen])
-  if (!open) return null
+  if (!open || reading) return null
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
     setSelectedActor("")
-    setBusy(true)
+    setReading(true)
     setError(undefined)
     setPendingSession(undefined)
     try {
@@ -85,7 +86,7 @@ export function DataFilePanel() {
     } catch (cause) {
       setError(userImportError(cause))
     } finally {
-      setBusy(false)
+      setReading(false)
       event.target.value = ""
     }
   }

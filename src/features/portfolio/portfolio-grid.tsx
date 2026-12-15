@@ -1,3 +1,4 @@
+import { FieldTypes } from "../custom-fields/field-types"
 import type { ProjectField } from "../../application/services/project-fields"
 import {
   SelectionPanel,
@@ -46,7 +47,6 @@ import {
   type Change,
 } from "../../application/services/portfolio-edit"
 import {
-  fieldTypeLabels,
   saveField,
   fieldsFor,
   valueLabel,
@@ -1124,17 +1124,7 @@ export function PortfolioGrid({
             autoFocus
             placeholder="Kolomnaam"
           />
-          <select
-            aria-label="Veldtype"
-            value={fieldType}
-            onChange={(e) => setFieldType(e.target.value as CustomFieldType)}
-          >
-            {Object.entries(fieldTypeLabels).map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <FieldTypes value={fieldType} onChange={setFieldType} />
           {fieldType === "choice" && (
             <input
               name="options"

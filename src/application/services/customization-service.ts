@@ -336,62 +336,98 @@ export function saveCustomValues(
   id: UUID,
   values: CustomFieldValues,
 ): NormalizedDomainState {
-  const previous = state.records[entity].find((r) => r.id === id)
-  if (!previous) throw new Error("Record niet gevonden.")
-  const fields = fieldsFor(state.records, entity)
-  const next = { ...values }
-  for (const field of fields.filter((f) => f.archived)) {
-    delete next[field.id]
-    const old = previous.customFields?.[field.id]
-    if (old !== undefined) next[field.id] = old
-  }
-  const errors = validateCustomValues(fields, next, true)
-  if (errors.length) throw new Error(errors.join(" "))
+  return saveCustomRows(state, [{ entity, id, values }])
+}
+
+type ValueRow = {
+  entity: CustomFieldEntity
+  id: UUID
+  values: CustomFieldValues
+  // For a table edit, validate required fields touched by this edit only.
+  changed?: ReadonlySet<string>
+}
+
+export function saveCustomRows(
+  state: NormalizedDomainState,
+  rows: ValueRow[],
+): NormalizedDomainState {
   const timestamp = new Date().toISOString() as DateTime
   const actorId = state.records.config[0]?.currentActorId
-  const records = {
-    ...state.records,
-    [entity]: state.records[entity].map((record) =>
-      record.id !== id
-        ? record
-        : {
-            ...record,
-            customFields: next,
+  const records = { ...state.records }
+  const history: DomainCollections["actionHistory"] = []
+  const grouped = new Map<CustomFieldEntity, Map<UUID, ValueRow>>()
+  for (const row of rows) {
+    const group = grouped.get(row.entity) ?? new Map<UUID, ValueRow>()
+    group.set(row.id, row)
+    grouped.set(row.entity, group)
+  }
+  for (const [entity, changes] of grouped) {
+    const fields = fieldsFor(records, entity)
+    const updated = records[entity].map((previous) => {
+      const id = previous.id
+      const row = changes.get(id)
+      if (!row) return previous
+      changes.delete(id)
+      const { values, changed } = row
+      const next = changed ? { ...previous.customFields } : { ...values }
+      if (changed)
+        for (const key of changed) {
+          const value = values[key]
+          if (value === undefined) delete next[key]
+          else next[key] = value
+        }
+      for (const field of fields.filter((f) => f.archived)) {
+        delete next[field.id]
+        const old = previous.customFields?.[field.id]
+        if (old !== undefined) next[field.id] = old
+      }
+      const requiredFields = changed
+        ? fields.map((f) =>
+            f.required && !changed.has(f.id) ? { ...f, required: false } : f,
+          )
+        : fields
+      const errors = validateCustomValues(requiredFields, next, true)
+      if (errors.length) throw new Error(errors.join(" "))
+      if (entity === "actions") {
+        const authorId =
+          actorId ?? state.indices.actionById.get(id)!.ownerActorId
+        for (const field of fields) {
+          const old = previous.customFields?.[field.id]
+          const value = next[field.id]
+          if (old === value) continue
+          history.push({
+            id: crypto.randomUUID() as UUID,
+            actionId: id,
+            changedAt: timestamp,
+            changedByActorId: authorId,
+            field: `custom:${field.id}`,
+            ...(old !== undefined ? { previousValue: String(old) } : {}),
+            ...(value !== undefined ? { newValue: String(value) } : {}),
             audit: {
-              ...record.audit,
+              createdAt: timestamp,
               updatedAt: timestamp,
-              ...(actorId ? { updatedByActorId: actorId } : {}),
+              createdByActorId: authorId,
+              updatedByActorId: authorId,
+              active: true,
             },
-          },
-    ),
-  }
-  if (entity === "actions") {
-    const authorId = actorId ?? state.indices.actionById.get(id)!.ownerActorId
-    for (const field of fields) {
-      const old = previous.customFields?.[field.id]
-      const value = next[field.id]
-      if (old === value) continue
-      records.actionHistory = [
-        ...records.actionHistory,
-        {
-          id: crypto.randomUUID() as UUID,
-          actionId: id,
-          changedAt: timestamp,
-          changedByActorId: authorId,
-          field: `custom:${field.id}`,
-          ...(old !== undefined ? { previousValue: String(old) } : {}),
-          ...(value !== undefined ? { newValue: String(value) } : {}),
-          audit: {
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            createdByActorId: authorId,
-            updatedByActorId: authorId,
-            active: true,
-          },
+          })
+        }
+      }
+      return {
+        ...previous,
+        customFields: next,
+        audit: {
+          ...previous.audit,
+          updatedAt: timestamp,
+          ...(actorId ? { updatedByActorId: actorId } : {}),
         },
-      ]
-    }
+      }
+    })
+    if (changes.size) throw new Error("Record niet gevonden.")
+    Object.assign(records, { [entity]: updated })
   }
+  if (history.length)
+    records.actionHistory = [...records.actionHistory, ...history]
   return normalizeDomainState(records)
 }
 export function savePortfolioView(

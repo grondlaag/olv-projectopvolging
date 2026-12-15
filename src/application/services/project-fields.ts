@@ -71,6 +71,21 @@ export function archivedProjectChoices(
     .filter((c) => c.listKey === listKey(key) && !c.active && !c.system)
     .map((c) => c.label)
 }
+export function customFieldRow(field: CustomFieldDefinition): ProjectField {
+  return {
+    key: field.id,
+    custom: field,
+    column: "custom:" + field.id,
+    name: field.name,
+    typeName: fieldTypeLabels[field.type],
+    required: field.required,
+    showInDetail:
+      field.showInDetail || (field.entity === "projects" && field.required),
+    availableInPortfolio: field.availableInPortfolio,
+    strict: false,
+    options: field.options,
+  }
+}
 export function projectFields(records: DomainCollections): ProjectField[] {
   const config = customization(records).projectFields
   const order = new Map(config?.order.map((key, i) => [key, i]))
@@ -94,18 +109,7 @@ export function projectFields(records: DomainCollections): ProjectField[] {
       options,
     }
   })
-  const custom = fieldsFor(records, "projects").map((field): ProjectField => ({
-    key: field.id,
-    custom: field,
-    column: "custom:" + field.id,
-    name: field.name,
-    typeName: fieldTypeLabels[field.type],
-    required: field.required,
-    showInDetail: field.showInDetail || field.required,
-    availableInPortfolio: field.availableInPortfolio,
-    strict: false,
-    options: field.options,
-  }))
+  const custom = fieldsFor(records, "projects").map(customFieldRow)
   return [...native, ...custom].sort(
     (a, b) =>
       (order.get(a.key) ?? order.size) - (order.get(b.key) ?? order.size),

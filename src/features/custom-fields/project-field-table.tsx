@@ -1,9 +1,20 @@
-import { Fragment, useMemo, useState } from "react"
+import {
+  fieldsFor,
+  saveField,
+} from "../../application/services/customization-service"
+import {
+  moveCustomField,
+  nextOrder,
+} from "../../application/services/custom-field-table"
+import { CustomRow } from "./custom-row"
+import { FieldValuesTable } from "./field-values-table"
+import { Fragment, useMemo, useState, useRef } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import { Button } from "../../design-system/components"
-import type { CustomFieldDefinition, projectChoiceKeys } from "../../domain"
+import type { CustomFieldTarget, projectChoiceKeys } from "../../domain"
 import {
   archivedProjectChoices,
+  customFieldRow,
   hasChoices,
   moveProjectField,
   projectFields,
@@ -21,111 +32,186 @@ const flags = [
   ["required", "Verplicht"],
   ["availableInPortfolio", "Portfolio"],
 ] as const
-export function ProjectFieldTable({
-  editing,
-  edit,
+export function FieldTable({
   choiceKey,
   selectChoice,
-  save,
-  feedback,
+  entity,
+  mark,
 }: {
-  editing: boolean
-  edit: (field: CustomFieldDefinition) => void
   choiceKey: ChoiceKey | undefined
   selectChoice: (key: ChoiceKey | undefined) => void
-  save: (field: CustomFieldDefinition) => void
-  feedback: (message: string, error?: boolean) => void
+  entity: CustomFieldTarget
+  mark: (key: string, dirty: boolean) => void
 }) {
   const records = useAppStore((s) => s.session!.state.records)
-  const { fields, archived } = useMemo(() => {
-    const list = projectFields(records)
+  const project = entity === "projects"
+  const title = project ? "Projectvelden" : "Eigen velden"
+  const blank = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState("")
+  const [message, setMessage] = useState("")
+  function feedback(text: string, isError = false) {
+    setError(isError ? text : "")
+    setMessage(isError ? "" : text)
+  }
+  const { fields, archived, customFields, order } = useMemo(() => {
+    const own = fieldsFor(records, entity)
+    const list = project ? projectFields(records) : own.map(customFieldRow)
     return {
       fields: list.filter((f) => !f.custom?.archived),
-      archived: list.flatMap((f) => (f.custom?.archived ? [f.custom] : [])),
+      archived: own.filter((f) => f.archived),
+      customFields: own.filter((f) => !f.archived),
+      order: nextOrder(own),
     }
-  }, [records])
+  }, [records, entity, project])
   const [drag, setDrag] = useState<ProjectField["key"]>()
   const [over, setOver] = useState<ProjectField["key"]>()
-  const busy = editing || !!choiceKey
+  const busy = !!choiceKey
+  function apply(fn: Change) {
+    const store = useAppStore.getState()
+    store.replaceDomainState(fn(store.session!.state))
+    feedback("Veldinstellingen opgeslagen in de sessie.")
+  }
   function change(fn: Change) {
     try {
-      const store = useAppStore.getState()
-      store.replaceDomainState(fn(store.session!.state))
-      feedback("Veldinstellingen opgeslagen in de sessie.")
+      apply(fn)
     } catch (e) {
       feedback(e instanceof Error ? e.message : "Wijziging mislukt.", true)
     }
   }
   function move(from: ProjectField["key"], to: ProjectField["key"]) {
-    if (from !== to) change((s) => moveProjectField(s, from, to))
+    if (from !== to)
+      change((s) =>
+        project
+          ? moveProjectField(s, from, to)
+          : moveCustomField(s, entity, from, to),
+      )
   }
   return (
-    <>
+    <div className="catalog-custom">
+      <div className="custom-fields-toolbar">
+        <h4>{title}</h4>
+        <span className="pf-saved" role="status">
+          {message}
+        </span>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            blank.current?.focus()
+            blank.current?.scrollIntoView({ block: "center" })
+          }}
+        >
+          + Eigen veld
+        </Button>
+      </div>
+      {error && <p role="alert">{error}</p>}
       <p className="pf-help">
-        Versleep velden om de fiche te ordenen. Klik op een onderstreept type om
-        keuzes of eigenschappen te bewerken. Portfolio bepaalt welke kolommen en
-        filters beschikbaar zijn.
+        Typ in de lege rij of plak uit Excel (naam, type, keuzes, toelichting).
+        Met Enter voeg je het volgende veld toe. Versleep rijen om ze te
+        ordenen.
+        {project &&
+          " Portfolio bepaalt welke kolommen en filters beschikbaar zijn."}
       </p>
-      <div className="pf-table" role="group" aria-label="Projectvelden">
+      <div
+        className="pf-table"
+        data-project={project}
+        role="group"
+        aria-label={title}
+      >
         <div className="pf-head pf-row" aria-hidden="true">
           <span>Veld</span>
           <span>Type</span>
-          {flags.map(([, label]) => (
+          {flags.slice(0, project ? 3 : 2).map(([, label]) => (
             <span key={label}>{label}</span>
           ))}
           <span>Volgorde</span>
         </div>
         {fields.map((field, i) => {
           const { key, name, custom, native } = field
-          const canEdit = custom || (native && hasChoices(native))
+          const canEdit = native && hasChoices(native)
           const open = () => {
             feedback("")
-            if (custom) edit(custom)
-            else if (native && hasChoices(native)) selectChoice(native)
+            if (native && hasChoices(native)) selectChoice(native)
           }
+          const placement = {
+            "data-position":
+              over === key && drag && drag !== key
+                ? i > fields.findIndex((f) => f.key === drag)
+                  ? "after"
+                  : "before"
+                : undefined,
+            onDragOver: (e: React.DragEvent) => {
+              if (drag) {
+                e.preventDefault()
+                setOver(key)
+              }
+            },
+            onDrop: (e: React.DragEvent) => {
+              if (drag) {
+                e.preventDefault()
+                move(drag, key)
+              }
+              setDrag(undefined)
+              setOver(undefined)
+            },
+          }
+          const handle = {
+            draggable: !busy,
+            title: "Versleep om te verplaatsen",
+            onDragStart: (e: React.DragEvent) => {
+              e.dataTransfer.setData("text/plain", key)
+              e.dataTransfer.effectAllowed = "move"
+              setDrag(key)
+            },
+            onDragEnd: () => {
+              setDrag(undefined)
+              setOver(undefined)
+            },
+          }
+          const arrows = (
+            <span className="pf-move">
+              <button
+                disabled={busy || i === 0}
+                type="button"
+                aria-label={name + " omhoog"}
+                onClick={() => move(key, fields[i - 1]!.key)}
+              >
+                ↑
+              </button>
+              <button
+                disabled={busy || i === fields.length - 1}
+                type="button"
+                aria-label={name + " omlaag"}
+                onClick={() => move(key, fields[i + 1]!.key)}
+              >
+                ↓
+              </button>
+            </span>
+          )
+          if (custom)
+            return (
+              <CustomRow
+                key={key}
+                entity={entity}
+                order={order}
+                field={custom}
+                placement={placement}
+                handle={handle}
+                arrows={arrows}
+                disabled={busy}
+                apply={apply}
+                mark={mark}
+              />
+            )
           return (
             <Fragment key={key}>
               <div
                 className="pf-row"
                 role="group"
                 aria-label={name}
-                data-position={
-                  over === key && drag && drag !== key
-                    ? i > fields.findIndex((f) => f.key === drag)
-                      ? "after"
-                      : "before"
-                    : undefined
-                }
                 data-expanded={key === choiceKey}
-                onDragOver={(e) => {
-                  if (drag) {
-                    e.preventDefault()
-                    setOver(key)
-                  }
-                }}
-                onDrop={(e) => {
-                  if (drag) {
-                    e.preventDefault()
-                    move(drag, key)
-                  }
-                  setDrag(undefined)
-                  setOver(undefined)
-                }}
+                {...placement}
               >
-                <span
-                  className="pf-name"
-                  draggable={!busy}
-                  title="Versleep om te verplaatsen"
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/plain", key)
-                    e.dataTransfer.effectAllowed = "move"
-                    setDrag(key)
-                  }}
-                  onDragEnd={() => {
-                    setDrag(undefined)
-                    setOver(undefined)
-                  }}
-                >
+                <span className="pf-name" {...handle}>
                   <span aria-hidden="true">⠿</span>
                   {name}
                 </span>
@@ -135,7 +221,7 @@ export function ProjectFieldTable({
                     className="pf-edit"
                     disabled={busy}
                     onClick={open}
-                    aria-label={(custom ? "Bewerk " : "Keuzes voor ") + name}
+                    aria-label={"Keuzes voor " + name}
                   >
                     {field.typeName}
                     {field.options.length
@@ -170,24 +256,7 @@ export function ProjectFieldTable({
                     <span>{label}</span>
                   </label>
                 ))}
-                <span className="pf-move">
-                  <button
-                    disabled={busy || i === 0}
-                    type="button"
-                    aria-label={name + " omhoog"}
-                    onClick={() => move(key, fields[i - 1]!.key)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    disabled={busy || i === fields.length - 1}
-                    type="button"
-                    aria-label={name + " omlaag"}
-                    onClick={() => move(key, fields[i + 1]!.key)}
-                  >
-                    ↓
-                  </button>
-                </span>
+                {arrows}
               </div>
               {choiceKey && key === choiceKey && (
                 <ChoiceEditor
@@ -212,6 +281,14 @@ export function ProjectFieldTable({
             </Fragment>
           )
         })}
+        <CustomRow
+          entity={entity}
+          order={order}
+          inputRef={blank}
+          disabled={busy}
+          apply={apply}
+          mark={mark}
+        />
       </div>
       {archived.length > 0 && (
         <details>
@@ -222,7 +299,9 @@ export function ProjectFieldTable({
               <Button
                 disabled={busy}
                 variant="tertiary"
-                onClick={() => save({ ...f, archived: false })}
+                onClick={() =>
+                  change((s) => saveField(s, { ...f, archived: false }))
+                }
               >
                 Herstellen
               </Button>
@@ -230,14 +309,19 @@ export function ProjectFieldTable({
           ))}
         </details>
       )}
-      <details className="catalog-system">
-        <summary>Automatisch bijgewerkte velden</summary>
-        <p>
-          De planningsstatus volgt uit de planning. De actuele stand komt uit
-          het journaal.
-        </p>
-      </details>
-    </>
+      {customFields.length > 0 && (
+        <FieldValuesTable entity={entity} fields={customFields} mark={mark} />
+      )}
+      {project && (
+        <details className="catalog-system">
+          <summary>Automatisch bijgewerkte velden</summary>
+          <p>
+            De planningsstatus volgt uit de planning. De actuele stand komt uit
+            het journaal.
+          </p>
+        </details>
+      )}
+    </div>
   )
 }
 

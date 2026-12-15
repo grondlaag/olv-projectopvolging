@@ -39,6 +39,14 @@ Een kernveld geeft een object een herkenbare naam, bepaalt waar het hoort of stu
 
 Kernvelden liggen vast. Bij **Groepen, Projecten, Topics, Acties, Actoren en Overleg** kun je eigen velden toevoegen. Een nieuw groepsveld geldt op alle niveaus. Een waarde wordt per groep ingevuld en wordt niet doorgegeven aan onderliggende groepen of projecten. Bestaande velden met beperkter bereik blijven behouden. Een administratieve code met voorloopnullen maak je als tekstveld aan.
 
+## Eigen velden in tabelvorm
+
+Typ een naam in de lege rij. **+ Eigen veld** brengt je rechtstreeks naar die rij. Tekst is standaard. Klik voor een ander type op de gewenste knop. Voor een keuzelijst vul je één keuze per regel in. Met **Enter** in de naam of met **✓** bewaar je de rij. Ook bij het verlaten van de rij wordt een geldige wijziging toegepast. Met **Esc** annuleer je de lopende bewerking.
+
+Plak eventueel meerdere rijen uit Excel in de lege naamcel, zonder kolomkoppen. De kolommen zijn in deze volgorde **naam**, **type**, **keuzes** en **toelichting**. Alleen de naam is altijd nodig. Bij een keuzelijst scheid je de opties in de derde kolom met een puntkomma. Een ongeldige rij houdt het hele blok tegen.
+
+Onder **Waarden** staat één rij per object en één kolom per actief eigen veld. Zoek op naam of code. Met **Tab** ga je naar rechts, met **Enter** naar beneden en met **Shift+Enter** naar boven. Een plakactie volgt de zichtbare volgorde. Controleer de eerste rij en kolom voor je plakt. Plak maximaal tot het einde van de zichtbare pagina van 50 rijen. Cellen met interne regeleinden of tabs worden geweigerd. Een lege cel wist een optionele waarde. Ondersteund zijn onder meer decimale komma’s, datums als 15/12/2026 en ja of nee. Een fout houdt de hele plakactie tegen. Archiveren bewaart de waarden en herstellen maakt ze opnieuw bewerkbaar.
+
 ## Projecten configureren
 
 Kies **Instellingen → Objecten en velden → Projecten**. De tabel onder de vier kernvelden bevat twaalf ingebouwde projectvelden en je eigen velden. Je kunt meerdere instellingen achter elkaar wijzigen. Vinkjes en verplaatsingen werken meteen in de sessie. Gebruik **JSON opslaan** om ze mee te nemen naar een ander toestel.
@@ -56,7 +64,7 @@ Kies **Instellingen → Objecten en velden → Projecten**. De tabel onder de vi
 | --- | --- |
 | Fase, Site, Locatie en Afdeling | Tekst, suggesties of een vaste keuzelijst. Keuzes zijn per veld instelbaar. |
 | Beschrijving, Coördinator, Startdatum, Geplande einddatum, Werkelijke einddatum, Voortgang, Omvang en Documenten | Het type blijft gekoppeld aan de functie in de app. Je kunt zichtbaarheid, verplichting, volgorde en beschikbaarheid in Portfolio wijzigen. |
-| Eigen velden | Tekst, getal, datum, ja/nee of keuzelijst. Klik op het type om naam, type en instellingen te bewerken of om het veld te archiveren. Gebruikte types en gebruikte eigen keuzewaarden blijven beschermd. |
+| Eigen velden | Tekst, getal, datum, ja/nee of keuzelijst. Bewerk de naam en het type in de rij. Onder **···** staan de toelichting en de archieffunctie. Gebruikte types en gebruikte eigen keuzewaarden blijven beschermd. |
 | Planningsstatus en actuele stand | Worden beheerd via de planning en het journaal. |
 
 Bij snelle aanmaak in de structuur volstaat de projectnaam. Een volledig formulier controleert ook verplichte projectvelden. Portfolio controleert bij bewerken en plakken alleen de gewijzigde velden op verplichting. Als één wijziging in een geplakt bereik ongeldig is, wordt het hele bereik geweigerd.

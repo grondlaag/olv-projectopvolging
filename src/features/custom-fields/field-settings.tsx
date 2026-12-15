@@ -1,26 +1,11 @@
-import { ProjectFieldTable, type ChoiceKey } from "./project-field-table"
+import { FieldTable, type ChoiceKey } from "./project-field-table"
 import {
   objectCatalog,
   objectKeys,
   relatedObjects,
   type ObjectKey,
 } from "../../application/services/object-catalog"
-import { useState, useMemo } from "react"
-import { useAppStore } from "../../app/state/app-store"
-import {
-  type CustomFieldTarget,
-  customFieldTypes,
-  type CustomFieldDefinition,
-  type CustomFieldEntity,
-  type UUID,
-} from "../../domain"
-import {
-  fieldsFor,
-  fieldTypeLabels,
-  saveField,
-} from "../../application/services/customization-service"
-import { Button } from "../../design-system/components"
-import { CustomFieldRecordEditor } from "./custom-field-inputs"
+import { useState, useRef } from "react"
 
 const sections = Array.from(
   new Set(objectKeys.map((k) => objectCatalog[k].section)),
@@ -28,16 +13,16 @@ const sections = Array.from(
 export function FieldSettings() {
   const [selected, select] = useState<ObjectKey>("projects")
   const item = objectCatalog[selected]
-  const [editing, setEditing] = useState<CustomFieldDefinition>()
+  const pending = useRef(new Set<string>())
   const [choiceKey, selectChoice] = useState<ChoiceKey>()
   function change(key: ObjectKey) {
     if (key === selected) return
     if (
-      (editing || choiceKey) &&
+      (pending.current.size || choiceKey) &&
       !window.confirm("De veldbewerking sluiten zonder op te slaan?")
     )
       return
-    setEditing(undefined)
+    pending.current.clear()
     selectChoice(undefined)
     select(key)
   }
@@ -141,12 +126,14 @@ export function FieldSettings() {
             </details>
           )}
           {item.target && (
-            <EditableFields
+            <FieldTable
               choiceKey={choiceKey}
               selectChoice={selectChoice}
               entity={item.target}
-              editing={editing}
-              setEditing={setEditing}
+              mark={(key, dirty) => {
+                if (dirty) pending.current.add(key)
+                else pending.current.delete(key)
+              }}
             />
           )}
           <details className="catalog-system">
@@ -160,368 +147,5 @@ export function FieldSettings() {
         </div>
       </div>
     </section>
-  )
-}
-
-function EditableFields({
-  choiceKey,
-  selectChoice,
-  entity,
-  editing,
-  setEditing,
-}: {
-  choiceKey: ChoiceKey | undefined
-  selectChoice: (key: ChoiceKey | undefined) => void
-  entity: CustomFieldTarget
-  editing: CustomFieldDefinition | undefined
-  setEditing: (f: CustomFieldDefinition | undefined) => void
-}) {
-  const state = useAppStore((s) => s.session!.state)
-  const [recordId, setRecordId] = useState("")
-  const [error, setError] = useState("")
-  const [message, setMessage] = useState("")
-  const fields = useMemo(
-    () => fieldsFor(state.records, entity),
-    [state.records, entity],
-  )
-  const groups = useMemo(() => {
-    if (entity !== "groups" || !fields.length) return
-    const chapters = fields.some((f) => f.entity !== "clusters")
-      ? state.records.chapters.filter(
-          (g) => g.audit.active && g.code !== "H-000",
-        )
-      : []
-    const clusters = fields.some((f) => f.entity !== "chapters")
-      ? state.records.clusters.filter((g) => g.audit.active)
-      : []
-    return { chapters, clusters, all: [...chapters, ...clusters] }
-  }, [entity, fields, state.records])
-  const storage: CustomFieldEntity =
-    entity === "groups"
-      ? state.indices.clusterById.has(recordId as UUID)
-        ? "clusters"
-        : "chapters"
-      : entity
-  function create(name = "") {
-    setEditing({
-      id: crypto.randomUUID() as UUID,
-      entity,
-      name,
-      type: "text",
-      description: "",
-      required: false,
-      showInDetail: true,
-      availableInPortfolio: entity === "projects",
-      options: [],
-      order: fields.length,
-      archived: false,
-    })
-    setError("")
-  }
-  function save(field: CustomFieldDefinition) {
-    try {
-      useAppStore
-        .getState()
-        .replaceDomainState(
-          saveField(useAppStore.getState().session!.state, field),
-        )
-      setEditing(undefined)
-      setError("")
-      setMessage("Veldinstellingen opgeslagen in de sessie.")
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.")
-    }
-  }
-  return (
-    <div className="catalog-custom">
-      <div className="custom-fields-toolbar">
-        <h4>{entity === "projects" ? "Projectvelden" : "Eigen velden"}</h4>
-        {entity === "projects" && (
-          <span className="pf-saved" role="status">
-            {message}
-          </span>
-        )}
-        {!editing && !choiceKey && (
-          <Button
-            onClick={() => {
-              setMessage("")
-              create()
-            }}
-          >
-            + Eigen veld
-          </Button>
-        )}
-      </div>
-      {error ? <p role="alert">{error}</p> : null}
-      {entity !== "projects" && message ? <p role="status">{message}</p> : null}
-      {editing ? (
-        <FieldEditor
-          key={editing.id}
-          field={editing}
-          onSave={save}
-          onArchive={
-            entity === "projects" && fields.some((f) => f.id === editing.id)
-              ? () => save({ ...editing, archived: true })
-              : undefined
-          }
-          onCancel={() => {
-            setEditing(undefined)
-            setError("")
-          }}
-        />
-      ) : null}
-      {entity === "projects" ? (
-        <ProjectFieldTable
-          editing={!!editing}
-          edit={setEditing}
-          save={save}
-          choiceKey={choiceKey}
-          selectChoice={selectChoice}
-          feedback={(text, isError) => {
-            setMessage(isError ? "" : text)
-            setError(isError ? text : "")
-          }}
-        />
-      ) : (
-        <div>
-          {fields.map((field) => (
-            <div className="custom-field-row" key={field.id}>
-              <strong>
-                {field.name}
-                {groups &&
-                  (field.entity === "chapters" ||
-                    field.entity === "clusters") && (
-                    <small
-                      title={groups[field.entity]
-                        .map((g) => g.code + " · " + g.title)
-                        .join(", ")}
-                    >
-                      {" · Beperkt tot "}
-                      {groups[field.entity].length}{" "}
-                      {groups[field.entity].length === 1 ? "groep" : "groepen"}
-                    </small>
-                  )}
-              </strong>
-              <small>
-                {fieldTypeLabels[field.type]}
-                {field.required ? " · Verplicht" : ""}
-                {field.archived ? " · Gearchiveerd" : ""}
-              </small>
-              <Button
-                variant="tertiary"
-                disabled={!!editing}
-                onClick={() => {
-                  setMessage("")
-                  setEditing(field)
-                  setError("")
-                }}
-              >
-                Bewerken
-              </Button>
-              <Button
-                variant="tertiary"
-                disabled={!!editing}
-                onClick={() => save({ ...field, archived: !field.archived })}
-              >
-                {field.archived ? "Herstellen" : "Archiveren"}
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
-      {fields.length ? (
-        <details>
-          <summary>Eigen waarden per record beheren</summary>
-          <label>
-            Record
-            <select
-              aria-label="Record"
-              value={recordId}
-              onChange={(e) => setRecordId(e.target.value)}
-            >
-              <option value="">Kies een record</option>
-              {(entity === "groups"
-                ? (groups?.all ?? [])
-                : state.records[entity]
-              )
-                .filter((r) => r.audit.active)
-                .map((r) => (
-                  <option value={r.id} key={r.id}>
-                    {"displayName" in r
-                      ? r.displayName
-                      : `${"code" in r ? r.code + " · " : ""}${r.title}`}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {recordId ? (
-            <CustomFieldRecordEditor
-              key={`${entity}:${recordId}`}
-              entity={storage}
-              recordId={recordId as UUID}
-            />
-          ) : null}
-        </details>
-      ) : null}
-    </div>
-  )
-}
-
-function FieldEditor({
-  onArchive,
-  field,
-  onSave,
-  onCancel,
-}: {
-  field: CustomFieldDefinition
-  onArchive: (() => void) | undefined
-  onSave: (field: CustomFieldDefinition) => void
-  onCancel: () => void
-}) {
-  const project = field.entity === "projects"
-  const [draft, setDraft] = useState(
-    project && field.required ? { ...field, showInDetail: true } : field,
-  )
-  const [options, setOptions] = useState(field.options.join("\n"))
-  return (
-    <form
-      className="custom-fields"
-      onSubmit={(e) => {
-        e.preventDefault()
-        onSave({
-          ...draft,
-          options:
-            draft.type === "choice"
-              ? options
-                  .split(/\r?\n|\t/)
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-              : [],
-        })
-      }}
-    >
-      <h3>Veldeigenschappen</h3>
-      <label>
-        Veldnaam
-        <input
-          autoFocus
-          autoComplete="off"
-          value={draft.name}
-          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-        />
-      </label>
-      <label>
-        Type
-        <select
-          aria-label="Type"
-          value={draft.type}
-          onChange={(e) =>
-            setDraft({
-              ...draft,
-              type: e.target.value as CustomFieldDefinition["type"],
-            })
-          }
-        >
-          {customFieldTypes.map((type) => (
-            <option key={type} value={type}>
-              {fieldTypeLabels[type]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Toelichting
-        <textarea
-          value={draft.description}
-          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-        />
-      </label>
-      {draft.type === "choice" ? (
-        <label>
-          Keuzemogelijkheden (één per regel)
-          <textarea
-            rows={5}
-            value={options}
-            onChange={(e) => setOptions(e.target.value)}
-          />
-        </label>
-      ) : null}
-      {!project && (
-        <label>
-          Volgorde
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={draft.order}
-            onChange={(e) =>
-              setDraft({ ...draft, order: Number(e.target.value) })
-            }
-          />
-        </label>
-      )}
-      <label>
-        <span>
-          <input
-            type="checkbox"
-            checked={draft.required}
-            onChange={(e) =>
-              setDraft({
-                ...draft,
-                required: e.target.checked,
-                ...(project && e.target.checked ? { showInDetail: true } : {}),
-              })
-            }
-          />{" "}
-          {project
-            ? "Verplicht in de projectfiche"
-            : "Verplicht bij opslaan van eigen velden"}
-        </span>
-      </label>
-      <label>
-        <span>
-          <input
-            type="checkbox"
-            disabled={project && draft.required}
-            checked={draft.showInDetail}
-            onChange={(e) =>
-              setDraft({ ...draft, showInDetail: e.target.checked })
-            }
-          />{" "}
-          {project
-            ? "Tonen in projectfiche en dossierdetails"
-            : "Tonen in dossierdetails"}
-        </span>
-      </label>
-      {draft.entity === "projects" ? (
-        <label>
-          <span>
-            <input
-              type="checkbox"
-              checked={draft.availableInPortfolio}
-              onChange={(e) =>
-                setDraft({ ...draft, availableInPortfolio: e.target.checked })
-              }
-            />{" "}
-            Beschikbaar als portfoliokolom en filter
-          </span>
-        </label>
-      ) : null}
-      <p>
-        Archiveren bewaart bestaande waarden. Een gebruikt type of gebruikte
-        keuzemogelijkheid kan niet zomaar worden gewijzigd.
-      </p>
-      <div className="custom-fields-toolbar">
-        <Button type="submit">Veld opslaan</Button>
-        {onArchive && (
-          <Button variant="tertiary" onClick={onArchive}>
-            Archiveren
-          </Button>
-        )}
-        <Button variant="tertiary" onClick={onCancel}>
-          Annuleren
-        </Button>
-      </div>
-    </form>
   )
 }

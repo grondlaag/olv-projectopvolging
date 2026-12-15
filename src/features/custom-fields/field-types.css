@@ -1,0 +1,25 @@
+.field-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  align-items: center;
+}
+:is(.sheet-edit, .pf-row) .field-types button {
+  border: none;
+  border-radius: 3px;
+  padding: 3px 5px;
+  line-height: 1.3;
+  min-height: 26px;
+  font-size: 12px;
+  color: #535d68;
+  background: transparent;
+  cursor: pointer;
+}
+:is(.sheet-edit, .pf-row) .field-types button:hover:enabled {
+  background: #e8ecf1;
+}
+:is(.sheet-edit, .pf-row) .field-types button[aria-pressed="true"] {
+  background: #fff0ac;
+  color: #23262a;
+  box-shadow: inset 0 0 0 1px #e6cd65;
+}

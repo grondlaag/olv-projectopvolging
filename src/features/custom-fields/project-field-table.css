@@ -34,7 +34,7 @@
 .pf-row.pf-head {
   position: sticky;
   z-index: 2;
-  top: calc(var(--header-height, 48px) + 40px);
+  top: calc(var(--header-height, 48px) + 35px);
   background: var(--grid-head, #f6f7f8);
   font-size: 12px;
   font-weight: 600;
@@ -138,7 +138,7 @@
 .pf-options .custom-fields-toolbar {
   justify-content: flex-start;
 }
-@container (max-width:620px) {
+@container (max-width:720px) {
   .pf-row {
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     gap: 0;
@@ -226,4 +226,236 @@
 }
 .pf-row :is(input, button) {
   scroll-margin-block: 125px 24px;
+}
+
+.pf-own .pf-name {
+  min-width: 0;
+  cursor: default;
+}
+.pf-own .pf-name span[draggable="true"] {
+  cursor: grab;
+}
+.pf-own[data-new="true"] {
+  background: #fafbfc;
+}
+.pf-own .pf-input,
+.pf-values input,
+.pf-extra textarea {
+  padding: 4px 6px;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  border: 1px solid transparent;
+  background: transparent;
+  min-height: 29px;
+  border-radius: 2px;
+  box-sizing: border-box;
+  color: inherit;
+}
+.pf-own .pf-input:hover,
+.pf-own[data-new="true"] .pf-input,
+.pf-extra textarea,
+.pf-values input[type="search"] {
+  background: white;
+  border-color: var(--color-border);
+}
+.pf-own .pf-input:focus,
+.pf-values input:focus,
+.pf-extra textarea:focus {
+  outline: 2px solid #d5ab21;
+  outline-offset: -2px;
+  background: #fffdf5;
+}
+.pf-own .pf-more {
+  flex: none;
+  min-width: 25px;
+  height: 29px;
+}
+.pf-own .pf-more[aria-expanded="true"] {
+  background: var(--grid-select, #fff3bd);
+}
+.pf-own .pf-scope,
+.pf-own [role="alert"],
+.pf-extra {
+  grid-column: 1/-1;
+  padding: 4px 14px;
+}
+.pf-own [role="alert"],
+.pf-values [role="alert"] {
+  color: #8e342b;
+}
+.pf-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  background: #f7f8fa;
+  padding-block: 10px;
+  font-size: 12px;
+}
+.pf-extra label {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.pf-extra textarea {
+  display: block;
+  resize: vertical;
+  margin-top: 3px;
+}
+.pf-extra button {
+  padding: 6px;
+  color: #8e342b;
+}
+.pf-values {
+  padding: 15px 0 5px;
+}
+.pf-values input[type="search"] {
+  max-width: 205px;
+}
+.pf-scroll {
+  overflow: auto;
+  max-height: min(52vh, 520px);
+  border: 1px solid var(--color-border);
+}
+.pf-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.pf-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--grid-head, #f6f7f8);
+  font-size: 12px;
+}
+.pf-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f6f7f8;
+  min-width: 120px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-scroll thead th:first-child {
+  z-index: 3;
+}
+.pf-scroll th {
+  padding: 5px 7px;
+  font-weight: 550;
+}
+.pf-scroll th small {
+  display: block;
+  color: #59626d;
+  font-weight: 400;
+  font-size: 11px;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-scroll td {
+  padding: 0;
+  min-width: 145px;
+  background: white;
+}
+.pf-scroll :is(td, th) {
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.pf-scroll :is(td, th):last-child {
+  border-right: none;
+}
+.pf-scroll tr:last-child td {
+  border-bottom: none;
+}
+.pf-scroll tr:focus-within > th {
+  background: #fff3bd;
+}
+.pf-scroll input {
+  scroll-margin: 60px 0 4px 220px;
+}
+.pf-scroll input[aria-invalid="true"] {
+  background: #fff0eb;
+  outline: 1px solid #ad493a;
+  outline-offset: -1px;
+}
+.pf-pages {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: end;
+  margin-top: 5px;
+}
+
+@container (min-width:721px) {
+  .pf-row {
+    grid-template-columns: minmax(0, 1fr) 258px 52px 68px 65px 62px;
+  }
+  .pf-table[data-project="false"] .pf-row {
+    grid-template-columns: minmax(0, 1fr) 258px 60px 76px 62px;
+  }
+}
+@container (max-width:720px) {
+  .pf-own {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    padding: 4px;
+  }
+  .pf-own .pf-name {
+    grid-column: 1/3;
+  }
+  .pf-own .field-types {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .pf-own .pf-move {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+  }
+  .pf-own .pf-flag {
+    grid-row: 3;
+    justify-content: start;
+  }
+  .pf-own .pf-flag span {
+    display: inline;
+  }
+  .pf-row.pf-head {
+    display: none;
+  }
+}
+@container (max-width:580px) {
+  .pf-scroll th:first-child {
+    min-width: 110px;
+    max-width: 110px;
+    white-space: nowrap;
+  }
+  .pf-scroll input {
+    scroll-margin-left: 125px;
+  }
+  .pf-own .field-types button {
+    padding: 4px;
+    font-size: 11px;
+    min-height: 32px;
+  }
+  .pf-own .pf-name {
+    grid-column: 1/-1;
+    padding-right: 61px;
+  }
+  .pf-own .pf-name,
+  .pf-own .pf-move {
+    grid-row: 1;
+  }
+}
+.catalog-layout,
+.pf-values,
+.pf-scroll {
+  min-width: 0;
+  max-width: 100%;
 }

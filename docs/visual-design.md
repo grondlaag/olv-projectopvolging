@@ -648,7 +648,7 @@ verschijnen recordpanelen onderaan met scrollbare inhoud.
 
 ## Velden en portfolioweergaven
 
-In **Objecten en velden** staat de objectkeuze naast de kernvelden, gegroepeerd per onderdeel. Op smalle schermen vervangt een keuzemenu de lijst en staat de toelichting onder elk veld. De kolom ‘Bij aanmaak’ onderscheidt eigen invoer en keuzes van voorgestelde en afgeleide gegevens. Gerelateerde objecten zijn rechtstreeks bereikbaar. Bij Projecten zijn de instelbare velden onmiddellijk zichtbaar. Elders starten de aanvullende velden ingeklapt. Systeemgegevens starten overal ingeklapt. Eigen velden hebben een compacte lijst met een expliciete editor. Zie [Objecten en velden](objecten-en-velden.md).
+In **Objecten en velden** staat de objectkeuze naast de kernvelden, gegroepeerd per onderdeel. Op smalle schermen vervangt een keuzemenu de lijst en staat de toelichting onder elk veld. De kolom ‘Bij aanmaak’ onderscheidt eigen invoer en keuzes van voorgestelde en afgeleide gegevens. Gerelateerde objecten zijn rechtstreeks bereikbaar. Bij Projecten zijn de instelbare velden onmiddellijk zichtbaar. Elders starten de aanvullende velden ingeklapt. Systeemgegevens starten overal ingeklapt. Eigen velden staan in bewerkbare rijen met zichtbare typeknoppen en een lege invoerrij. In de waardentabel blijft de naamkolom links staan tijdens horizontaal scrollen. Zie [Objecten en velden](objecten-en-velden.md).
 
 Portfolio gebruikt
 ‘Kolommen’ voor rechtstreekse selectie. Kolomvolgorde
@@ -882,4 +882,4 @@ Algemeen onderscheidt persoonlijke identiteit, gedeelde werkruimte en standaardp
 
 De projectfiche en het eigenschappenpaneel delen dezelfde invoer. Eerst komen de vaste gegevens, vervolgens de zichtbare aanvullende en eigen velden in de gekozen volgorde. Als er geen aanvullende velden zichtbaar zijn, valt het tweede onderdeel weg. De korte invoer in de structuur blijft behouden.
 
-In Instellingen heeft elk projectveld een rij. Je versleept de veldnaam of gebruikt de pijlen. Op een smal scherm staat de tekst naast elk selectievakje. Klikken op een onderstreept type opent een editor. Bij Fase, Site, Locatie en Afdeling accepteert die ook een kolom uit Excel. Overlegtype blijft onder Keuzelijsten. Zie [Objecten en velden](objecten-en-velden.md).
+In Instellingen heeft elk projectveld een rij. Je versleept de greep links van de naam of gebruikt de pijlen. Op een smal scherm staat de tekst naast elk selectievakje. Klikken op een onderstreept type opent een editor. Bij Fase, Site, Locatie en Afdeling accepteert die ook een kolom uit Excel. Overlegtype blijft onder Keuzelijsten. Zie [Objecten en velden](objecten-en-velden.md).

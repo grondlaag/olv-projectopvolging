@@ -268,7 +268,7 @@ inklapbare portfoliohiÃ«rarchie en audit-safe archiveren van topic en budget.
 
 ## Eigen velden en draagbare portfolioweergaven
 
-`e2e/object-catalog.spec.ts` controleert kernvelden, verwante objecten, eigen groepswaarden en de objectkeuze op 320 px. De tests in `customization.test.ts` controleren ook de overlap tussen oude en gedeelde groepsvelden, naambescherming en een volledige JSON-rondgang. De topictest laat de aanvullende context leeg.
+`e2e/object-catalog.spec.ts` controleert kernvelden, verwante objecten, eigen groepswaarden en de objectkeuze op 320 px. Dezelfde browsertest controleert tabelinvoer, typeknoppen, plakken, annuleren en herstellen. `custom-field-table.test.ts` controleert volledige en geweigerde plakacties, de verplichte velden bij celwijzigingen, groepsbereik en actiehistoriek. De tests in `customization.test.ts` controleren ook de overlap tussen oude en gedeelde groepsvelden, naambescherming en een volledige JSON-rondgang. De topictest laat de aanvullende context leeg.
 
 `customization.test.ts` controleert veldtypes, verplichting, hernoemen,
 archiveren, gebruikte keuzes/types, verkeerde relaties, schema-1.2-migratie,

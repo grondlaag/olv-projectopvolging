@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { budgetEnabled } from "../src/config/features"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
@@ -28,14 +29,14 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
     audit: project.audit,
   })
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator('input[type="file"]').setInputFiles({
+  await chooser1.setFiles({
     name: "workspace.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(source)),
   })
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 })
@@ -128,9 +129,9 @@ test("opslaan, bestandsversies en directe topiclinks behouden context", async ({
   )
   topic.status = "Afgesloten"
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser2 = await chooseJson(page)
   const importer = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await importer.locator('input[type="file"]').setInputFiles({
+  await chooser2.setFiles({
     name: "ui-context.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(source)),
@@ -212,14 +213,9 @@ test("mobiele werkbalk houdt zoeken, filters en actorbeheer bereikbaar", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto("/#/actions")
-  await page
-    .getByRole("button", { name: "JSON openen", exact: true })
-    .first()
-    .click()
+  const chooser3 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog
-    .locator('input[type="file"]')
-    .setInputFiles(resolve("src/tests/fixtures/json/small-valid.json"))
+  await chooser3.setFiles(resolve("src/tests/fixtures/json/small-valid.json"))
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await page.evaluate(() => {
     window.location.hash = "#/actions"

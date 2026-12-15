@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
 
@@ -8,14 +9,12 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
 }) => {
   page.setDefaultTimeout(10_000)
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   let importDialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await importDialog
-    .locator('input[type="file"]')
-    .setInputFiles(
-      resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
-    )
-  await expect(importDialog.getByText("Blocking: 0")).toBeVisible()
+  await chooser1.setFiles(
+    resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
+  )
+  await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
   await page
@@ -159,10 +158,10 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
 
   if (await page.getByLabel("Bestandsmenu").isVisible())
     await page.getByLabel("Bestandsmenu").click()
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser2 = await chooseJson(page)
   importDialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await importDialog.locator('input[type="file"]').setInputFiles(exportedPath)
-  await expect(importDialog.getByText("Blocking: 0")).toBeVisible({
+  await chooser2.setFiles(exportedPath)
+  await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible({
     timeout: 20_000,
   })
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()

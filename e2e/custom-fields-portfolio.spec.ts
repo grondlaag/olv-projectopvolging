@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { resolve } from "node:path"
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
@@ -8,13 +9,17 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   page,
 }) => {
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
-  let dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.getByRole("button", { name: "Nieuwe gegevensset" }).click()
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click()
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Leeg starten in Instellingen" })
     .click()
+  await page.getByRole("tab", { name: "Hoofdstukken en clusters" }).click()
+  await page.getByRole("button", { name: "+ Hoofdstuk" }).click()
+  const chapter = page.getByRole("dialog", { name: "Nieuw hoofdstuk" })
+  await chapter.getByLabel("Code", { exact: true }).fill("H1")
+  await chapter.getByLabel("Titel", { exact: true }).fill("Zorg en werking")
+  await chapter.getByRole("button", { name: "Hoofdstuk toevoegen" }).click()
   await page.getByRole("tab", { name: "Actoren", exact: true }).click()
   await page.getByRole("button", { name: "+ Actor", exact: true }).click()
   await page
@@ -161,10 +166,10 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   )
 
   await page.getByLabel("Bestandsmenu").click()
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
-  dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator('input[type="file"]').setInputFiles(exported)
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  const chooser1 = await chooseJson(page)
+  const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
+  await chooser1.setFiles(exported)
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog
     .getByRole("button", { name: "Bestand openen", exact: true })
     .click()

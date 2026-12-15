@@ -803,10 +803,15 @@ Herstellen en Openen. Herstellen blijft uitgeschakeld tot de lokale kopie is
 gecontroleerd. Bestandsnaam, tijd en auteur volgen pas na de keuze voor herstel.
 Bij een opslagfout krijgt de gebruiker wel een waarschuwing.
 
-Een eerste project start met een titel, code P-001 en een wijzigbaar voorstel
-H2 (Gebouw en ruimte). De naam van de auteur is optioneel. Een losse notitie
+Een eerste project start met een titel en code P-001, zonder hoofdstukkeuze.
+Alleen bij een eerste project of losse notitie ontstaat de technische opvang
+H-000 voor projecten die nog ingedeeld moeten worden. De naam van de auteur is optioneel. Een losse notitie
 gebruikt de algemene opvang P-000 / T-000. Beide routes openen het journaal.
-Leeg beginnen in Instellingen blijft mogelijk. Openen valideert de gekozen JSON
+Leeg beginnen in Instellingen blijft mogelijk. Openen toont direct de bestandskiezer.
+Bij annuleren blijft de actieve sessie behouden. Een compact venster toont de
+bestandscontrole en biedt bij wijzigingen een download van de vorige sessie aan.
+Het herstelpunt vóór import blijft via Instellingen > Gegevensbestand bereikbaar.
+De toepassing valideert de gekozen JSON
 en biedt een keuze uit de actieve actoren. Een gewijzigde auteur vraagt een
 nieuwe download. Bij vervanging blijft één herstelpunt vóór import beschikbaar.
 

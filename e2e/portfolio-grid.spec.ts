@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { expect, test } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { randomUUID } from "node:crypto"
@@ -101,8 +102,8 @@ test("120 projecten in één bewerkbaar portfolio", async ({ page }) => {
       deadline: i % 4 === 0 ? "2026-01-20" : "2099-01-20",
     })
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
-  await page.locator("input[type=file]").setInputFiles({
+  const chooser1 = await chooseJson(page)
+  await chooser1.setFiles({
     name: "demo.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),

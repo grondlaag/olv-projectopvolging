@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 
@@ -66,12 +67,14 @@ test("fasetabel en balken delen de voorvertoning en bewaren de brontoewijzing", 
   ]
   await page.goto("/#/dashboard")
   async function load(buffer: Buffer) {
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const chooser1 = await chooseJson(page)
     const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-    await dialog
-      .locator("input[type=file]")
-      .setInputFiles({ name: "wbs.json", mimeType: "application/json", buffer })
-    await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+    await chooser1.setFiles({
+      name: "wbs.json",
+      mimeType: "application/json",
+      buffer,
+    })
+    await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
     await dialog.getByRole("button", { name: "Bestand openen" }).click()
     await expect(dialog).toBeHidden()
     await expect(page).toHaveURL(/#\/dashboard$/)

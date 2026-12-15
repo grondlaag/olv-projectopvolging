@@ -65,13 +65,7 @@ export function archiveAgenda(state: State, id: UUID, text: string) {
     ],
   })
 }
-export function inbox(state: State) {
-  const existing = state.records.projects.find((p) => p.systemInbox)
-  if (existing) return { state, project: existing }
-  if (state.records.projects.some((p) => p.code.toUpperCase() === "P-000"))
-    throw Error(
-      "P-000 is al in gebruik. Kies een vrij projectnummer voor het bestaande project.",
-    )
+export function ensureInboxChapter(state: State) {
   let chapter = state.records.chapters.find(
     (c) => c.code === "H-000" && c.audit.active,
   )
@@ -84,6 +78,18 @@ export function inbox(state: State) {
     state = result.state
     chapter = result.record
   }
+  return { state, chapter }
+}
+export function inbox(state: State) {
+  const existing = state.records.projects.find((p) => p.systemInbox)
+  if (existing) return { state, project: existing }
+  if (state.records.projects.some((p) => p.code.toUpperCase() === "P-000"))
+    throw Error(
+      "P-000 is al in gebruik. Kies een vrij projectnummer voor het bestaande project.",
+    )
+  const target = ensureInboxChapter(state)
+  const chapter = target.chapter
+  state = target.state
   const created = new ProjectManagementService().createProject(state, {
     chapterId: chapter.id,
     code: "P-000",

@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 
@@ -91,14 +92,14 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
     meetingId: undefined,
   })
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const importer = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await importer.locator('input[type="file"]').setInputFiles({
+  await chooser1.setFiles({
     name: "synthetic-meeting.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),
   })
-  await expect(importer.getByText("Blocking: 0")).toBeVisible()
+  await expect(importer.getByText("Geen blokkerende fouten")).toBeVisible()
   await importer.getByRole("button", { name: "Bestand openen" }).click()
   await page.evaluate((hash) => {
     window.location.hash = hash

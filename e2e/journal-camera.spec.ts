@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { test, expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 
@@ -14,9 +15,9 @@ test("foto, invoegpositie, vastzetten en verplaatsen blijven bewaard", async ({
   async function load(buffer: Buffer) {
     if (await page.getByLabel("Bestandsmenu").isVisible())
       await page.getByLabel("Bestandsmenu").click()
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const chooser1 = await chooseJson(page)
     const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-    await dialog.locator("input[type=file]").setInputFiles({
+    await chooser1.setFiles({
       name: "demo.json",
       mimeType: "application/json",
       buffer,
@@ -149,14 +150,14 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   async function load(buffer: Buffer) {
     if (await page.getByLabel("Bestandsmenu").isVisible())
       await page.getByLabel("Bestandsmenu").click()
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const chooser2 = await chooseJson(page)
     const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-    await dialog.locator("input[type=file]").setInputFiles({
+    await chooser2.setFiles({
       name: "overleg.json",
       mimeType: "application/json",
       buffer,
     })
-    await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+    await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
     await dialog.getByRole("button", { name: "Bestand openen" }).click()
     await expect(dialog).toBeHidden()
   }

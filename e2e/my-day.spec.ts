@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 
@@ -49,14 +50,14 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
     audit: topic.audit,
   }))
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator("input[type=file]").setInputFiles({
+  await chooser1.setFiles({
     name: "dag.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),
   })
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   const work = page.getByRole("region", { name: "Mijn open acties" })
   const check = async (width: number) => {

@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
 
@@ -19,8 +20,8 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
   await expect(
     page.getByRole("heading", { name: "Hoofdstukken" }),
   ).toBeVisible()
-  await expect(page.getByText("H1 · Zorg en werking")).toBeVisible()
-  await expect(page.getByText("H2 · Gebouw en ruimte")).toBeVisible()
+  await expect(page.getByText("H1 · Zorg en werking")).toHaveCount(0)
+  await expect(page.getByText(/Nog geen hoofdstukken/)).toBeVisible()
   await page.screenshot({
     path: "test-results/json-settings-page.png",
     fullPage: true,
@@ -69,10 +70,10 @@ test("nieuwe JSON-set ondersteunt instellingen en inline hoofdstuk en cluster", 
   await (await downloadPromise).saveAs(exportedPath)
 
   await page.getByLabel("Bestandsmenu").click()
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator('input[type="file"]').setInputFiles(exportedPath)
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await chooser1.setFiles(exportedPath)
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await expect(page).toHaveURL(/#\/dashboard$/u)
   await page

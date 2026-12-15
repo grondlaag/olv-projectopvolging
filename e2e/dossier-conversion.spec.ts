@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { test, expect } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 
@@ -11,9 +12,9 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
   const source = records.projects[0]
   records.planningDependencies = []
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const importer = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await importer.locator("input[type=file]").setInputFiles({
+  await chooser1.setFiles({
     name: "demo.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),

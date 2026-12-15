@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
@@ -9,16 +10,14 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const importDialog = page.getByRole("dialog", {
     name: "JSON-gegevensbestand",
   })
-  await importDialog
-    .locator('input[type="file"]')
-    .setInputFiles(
-      resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
-    )
-  await expect(importDialog.getByText("Blocking: 0")).toBeVisible()
+  await chooser1.setFiles(
+    resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
+  )
+  await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
   await page
@@ -94,9 +93,9 @@ test("vanuit het journaal klaarzetten voor een tweewekelijks overleg", async ({
   )
   const project = data.records.projects[0]
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser2 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator("input[type=file]").setInputFiles({
+  await chooser2.setFiles({
     name: "reeks.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),

@@ -46,9 +46,9 @@ Projectcoördinatoren, projectmedewerkers en portfoliobeheerders moeten kunnen:
 
 Zonder geopende gegevensset toont de app een duidelijke startactie:
 
-- **JSON openen** voor een bestaand bestand;
-- **Nieuwe gegevensset** voor een lege operationele set met
-  standaardhoofdstukken en basissuggesties.
+- **Nieuw** start zonder vooraf ingevulde hoofdstukken.
+- **Herstellen** toont de lokale sessie als die beschikbaar is.
+- **Openen** start onmiddellijk de bestandskiezer.
 
 Een bestand wordt eerst syntactisch, structureel en relationeel gecontroleerd.
 Blokkerende fouten verhinderen openen. Na bevestiging wordt de genormaliseerde

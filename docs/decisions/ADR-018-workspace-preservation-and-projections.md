@@ -52,7 +52,7 @@ worden niet ingevuld met veronderstellingen.
 
 ## Compatibiliteit
 
-Nieuwe datasets krijgen vijf standaardhoofdstukken en acht fasesuggesties.
+Aanpassing 15 december 2026. De vijf standaardhoofdstukken vervallen. De fasesuggesties blijven behouden. De technische opvang H-000 ontstaat pas bij een eerste ongeordend project of een losse notitie. Bestaande bestanden behouden hun indeling.
 Bestaande datasets, codes, hoofdstukken, UUID's en budgetfeiten worden niet
 heringedeeld. Excel blijft een geïsoleerde regressie-/migratieadapter volgens
 het repositorycontract. Plan Pin blijft buiten de productierouter.

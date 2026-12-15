@@ -1,3 +1,5 @@
+import { loadSessionBeforeReplacement } from "../../app/providers/session-persistence"
+import { restoreDataSession } from "../../application/services"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
 import {
@@ -869,6 +871,12 @@ export function SettingsPage() {
                   </Button>
                 </div>
                 <div className="settings-list">
+                  {!chapters.length && (
+                    <p>
+                      Nog geen hoofdstukken. Kies + Hoofdstuk om je eigen
+                      indeling te maken.
+                    </p>
+                  )}
                   {chapters.map((chapter) => (
                     <article key={chapter.id}>
                       <div>
@@ -1131,6 +1139,30 @@ export function SettingsPage() {
                   onClick={() => setImportPanelOpen(true)}
                 >
                   Ander JSON-bestand openen
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      const snapshot = await loadSessionBeforeReplacement()
+                      if (!snapshot) {
+                        setSaveFeedback(
+                          "Er is geen herstelpunt van vóór de laatste bestandswissel.",
+                        )
+                        return
+                      }
+                      useAppStore
+                        .getState()
+                        .setPendingSession(restoreDataSession(snapshot))
+                      setImportPanelOpen(true)
+                    } catch {
+                      setSaveFeedback(
+                        "Het herstelpunt kon niet worden gelezen.",
+                      )
+                    }
+                  }}
+                >
+                  Herstelpunt vóór import
                 </Button>
               </div>
               {saveFeedback ? (

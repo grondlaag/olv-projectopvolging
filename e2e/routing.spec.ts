@@ -1,13 +1,12 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { budgetEnabled } from "../src/config/features"
 import { expect, test, type Page } from "@playwright/test"
 
 async function openPortfolio(page: Page) {
   await page.goto("/#/portfolio")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles("src/tests/fixtures/json/small-valid.json")
+  const chooser1 = await chooseJson(page)
+  await chooser1.setFiles("src/tests/fixtures/json/small-valid.json")
   await page.getByRole("button", { name: "Bestand openen" }).click()
   await page.getByRole("link", { name: "Portfolio", exact: true }).click()
 }
@@ -187,8 +186,8 @@ test("Snel bereikbaar scheidt gegevenssets met identieke project-ID’s", async 
   other.dataSetId = "10000000-0000-4000-8000-000000000022"
   other.records.config[0].dataSetId = other.dataSetId
   async function open(data: unknown) {
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
-    await page.locator('input[type="file"]').setInputFiles({
+    const chooser2 = await chooseJson(page)
+    await chooser2.setFiles({
       name: "test.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(data)),
@@ -210,4 +209,44 @@ test("Snel bereikbaar scheidt gegevenssets met identieke project-ID’s", async 
   await page.reload()
   await open(source)
   await expect(page.getByText("Snel bereikbaar")).toHaveCount(1)
+})
+
+test("bestandskeuze beschermt de vorige sessie en laat annuleren toe", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const cancelled = await chooseJson(page)
+  await cancelled.element().dispatchEvent("cancel")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await page.getByText("Nieuw", { exact: true }).click()
+  await expect(page.getByRole("combobox")).toHaveCount(0)
+  await page.getByLabel("Projectnaam").fill("Eigen dossier")
+  await page.getByRole("button", { name: "Project aanmaken" }).click()
+  await expect(
+    page.getByText("Eigen dossier", { exact: true }).first(),
+  ).toBeVisible()
+  await expect(page.getByText("Snel bereikbaar")).toHaveCount(1)
+  await page.reload()
+  await expect(page.getByRole("button", { name: "Herstellen" })).toBeEnabled()
+  const chooser = await chooseJson(page)
+  await chooser.setFiles("src/tests/fixtures/json/small-valid.json")
+  const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await expect(dialog.getByText(/Er zijn nog wijzigingen/)).toBeVisible()
+  await expect(
+    dialog.getByText(/Nieuwe gegevensset|Herstelpunt vóór import/),
+  ).toHaveCount(0)
+  const dl = page.waitForEvent("download")
+  await dialog.getByRole("button", { name: "Vorige sessie downloaden" }).click()
+  const file = JSON.parse(await readFile(await (await dl).path(), "utf8"))
+  expect(file.records.projects[0].title).toBe("Eigen dossier")
+  expect(file.records.chapters.map((c: { code: string }) => c.code)).toEqual([
+    "H-000",
+  ])
+  await dialog.getByText("Annuleren").click()
+  await page.getByText("Herstellen", { exact: true }).click()
+  await page.getByRole("button", { name: "Sessie herstellen" }).click()
+  await expect(
+    page.getByText("Eigen dossier", { exact: true }).first(),
+  ).toBeVisible()
 })

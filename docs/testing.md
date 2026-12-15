@@ -132,7 +132,7 @@ legacyadapter pas verwijderen na een expliciete migratiebeslissing.
 
 Minimaal geautomatiseerd:
 
-- nieuwe gegevensset bevat actieve standaardhoofdstukken;
+- nieuwe gegevensset bevat geen standaardhoofdstukken;
 - hoofdstuk selecteren in een nieuw project;
 - hoofdstuk inline toevoegen zonder formulierverlies;
 - cluster inline toevoegen en onmiddellijk selecteren;

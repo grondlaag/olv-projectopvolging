@@ -52,7 +52,7 @@ De regressies staan in `src/tests/*preservation*`, `*persistence-errors*`,
 
 ADR-018 motiveert het behoud van schema 1.2: bestaande recordtypes dragen de
 nieuwe audit- en versieverwijzingen. Er komt geen tweede planning- of geldmodel.
-De vijf standaardhoofdstukken gelden alleen voor nieuwe gegevenssets.
+De vroegere vijf standaardhoofdstukken zijn vervallen. Nieuwe bestanden starten zonder hoofdstukken.
 README, architectuur, domeinmodel, JSON-contract, planning, visueel ontwerp en
 teststrategie zijn bijgewerkt.
 

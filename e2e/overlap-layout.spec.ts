@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 
@@ -15,9 +16,9 @@ test("lange namen en bewerkpanelen blijven bereikbaar op smalle schermen", async
   actor.displayName =
     "Coördinator multidisciplinaire infrastructuur en zorgcontinuïteit"
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const importer = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await importer.locator('input[type="file"]').setInputFiles({
+  await chooser1.setFiles({
     name: "synthetic-overlap.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(source)),

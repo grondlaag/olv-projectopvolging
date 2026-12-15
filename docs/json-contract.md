@@ -177,7 +177,7 @@ Een nieuwe set krijgt:
 
 - een nieuwe stabiele `dataSetId`;
 - exact één Config-record;
-- de vijf standaardhoofdstukken;
+- geen vooraf ingevulde hoofdstukken;
 - basissuggesties voor projectfase, budgetcategorie en overlegtype;
 - lege overige collecties.
 

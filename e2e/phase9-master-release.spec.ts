@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { budgetEnabled } from "../src/config/features"
 import { resolve } from "node:path"
 import { expect, test, type Locator, type Page } from "@playwright/test"
@@ -7,10 +8,10 @@ test.setTimeout(240_000)
 async function openDataFile(page: Page, path: string) {
   if (await page.getByLabel("Bestandsmenu").isVisible())
     await page.getByLabel("Bestandsmenu").click()
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator('input[type="file"]').setInputFiles(path)
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible({
+  await chooser1.setFiles(path)
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible({
     timeout: 25_000,
   })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()

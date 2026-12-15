@@ -12,18 +12,12 @@ const uuid = (value: string) => value as UUID
 const date = (value: string) => value as LocalDate
 
 describe("JSON-gegevensadapter", () => {
-  it("start een bruikbare gegevensset met standaardhoofdstukken", () => {
+  it("start een bruikbare gegevensset zonder standaardhoofdstukken", () => {
     const session = new JsonDataFileGateway().createNewSession()
 
     expect(session.format).toBe("json")
     expect(session.origin).toBe("new")
-    expect(session.state.records.chapters.map((item) => item.title)).toEqual([
-      "Zorg en werking",
-      "Gebouw en ruimte",
-      "Site en omgeving",
-      "Technieken en infrastructuur",
-      "Beleid en opvolging",
-    ])
+    expect(session.state.records.chapters).toEqual([])
     expect(session.state.records.config).toHaveLength(1)
     expect(session.hasBlockingIssues).toBe(false)
   })

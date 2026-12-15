@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { expect, test, type Page } from "@playwright/test"
 
@@ -28,14 +29,14 @@ async function loadActions(page: Page, count: number) {
     ...(i === 1 ? { deadline: "2026-01-03" } : {}),
   }))
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator("input[type=file]").setInputFiles({
+  await chooser1.setFiles({
     name: "acties.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),
   })
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   return r
 }
@@ -98,10 +99,10 @@ test("persoonlijke acties, bron, inline wijzigingen en historiek blijven gekoppe
       (x: { actionId: string }) => x.actionId === r.actions[1].id,
     ),
   ).toHaveLength(2)
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser2 = await chooseJson(page)
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator("input[type=file]").setInputFiles(file)
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await chooser2.setFiles(file)
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await expect(page).toHaveURL(/#\/dashboard/)
   await page.goto(

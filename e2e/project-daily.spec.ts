@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { expect, test } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { randomUUID } from "node:crypto"
@@ -73,8 +74,8 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
     }),
   )
   await page.goto("/#/dashboard")
-  await page.getByLabel("JSON openen", { exact: true }).click()
-  await page.locator("input[type=file]").setInputFiles({
+  const chooser1 = await chooseJson(page)
+  await chooser1.setFiles({
     name: "demo.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(file)),
@@ -216,8 +217,8 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
     records.updates.filter((u: { type: string }) => u.type === "Beslissing"),
   ).toHaveLength(2)
   await page.getByLabel("Bestandsmenu").click()
-  await page.getByLabel("JSON openen", { exact: true }).click()
-  await page.locator("input[type=file]").setInputFiles({
+  const chooser2 = await chooseJson(page)
+  await chooser2.setFiles({
     name: "export.json",
     mimeType: "application/json",
     buffer,

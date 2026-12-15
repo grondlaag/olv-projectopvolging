@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { budgetEnabled } from "../src/config/features"
 import { resolve } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
@@ -72,10 +73,14 @@ test("fase 9 productiepreview blijft rustig, responsive en toetsenbordbruikbaar"
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   const importDialog = page.getByRole("dialog", {
     name: "JSON-gegevensbestand",
   })
+  await chooser1.setFiles(
+    resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
+  )
+  await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await expect
     .poll(() =>
       importDialog.evaluate((dialog) =>
@@ -83,12 +88,6 @@ test("fase 9 productiepreview blijft rustig, responsive en toetsenbordbruikbaar"
       ),
     )
     .toBe(true)
-  await importDialog
-    .locator('input[type="file"]')
-    .setInputFiles(
-      resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
-    )
-  await expect(importDialog.getByText("Blocking: 0")).toBeVisible()
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
   await assertAccessibleSurface(page)
   await page.screenshot({

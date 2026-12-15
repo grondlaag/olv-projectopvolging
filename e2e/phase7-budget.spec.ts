@@ -1,3 +1,4 @@
+import { chooseJson } from "./choose-json"
 import { readFile } from "node:fs/promises"
 import { budgetEnabled } from "../src/config/features"
 import { resolve } from "node:path"
@@ -46,14 +47,14 @@ if (!budgetEnabled) {
       },
     ]
     await page.goto("/#/dashboard")
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const chooser1 = await chooseJson(page)
     const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-    await dialog.locator("input[type=file]").setInputFiles({
+    await chooser1.setFiles({
       name: "historiek.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(data)),
     })
-    await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+    await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
     await dialog.getByRole("button", { name: "Bestand openen" }).click()
     await page.goto(new URL("#/budget?project=" + projectId, page.url()).href)
     await expect(page).toHaveURL(/#\/portfolio$/)
@@ -98,16 +99,16 @@ if (!budgetEnabled) {
     page,
   }) => {
     await page.goto("/#/dashboard")
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const chooser2 = await chooseJson(page)
     let importDialog = page.getByRole("dialog", {
       name: "JSON-gegevensbestand",
     })
-    await importDialog
-      .locator('input[type="file"]')
-      .setInputFiles(
-        resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
-      )
-    await expect(importDialog.getByText("Blocking: 0")).toBeVisible()
+    await chooser2.setFiles(
+      resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
+    )
+    await expect(
+      importDialog.getByText("Geen blokkerende fouten"),
+    ).toBeVisible()
     await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
     await page
@@ -275,12 +276,14 @@ if (!budgetEnabled) {
 
     if (await page.getByLabel("Bestandsmenu").isVisible())
       await page.getByLabel("Bestandsmenu").click()
-    await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+    const chooser3 = await chooseJson(page)
     importDialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-    await importDialog.locator('input[type="file"]').setInputFiles(exportedPath)
-    await expect(importDialog.getByText("Blocking: 0")).toBeVisible({
-      timeout: 20_000,
-    })
+    await chooser3.setFiles(exportedPath)
+    await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible(
+      {
+        timeout: 20_000,
+      },
+    )
     await importDialog.getByRole("button", { name: "Bestand openen" }).click()
     await page
       .getByRole("navigation", { name: "Hoofdnavigatie" })

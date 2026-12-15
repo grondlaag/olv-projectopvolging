@@ -11,7 +11,6 @@ import {
 import { APP_VERSION } from "../../config/app-metadata"
 import type {
   AuditFields,
-  Chapter,
   ChoiceList,
   Config,
   DateTime,
@@ -152,14 +151,6 @@ function importedSession(
   }
 }
 
-const initialChapterTitles = [
-  ["H1", "Zorg en werking"],
-  ["H2", "Gebouw en ruimte"],
-  ["H3", "Site en omgeving"],
-  ["H4", "Technieken en infrastructuur"],
-  ["H5", "Beleid en opvolging"],
-] as const
-
 const initialChoices = [
   ["project-phase", "initiatie", "Initiatie"],
   ["project-phase", "haalbaarheid-programma", "Haalbaarheid/programma"],
@@ -183,16 +174,6 @@ function createInitialRecords() {
   const records = createEmptyDomainCollections()
   const timestamp = nowIso()
   const dataSetId = uuid()
-  records.chapters.push(
-    ...initialChapterTitles.map(([code, title], index): Chapter => ({
-      id: uuid(),
-      code,
-      title,
-      order: index + 1,
-      status: "Active",
-      audit: audit(timestamp),
-    })),
-  )
   records.choiceLists.push(
     ...initialChoices.map(([listKey, valueKey, label], index): ChoiceList => ({
       id: uuid(),
@@ -321,8 +302,7 @@ export class JsonDataFileGateway implements DataFileGateway {
         {
           level: "Info",
           code: "json.dataset.new",
-          message:
-            "Nieuwe lokale gegevensset met de vijf standaardhoofdstukken.",
+          message: "Nieuwe lokale gegevensset zonder hoofdstukken.",
         },
       ],
       hasBlockingIssues: false,

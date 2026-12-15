@@ -1,16 +1,15 @@
+import { chooseJson } from "./choose-json"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
 
 test("de productie-interface bewaart een JSON-roundtrip", async ({ page }) => {
   await page.goto("/#/dashboard")
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser1 = await chooseJson(page)
   let dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog
-    .locator('input[type="file"]')
-    .setInputFiles(
-      resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
-    )
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await chooser1.setFiles(
+    resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
+  )
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await expect(
     page.getByRole("region", { name: "Mijn open acties" }),
@@ -25,10 +24,10 @@ test("de productie-interface bewaart een JSON-roundtrip", async ({ page }) => {
   )
   await download.saveAs(exportedPath)
 
-  await page.getByRole("button", { name: "JSON openen", exact: true }).click()
+  const chooser2 = await chooseJson(page)
   dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
-  await dialog.locator('input[type="file"]').setInputFiles(exportedPath)
-  await expect(dialog.getByText("Blocking: 0")).toBeVisible()
+  await chooser2.setFiles(exportedPath)
+  await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await expect(page.getByRole("heading", { name: "Mijn werk" })).toBeVisible()
   await expect(

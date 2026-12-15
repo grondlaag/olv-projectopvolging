@@ -1,4 +1,4 @@
-import { useEffect, useState, type PropsWithChildren } from "react"
+import { useEffect, useRef, useState, type PropsWithChildren } from "react"
 import {
   createDataSessionSnapshot,
   restoreDataSession,
@@ -8,6 +8,7 @@ import { sessionSnapshotRepository } from "./session-persistence"
 
 export function AppProviders({ children }: PropsWithChildren) {
   const [hydrated, setHydrated] = useState(false)
+  const lastDataset = useRef<string | undefined>(undefined)
   const session = useAppStore((state) => state.session)
   const dirty = useAppStore((state) => state.dirty)
   const lastSavedAt = useAppStore((state) => state.lastSavedAt)
@@ -48,7 +49,7 @@ export function AppProviders({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!hydrated || !session) return
-    const timer = window.setTimeout(() => {
+    const save = () => {
       void sessionSnapshotRepository
         .save(createDataSessionSnapshot(session, dirty, lastSavedAt))
         .then(() => useAppStore.setState({ persistenceError: undefined }))
@@ -58,7 +59,14 @@ export function AppProviders({ children }: PropsWithChildren) {
               "Lokale back-up opslaan mislukt. Download nu een JSON-back-up om je wijzigingen te bewaren.",
           }),
         )
-    }, 250)
+    }
+    const dataset = session.state.records.config[0]?.dataSetId
+    if (dataset && lastDataset.current !== dataset) {
+      lastDataset.current = dataset
+      save()
+      return
+    }
+    const timer = window.setTimeout(save, 250)
     return () => window.clearTimeout(timer)
   }, [dirty, hydrated, lastSavedAt, session])
 

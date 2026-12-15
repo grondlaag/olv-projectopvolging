@@ -200,7 +200,9 @@ test("Snel bereikbaar scheidt gegevenssets met identieke project-ID’s", async 
   }
   await page.goto("/")
   await open(source)
-  await page.goto("/#/projects/" + source.records.projects[0].id)
+  await page.goto(
+    new URL("#/projects/" + source.records.projects[0].id, page.url()).href,
+  )
   await expect(page.getByText("Snel bereikbaar")).toHaveCount(1)
   await page.reload()
   await open(other)

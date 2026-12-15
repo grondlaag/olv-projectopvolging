@@ -73,6 +73,8 @@ test("fasetabel en balken delen de voorvertoning en bewaren de brontoewijzing", 
       .setInputFiles({ name: "wbs.json", mimeType: "application/json", buffer })
     await expect(dialog.getByText("Blocking: 0")).toBeVisible()
     await dialog.getByRole("button", { name: "Bestand openen" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page).toHaveURL(/#\/dashboard$/)
     await page.goto(
       new URL("#/projects/" + projectId + "/planning", page.url()).href,
     )

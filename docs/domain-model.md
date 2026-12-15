@@ -169,7 +169,7 @@ bestaande vrije tekst blijft geldig waar het domein dat toestaat.
 - clusterId?;
 - code;
 - title;
-- context;
+- context (vrije tekst, mag leeg zijn)
 - ownerActorId?;
 - priority;
 - status;
@@ -611,6 +611,8 @@ de broncontext (`objectType`/`objectId`) als `meetingId`. Acties blijven één
 overleg én in hun brondossier zonder kopie of dubbeltelling.
 
 ## Eigen velden en portfolioweergaven
+
+De [objectstructuur en kernvelden](objecten-en-velden.md) beschrijven de invoer per gebruikersobject. De technische opslag kan meerdere objecten in één collectie combineren en omgekeerd. Zie [ADR-031](decisions/ADR-031-objecten-en-velden.md).
 
 Project, Topic, Cluster, Chapter, Actor, Action en Meeting ondersteunen optioneel
 `customFields`: één getypeerde waarde per veld-ID. Config bevat optioneel

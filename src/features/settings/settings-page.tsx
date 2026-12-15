@@ -65,7 +65,7 @@ const tabs: readonly { key: SettingsTab; label: string }[] = [
   { key: "actors", label: "Actoren" },
   { key: "general", label: "Algemeen" },
   { key: "choices", label: "Keuzelijsten" },
-  { key: "fields", label: "Velden" },
+  { key: "fields", label: "Objecten en velden" },
   { key: "data", label: "Gegevensbestand" },
 ]
 
@@ -824,7 +824,7 @@ export function SettingsPage() {
             </section>
           </div>
           <div id="settings-fields">
-            <FieldSettings />
+            <FieldSettings key={session.state.records.config[0]?.dataSetId} />
           </div>
           <div id="settings-data">
             <section className="settings-section" aria-labelledby="data-title">

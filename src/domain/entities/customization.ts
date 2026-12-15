@@ -10,6 +10,9 @@ export const customFieldEntities = [
   "meetings",
 ] as const
 export type CustomFieldEntity = (typeof customFieldEntities)[number]
+// Groups span both historical storage collections without duplicating values.
+export const customFieldTargets = [...customFieldEntities, "groups"] as const
+export type CustomFieldTarget = (typeof customFieldTargets)[number]
 export const customFieldTypes = [
   "text",
   "number",
@@ -22,7 +25,7 @@ export type CustomFieldValues = Record<string, string | number | boolean>
 
 export interface CustomFieldDefinition {
   id: UUID
-  entity: CustomFieldEntity
+  entity: CustomFieldTarget
   name: string
   type: CustomFieldType
   description: string

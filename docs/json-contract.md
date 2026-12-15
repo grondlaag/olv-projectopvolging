@@ -245,11 +245,15 @@ expliciet gemigreerd.
   `customFilters`, `sortBy`, `sortDirection`, `grouping`;
 - `selectedPortfolioViewId?`: verwijzing naar een opgeslagen weergave.
 
-`entity` is `projects`, `topics`, `clusters`, `chapters`, `actors`, `actions` of
+`entity` is `groups`, `projects`, `topics`, `clusters`, `chapters`, `actors`, `actions` of
 `meetings`. De overeenkomstige records ondersteunen `customFields?` met UUID
 veldsleutels en een string, eindig number of boolean als waarde. Typen zijn
 `text`, `number`, `date`, `boolean` en `choice`; datums en keuzes worden ook
 inhoudelijk gecontroleerd. Afwezige waarden blijven afwezig; null is ongeldig.
+
+De uitbreiding `groups` in schema 1.3 geldt voor groepen in zowel `chapters` als `clusters`. De waarde blijft op het oorspronkelijke record staan. Oudere velden met een van beide collectienamen blijven alleen op die collectie van toepassing. Veldnamen moeten uniek blijven binnen elk overlappend bereik. Een oudere appversie kan een bestand met een nieuw gedeeld groepsveld weigeren. Werk daarom alle clients bij voor je zo'n veld toevoegt.
+
+De sleutel `topics[].context` blijft aanwezig. Een lege string betekent dat er geen context is ingevuld. Het journaal vult daar geen kopie van de titel meer in.
 
 Een eigen portfoliokolom heet `custom:<veld-UUID>`. Een eigen filter gebruikt
 het veld-UUID als sleutel en tekst als waarde. Sortering is `asc` of `desc`;

@@ -31,14 +31,19 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page
     .getByRole("combobox", { name: "Huidige actor", exact: true })
     .selectOption({ label: "Testcoördinator" })
-  await page.getByRole("tab", { name: "Velden", exact: true }).click()
+  await page
+    .getByRole("tab", { name: "Objecten en velden", exact: true })
+    .click()
   await page.getByRole("button", { name: "+ Eigen veld", exact: true }).click()
   await page.getByLabel("Veldnaam", { exact: true }).fill("Begrotingscode")
   await page.getByRole("button", { name: "Veld opslaan", exact: true }).click()
   await expect(
     page.getByText("Veldinstellingen opgeslagen in de sessie."),
   ).toBeVisible()
-  await page.getByLabel("Entiteit", { exact: true }).selectOption("topics")
+  await page
+    .getByRole("navigation", { name: "Objecten" })
+    .getByRole("button", { name: "Topics", exact: true })
+    .click()
   await page.getByRole("button", { name: "+ Eigen veld", exact: true }).click()
   await page.getByLabel("Veldnaam", { exact: true }).fill("Externe referentie")
   await page.getByRole("button", { name: "Veld opslaan", exact: true }).click()

@@ -111,9 +111,6 @@ function validateTopicInput(
   if (!requiredText(input.title)) {
     issues.push({ field: "title", message: "Titel is verplicht." })
   }
-  if (!requiredText(input.context)) {
-    issues.push({ field: "context", message: "Vaste context is verplicht." })
-  }
 
   for (const issue of validateTopicParent(input)) {
     issues.push({ field: issue.field, message: issue.message })

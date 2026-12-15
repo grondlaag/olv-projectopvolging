@@ -1,3 +1,8 @@
+import {
+  objectCatalog,
+  objectKeys,
+  relatedObjects,
+} from "../application/services/object-catalog"
 import { describe, expect, it } from "vitest"
 import {
   compareDomainStates,
@@ -7,6 +12,7 @@ import {
 } from "../application/services"
 import {
   customization,
+  fieldsFor,
   saveField,
   saveCustomValues,
   savePortfolioView,
@@ -264,5 +270,82 @@ describe("Eigen velden en draagbare weergaven", () => {
     expect(opened.schemaVersion).toBe("1.3.0")
     expect(opened.state.records.projects).toEqual(envelope.records.projects)
     expect(envelope.schemaVersion).toBe("1.2.0")
+  })
+})
+
+describe("Objecten en velden", () => {
+  it("deelt groepsvelden over alle niveaus zonder bestaande definities te verbreden", async () => {
+    const gateway = new JsonDataFileGateway()
+    const { state: initial } = await gateway.importText(
+      gateway.export(createPortfolioTestSession().state).text,
+      "groepen.json",
+    )
+    const shared = {
+      ...field(),
+      entity: "groups" as const,
+      availableInPortfolio: false,
+      name: "Werkgebied",
+    }
+    const original = {
+      ...field(),
+      entity: "chapters" as const,
+      availableInPortfolio: false,
+      name: "Kennummer",
+    }
+    let state = saveField(saveField(initial, original), shared)
+    const chapter = state.records.chapters[0]!
+    const cluster = state.records.clusters[0]!
+    expect(fieldsFor(state.records, "chapters")).toEqual([original, shared])
+    expect(fieldsFor(state.records, "clusters")).toEqual([shared])
+    expect(fieldsFor(state.records, "groups")).toEqual([original, shared])
+    expect(() => saveField(state, { ...shared, name: "KENNUMMER" })).toThrow(
+      /veldnaam/,
+    )
+    state = saveCustomValues(state, "clusters", cluster.id, {
+      [shared.id]: "West",
+    })
+    expect(() => saveField(state, { ...shared, type: "number" })).toThrow(
+      /type/,
+    )
+    state = saveCustomValues(state, "chapters", chapter.id, {
+      [shared.id]: "Oost",
+      [original.id]: "012",
+    })
+    state = saveField(state, { ...shared, archived: true })
+    const reopened = await gateway.importText(
+      gateway.export(state).text,
+      "groepen-gewijzigd.json",
+    )
+    expect(reopened.hasBlockingIssues).toBe(false)
+    expect(compareDomainStates(state, reopened.state).equal).toBe(true)
+    expect(
+      reopened.state.indices.chapterById.get(chapter.id)?.customFields?.[
+        shared.id
+      ],
+    ).toBe("Oost")
+    expect(
+      reopened.state.indices.clusterById.get(cluster.id)?.customFields?.[
+        shared.id
+      ],
+    ).toBe("West")
+  })
+  it("toont ieder veld eenmaal en gebruikt eenduidige namen voor nieuwe velden", () => {
+    expect(objectKeys).toHaveLength(18)
+    expect(objectCatalog.projects.core.map(([k]) => k)).toEqual([
+      "title",
+      "code",
+      "chapterId",
+      "status",
+    ])
+    for (const key of objectKeys) {
+      const o = objectCatalog[key]
+      const keys = [...o.core.map(([k]) => k), ...Object.keys(o.extra)]
+      expect(new Set(keys).size).toBe(keys.length)
+      expect(relatedObjects[key]).not.toContain(key)
+    }
+    const state = createPortfolioTestSession().state
+    for (const name of ["Projectnaam", "groep", "Geplande einddatum"]) {
+      expect(() => saveField(state, { ...field(), name })).toThrow(/veldnaam/)
+    }
   })
 })

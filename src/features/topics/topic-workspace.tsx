@@ -282,7 +282,7 @@ export function NewTopicPanel({
           ) : null}
         </label>
         <label>
-          <span>Vaste context</span>
+          <span>Context (optioneel)</span>
           <textarea
             rows={5}
             {...register("context")}
@@ -779,8 +779,10 @@ export function TopicWorkspace({
               className="topic-context"
               aria-labelledby="topic-context-title"
             >
-              <h3 id="topic-context-title">Vaste context</h3>
-              <p>{selected.topic.context}</p>
+              <h3 id="topic-context-title">
+                {selected.topic.context ? "Context" : "Eigenschappen"}
+              </h3>
+              {selected.topic.context && <p>{selected.topic.context}</p>}
               <CustomFieldDetails
                 entity="topics"
                 recordId={selected.topic.id}

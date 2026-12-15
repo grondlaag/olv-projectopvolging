@@ -648,9 +648,9 @@ verschijnen recordpanelen onderaan met scrollbare inhoud.
 
 ## Velden en portfolioweergaven
 
-Instellingen heeft nu zes categorieën, inclusief Velden. Dit vervangt de oudere
-richtlijn van maximaal vijf tabs. Vaste velden staan beschermd en ingeklapt;
-eigen velden hebben een compacte lijst en expliciete editor. Portfolio gebruikt
+In **Objecten en velden** staat de objectkeuze naast de kernvelden, gegroepeerd per onderdeel. Op smalle schermen vervangt een keuzemenu de lijst en staat de toelichting onder elk veld. De kolom ‘Bij aanmaak’ onderscheidt eigen invoer en keuzes van voorgestelde en afgeleide gegevens. Gerelateerde objecten zijn rechtstreeks bereikbaar. Aanvullende velden en systeemgegevens starten ingeklapt. Eigen velden hebben een compacte lijst met een expliciete editor. Zie [Objecten en velden](objecten-en-velden.md).
+
+Portfolio gebruikt
 ‘Kolommen’ voor rechtstreekse selectie. Kolomvolgorde
 ondersteunt slepen én gelabelde verplaatsknoppen. Dynamische gridbreedtes volgen
 de zichtbare kolommen; de tabel kan horizontaal scrollen. Zie ADR-021.

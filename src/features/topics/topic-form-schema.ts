@@ -13,7 +13,7 @@ const optionalUuid = z
 export const topicFormSchema = z.object({
   code: z.string().trim().min(1, "Topiccode is verplicht."),
   title: z.string().trim().min(1, "Titel is verplicht."),
-  context: z.string().trim().min(1, "Vaste context is verplicht."),
+  context: z.string().trim(),
   ownerActorId: optionalUuid,
   priority: z.enum(priorities),
 })

@@ -438,3 +438,13 @@ describe("fase-4 Excelroundtrip", () => {
     ).toBe(true)
   }, 30_000)
 })
+
+it("laat context leeg wanneer een topic alleen een titel krijgt", () => {
+  const { record } = service.createTopic(
+    createPortfolioTestSession().state,
+    projectTopicInput({ context: "   " }),
+    { now, createUuid },
+  )
+  expect(record.context).toBe("")
+  expect(record.title).toBe(projectTopicInput().title)
+})

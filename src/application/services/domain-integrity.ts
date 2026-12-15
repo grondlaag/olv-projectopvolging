@@ -17,6 +17,7 @@ import {
   customization,
   fieldsFor,
   fixedFields,
+  overlappingTargets,
   validateCustomValues,
   validateView,
 } from "./customization-service"
@@ -113,7 +114,7 @@ export function validateDomainIntegrity(
       settings.fields.some(
         (other) =>
           other.id !== field.id &&
-          other.entity === field.entity &&
+          overlappingTargets(other.entity, field.entity) &&
           other.name.toLocaleLowerCase("nl") ===
             field.name.toLocaleLowerCase("nl"),
       )

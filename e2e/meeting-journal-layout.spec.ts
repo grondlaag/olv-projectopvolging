@@ -177,7 +177,7 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
     .getByLabel("Titel", { exact: true })
     .fill("Nieuw onderwerp tijdens vergadering")
   await topicPanel
-    .getByLabel("Vaste context", { exact: true })
+    .getByLabel("Context (optioneel)", { exact: true })
     .fill("Tijdens het overleg vastgesteld aandachtspunt.")
   await topicPanel.getByRole("button", { name: "Topic opslaan" }).click()
   await expect(

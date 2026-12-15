@@ -1,6 +1,6 @@
 import { z } from "zod"
 import {
-  customFieldEntities,
+  customFieldTargets,
   customFieldTypes,
 } from "../domain/entities/customization"
 import { uuidSchema } from "./schemas"
@@ -12,7 +12,7 @@ export const customFieldValuesSchema = z.record(
 export const customFieldDefinitionSchema = z
   .object({
     id: uuidSchema,
-    entity: z.enum(customFieldEntities),
+    entity: z.enum(customFieldTargets),
     name: z.string().trim().min(1, "Veldnaam is verplicht."),
     type: z.enum(customFieldTypes),
     description: z.string(),

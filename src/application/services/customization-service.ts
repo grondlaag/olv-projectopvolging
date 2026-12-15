@@ -1,6 +1,8 @@
+import { objectCatalog } from "./object-catalog"
 import type {
   CustomFieldDefinition,
   CustomFieldEntity,
+  CustomFieldTarget,
   CustomFieldValues,
   DataCustomization,
   DateTime,
@@ -16,15 +18,6 @@ import { localDateSchema } from "../../validation"
 import type { DomainCollections, NormalizedDomainState } from "./domain-state"
 import { normalizeDomainState } from "./domain-state"
 
-export const entityLabels: Record<CustomFieldEntity, string> = {
-  projects: "Projecten",
-  topics: "Topics",
-  clusters: "Clusters",
-  chapters: "Hoofdstukken",
-  actors: "Actoren",
-  actions: "Acties",
-  meetings: "Overleg",
-}
 export const fieldTypeLabels = {
   text: "Tekst",
   number: "Getal",
@@ -66,7 +59,21 @@ export const defaultPortfolioColumns = [
   "actions",
   "overdue",
 ]
-export const fixedFields: Record<CustomFieldEntity, string[]> = {
+// Keep the original reserved names for validation of previously valid files.
+// The catalog also guards new definitions against collisions with newer labels.
+export const fixedFields: Record<CustomFieldTarget, string[]> = {
+  groups: [
+    "Code",
+    "Groepscode",
+    "Naam",
+    "Groepsnaam",
+    "Titel",
+    "Beschrijving",
+    "Bovenliggende groep",
+    "Status",
+    "Volgorde",
+    "Actuele stand",
+  ],
   projects: [
     "Projectcode",
     "Titel",
@@ -135,12 +142,30 @@ export const fixedFields: Record<CustomFieldEntity, string[]> = {
 export function customization(records: DomainCollections): DataCustomization {
   return records.config[0]?.customization ?? { fields: [], portfolioViews: [] }
 }
+function groupTarget(target: CustomFieldTarget) {
+  return target === "chapters" || target === "clusters" || target === "groups"
+}
+export function overlappingTargets(a: CustomFieldTarget, b: CustomFieldTarget) {
+  return (
+    a === b ||
+    ((a === "groups" || b === "groups") && groupTarget(a) && groupTarget(b))
+  )
+}
+function newFieldConflict(target: CustomFieldTarget, name: string) {
+  const entry = Object.values(objectCatalog).find((o) => o.target === target)
+  return (
+    entry &&
+    [...entry.core.map((f) => f[1]), ...Object.values(entry.extra)].some(
+      (label) => label.toLocaleLowerCase("nl") === name.toLocaleLowerCase("nl"),
+    )
+  )
+}
 export function fieldsFor(
   records: DomainCollections,
-  entity: CustomFieldEntity,
+  entity: CustomFieldTarget,
 ) {
   return customization(records)
-    .fields.filter((f) => f.entity === entity)
+    .fields.filter((f) => overlappingTargets(f.entity, entity))
     .sort((a, b) => a.order - b.order)
 }
 export function valueLabel(
@@ -239,9 +264,11 @@ export function saveField(
     data.fields.some(
       (f) =>
         f.id !== field.id &&
-        f.entity === field.entity &&
+        overlappingTargets(f.entity, field.entity) &&
         f.name.toLocaleLowerCase("nl") === field.name.toLocaleLowerCase("nl"),
     ) ||
+    (previous?.name !== field.name &&
+      newFieldConflict(field.entity, field.name)) ||
     fixedFields[field.entity].some(
       (name) =>
         name.toLocaleLowerCase("nl") === field.name.toLocaleLowerCase("nl"),
@@ -254,7 +281,11 @@ export function saveField(
       new Set(field.options).size !== field.options.length)
   )
     throw new Error("Vul unieke, niet-lege keuzemogelijkheden in.")
-  const used = state.records[field.entity].filter(
+  const candidates =
+    field.entity === "groups"
+      ? [...state.records.chapters, ...state.records.clusters]
+      : state.records[field.entity]
+  const used = candidates.filter(
     (record) => record.customFields?.[field.id] !== undefined,
   )
   if (previous && previous.type !== field.type && used.length)

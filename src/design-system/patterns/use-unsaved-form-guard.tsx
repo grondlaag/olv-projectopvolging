@@ -33,11 +33,15 @@ interface UnsavedFormDialogProps {
   blocker: ReturnType<typeof useUnsavedFormGuard>["blocker"]
 }
 
-export function UnsavedFormDialog({ blocker }: UnsavedFormDialogProps) {
+export function UnsavedFormDialog({
+  blocker,
+  journalDraft,
+}: UnsavedFormDialogProps & { journalDraft?: boolean }) {
   if (blocker.state !== "blocked") return null
 
   return (
     <UnsavedChangesDialog
+      journalDraft={!!journalDraft}
       onContinue={() => blocker.reset()}
       onDiscard={() => blocker.proceed()}
     />
@@ -47,7 +51,9 @@ export function UnsavedFormDialog({ blocker }: UnsavedFormDialogProps) {
 export function UnsavedChangesDialog({
   onContinue,
   onDiscard,
+  journalDraft = false,
 }: {
+  journalDraft?: boolean
   onContinue: () => void
   onDiscard: () => void
 }) {
@@ -60,18 +66,23 @@ export function UnsavedChangesDialog({
         aria-labelledby="form-guard-title"
         aria-describedby="form-guard-description"
       >
-        <span>Niet-bewaarde invoer</span>
-        <h2 id="form-guard-title">Deze wijzigingen zijn nog niet toegepast</h2>
+        <span>{journalDraft ? "Kladversie" : "Niet-bewaarde invoer"}</span>
+        <h2 id="form-guard-title">
+          {journalDraft
+            ? "Je bijdrage is nog niet verzonden"
+            : "Deze wijzigingen zijn nog niet toegepast"}
+        </h2>
         <p id="form-guard-description">
-          Als je nu verdergaat, gaat alleen de invoer in dit formulier verloren.
-          Eerder bewaarde sessiewijzigingen blijven behouden.
+          {journalDraft
+            ? "Je klad blijft bij het agendapunt. Pas na verzending verschijnt je bijdrage in het verslag en het JSON-bestand."
+            : "Als je nu verdergaat, gaat alleen de invoer in dit formulier verloren. Eerder bewaarde sessiewijzigingen blijven behouden."}
         </p>
         <footer>
           <Button variant="tertiary" onClick={onContinue}>
             Verder bewerken
           </Button>
           <Button variant="secondary" onClick={onDiscard}>
-            Invoer verwerpen
+            {journalDraft ? "Verder zonder verzenden" : "Invoer verwerpen"}
           </Button>
         </footer>
       </section>

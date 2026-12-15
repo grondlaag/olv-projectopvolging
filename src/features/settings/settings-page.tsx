@@ -1,3 +1,4 @@
+import { useLocalStatus } from "../../design-system/components/local-status"
 import type { WorkspaceDetails } from "../../domain"
 import { personalSession } from "../../app/state/local-actor"
 import { ActorGrid, ChoiceGrid } from "./settings-grid"
@@ -609,6 +610,7 @@ function GeneralSettings() {
 export function SettingsPage() {
   const [searchParameters, setSearchParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
+  const local = useLocalStatus()
   const dirty = useAppStore((state) => state.dirty)
   const [actorSearch, setActorSearch] = useState("")
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
@@ -844,10 +846,18 @@ export function SettingsPage() {
                   <dd>JSON · schema {session.schemaVersion}</dd>
                 </div>
                 <div>
-                  <dt>Status</dt>
+                  <dt>In deze browser</dt>
+                  <dd>
+                    {local.label}
+                    {local.drafts && <div>{local.drafts}</div>}
+                  </dd>
+                </div>
+                <div>
+                  <dt>JSON-bestand</dt>
+                  <dd>{local.download}</dd>
                   <dd>
                     {dirty
-                      ? "Wijzigingen nog niet opgeslagen"
+                      ? "Wijzigingen nog niet gedownload"
                       : "Geen open wijzigingen"}
                   </dd>
                 </div>

@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react"
+import { render, waitFor, act } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AppProviders } from "../app/providers/app-providers"
 import { useAppStore } from "../app/state/app-store"
@@ -7,9 +7,11 @@ import { createPortfolioTestSession } from "./test-data"
 
 const repository = vi.hoisted(() => ({
   load: vi.fn(),
+  list: vi.fn().mockResolvedValue([]),
   save: vi.fn(),
   clear: vi.fn(),
 }))
+vi.mock("../app/providers/writer-lock", () => ({ canWrite: () => true }))
 vi.mock("../app/providers/session-persistence", () => ({
   sessionSnapshotRepository: repository,
 }))
@@ -72,5 +74,40 @@ describe("zichtbare fouten bij lokaal herstel", () => {
     )
     expect(useAppStore.getState().dirty).toBe(true)
     expect(useAppStore.getState().session).toBe(session)
+  })
+
+  it("toont pas na de nieuwste afgeronde transactie dat lokaal bewaren gelukt is", async () => {
+    let first!: () => void, last!: () => void
+    repository.save
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          first = resolve
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          last = resolve
+        }),
+      )
+    render(
+      <AppProviders>
+        <p>Werkruimte</p>
+      </AppProviders>,
+    )
+    const session = createPortfolioTestSession()
+    act(() => {
+      useAppStore.setState({ session, dirty: true })
+    })
+    expect(repository.save).toHaveBeenCalledTimes(1)
+    act(() => {
+      useAppStore.getState().markSaved("kopie.json")
+    })
+    expect(repository.save).toHaveBeenCalledTimes(2)
+    expect(useAppStore.getState().localState).toBe("pending")
+    await act(async () => first())
+    expect(useAppStore.getState().localState).toBe("pending")
+    await act(async () => last())
+    expect(useAppStore.getState().localState).toBe("saved")
+    expect(useAppStore.getState().dirty).toBe(false)
   })
 })

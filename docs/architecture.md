@@ -4,7 +4,7 @@
 
 De productieapp is een statische React/TypeScript/Vite-frontend met hashrouting.
 Een versieerbaar JSON-bestand is de draagbare gegevensbron. IndexedDB bewaart een
-herstelsnapshot van de actieve sessie. Er is geen backend of netwerkafhankelijkheid.
+herstelkopie per gegevensset. Er is geen backend of netwerkafhankelijkheid.
 
 ```text
 GitHub Pages
@@ -213,6 +213,8 @@ De JSON-file blijft de draagbare source of truth; IndexedDB is alleen lokaal
 crash-/refreshherstel. Een aangetroffen versie-1-snapshot uit de voormalige
 Excelperiode kan nog worden genormaliseerd en wordt daarna aangeboden als
 `*_hersteld.json`, zonder een workbookbuffer verder te bewaren.
+
+Een store-abonnement start de lokale transactie zodra een wijziging bevestigd is. De laatste geslaagde JSON-download en de voortgang van de lokale transactie zijn aparte toestanden. Een Web Lock bepaalt per gegevensset welk tabblad mag schrijven. Kladversies van bijdragen blijven in een aparte IndexedDB-sleutel en kunnen daardoor geen deel worden van een verslag of een export. Zie [ADR 033](decisions/ADR-033-lokaal-herstel.md).
 
 ## Instellingen en structuurbeheer
 

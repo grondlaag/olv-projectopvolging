@@ -1,3 +1,4 @@
+import { useLocalStatus } from "./local-status"
 import { ActorSwitcher } from "./actor-switcher"
 import {
   useDeferredValue,
@@ -57,6 +58,7 @@ export function AppHeader({
   const createContainer = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const deferredSearch = useDeferredValue(search)
+  const local = useLocalStatus()
   const dirty = useAppStore((state) => state.dirty)
   const loadedFileName = useAppStore((state) => state.loadedFileName)
   const session = useAppStore((state) => state.session)
@@ -406,7 +408,8 @@ export function AppHeader({
             type="button"
             className="olv-file"
             aria-label="Bestandsmenu"
-            title="Bestand en sneltoetsen"
+            data-local={local.state}
+            title={[loadedFileName, local.label, local.download].join(" · ")}
             popoverTarget="file-menu"
           >
             OLV
@@ -424,15 +427,15 @@ export function AppHeader({
               {config?.workspace?.name || loadedFileName || "Projectopvolging"}
             </strong>
             {config?.workspace?.name && <small>{loadedFileName}</small>}
-            <small>
-              {compact
-                ? fileStatus
-                : dirty
-                  ? "Wijzigingen nog niet gedownload"
-                  : lastSavedAt
-                    ? "Laatste versie gedownload"
-                    : "Nog geen download"}
-            </small>
+            {compact && !dirty && !lastSavedAt && <small>{fileStatus}</small>}
+            <small>{local.label}</small>
+            <small>{local.download}</small>
+            {local.drafts && <small>{local.drafts}</small>}
+            {dirty && (
+              <small>
+                {compact ? "Back-up nodig" : "Wijzigingen nog niet gedownload"}
+              </small>
+            )}
             <button
               aria-label={modulePage ? "Ander bestand openen" : "JSON openen"}
               onClick={() => setImportPanelOpen(true)}
@@ -657,7 +660,14 @@ export function AppHeader({
             </div>
             <span
               className="app-header__status"
-              title={`${loadedFileName ?? "Geen gegevensbestand"}${currentActor ? ` · ${currentActor.displayName}` : ""}`}
+              title={[
+                loadedFileName,
+                currentActor?.displayName,
+                local.label,
+                local.download,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             >
               <Badge
                 tone={!session ? "neutral" : dirty ? "warning" : "success"}

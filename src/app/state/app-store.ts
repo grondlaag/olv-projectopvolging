@@ -1,3 +1,8 @@
+import {
+  emptyDraft,
+  type JournalDrafts,
+  type JournalDraft,
+} from "../../application/services/journal-draft"
 import { rememberActor, personalSession } from "./local-actor"
 import { withSessionActor } from "../../application/services/session-actor"
 import type { UUID } from "../../domain"
@@ -19,6 +24,9 @@ interface AppState {
   recoveryCandidate: RecoverableSessionSnapshot | undefined
   dirty: boolean
   persistenceError: string | undefined
+  localState: "idle" | "pending" | "saved" | "failed"
+  drafts: JournalDrafts
+  editDraft: (key: string, patch: Partial<JournalDraft> | null) => void
   lastSavedAt: string | undefined
   importPanelOpen: boolean
   portfolioFilters: PortfolioFilters
@@ -26,14 +34,18 @@ interface AppState {
   chooseActor: (id?: UUID) => void
   setLoadedFile: (fileName?: string) => void
   setPendingSession: (session?: DataFileSession) => void
-  confirmPendingSession: () => void
+  confirmPendingSession: (drafts?: JournalDrafts) => void
   restoreSnapshot: (
     snapshot: RecoverableSessionSnapshot,
     session: DataFileSession,
+    drafts?: JournalDrafts,
   ) => void
   discardRecovery: () => void
   setDirty: (dirty: boolean) => void
-  replaceDomainState: (domainState: NormalizedDomainState) => void
+  replaceDomainState: (
+    domainState: NormalizedDomainState,
+    submittedDraft?: string,
+  ) => void
   markSaved: (fileName?: string, savedAt?: string) => void
   setImportPanelOpen: (open: boolean) => void
   setPortfolioFilters: (filters: PortfolioFilters) => void
@@ -48,6 +60,8 @@ const initialState = {
   recoveryCandidate: undefined,
   dirty: false,
   persistenceError: undefined,
+  localState: "idle",
+  drafts: {},
   lastSavedAt: undefined,
   importPanelOpen: false,
   portfolioFilters: defaultPortfolioFilters,
@@ -60,6 +74,8 @@ const initialState = {
   | "recoveryCandidate"
   | "dirty"
   | "persistenceError"
+  | "localState"
+  | "drafts"
   | "lastSavedAt"
   | "importPanelOpen"
   | "portfolioFilters"
@@ -80,13 +96,14 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   setLoadedFile: (loadedFileName) => set({ loadedFileName }),
   setPendingSession: (pendingSession) => set({ pendingSession }),
-  confirmPendingSession: () =>
+  confirmPendingSession: (drafts = {}) =>
     set((state) => {
       if (!state.pendingSession || state.pendingSession.hasBlockingIssues)
         return state
       const config = state.pendingSession.state.records.config[0]
       return {
         session: state.pendingSession,
+        drafts,
         actorLocalOnly:
           !!config && !rememberActor(config.dataSetId, config.currentActorId),
         portfolioFilters: defaultPortfolioFilters,
@@ -98,8 +115,9 @@ export const useAppStore = create<AppState>((set) => ({
         importPanelOpen: false,
       }
     }),
-  restoreSnapshot: (snapshot, session) =>
+  restoreSnapshot: (snapshot, session, drafts = {}) =>
     set({
+      drafts,
       session: personalSession(session),
       actorLocalOnly: false,
       loadedFileName: session.fileName,
@@ -110,14 +128,35 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   discardRecovery: () => set({ recoveryCandidate: undefined }),
   setDirty: (dirty) => set({ dirty }),
-  replaceDomainState: (domainState) =>
+  editDraft: (key, patch) =>
+    set((store) => {
+      const drafts = { ...store.drafts }
+      if (!patch) delete drafts[key]
+      else {
+        const draft = { ...(drafts[key] ?? emptyDraft), ...patch }
+        if (
+          !draft.value &&
+          !draft.photo &&
+          !draft.reference &&
+          !draft.doc &&
+          draft.type === "update" &&
+          !draft.current
+        )
+          delete drafts[key]
+        else drafts[key] = draft
+      }
+      return { drafts }
+    }),
+  replaceDomainState: (domainState, submittedDraft) =>
     set((store) => {
       if (!store.session) return store
       const previous = store.session.state.records.config[0]
       const next = withSessionActor(domainState, previous?.currentActorId)
       if (previous?.currentActorId && !next.records.config[0]?.currentActorId)
         rememberActor(previous.dataSetId)
-      return { session: { ...store.session, state: next }, dirty: true }
+      const drafts = submittedDraft ? { ...store.drafts } : store.drafts
+      if (submittedDraft) delete drafts[submittedDraft]
+      return { session: { ...store.session, state: next }, dirty: true, drafts }
     }),
   markSaved: (fileName, savedAt = new Date().toISOString()) =>
     set((state) => ({

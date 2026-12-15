@@ -65,7 +65,7 @@ export function JournalBoard({
   const [menu, setMenu] = useState<UUID>()
   const [undo, setUndo] = useState<{ before: State; after: State }>()
   const [drafts, setDrafts] = useState<UUID[]>([])
-  const dirty = drafts.length > 0
+  const [dirty, setDirty] = useState(false)
   const { blocker } = useUnsavedFormGuard(dirty)
   const root = useRef<HTMLElement>(null)
   const focusContribution = useLocation().state?.focusContribution
@@ -127,7 +127,8 @@ export function JournalBoard({
     document.addEventListener("pointerdown", hold, true)
     document.addEventListener("click", release, true)
     document.addEventListener("pointercancel", release, true)
-    const observer = new MutationObserver(() =>
+    const check = () => {
+      setDirty(!!node.querySelector(".new-topic-bar,.journal-entry textarea"))
       setDrafts((prev) => {
         const next = Array.from(
           node.querySelectorAll('[data-draft="true"],.new-topic-bar'),
@@ -136,8 +137,10 @@ export function JournalBoard({
               .target as UUID) ?? project,
         )
         return prev.join() === next.join() ? prev : next
-      }),
-    )
+      })
+    }
+    check()
+    const observer = new MutationObserver(check)
     observer.observe(node, {
       subtree: true,
       attributes: true,

@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { useAppStore } from "../../app/state/app-store"
-import { preserveSessionBeforeReplacement } from "../../app/providers/session-persistence"
+import { WriterConflict } from "../../app/providers/writer-lock"
+import { prepareReplacement } from "../../app/providers/session-persistence"
 import {
   inbox,
   ensureInboxChapter,
@@ -107,7 +108,7 @@ export function DataFilePanel() {
     }
   }
   async function confirm(mode: "empty" | "project" | "note" = "empty") {
-    if (!pendingSession || pendingSession.hasBlockingIssues) return
+    if (busy || !pendingSession || pendingSession.hasBlockingIssues) return
     setBusy(true)
     setError(undefined)
     let state = pendingSession.state
@@ -150,35 +151,36 @@ export function DataFilePanel() {
       setBusy(false)
       return
     }
+    const startHash = window.location.hash
+    let prepared: Awaited<ReturnType<typeof prepareReplacement>>
     try {
-      const current = useAppStore.getState()
-      if (current.session)
-        await preserveSessionBeforeReplacement(
-          current.session,
-          current.dirty,
-          current.lastSavedAt,
-        )
-      else if (current.recoveryCandidate) {
-        const snapshot = current.recoveryCandidate
-        await preserveSessionBeforeReplacement(
-          restoreDataSession(snapshot),
-          snapshot.dirty,
-          snapshot.version === 1 ? snapshot.lastExportAt : snapshot.lastSavedAt,
-        )
-      }
-      await navigate(route, {
-        flushSync: true,
-        state: { focusContribution: mode !== "empty" },
-      })
+      prepared = await prepareReplacement(
+        state.records.config[0]!.dataSetId,
+        pendingSession.origin === "import",
+      )
+      if (!prepared) return
+      // Lock acquisition and the recovery check are asynchronous. A newer
+      // hash navigation takes precedence over the default landing page.
+      if (window.location.hash === startHash && startHash !== "#" + route)
+        await navigate(route, {
+          flushSync: true,
+          state: { focusContribution: mode !== "empty" },
+        })
       setPendingSession({ ...pendingSession, state })
-      confirmPendingSession()
+      prepared.writer.activate()
+      confirmPendingSession(prepared.drafts)
       setTitle("")
       setAuthor("")
-    } catch {
+    } catch (e) {
       setError(
-        "De huidige sessie kon niet als herstelpunt worden bewaard. Download eerst een JSON-back-up; de actieve gegevensset is niet vervangen.",
+        e instanceof WriterConflict
+          ? useAppStore.getState().session
+            ? e.message
+            : "Dit bestand is open in een ander tabblad. Kies Annuleren en daarna Herstellen om de laatste lokale versie over te nemen zodra dat tabblad gesloten is."
+          : "De huidige sessie kon niet als herstelpunt worden bewaard. Download eerst een JSON-back-up. De actieve gegevensset is niet vervangen.",
       )
     } finally {
+      prepared?.writer.cancel()
       setBusy(false)
     }
   }

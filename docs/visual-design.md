@@ -883,3 +883,11 @@ Algemeen onderscheidt persoonlijke identiteit, gedeelde werkruimte en standaardp
 De projectfiche en het eigenschappenpaneel delen dezelfde invoer. Eerst komen de vaste gegevens, vervolgens de zichtbare aanvullende en eigen velden in de gekozen volgorde. Als er geen aanvullende velden zichtbaar zijn, valt het tweede onderdeel weg. De korte invoer in de structuur blijft behouden.
 
 In Instellingen heeft elk projectveld een rij. Je versleept de greep links van de naam of gebruikt de pijlen. Op een smal scherm staat de tekst naast elk selectievakje. Klikken op een onderstreept type opent een editor. Bij Fase, Site, Locatie en Afdeling accepteert die ook een kolom uit Excel. Overlegtype blijft onder Keuzelijsten. Zie [Objecten en velden](objecten-en-velden.md).
+
+## Bestandsmenu en kladversies
+
+Via **OLV** zie je de bestandsnaam, de toestand van de lokale opslag, het tijdstip van de laatste JSON-download in deze sessie en eventuele kladversies. De stip op OLV volgt de lokale opslag. De bestaande markering bij de downloadknop blijft de nood aan een JSON-back-up aangeven. In het mobiele projectjournaal staat deze oranje markering op OLV. Een opslagfout krijgt daar voorrang.
+
+**Herstellen** toont bij meerdere lokale bestanden een keuzelijst. De beginpagina behoudt de drie bestaande acties. Is hetzelfde bestand elders actief, sluit dan eerst dat tabblad en kies **Bewerking overnemen**. De app leest de nieuwste lokale versie opnieuw.
+
+**Klad · lokaal** betekent dat de bijdrage bij het topic of het agendapunt terugkomt. Pas na verzending verschijnt ze in het journaal en de JSON. Bij een opslagfout blijven de waarschuwing en **Opnieuw proberen** zichtbaar. Download dan de bevestigde gegevens en kopieer nog niet verzonden tekst apart.

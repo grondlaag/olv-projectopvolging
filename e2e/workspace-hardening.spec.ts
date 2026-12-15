@@ -220,6 +220,7 @@ test("mobiele werkbalk houdt zoeken, filters en actorbeheer bereikbaar", async (
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await chooser3.setFiles(resolve("src/tests/fixtures/json/small-valid.json"))
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
+  await expect(dialog).toBeHidden()
   await page.evaluate(() => {
     window.location.hash = "#/actions"
   })

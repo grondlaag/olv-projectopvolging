@@ -529,7 +529,7 @@
   }
   .app-shell:has(.project-dossier-header)
     .workspace-bar:has(.save-grid.dirty)
-    .olv-file:after {
+    .olv-file:not([data-local="failed"]):after {
     content: "";
     position: absolute;
     right: -3px;

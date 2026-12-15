@@ -245,3 +245,27 @@
     min-height: 36px;
   }
 }
+.workspace-bar .olv-file[data-local] {
+  position: relative;
+}
+.workspace-bar .olv-file[data-local]::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #827762;
+}
+.workspace-bar .olv-file[data-local="saved"]::after {
+  background: #287452;
+}
+.workspace-bar .olv-file[data-local="failed"]::after {
+  background: #aa3125;
+}
+.file-menu :is(small, strong) {
+  display: block;
+  overflow-wrap: anywhere;
+}

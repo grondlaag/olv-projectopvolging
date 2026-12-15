@@ -335,3 +335,15 @@ De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties
 ## Projectvelden
 
 `src/tests/project-fields.test.ts` controleert standaardgedrag, beschermde kernvelden, onafhankelijke zichtbaarheid, vereiste velden, validatie van geplakte reeksen, archivering en heropening met behoud van veld-ID's en volgorde. `e2e/project-fields.spec.ts` gebruikt een synthetisch bestand. De test wijzigt opties en volgorde, controleert het smalle scherm en de kolomkeuze, wijzigt een waarde in het eigenschappenpaneel en in Portfolio en heropent de download.
+
+## Herstel en tabbladen
+
+Voer `npx playwright test session-reliability journal-camera` uit voor een gerichte controle met synthetische gegevens.
+
+- Herlaad twintigmaal onmiddellijk na een zichtbare bijdrage. Controleer de laatste regel na elke herstart en vergelijk alle twintig regels met de JSON.
+- Herstel een kladactie met deadline op 390 px en een overlegbijdrage met foto. Verstuur eenmaal en controleer dat het klad verdwijnt.
+- Probeer dezelfde gegevensset via een hernoemde JSON en via herstel in een tweede tabblad. Schrijf daarna nog iets in het eerste tabblad. Sluit dit en neem de bewerking over. Controleer de nieuwste tekst en het klad.
+- Gebruik ook twee verschillende gegevenssets met dezelfde bestandsnaam en een export naar een schoon browserprofiel.
+- Simuleer een volle opslag en ontbrekende Web Locks. Controleer de waarschuwing, de download en bij herstelbare fouten de herhaling van de schrijfactie.
+
+De test in `session-persistence-errors.test.tsx` laat twee schrijfacties apart afronden. De eerste voltooiing mag de tweede nooit als bewaard aanduiden.

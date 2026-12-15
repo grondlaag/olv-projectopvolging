@@ -1,12 +1,17 @@
 import { rememberedActor } from "../../app/state/local-actor"
 import { InspectorDock } from "./inspector-dock"
-import { downloadRecoveryCopy } from "../../app/providers/session-persistence"
+import {
+  downloadRecoveryCopy,
+  forgetSession,
+  resumeSession,
+  sessionSnapshotRepository as repo,
+} from "../../app/providers/session-persistence"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { LoadingState } from "./feedback-state"
 import { WorkspaceSlot } from "./workspace-slot"
 import { Suspense, useEffect, useState } from "react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
-import { restoreDataSession } from "../../application/services"
+import { WriterConflict } from "../../app/providers/writer-lock"
 import { useAppStore } from "../../app/state/app-store"
 import { recordRecentWorkspaceLink } from "../../app/preferences/workspace-preferences"
 import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
@@ -26,21 +31,27 @@ export function AppShell() {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   useDialogFocusManagement()
   const location = useLocation()
-  const dirty = useAppStore((state) => state.dirty)
+
   const persistenceError = useAppStore((state) => state.persistenceError)
   const session = useAppStore((state) => state.session)
   const recoveryCandidate = useAppStore((state) => state.recoveryCandidate)
-  const restoreSnapshot = useAppStore((state) => state.restoreSnapshot)
+  const [copies, setCopies] = useState<Awaited<ReturnType<typeof repo.list>>>(
+    [],
+  )
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<Error>()
+  const selected = recoveryCandidate?.records.config[0]?.dataSetId
 
   useEffect(() => {
     function warnBeforeUnload(event: BeforeUnloadEvent) {
-      if (!dirty) return
+      const { dirty, localState } = useAppStore.getState()
+      if (!dirty && localState !== "pending" && localState !== "failed") return
       event.preventDefault()
       event.returnValue = ""
     }
     window.addEventListener("beforeunload", warnBeforeUnload)
     return () => window.removeEventListener("beforeunload", warnBeforeUnload)
-  }, [dirty])
+  }, [])
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" })
@@ -71,22 +82,50 @@ export function AppShell() {
     (actor) => actor.id === actorId && actor.active && actor.audit.active,
   )
 
-  function restore() {
-    if (!recoveryCandidate) return
-    try {
-      const recovered = restoreDataSession(recoveryCandidate)
-      restoreSnapshot(recoveryCandidate, recovered)
-      setPreview(false)
-      if (
-        /^\/(projects|meetings)\//.test(location.pathname) &&
-        !workspaceLinkForPath(recovered.state, location.pathname)
+  async function recover(
+    action: "list" | "select" | "restore" | "remove",
+    id: string | undefined = selected,
+  ) {
+    if (!recoveryCandidate || !id || busy) return
+    if (
+      action === "remove" &&
+      !window.confirm(
+        "Deze lokale herstelkopie en de bijbehorende kladversies verwijderen? Dit kan niet ongedaan worden gemaakt. Je gedownloade bestanden blijven bestaan.",
       )
-        navigate("/dashboard", { replace: true })
+    )
+      return
+    setProblem(undefined)
+    setBusy(true)
+    setPreview(true)
+    try {
+      if (action === "restore") {
+        const recovered = await resumeSession(recoveryCandidate)
+        setPreview(false)
+        if (
+          /^\/(projects|meetings)\//.test(location.pathname) &&
+          !workspaceLinkForPath(recovered.state, location.pathname)
+        )
+          navigate("/dashboard", { replace: true })
+        return
+      }
+      if (action === "remove")
+        await forgetSession(id, recoveryCandidate.savedAt)
+      const list = await repo.list()
+      setCopies(list)
+      const target = action === "remove" ? list[0]?.id : id
+      const snapshot = target ? await repo.forDataset(target) : undefined
+      if (!snapshot && action !== "remove")
+        throw Error(
+          "Deze kopie is niet meer beschikbaar. Herlaad om de andere bestanden te zien.",
+        )
+      useAppStore.setState({ recoveryCandidate: snapshot })
+      setPreview(!!snapshot)
     } catch (error) {
-      useAppStore.setState({
-        persistenceError:
-          error instanceof Error ? error.message : "Sessieherstel mislukt.",
-      })
+      setProblem(
+        error instanceof Error ? error : Error("Sessieherstel mislukt."),
+      )
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -105,6 +144,14 @@ export function AppShell() {
           {persistenceError && (
             <p className="session-recovery" role="alert">
               {persistenceError}
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  useAppStore.setState({ session: { ...session } })
+                }
+              >
+                Opnieuw proberen
+              </Button>
             </p>
           )}
           <div className="app-shell__body">
@@ -147,7 +194,23 @@ export function AppShell() {
             {preview && recoveryCandidate ? (
               <div className="start-screen__recovery">
                 <h1>Sessie herstellen</h1>
-                <strong>{recoveryCandidate.fileName}</strong>
+                {copies.length > 1 ? (
+                  <select
+                    aria-label="Lokaal bestand"
+                    disabled={busy}
+                    value={selected}
+                    onChange={(e) => void recover("select", e.target.value)}
+                  >
+                    {copies.map((copy) => (
+                      <option key={copy.id} value={copy.id}>
+                        {copy.label} · {copy.fileName} ·{" "}
+                        {new Date(copy.savedAt).toLocaleString("nl-BE")}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <strong>{recoveryCandidate.fileName}</strong>
+                )}
                 <p>
                   Lokaal bewaard ·{" "}
                   {new Date(recoveryCandidate.savedAt).toLocaleString("nl-BE")}
@@ -156,12 +219,31 @@ export function AppShell() {
                 {recoveryCandidate.dirty && (
                   <p>Bevat wijzigingen sinds de laatste download.</p>
                 )}
+                {problem && <p role="alert">{problem.message}</p>}
                 <div className="start-screen__actions">
-                  <Button variant="secondary" onClick={() => setPreview(false)}>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => setPreview(false)}
+                  >
                     Terug
                   </Button>
-                  <Button onClick={restore}>Sessie herstellen</Button>
+                  <Button
+                    disabled={busy}
+                    onClick={() => void recover("restore")}
+                  >
+                    {problem instanceof WriterConflict
+                      ? "Bewerking overnemen"
+                      : "Sessie herstellen"}
+                  </Button>
                 </div>
+                <Button
+                  variant="tertiary"
+                  disabled={busy}
+                  onClick={() => void recover("remove")}
+                >
+                  Lokale kopie verwijderen
+                </Button>
               </div>
             ) : (
               <div className="start-screen__actions">
@@ -174,7 +256,7 @@ export function AppShell() {
                 <Button
                   disabled={!recoveryCandidate}
                   variant={recoveryCandidate ? "primary" : "secondary"}
-                  onClick={() => setPreview(true)}
+                  onClick={() => void recover("list")}
                 >
                   Herstellen
                 </Button>

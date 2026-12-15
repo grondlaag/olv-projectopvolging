@@ -1,3 +1,8 @@
+import {
+  draftKey,
+  emptyDraft,
+  type JournalDraft,
+} from "../../application/services/journal-draft"
 import { useRef, useState, type KeyboardEvent } from "react"
 import type {
   JournalEntryType,
@@ -401,12 +406,27 @@ export function TopicComposer({
   agendaItemId?: UUID
 }) {
   const extended = !!(project || agendaItemId)
-  const [photo, setPhoto] = useState("")
-  const [doc, setDoc] = useState(false)
-  const [reference, setReference] = useState("")
+  const key = draftKey(topic.topic.id, agendaItemId)
+  const draft = useAppStore((s) => s.drafts[key] ?? emptyDraft)
+  const { value, type, doc, reference, photo } = draft
+  const editDraft = useAppStore((s) => s.editDraft)
+  const patch = (data: Partial<JournalDraft>) => editDraft(key, data)
+  const setValue = (value: string) => patch({ value })
+  const chooseType = (type: JournalEntryType, doc = false) => {
+    editDraft(key, {
+      ...emptyDraft,
+      type,
+      doc,
+      value,
+      photo,
+      reference,
+      actor: type === "action" ? (topic.topic.ownerActorId ?? "") : "",
+      deadline: "",
+      priority: topic.topic.priority ?? "Normaal",
+      current: false,
+    })
+  }
   const options = useRef<HTMLDivElement>(null)
-  const [value, setValue] = useState("")
-  const [type, setType] = useState<JournalEntryType>("update")
   const [typeMenuOpen, setTypeMenuOpen] = useState(false)
   const [mentionMenuOpen, setMentionMenuOpen] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -492,22 +512,13 @@ export function TopicComposer({
             current: !!options.current?.querySelector("input:checked"),
           },
         )
-        replaceDomainState(next)
-        setPhoto("")
-        setReference("")
-        setDoc(false)
+        replaceDomainState(next, key)
       } else {
         const result = value.startsWith("/")
           ? journalService.executeComposer(state, topic.topic.id, value)
           : journalService.addEntry(state, topic.topic.id, type, value)
-        replaceDomainState(result.state)
+        replaceDomainState(result.state, key)
       }
-      const current = options.current?.querySelector<HTMLInputElement>(
-        "input[name=current]",
-      )
-      if (current) current.checked = false
-      setValue("")
-      setType("update")
       setPreview(false)
       setMentionMenuOpen(false)
       onMutation("Bijdrage toegevoegd")
@@ -535,11 +546,8 @@ export function TopicComposer({
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (extended && event.key === "Escape") {
       if ((!value && !photo && !reference) || confirm("Concept verwijderen?")) {
-        setPhoto("")
-        setValue("")
-        setType("update")
-        setDoc(false)
-        setReference("")
+        editDraft(key, null)
+        setPreview(false)
         setMentionMenuOpen(false)
         setTypeMenuOpen(false)
         textareaRef.current?.blur()
@@ -605,7 +613,7 @@ export function TopicComposer({
     const actor = actors.find((a) => a.displayName === displayName)
     const owner =
       options.current?.querySelector<HTMLSelectElement>("select[name=actor]")
-    if (actor && owner) owner.value = actor.id
+    if (actor && owner) patch({ actor: actor.id })
     setMentionMenuOpen(false)
     requestAnimationFrame(() => {
       textareaRef.current?.focus()
@@ -613,10 +621,7 @@ export function TopicComposer({
     })
   }
   return (
-    <div
-      className="journal-composer"
-      data-draft={!!(value || photo || reference || doc || type !== "update")}
-    >
+    <div className="journal-composer" data-draft={draft !== emptyDraft}>
       <textarea
         ref={textareaRef}
         rows={Math.min(
@@ -635,8 +640,7 @@ export function TopicComposer({
         onChange={(event) => {
           const nextValue = event.target.value
           if (extended && /^\/[abvd] $/.test(nextValue)) {
-            setDoc(nextValue === "/d ")
-            setType(
+            chooseType(
               nextValue === "/a "
                 ? "action"
                 : nextValue === "/b "
@@ -644,6 +648,7 @@ export function TopicComposer({
                   : nextValue === "/v "
                     ? "decision_request"
                     : "update",
+              nextValue === "/d ",
             )
             setValue("")
             return
@@ -674,8 +679,7 @@ export function TopicComposer({
                   role="menuitem"
                   key={value}
                   onClick={() => {
-                    setDoc(false)
-                    setType(value as JournalEntryType)
+                    chooseType(value as JournalEntryType)
                     textareaRef.current?.focus()
                     setTypeMenuOpen(false)
                   }}
@@ -688,8 +692,7 @@ export function TopicComposer({
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    setDoc(true)
-                    setType("update")
+                    chooseType("update", true)
                     setTypeMenuOpen(false)
                     textareaRef.current?.focus()
                   }}
@@ -700,7 +703,7 @@ export function TopicComposer({
             </div>
           ) : null}
         </div>
-        {extended && <Camera photo={photo} set={setPhoto} />}
+        {extended && <Camera photo={photo} set={(photo) => patch({ photo })} />}
         <button
           type="button"
           onClick={openMentions}
@@ -745,7 +748,7 @@ export function TopicComposer({
               aria-label="Bestandsverwijzing"
               placeholder="URL of bestandspad"
               value={reference}
-              onChange={(e) => setReference(e.target.value)}
+              onChange={(e) => patch({ reference: e.target.value })}
             />
           ) : (
             <>
@@ -758,9 +761,13 @@ export function TopicComposer({
                       : "Gevraagd aan"}{" "}
                   <select
                     name="actor"
-                    defaultValue={
-                      type === "action" ? (topic.topic.ownerActorId ?? "") : ""
+                    value={
+                      draft.actor ??
+                      (type === "action"
+                        ? (topic.topic.ownerActorId ?? "")
+                        : "")
                     }
+                    onChange={(e) => patch({ actor: e.target.value })}
                   >
                     <option value="">
                       {type === "decision_request"
@@ -777,13 +784,23 @@ export function TopicComposer({
               )}
               {(type === "action" || type === "decision_request") && (
                 <label>
-                  Tegen <input type="date" name="deadline" />
+                  Tegen{" "}
+                  <input
+                    type="date"
+                    name="deadline"
+                    value={draft.deadline ?? ""}
+                    onChange={(e) => patch({ deadline: e.target.value })}
+                  />
                 </label>
               )}
               {type === "action" && (
                 <label>
                   Prioriteit{" "}
-                  <select name="priority" defaultValue={topic.topic.priority}>
+                  <select
+                    name="priority"
+                    value={draft.priority ?? topic.topic.priority ?? "Normaal"}
+                    onChange={(e) => patch({ priority: e.target.value })}
+                  >
                     {priorities.map((p) => (
                       <option key={p}>{p}</option>
                     ))}
@@ -792,8 +809,13 @@ export function TopicComposer({
               )}
               {type === "update" && project === topic.topic.id && (
                 <label>
-                  <input type="checkbox" name="current" /> Actuele stand
-                  bijwerken
+                  <input
+                    type="checkbox"
+                    name="current"
+                    checked={!!draft.current}
+                    onChange={(e) => patch({ current: e.target.checked })}
+                  />{" "}
+                  Actuele stand bijwerken
                 </label>
               )}
             </>
@@ -857,6 +879,7 @@ export function TopicComposer({
         >
           {preview ? "Schrijven" : "Voorbeeld"}
         </button>
+        {(value || photo || reference) && <DraftStatus />}
       </div>
       {preview ? (
         <div
@@ -903,5 +926,21 @@ export function TopicComposer({
         </div>
       ) : null}
     </div>
+  )
+}
+
+function DraftStatus() {
+  const status = useAppStore((s) => s.localState)
+  return (
+    <small
+      className="composer-draft"
+      title="Kladversie in deze browser. Komt pas na verzending in je journaal en JSON."
+    >
+      {status === "failed"
+        ? "Klad · niet bewaard"
+        : status === "saved"
+          ? "Klad · lokaal"
+          : "Klad"}
+    </small>
   )
 }

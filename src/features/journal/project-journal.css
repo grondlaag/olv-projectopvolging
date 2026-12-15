@@ -941,3 +941,10 @@
     transition: none;
   }
 }
+.composer-draft {
+  align-self: center;
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}

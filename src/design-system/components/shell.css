@@ -896,3 +896,17 @@
     flex-direction: column;
   }
 }
+.start-screen__recovery select {
+  max-width: 100%;
+  width: 100%;
+}
+.start-screen__recovery [role="alert"] {
+  color: var(--color-ink);
+  padding: 0.6rem;
+  background: var(--color-warning-soft);
+}
+.start-screen__recovery > .button {
+  margin-top: 0.75rem;
+  width: 100%;
+  font-size: 0.8rem;
+}

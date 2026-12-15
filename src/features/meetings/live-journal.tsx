@@ -168,8 +168,8 @@ export function MeetingNavigator({
     return () => points?.forEach((el) => (el.hidden = false))
   }, [active, focus, agenda])
   const hasAgenda = agenda.length > 0
-  const [dirty, setDirty] = useState(false)
-  const { blocker } = useUnsavedFormGuard(dirty)
+  const [dirty, setDirty] = useState<"draft" | "edit" | undefined>()
+  const { blocker } = useUnsavedFormGuard(!!dirty)
   const jump = (index: number) => {
     const item = agenda[index]
     if (!item) return
@@ -206,8 +206,13 @@ export function MeetingNavigator({
     }
     const check = () =>
       setDirty(
-        !!root.querySelector('[data-draft="true"],.journal-entry textarea'),
+        root.querySelector(".journal-entry textarea")
+          ? "edit"
+          : root.querySelector('[data-draft="true"]')
+            ? "draft"
+            : undefined,
       )
+    check()
     const observer = new MutationObserver(check)
     observer.observe(root, {
       childList: true,
@@ -241,7 +246,7 @@ export function MeetingNavigator({
   if (!agenda.length) return null
   return (
     <>
-      <UnsavedFormDialog blocker={blocker} />
+      <UnsavedFormDialog blocker={blocker} journalDraft={dirty === "draft"} />
       <div className="live-navigation" ref={nav}>
         <button
           type="button"

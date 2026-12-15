@@ -37,8 +37,28 @@ Een kernveld geeft een object een herkenbare naam, bepaalt waar het hoort of stu
 
 ## Wat kun je wijzigen?
 
-Kernvelden liggen vast. Open **Aanvullende velden** voor bestaande gegevens die je bij de snelle invoer meestal kunt overslaan, zoals site, afdeling en coördinator. Sommige aanvullende velden hebben een standaardwaarde of worden in een specifieke stap gevraagd. **Systeemgegevens** beschrijft de technische identificatie en historiek.
+Kernvelden liggen vast. Bij **Groepen, Projecten, Topics, Acties, Actoren en Overleg** kun je eigen velden toevoegen. Een nieuw groepsveld geldt op alle niveaus. Een waarde wordt per groep ingevuld en wordt niet doorgegeven aan onderliggende groepen of projecten. Bestaande velden met beperkter bereik blijven behouden. Een administratieve code met voorloopnullen maak je als tekstveld aan.
 
-Bij **Groepen, Projecten, Topics, Acties, Actoren en Overleg** kun je eigen velden toevoegen. Een nieuw groepsveld geldt op alle niveaus. Een waarde wordt per groep ingevuld en wordt niet doorgegeven aan onderliggende groepen of projecten. Bestaande velden met beperkter bereik blijven behouden. Een administratieve code met voorloopnullen maak je als tekstveld aan.
+## Projecten configureren
 
-De indeling in Instellingen beschrijft welke invoer nodig is. De uitgebreide bewerkformulieren en de opslag van bestaande velden blijven behouden. De app zet aanvullende velden niet automatisch om in eigen velden.
+Kies **Instellingen → Objecten en velden → Projecten**. De tabel onder de vier kernvelden bevat twaalf ingebouwde projectvelden en je eigen velden. Je kunt meerdere instellingen achter elkaar wijzigen. Vinkjes en verplaatsingen werken meteen in de sessie. Gebruik **JSON opslaan** om ze mee te nemen naar een ander toestel.
+
+| Instelling | Effect |
+| --- | --- |
+| Fiche | Toont het veld in de projectfiche en in het eigenschappenpaneel. Je kunt een veld verbergen zonder de waarden te wissen. |
+| Verplicht | Maakt het veld zichtbaar en controleert het bij het opslaan van de fiche. Vink eerst Verplicht uit om het veld te verbergen. |
+| Portfolio | Maakt het veld beschikbaar bij Kolommen en bij de bijbehorende filters. De gebruiker kiest in Portfolio welke kolommen in een weergave staan. |
+| Volgorde | Versleep de veldnaam of gebruik de pijlen. De volgorde geldt voor de fiche en het paneel. Elke portfolioweergave houdt zijn eigen kolomvolgorde. |
+
+**Voorbeeld.** Klik in de rij Site op het onderstreepte type. Plak de sitenamen uit één Excelkolom, één per regel. Met **Alleen waarden uit de lijst** kies je voortaan uit de lijst. Laat het vinkje uit om ook vrije invoer toe te laten. Kies **Keuzes opslaan**. Een bestaande site die niet op de lijst staat, blijft behouden. Wis een regel om een keuze te archiveren. Open **Gearchiveerde keuzes** om ze terug te zetten en sla opnieuw op.
+
+| Projectvelden | Mogelijkheden |
+| --- | --- |
+| Fase, Site, Locatie en Afdeling | Tekst, suggesties of een vaste keuzelijst. Keuzes zijn per veld instelbaar. |
+| Beschrijving, Coördinator, Startdatum, Geplande einddatum, Werkelijke einddatum, Voortgang, Omvang en Documenten | Het type blijft gekoppeld aan de functie in de app. Je kunt zichtbaarheid, verplichting, volgorde en beschikbaarheid in Portfolio wijzigen. |
+| Eigen velden | Tekst, getal, datum, ja/nee of keuzelijst. Klik op het type om naam, type en instellingen te bewerken of om het veld te archiveren. Gebruikte types en gebruikte eigen keuzewaarden blijven beschermd. |
+| Planningsstatus en actuele stand | Worden beheerd via de planning en het journaal. |
+
+Bij snelle aanmaak in de structuur volstaat de projectnaam. Een volledig formulier controleert ook verplichte projectvelden. Portfolio controleert bij bewerken en plakken alleen de gewijzigde velden op verplichting. Als één wijziging in een geplakt bereik ongeldig is, wordt het hele bereik geweigerd.
+
+De instelling voor zichtbaarheid regelt het invoerscherm en de kolomkeuze. Ze verleent geen toegangsrechten. De gegevens blijven in het bestand staan en kunnen elders gebruikt worden, bijvoorbeeld in Planning. Voor een team dat een bestand deelt, is het belangrijk dat iedereen de bijgewerkte versie van de app gebruikt.

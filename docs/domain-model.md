@@ -621,3 +621,7 @@ weergave-ID. Begrotingscode is een administratief tekstveld, geen BudgetRecord.
 Definities zijn entiteitsgebonden; hernoemen behoudt IDs, archiveren behoudt
 waarden en gebruikte types/keuzes zijn beschermd. Verplichting geldt bij
 expliciete invoer, zonder oude dossiers bij import ongeldig te maken. Zie ADR-021.
+
+## Invoerregels voor projecten
+
+De [projectvelden](objecten-en-velden.md) delen de definities in de projectfiche, het eigenschappenpaneel en Portfolio. Projectnaam, projectcode, groep en status zijn beschermd. Aanvullende invoerregels gelden bij het bewerken en veroorzaken geen verplichte migratie van eerdere projecten. De keuze tussen vrije invoer, suggesties of een vaste lijst geldt voor fase, site, locatie en afdeling. De waarde in een project blijft een tekst. Zie [ADR 032](decisions/ADR-032-projectvelden.md).

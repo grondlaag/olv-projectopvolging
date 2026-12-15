@@ -295,7 +295,7 @@ function ChoiceForm({
         }
       : {
           listKey: (initialListKey ??
-            "project-phase") as ChoiceSettingsValues["listKey"],
+            "meeting-type") as ChoiceSettingsValues["listKey"],
           valueKey: "",
           label: "",
           active: true,
@@ -782,8 +782,8 @@ export function SettingsPage() {
                 </Button>
               </div>
               <p className="settings-hint">
-                Wijzigingen bepalen de suggesties voor nieuwe invoer. Bestaande
-                waarden blijven behouden.
+                De keuzelijsten van projecten beheer je bij Objecten en velden →
+                Projecten.
               </p>
               <div className="settings-choice-groups">
                 {configurableChoiceLists.map((definition) => {
@@ -796,7 +796,7 @@ export function SettingsPage() {
                         <h3>
                           {definition.key === "meeting-type"
                             ? "Overleg"
-                            : "Project"}{" "}
+                            : "Budget"}{" "}
                           · {definition.label}
                         </h3>
                         <Button

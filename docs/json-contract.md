@@ -312,3 +312,14 @@ Nieuwe bestanden starten zonder actoren en zonder suggesties in choiceLists. Bes
 Het optionele object `config[0].workspace` bevat vier tekstvelden. Lege waarden zijn toegestaan. De velden `name`, `organization` en `description` hebben een maximale lengte van respectievelijk 100, 120 en 500 tekens. De basisnaam `filePrefix` mag maximaal 80 tekens bevatten, met letters, cijfers, spaties, underscores en koppeltekens. De app voegt datum, tijd en extensie toe. Een lege basisnaam gebruikt `OLV_Projectopvolging`.
 
 Het vroegere veld `currentActorId` blijft leesbaar voor oudere JSON-bestanden. De app negeert de keuze bij het openen en laat deze weg bij export. De actorrecords en alle historische verwijzingen blijven in het bestand. Zie [ADR 030](decisions/ADR-030-persoonlijke-actor.md).
+
+## Projectvelden in schema 1.3
+
+Het optionele object `config[0].customization.projectFields` bevat twee lijsten.
+
+- `order` is de volgorde van de projectfiche. Elk element is een ingebouwde projectveldsleutel of de UUID van een eigen projectveld. Geen dubbele sleutels. Nieuwe velden die nog geen plaats hebben volgen achteraan.
+- `rules` bevat maximaal één regel per ingebouwde sleutel met de booleans `showInDetail`, `required`, `availableInPortfolio` en `strict`. Ondersteunde sleutels zijn `description`, `phase`, `coordinatorActorId`, `site`, `location`, `department`, `startDate`, `plannedEndDate`, `actualEndDate`, `progressPercent`, `size` en `documentsUrl`. Een verplicht veld is zichtbaar. Zonder regel is een ingebouwd veld zichtbaar en beschikbaar, optioneel en vrij van een nieuwe lijstbeperking.
+
+De opties staan in de bestaande collectie `choiceLists`. Alleen `phase` (lijstsleutel `project-phase`), `site`, `location` en `department` kunnen een vaste lijst krijgen. Met `strict` is minstens één actieve keuze vereist. Een bestaande afwijkende tekst mag ongewijzigd blijven. Eigen velden behouden hun definitie in `customization.fields`.
+
+Een bestand zonder deze uitbreiding krijgt geen extra sleutels door het openen. Oudere builds met een strikt configuratieschema kunnen een bestand met `projectFields` weigeren. Werk alle clients bij voor je de configuratie deelt.

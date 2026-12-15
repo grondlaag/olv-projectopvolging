@@ -1,3 +1,7 @@
+import {
+  projectFields,
+  portfolioFieldLabels,
+} from "../../application/services/project-fields"
 import { groupsOf, groupParent } from "../../application/services/group-tree"
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
 import { PortfolioGrid } from "./portfolio-grid"
@@ -5,8 +9,6 @@ import { readLayout, layoutKey } from "./grid-layout"
 import { sortAndFilterRows } from "../../application/queries/custom-portfolio-query"
 import {
   customization,
-  fieldsFor,
-  portfolioColumns,
   selectPortfolioView,
 } from "../../application/services/customization-service"
 import { emptyPortfolioView, PortfolioViewControls } from "./portfolio-views"
@@ -111,7 +113,33 @@ export function PortfolioPage() {
 
 function PortfolioWorkspace() {
   const session = useAppStore((state) => state.session)
-  const filters = useAppStore((state) => state.portfolioFilters)
+  const storedFilters = useAppStore((state) => state.portfolioFilters)
+  const definitions = useMemo(
+    () => (session ? projectFields(session.state.records) : []),
+    [session],
+  )
+  const customFields = useMemo(
+    () => definitions.flatMap((f) => (f.custom ? [f.custom] : [])),
+    [definitions],
+  )
+  const columnLabels = useMemo(
+    () => portfolioFieldLabels(definitions),
+    [definitions],
+  )
+  const filters = useMemo(() => {
+    const active = { ...storedFilters }
+    for (const key of [
+      "phase",
+      "site",
+      "location",
+      "department",
+      "coordinatorActorId",
+    ] as const) {
+      if (!columnLabels.has(key === "coordinatorActorId" ? "coordinator" : key))
+        active[key] = ""
+    }
+    return active
+  }, [storedFilters, columnLabels])
   const setFilters = useAppStore((state) => state.setPortfolioFilters)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const [searchParameters, setSearchParameters] = useSearchParams()
@@ -163,16 +191,6 @@ function PortfolioWorkspace() {
       setFilters(filtersFromParameters(new URLSearchParams(parameterString)))
     firstLoad.current = false
   }, [parameterString, setFilters, initialView, setSearchParameters])
-  const customFields = useMemo(
-    () => (session ? fieldsFor(session.state.records, "projects") : []),
-    [session],
-  )
-  const columnLabels = new Map([
-    ...Object.entries(portfolioColumns),
-    ...customFields
-      .filter((f) => !f.archived && f.availableInPortfolio)
-      .map((f) => [`custom:${f.id}`, f.name] as [string, string]),
-  ])
   const rows = useMemo(
     () =>
       session ? buildPortfolioRows(session.state, todayAsLocalDate()) : [],
@@ -203,10 +221,10 @@ function PortfolioWorkspace() {
               }),
           { ...filters, chapterId: "", search: deferredSearch },
         ),
-        view,
+        columnLabels.has(view.sortBy) ? view : { ...view, sortBy: "project" },
         customFields,
       ),
-    [deferredSearch, filters, rows, view, customFields, groups],
+    [deferredSearch, filters, rows, view, customFields, groups, columnLabels],
   )
   const currentActorId = session?.state.records.config[0]?.currentActorId
   const activeFilterEntries = useMemo(() => {
@@ -414,6 +432,7 @@ function PortfolioWorkspace() {
       key={view.id}
       settings={(extra: Record<string, string>) => (
         <PortfolioViewControls
+          labels={columnLabels}
           view={{
             ...view,
             filters: {
@@ -436,6 +455,7 @@ function PortfolioWorkspace() {
       view={view}
       setView={setView}
       fields={customFields}
+      definitions={definitions}
       labels={columnLabels}
       inspect={inspectProject}
       filterCount={activeFilters.length}
@@ -456,18 +476,20 @@ function PortfolioWorkspace() {
         actions={
           <div className="filter-panel__presets" aria-label="Snelle selecties">
             <span>Snelle selecties</span>
-            <Button
-              variant="tertiary"
-              disabled={!currentActorId}
-              onClick={() =>
-                updateFilters({
-                  ...defaultPortfolioFilters,
-                  coordinatorActorId: currentActorId ?? "",
-                })
-              }
-            >
-              Mijn projecten
-            </Button>
+            {columnLabels.has("coordinator") && (
+              <Button
+                variant="tertiary"
+                disabled={!currentActorId}
+                onClick={() =>
+                  updateFilters({
+                    ...defaultPortfolioFilters,
+                    coordinatorActorId: currentActorId ?? "",
+                  })
+                }
+              >
+                Mijn projecten
+              </Button>
+            )}
             <Button
               variant="tertiary"
               onClick={() => updateFilters(defaultPortfolioFilters)}
@@ -510,53 +532,63 @@ function PortfolioWorkspace() {
           }))}
           onChange={(status) => updateFilters({ status })}
         />
-        <FilterSelect
-          label="Fase"
-          value={filters.phase}
-          options={filterOptions.phases.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(phase) => updateFilters({ phase })}
-        />
-        <FilterSelect
-          label="Site"
-          value={filters.site}
-          options={filterOptions.sites.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(site) => updateFilters({ site })}
-        />
-        <FilterSelect
-          label="Locatie"
-          value={filters.location}
-          options={filterOptions.locations.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(location) => updateFilters({ location })}
-        />
-        <FilterSelect
-          label="Afdeling"
-          value={filters.department}
-          options={filterOptions.departments.map((value) => ({
-            value,
-            label: value,
-          }))}
-          onChange={(department) => updateFilters({ department })}
-        />
-        <FilterSelect
-          label="Projectcoördinator"
-          value={filters.coordinatorActorId}
-          options={filterOptions.coordinators.map((item) => ({
-            value: item.id,
-            label: item.displayName,
-          }))}
-          onChange={(coordinatorActorId) =>
-            updateFilters({ coordinatorActorId })
-          }
-        />
+        {columnLabels.has("phase") && (
+          <FilterSelect
+            label="Fase"
+            value={filters.phase}
+            options={filterOptions.phases.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(phase) => updateFilters({ phase })}
+          />
+        )}
+        {columnLabels.has("site") && (
+          <FilterSelect
+            label="Site"
+            value={filters.site}
+            options={filterOptions.sites.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(site) => updateFilters({ site })}
+          />
+        )}
+        {columnLabels.has("location") && (
+          <FilterSelect
+            label="Locatie"
+            value={filters.location}
+            options={filterOptions.locations.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(location) => updateFilters({ location })}
+          />
+        )}
+        {columnLabels.has("department") && (
+          <FilterSelect
+            label="Afdeling"
+            value={filters.department}
+            options={filterOptions.departments.map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(department) => updateFilters({ department })}
+          />
+        )}
+        {columnLabels.has("coordinator") && (
+          <FilterSelect
+            label="Projectcoördinator"
+            value={filters.coordinatorActorId}
+            options={filterOptions.coordinators.map((item) => ({
+              value: item.id,
+              label: item.displayName,
+            }))}
+            onChange={(coordinatorActorId) =>
+              updateFilters({ coordinatorActorId })
+            }
+          />
+        )}
       </FilterPanel>
     </PortfolioGrid>
   )

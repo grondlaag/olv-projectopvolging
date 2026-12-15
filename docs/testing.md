@@ -331,3 +331,7 @@ De productieproef in `e2e/phase7-budget.spec.ts` opent een synthetisch bestand m
 ## Opvolgacties na de agenda
 
 De test in `meeting-journal-flow.test.ts` vergelijkt de volgorde van drie acties voor twee verantwoordelijken in agenda en verslag. Een vierde actie is uitgevinkt. De test controleert de positie van de voortgangsnotitie en de gedeelde inhoud voor pdf en Outlook. De browserproef in `meeting-journal-layout.spec.ts` controleert de plaats onder de agenda en de selectie op verschillende schermbreedtes.
+
+## Projectvelden
+
+`src/tests/project-fields.test.ts` controleert standaardgedrag, beschermde kernvelden, onafhankelijke zichtbaarheid, vereiste velden, validatie van geplakte reeksen, archivering en heropening met behoud van veld-ID's en volgorde. `e2e/project-fields.spec.ts` gebruikt een synthetisch bestand. De test wijzigt opties en volgorde, controleert het smalle scherm en de kolomkeuze, wijzigt een waarde in het eigenschappenpaneel en in Portfolio en heropent de download.

@@ -6,7 +6,6 @@ import {
   customization,
   defaultPortfolioColumns,
   deletePortfolioView,
-  portfolioColumns,
   savePortfolioView,
 } from "../../application/services/customization-service"
 import { Button } from "../../design-system/components"
@@ -26,10 +25,12 @@ export function emptyPortfolioView(): PortfolioView {
 export function PortfolioViewControls({
   view,
   fields,
+  labels,
   onChange,
   onSelect,
 }: {
   view: PortfolioView
+  labels: Map<string, string>
   fields: readonly CustomFieldDefinition[]
   onChange: (view: PortfolioView) => void
   onSelect: (id?: UUID) => void
@@ -39,12 +40,7 @@ export function PortfolioViewControls({
   const [message, setMessage] = useState("")
 
   const data = customization(state.records)
-  const available = Object.entries(portfolioColumns).concat(
-    fields
-      .filter((f) => !f.archived && f.availableInPortfolio)
-      .map((f) => [`custom:${f.id}`, f.name]),
-  )
-  const labels = new Map(available.map(([key, name]) => [key!, name!]))
+  const available = [...labels.entries()]
   function change(next: PortfolioView) {
     onChange(next)
     setMessage("")

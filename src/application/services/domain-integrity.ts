@@ -1,3 +1,4 @@
+import { projectLayoutIssue } from "./project-fields"
 import { validateGroups } from "./group-validation"
 import {
   hasPlanningDependencyCycle,
@@ -78,6 +79,9 @@ export function validateDomainIntegrity(
     )
     return issues
   }
+  const layoutIssue = projectLayoutIssue(records)
+  if (layoutIssue)
+    add("config", "customization.projectFields.invalid", layoutIssue)
   const nestedIds = new Set<string>()
   for (const item of [...settings.fields, ...settings.portfolioViews]) {
     if (nestedIds.has(item.id))

@@ -210,10 +210,10 @@ tr.late .daily-date {
     cursor: pointer;
     padding: 4px;
   }
-  .dossier-meta[data-expanded="false"] label:nth-child(n + 4) {
+  .dossier-meta[data-expanded="false"] .more-properties ~ label {
     display: none;
   }
-  .dossier-meta[data-expanded="true"] label:nth-child(even):nth-child(n + 4) {
+  .dossier-meta[data-expanded="true"] .more-properties + label {
     grid-column: 1;
   }
   .dossier-meta :is(input, select) {

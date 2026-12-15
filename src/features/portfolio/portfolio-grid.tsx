@@ -1,3 +1,4 @@
+import type { ProjectField } from "../../application/services/project-fields"
 import {
   SelectionPanel,
   sharedValue,
@@ -66,6 +67,7 @@ interface Props {
   view: PortfolioView
   setView: (v: PortfolioView) => void
   fields: CustomFieldDefinition[] | readonly CustomFieldDefinition[]
+  definitions: ProjectField[]
   labels: Map<string, string>
   inspect: (id: UUID, snapshot: PortfolioReturn) => void
   filterCount: number
@@ -134,6 +136,7 @@ export function PortfolioGrid({
   view,
   setView,
   fields,
+  definitions,
   labels,
   inspect: openProject,
   filterCount,
@@ -182,14 +185,16 @@ export function PortfolioGrid({
   const [active, setActive] = useState<Cell>()
   const [anchor, setAnchor] = useState<Cell>()
   const [editing, setEditing] = useState<Cell & { value: string }>()
-  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>(
-    () =>
-      back?.filters ??
-      Object.fromEntries(
-        Object.entries(view.filters)
-          .filter(([k]) => k.startsWith("column.") && labels.has(k.slice(7)))
-          .map(([k, v]) => [k.slice(7), v]),
-      ),
+  const [fieldFilter, setFieldFilter] = useState<Record<string, string>>(() =>
+    back?.filters
+      ? Object.fromEntries(
+          Object.entries(back.filters).filter(([k]) => labels.has(k)),
+        )
+      : Object.fromEntries(
+          Object.entries(view.filters)
+            .filter(([k]) => k.startsWith("column.") && labels.has(k.slice(7)))
+            .map(([k, v]) => [k.slice(7), v]),
+        ),
   )
   const [filterKey, setFilterKey] = useState("")
   const [error, setError] = useState("")
@@ -550,6 +555,8 @@ export function PortfolioGrid({
       return state.records.actors
         .filter((a) => a.active)
         .map((a) => [a.id, a.displayName])
+    const configured = definitions.find((f) => f.column === key)
+    if (configured?.strict) return configured.options.map((v) => [v, v])
     const field = fields.find((f) => "custom:" + f.id === key)
     const list =
       key === "status"
@@ -568,6 +575,10 @@ export function PortfolioGrid({
   }
   function input(key: string, cell?: Cell) {
     const opts = options(key)
+    const field = definitions.find((f) => f.column === key)
+    const suggestions =
+      !opts && field?.options.length ? field.options : undefined
+    const listId = "portfolio-options-" + (cell ? "cell" : "bulk")
     const props = {
       "aria-label": "Wijzig " + title(key),
       value: cell ? editing!.value : bulk,
@@ -599,6 +610,14 @@ export function PortfolioGrid({
             </option>
           )
         )}
+        {cell &&
+          field?.strict &&
+          props.value &&
+          !opts.some(([v]) => v === props.value) && (
+            <option value={props.value}>
+              {props.value} (bestaande waarde)
+            </option>
+          )}
         {opts.map(([v, label]) => (
           <option value={v} key={v}>
             {label}
@@ -606,16 +625,26 @@ export function PortfolioGrid({
         ))}
       </select>
     ) : (
-      <input
-        {...props}
-        ref={ref}
-        type={
-          key.endsWith("Date") ||
-          fields.some((f) => "custom:" + f.id === key && f.type === "date")
-            ? "date"
-            : "text"
-        }
-      />
+      <>
+        <input
+          list={suggestions ? listId : undefined}
+          {...props}
+          ref={ref}
+          type={
+            key.endsWith("Date") ||
+            fields.some((f) => "custom:" + f.id === key && f.type === "date")
+              ? "date"
+              : "text"
+          }
+        />
+        {suggestions && (
+          <datalist id={listId}>
+            {suggestions.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+        )}
+      </>
     )
   }
   function copy() {
@@ -1253,7 +1282,9 @@ export function PortfolioGrid({
                     <button onClick={() => inspect(p.id)}>
                       <b>{p.code}</b> {p.title}
                     </button>
-                    <small>{coordinator?.displayName ?? "—"}</small>
+                    {labels.has("coordinator") && (
+                      <small>{coordinator?.displayName ?? "—"}</small>
+                    )}
                     <select
                       aria-label={"Verplaats " + p.code}
                       value={status}

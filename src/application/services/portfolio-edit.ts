@@ -1,3 +1,4 @@
+import { projectFields, projectFieldError } from "./project-fields"
 import {
   projectStatuses,
   projectSizes,
@@ -53,7 +54,14 @@ function dateValue(value: string) {
   return iso
 }
 // Stage and validate all rows before publishing a single state change.
-export function editPortfolio(state: NormalizedDomainState, changes: Change[]) {
+export function editPortfolio(
+  state: NormalizedDomainState,
+  changes: Change[],
+  context: "portfolio" | "fiche" = "portfolio",
+) {
+  const policies = new Map(
+    projectFields(state.records).map((f) => [f.column, f]),
+  )
   const fields = fieldsFor(state.records, "projects")
   const edits = new Map<UUID, Project>()
   const actor = state.records.config[0]?.currentActorId
@@ -62,6 +70,21 @@ export function editPortfolio(state: NormalizedDomainState, changes: Change[]) {
     const source = state.indices.projectById.get(id)
     if (!source || !editable(column))
       throw Error("De selectie bevat een alleen-lezen kolom.")
+    const policy = policies.get(column)
+    if (policy) {
+      if (
+        context === "portfolio"
+          ? !policy.availableInPortfolio
+          : !policy.showInDetail
+      )
+        throw Error("Dit veld is hier niet beschikbaar.")
+      const issue = projectFieldError(
+        policy,
+        value,
+        policy.native ? source[policy.native] : undefined,
+      )
+      if (issue) throw Error(issue)
+    }
     const row = edits.get(id) ?? {
       ...source,
       audit: {
@@ -115,7 +138,7 @@ export function editPortfolio(state: NormalizedDomainState, changes: Change[]) {
     if (
       row.customFields !== state.indices.projectById.get(row.id)?.customFields
     ) {
-      const errors = validateCustomValues(fields, row.customFields ?? {}, true)
+      const errors = validateCustomValues(fields, row.customFields ?? {})
       if (errors.length) throw Error(errors.join(" "))
     }
   }

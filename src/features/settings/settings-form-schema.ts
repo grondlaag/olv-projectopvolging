@@ -11,10 +11,6 @@ import type {
 } from "../../application/services"
 
 const choiceLists = [
-  { key: "project-phase", label: "Projectfase" },
-  { key: "site", label: "Site" },
-  { key: "location", label: "Locatie" },
-  { key: "department", label: "Afdeling" },
   { key: "budget-category", label: "Budgetcategorie" },
   { key: "meeting-type", label: "Overlegtype" },
 ] as const

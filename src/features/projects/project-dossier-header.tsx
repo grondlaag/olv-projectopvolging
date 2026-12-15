@@ -1,3 +1,4 @@
+import { projectFields } from "../../application/services/project-fields"
 import { budgetEnabled } from "../../config/features"
 import { InlineDate } from "./inline-date"
 import { useEffect, useState, type ReactNode } from "react"
@@ -52,6 +53,13 @@ export function ProjectDossierHeader({
   const navigate = useNavigate(),
     location = useLocation()
   const state = useAppStore((s) => s.session!.state)
+  const visible = projectFields(state.records).filter(
+    (f) => f.showInDetail && f.native,
+  )
+  const phase = visible.find((f) => f.native === "phase")
+  const secondary = visible.filter((f) =>
+    ["phase", "startDate", "plannedEndDate", "progressPercent"].includes(f.key),
+  )
   const chapter = state.indices.chapterById.get(project.chapterId)
   const cluster = project.clusterId
     ? state.indices.clusterById.get(project.clusterId)
@@ -100,9 +108,11 @@ export function ProjectDossierHeader({
     try {
       const store = useAppStore.getState()
       store.replaceDomainState(
-        editPortfolio(store.session!.state, [
-          { id: project.id, column, value },
-        ]),
+        editPortfolio(
+          store.session!.state,
+          [{ id: project.id, column, value }],
+          "fiche",
+        ),
       )
       setError("")
     } catch (err) {
@@ -291,36 +301,39 @@ export function ProjectDossierHeader({
             ))}
           </select>
         </label>
-        <label>
-          Coördinator
-          <select
-            value={project.coordinatorActorId ?? ""}
-            onChange={(e) => edit("coordinator", e.target.value)}
+        {visible.some((f) => f.native === "coordinatorActorId") && (
+          <label>
+            Coördinator
+            <select
+              value={project.coordinatorActorId ?? ""}
+              onChange={(e) => edit("coordinator", e.target.value)}
+            >
+              <option value="">Niet toegewezen</option>
+              {state.records.actors
+                .filter(
+                  (a) =>
+                    a.id === project.coordinatorActorId ||
+                    (a.active && a.audit.active),
+                )
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.displayName}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+        {secondary.length > 0 && (
+          <button
+            className="more-properties"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
           >
-            <option value="">Niet toegewezen</option>
-            {state.records.actors
-              .filter(
-                (a) =>
-                  a.id === project.coordinatorActorId ||
-                  (a.active && a.audit.active),
-              )
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.displayName}
-                </option>
-              ))}
-          </select>
-        </label>
-        <button
-          className="more-properties"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? "Minder" : "Meer"}
-        </button>
-        {(
-          ["phase", "startDate", "plannedEndDate", "progressPercent"] as const
-        ).map((key, i) => {
+            {expanded ? "Minder" : "Meer"}
+          </button>
+        )}
+        {secondary.map((field) => {
+          const key = field.native!
           const value = String(project[key] ?? "")
           if (key === "startDate" || key === "plannedEndDate") {
             const title = key === "startDate" ? "Start" : "Einde"
@@ -337,25 +350,56 @@ export function ProjectDossierHeader({
           }
           return (
             <label key={key + value}>
-              {["Fase", "Start", "Einde", "Gereed %"][i]}
-              <input
-                type={i === 0 ? "text" : i === 3 ? "number" : "date"}
-                step={i === 3 ? "any" : undefined}
-                defaultValue={value}
-                placeholder="—"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    e.currentTarget.value = value
-                    e.currentTarget.blur()
-                  } else if (e.key === "Enter") e.currentTarget.blur()
-                }}
-                onBlur={(e) => {
-                  if (e.target.value !== value) {
-                    edit(key, e.target.value)
-                    e.target.value = value
-                  }
-                }}
-              />
+              {key === "phase" ? "Fase" : "Gereed %"}
+              {key === "phase" && phase?.strict ? (
+                <select
+                  value={value}
+                  onChange={(e) => edit(key, e.target.value)}
+                >
+                  <option value="">—</option>
+                  {value && !phase.options.includes(value) && (
+                    <option value={value}>{value} (bestaande waarde)</option>
+                  )}
+                  {phase.options.map((v) => (
+                    <option value={v} key={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <>
+                  <input
+                    type={key === "phase" ? "text" : "number"}
+                    list={
+                      key === "phase" && phase?.options.length
+                        ? "dossier-phase-options"
+                        : undefined
+                    }
+                    step={key === "progressPercent" ? "any" : undefined}
+                    defaultValue={value}
+                    placeholder="—"
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.currentTarget.value = value
+                        e.currentTarget.blur()
+                      } else if (e.key === "Enter") e.currentTarget.blur()
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value !== value) {
+                        edit(key, e.target.value)
+                        e.target.value = value
+                      }
+                    }}
+                  />
+                  {key === "phase" && !!phase?.options.length && (
+                    <datalist id="dossier-phase-options">
+                      {phase.options.map((v) => (
+                        <option key={v} value={v} />
+                      ))}
+                    </datalist>
+                  )}
+                </>
+              )}
             </label>
           )
         })}

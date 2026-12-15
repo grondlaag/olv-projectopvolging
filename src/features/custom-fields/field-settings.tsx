@@ -1,3 +1,4 @@
+import { ProjectFieldTable, type ChoiceKey } from "./project-field-table"
 import {
   objectCatalog,
   objectKeys,
@@ -28,14 +29,16 @@ export function FieldSettings() {
   const [selected, select] = useState<ObjectKey>("projects")
   const item = objectCatalog[selected]
   const [editing, setEditing] = useState<CustomFieldDefinition>()
+  const [choiceKey, selectChoice] = useState<ChoiceKey>()
   function change(key: ObjectKey) {
     if (key === selected) return
     if (
-      editing &&
+      (editing || choiceKey) &&
       !window.confirm("De veldbewerking sluiten zonder op te slaan?")
     )
       return
     setEditing(undefined)
+    selectChoice(undefined)
     select(key)
   }
   return (
@@ -125,7 +128,7 @@ export function FieldSettings() {
               ))}
             </tbody>
           </table>
-          {Object.keys(item.extra).length > 0 && (
+          {selected !== "projects" && Object.keys(item.extra).length > 0 && (
             <details className="catalog-extra">
               <summary>
                 Aanvullende velden ({Object.keys(item.extra).length})
@@ -139,6 +142,8 @@ export function FieldSettings() {
           )}
           {item.target && (
             <EditableFields
+              choiceKey={choiceKey}
+              selectChoice={selectChoice}
               entity={item.target}
               editing={editing}
               setEditing={setEditing}
@@ -159,10 +164,14 @@ export function FieldSettings() {
 }
 
 function EditableFields({
+  choiceKey,
+  selectChoice,
   entity,
   editing,
   setEditing,
 }: {
+  choiceKey: ChoiceKey | undefined
+  selectChoice: (key: ChoiceKey | undefined) => void
   entity: CustomFieldTarget
   editing: CustomFieldDefinition | undefined
   setEditing: (f: CustomFieldDefinition | undefined) => void
@@ -226,8 +235,13 @@ function EditableFields({
   return (
     <div className="catalog-custom">
       <div className="custom-fields-toolbar">
-        <h4>Eigen velden</h4>
-        {!editing && (
+        <h4>{entity === "projects" ? "Projectvelden" : "Eigen velden"}</h4>
+        {entity === "projects" && (
+          <span className="pf-saved" role="status">
+            {message}
+          </span>
+        )}
+        {!editing && !choiceKey && (
           <Button
             onClick={() => {
               setMessage("")
@@ -239,63 +253,82 @@ function EditableFields({
         )}
       </div>
       {error ? <p role="alert">{error}</p> : null}
-      {message ? <p role="status">{message}</p> : null}
+      {entity !== "projects" && message ? <p role="status">{message}</p> : null}
       {editing ? (
         <FieldEditor
           key={editing.id}
           field={editing}
           onSave={save}
+          onArchive={
+            entity === "projects" && fields.some((f) => f.id === editing.id)
+              ? () => save({ ...editing, archived: true })
+              : undefined
+          }
           onCancel={() => {
             setEditing(undefined)
             setError("")
           }}
         />
       ) : null}
-      <div>
-        {fields.map((field) => (
-          <div className="custom-field-row" key={field.id}>
-            <strong>
-              {field.name}
-              {groups &&
-                (field.entity === "chapters" ||
-                  field.entity === "clusters") && (
-                  <small
-                    title={groups[field.entity]
-                      .map((g) => g.code + " · " + g.title)
-                      .join(", ")}
-                  >
-                    {" · Beperkt tot "}
-                    {groups[field.entity].length}{" "}
-                    {groups[field.entity].length === 1 ? "groep" : "groepen"}
-                  </small>
-                )}
-            </strong>
-            <small>
-              {fieldTypeLabels[field.type]}
-              {field.required ? " · Verplicht" : ""}
-              {field.archived ? " · Gearchiveerd" : ""}
-            </small>
-            <Button
-              variant="tertiary"
-              disabled={!!editing}
-              onClick={() => {
-                setMessage("")
-                setEditing(field)
-                setError("")
-              }}
-            >
-              Bewerken
-            </Button>
-            <Button
-              variant="tertiary"
-              disabled={!!editing}
-              onClick={() => save({ ...field, archived: !field.archived })}
-            >
-              {field.archived ? "Herstellen" : "Archiveren"}
-            </Button>
-          </div>
-        ))}
-      </div>
+      {entity === "projects" ? (
+        <ProjectFieldTable
+          editing={!!editing}
+          edit={setEditing}
+          save={save}
+          choiceKey={choiceKey}
+          selectChoice={selectChoice}
+          feedback={(text, isError) => {
+            setMessage(isError ? "" : text)
+            setError(isError ? text : "")
+          }}
+        />
+      ) : (
+        <div>
+          {fields.map((field) => (
+            <div className="custom-field-row" key={field.id}>
+              <strong>
+                {field.name}
+                {groups &&
+                  (field.entity === "chapters" ||
+                    field.entity === "clusters") && (
+                    <small
+                      title={groups[field.entity]
+                        .map((g) => g.code + " · " + g.title)
+                        .join(", ")}
+                    >
+                      {" · Beperkt tot "}
+                      {groups[field.entity].length}{" "}
+                      {groups[field.entity].length === 1 ? "groep" : "groepen"}
+                    </small>
+                  )}
+              </strong>
+              <small>
+                {fieldTypeLabels[field.type]}
+                {field.required ? " · Verplicht" : ""}
+                {field.archived ? " · Gearchiveerd" : ""}
+              </small>
+              <Button
+                variant="tertiary"
+                disabled={!!editing}
+                onClick={() => {
+                  setMessage("")
+                  setEditing(field)
+                  setError("")
+                }}
+              >
+                Bewerken
+              </Button>
+              <Button
+                variant="tertiary"
+                disabled={!!editing}
+                onClick={() => save({ ...field, archived: !field.archived })}
+              >
+                {field.archived ? "Herstellen" : "Archiveren"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
       {fields.length ? (
         <details>
           <summary>Eigen waarden per record beheren</summary>
@@ -335,15 +368,20 @@ function EditableFields({
 }
 
 function FieldEditor({
+  onArchive,
   field,
   onSave,
   onCancel,
 }: {
   field: CustomFieldDefinition
+  onArchive: (() => void) | undefined
   onSave: (field: CustomFieldDefinition) => void
   onCancel: () => void
 }) {
-  const [draft, setDraft] = useState(field)
+  const project = field.entity === "projects"
+  const [draft, setDraft] = useState(
+    project && field.required ? { ...field, showInDetail: true } : field,
+  )
   const [options, setOptions] = useState(field.options.join("\n"))
   return (
     <form
@@ -355,7 +393,7 @@ function FieldEditor({
           options:
             draft.type === "choice"
               ? options
-                  .split("\n")
+                  .split(/\r?\n|\t/)
                   .map((s) => s.trim())
                   .filter(Boolean)
               : [],
@@ -408,38 +446,51 @@ function FieldEditor({
           />
         </label>
       ) : null}
-      <label>
-        Volgorde
-        <input
-          type="number"
-          min="0"
-          step="1"
-          value={draft.order}
-          onChange={(e) =>
-            setDraft({ ...draft, order: Number(e.target.value) })
-          }
-        />
-      </label>
+      {!project && (
+        <label>
+          Volgorde
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={draft.order}
+            onChange={(e) =>
+              setDraft({ ...draft, order: Number(e.target.value) })
+            }
+          />
+        </label>
+      )}
       <label>
         <span>
           <input
             type="checkbox"
             checked={draft.required}
-            onChange={(e) => setDraft({ ...draft, required: e.target.checked })}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                required: e.target.checked,
+                ...(project && e.target.checked ? { showInDetail: true } : {}),
+              })
+            }
           />{" "}
-          Verplicht bij opslaan van eigen velden
+          {project
+            ? "Verplicht in de projectfiche"
+            : "Verplicht bij opslaan van eigen velden"}
         </span>
       </label>
       <label>
         <span>
           <input
             type="checkbox"
+            disabled={project && draft.required}
             checked={draft.showInDetail}
             onChange={(e) =>
               setDraft({ ...draft, showInDetail: e.target.checked })
             }
           />{" "}
-          Tonen in dossierdetails
+          {project
+            ? "Tonen in projectfiche en dossierdetails"
+            : "Tonen in dossierdetails"}
         </span>
       </label>
       {draft.entity === "projects" ? (
@@ -462,6 +513,11 @@ function FieldEditor({
       </p>
       <div className="custom-fields-toolbar">
         <Button type="submit">Veld opslaan</Button>
+        {onArchive && (
+          <Button variant="tertiary" onClick={onArchive}>
+            Archiveren
+          </Button>
+        )}
         <Button variant="tertiary" onClick={onCancel}>
           Annuleren
         </Button>

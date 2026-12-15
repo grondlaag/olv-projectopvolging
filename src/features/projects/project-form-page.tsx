@@ -1,3 +1,8 @@
+import {
+  projectFields,
+  projectFieldError,
+  hasChoices,
+} from "../../application/services/project-fields"
 import type { NormalizedDomainState } from "../../application/services"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { InlineActorPanel } from "./inline-actor-panel"
@@ -98,7 +103,7 @@ function projectValues(project: Project): ProjectFormValues {
     startDate: project.startDate ?? "",
     plannedEndDate: project.plannedEndDate ?? "",
     actualEndDate: project.actualEndDate ?? "",
-    progressPercent: String(project.progressPercent ?? 0),
+    progressPercent: String(project.progressPercent ?? ""),
     size: project.size ?? "",
     documentsUrl: project.documentsUrl ?? "",
   }
@@ -391,17 +396,15 @@ export function ProjectEditor({
         ) ?? [],
     [session],
   )
-  const choiceOptions = useMemo(() => {
-    const grouped = new Map<string, string[]>()
-    for (const choice of session?.state.records.choiceLists ?? []) {
-      if (!choice.active || !choice.audit.active) continue
-      const values = grouped.get(choice.listKey) ?? []
-      values.push(choice.label)
-      grouped.set(choice.listKey, values)
-    }
-    return grouped
-  }, [session])
-
+  const visibleFields = useMemo(
+    () =>
+      session
+        ? projectFields(session.state.records).filter(
+            (f) => f.showInDetail && !f.custom?.archived,
+          )
+        : [],
+    [session],
+  )
   useEffect(() => {
     if (!clusterId) return
     const cluster = session?.state.indices.clusterById.get(clusterId as UUID)
@@ -437,8 +440,36 @@ export function ProjectEditor({
     const parsed = projectFormSchema.safeParse(values)
     if (!parsed.success) {
       applyZodErrors(parsed.error.issues, setError)
+      const hidden = parsed.error.issues.find(
+        (i) =>
+          !(
+            ["code", "title", "status", "chapterId", "clusterId"].includes(
+              String(i.path[0]),
+            ) || visibleFields.some((f) => f.native === i.path[0])
+          ),
+      )
+      if (hidden)
+        setError("root", {
+          message:
+            hidden.message +
+            " Controleer ook de verborgen velden onder Instellingen.",
+        })
       return
     }
+    let missing = false
+    for (const field of visibleFields) {
+      if (field.custom) continue
+      const message = projectFieldError(
+        field,
+        parsed.data[field.native],
+        project?.[field.native],
+      )
+      if (message) {
+        setError(field.native, { message })
+        missing = true
+      }
+    }
+    if (missing) return
     try {
       const latestState = useAppStore.getState().session?.state
       if (!latestState) return
@@ -615,7 +646,6 @@ export function ProjectEditor({
               <span>01</span>
               <div>
                 <h2 id="project-identity">Identiteit</h2>
-                <p>De herkenbare basis van het projectdossier.</p>
               </div>
             </div>
             <div className="project-form__grid project-form__grid--identity">
@@ -639,10 +669,6 @@ export function ProjectEditor({
                   <small role="alert">{errors.title.message}</small>
                 ) : null}
               </label>
-              <label className="project-form__full">
-                <span>Omschrijving</span>
-                <textarea rows={5} {...register("description")} />
-              </label>
               <label>
                 <span>Status</span>
                 <select {...register("status")}>
@@ -651,26 +677,6 @@ export function ProjectEditor({
                   ))}
                 </select>
               </label>
-              <label>
-                <span>Fase</span>
-                <input list="project-phase-options" {...register("phase")} />
-                <datalist id="project-phase-options">
-                  {(choiceOptions.get("project-phase") ?? []).map((value) => (
-                    <option value={value} key={value} />
-                  ))}
-                </datalist>
-              </label>
-            </div>
-          </section>
-
-          <section aria-labelledby="project-context">
-            <div className="project-form__section-heading">
-              <span>02</span>
-              <div>
-                <h2 id="project-context">Organisatie en context</h2>
-              </div>
-            </div>
-            <div className="project-form__grid">
               {isPanel && project ? (
                 <label className="project-form__full">
                   Groep
@@ -761,199 +767,162 @@ export function ProjectEditor({
                   />
                 </>
               )}
-              <div className="project-form__full">
-                <SearchableSelect
-                  label="Projectcoördinator (optioneel)"
-                  emptyLabel="Geen coördinator"
-                  options={actors.map((actor) => ({
-                    value: actor.id,
-                    label: `${actor.displayName}${actor.organization ? ` · ${actor.organization}` : ""}`,
-                  }))}
-                  action={
-                    <Button
-                      variant="tertiary"
-                      onClick={() => setInlinePanel("actor")}
+            </div>
+          </section>
+          {visibleFields.length > 0 && (
+            <section aria-labelledby="project-details">
+              <div className="project-form__section-heading">
+                <span>02</span>
+                <h2 id="project-details">Projectvelden</h2>
+              </div>
+              <div className="project-form__grid">
+                {visibleFields.map((field) => {
+                  if (field.custom)
+                    return (
+                      <CustomFieldInputs
+                        key={field.key}
+                        inline
+                        fields={[field.custom]}
+                        values={customValues}
+                        onChange={(values) => {
+                          setCustomValues(values)
+                          setCustomDirty(true)
+                        }}
+                      />
+                    )
+                  const key = field.native
+                  if (key === "coordinatorActorId")
+                    return (
+                      <div key={key} className="project-form__full">
+                        <SearchableSelect
+                          label={
+                            field.required
+                              ? "Projectcoördinator *"
+                              : "Projectcoördinator (optioneel)"
+                          }
+                          aria-required={field.required}
+                          emptyLabel="Geen coördinator"
+                          options={actors.map((actor) => ({
+                            value: actor.id,
+                            label: `${actor.displayName}${actor.organization ? ` · ${actor.organization}` : ""}`,
+                          }))}
+                          action={
+                            <Button
+                              variant="tertiary"
+                              onClick={() => setInlinePanel("actor")}
+                            >
+                              + Nieuwe actor
+                            </Button>
+                          }
+                          aria-invalid={Boolean(errors.coordinatorActorId)}
+                          error={
+                            errors.coordinatorActorId ? (
+                              <small role="alert">
+                                {errors.coordinatorActorId.message}
+                              </small>
+                            ) : null
+                          }
+                          {...register("coordinatorActorId")}
+                        />
+                      </div>
+                    )
+                  const attrs = {
+                    ...register(key),
+                    "aria-invalid": !!errors[key],
+                    "aria-required": field.required,
+                  }
+                  const caption =
+                    (
+                      {
+                        description: "Omschrijving",
+                        size: "Projectomvang",
+                        progressPercent: "Voortgang (%)",
+                        documentsUrl: "Documenten-URL",
+                      } as Partial<Record<string, string>>
+                    )[key] ?? field.name
+                  const before = project?.[key]
+                  const listId = "project-" + key + "-options"
+                  return (
+                    <label
+                      key={key}
+                      className={
+                        key === "description" || key === "documentsUrl"
+                          ? "project-form__full"
+                          : undefined
+                      }
                     >
-                      + Nieuwe actor
-                    </Button>
-                  }
-                  aria-invalid={Boolean(errors.coordinatorActorId)}
-                  error={
-                    errors.coordinatorActorId ? (
-                      <small role="alert">
-                        {errors.coordinatorActorId.message}
-                      </small>
-                    ) : null
-                  }
-                  {...register("coordinatorActorId")}
-                />
+                      <span>
+                        {caption}
+                        {field.required && <span aria-hidden="true"> *</span>}
+                      </span>
+                      {key === "description" ? (
+                        <textarea rows={3} {...attrs} />
+                      ) : key === "size" ? (
+                        <select {...attrs}>
+                          <option value="">Nog niet ingeschaald</option>
+                          {projectSizes.map((size) => (
+                            <option value={size} key={size}>
+                              {size} · indicatief{" "}
+                              {projectSizeFte[size].toLocaleString("nl-BE")} VTE
+                            </option>
+                          ))}
+                        </select>
+                      ) : hasChoices(key) ? (
+                        field.strict ? (
+                          <select {...attrs}>
+                            <option value="">
+                              Kies {field.name.toLocaleLowerCase("nl")}…
+                            </option>
+                            {typeof before === "string" &&
+                              before &&
+                              !field.options.includes(before) && (
+                                <option value={before}>
+                                  {before} (bestaande waarde)
+                                </option>
+                              )}
+                            {field.options.map((label) => (
+                              <option key={label} value={label}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <>
+                            <input
+                              list={field.options.length ? listId : undefined}
+                              {...attrs}
+                            />
+                            {field.options.length > 0 && (
+                              <datalist id={listId}>
+                                {field.options.map((label) => (
+                                  <option value={label} key={label} />
+                                ))}
+                              </datalist>
+                            )}
+                          </>
+                        )
+                      ) : key === "progressPercent" ? (
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="1"
+                          {...attrs}
+                        />
+                      ) : key === "documentsUrl" ? (
+                        <input type="url" placeholder="https://…" {...attrs} />
+                      ) : (
+                        <input type="date" {...attrs} />
+                      )}
+                      {errors[key] && (
+                        <small role="alert">{errors[key].message}</small>
+                      )}
+                    </label>
+                  )
+                })}
               </div>
-              <label>
-                <span>
-                  Site <em>optioneel</em>
-                </span>
-                <input list="project-site-options" {...register("site")} />
-                <datalist id="project-site-options">
-                  {(choiceOptions.get("site") ?? []).map((value) => (
-                    <option value={value} key={value} />
-                  ))}
-                </datalist>
-              </label>
-              <label>
-                <span>
-                  Locatie <em>optioneel</em>
-                </span>
-                <input
-                  list="project-location-options"
-                  {...register("location")}
-                />
-                <datalist id="project-location-options">
-                  {(choiceOptions.get("location") ?? []).map((value) => (
-                    <option value={value} key={value} />
-                  ))}
-                </datalist>
-              </label>
-              <label className="project-form__full">
-                <span>
-                  Afdeling <em>optioneel</em>
-                </span>
-                <input
-                  list="project-department-options"
-                  {...register("department")}
-                />
-                <datalist id="project-department-options">
-                  {(choiceOptions.get("department") ?? []).map((value) => (
-                    <option value={value} key={value} />
-                  ))}
-                </datalist>
-              </label>
-            </div>
-          </section>
-
-          <section aria-labelledby="project-planning">
-            <div className="project-form__section-heading">
-              <span>03</span>
-              <div>
-                <h2 id="project-planning">Kernplanning</h2>
-                <p>
-                  Samenvattende projectdata; detailplanning volgt in een latere
-                  fase.
-                </p>
-              </div>
-            </div>
-            <div className="project-form__grid project-form__grid--three">
-              <label>
-                <span>
-                  Startdatum <em>optioneel</em>
-                </span>
-                <input
-                  type="date"
-                  {...register("startDate")}
-                  aria-invalid={Boolean(errors.startDate)}
-                />
-                {errors.startDate ? (
-                  <small role="alert">{errors.startDate.message}</small>
-                ) : null}
-              </label>
-              <label>
-                <span>
-                  Geplande einddatum <em>optioneel</em>
-                </span>
-                <input
-                  type="date"
-                  {...register("plannedEndDate")}
-                  aria-invalid={Boolean(errors.plannedEndDate)}
-                />
-                {errors.plannedEndDate ? (
-                  <small role="alert">{errors.plannedEndDate.message}</small>
-                ) : null}
-              </label>
-              <label>
-                <span>
-                  Actuele einddatum <em>optioneel</em>
-                </span>
-                <input
-                  type="date"
-                  {...register("actualEndDate")}
-                  aria-invalid={Boolean(errors.actualEndDate)}
-                />
-                {errors.actualEndDate ? (
-                  <small role="alert">{errors.actualEndDate.message}</small>
-                ) : null}
-              </label>
-              <label>
-                <span>
-                  Voortgang (%) <em>optioneel</em>
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  {...register("progressPercent")}
-                  aria-invalid={Boolean(errors.progressPercent)}
-                />
-                {errors.progressPercent ? (
-                  <small role="alert">{errors.progressPercent.message}</small>
-                ) : null}
-              </label>
-              <label>
-                <span>
-                  Projectomvang <em>optioneel</em>
-                </span>
-                <select {...register("size")}>
-                  <option value="">Nog niet ingeschaald</option>
-                  {projectSizes.map((size) => (
-                    <option value={size} key={size}>
-                      {size} · indicatief{" "}
-                      {projectSizeFte[size].toLocaleString("nl-BE")} VTE
-                    </option>
-                  ))}
-                </select>
-                <small>
-                  Gebruikt voor de indicatieve resourcevraag in Planning.
-                </small>
-              </label>
-            </div>
-          </section>
-
-          <section aria-labelledby="project-reference">
-            <div className="project-form__section-heading">
-              <span>04</span>
-              <div>
-                <h2 id="project-reference">Documenten</h2>
-                <p>
-                  Een optionele verwijzing; documenten zelf blijven buiten de
-                  app.
-                </p>
-              </div>
-            </div>
-            <div className="project-form__grid">
-              <label className="project-form__full">
-                <span>
-                  Documenten-URL <em>optioneel</em>
-                </span>
-                <input
-                  type="url"
-                  placeholder="https://…"
-                  {...register("documentsUrl")}
-                  aria-invalid={Boolean(errors.documentsUrl)}
-                />
-                {errors.documentsUrl ? (
-                  <small role="alert">{errors.documentsUrl.message}</small>
-                ) : null}
-              </label>
-            </div>
-          </section>
-
-          <CustomFieldInputs
-            fields={fieldsFor(session.state.records, "projects")}
-            values={customValues}
-            onChange={(values) => {
-              setCustomValues(values)
-              setCustomDirty(true)
-            }}
-          />
+            </section>
+          )}
           {errors.root ? <p role="alert">{errors.root.message}</p> : null}
           <footer className="project-form__footer">
             <div role="status">

@@ -1,5 +1,7 @@
 import { z } from "zod"
 import {
+  projectFieldKeys,
+  projectChoiceKeys,
   customFieldTargets,
   customFieldTypes,
 } from "../domain/entities/customization"
@@ -56,8 +58,37 @@ export const portfolioViewSchema = z
     grouping: z.enum(["hierarchy", "none"]),
   })
   .strict()
+const projectFieldKey = z.enum(projectFieldKeys)
+export const projectFieldLayoutSchema = z
+  .object({
+    order: z.array(z.union([projectFieldKey, uuidSchema])),
+    rules: z.array(
+      z
+        .object({
+          key: projectFieldKey,
+          showInDetail: z.boolean(),
+          required: z.boolean(),
+          availableInPortfolio: z.boolean(),
+          strict: z.boolean(),
+        })
+        .strict()
+        .refine(
+          (r) =>
+            (!r.required || r.showInDetail) &&
+            (!r.strict || projectChoiceKeys.some((k) => k === r.key)),
+        ),
+    ),
+  })
+  .strict()
+  .refine(
+    (v) =>
+      new Set(v.order).size === v.order.length &&
+      new Set(v.rules.map((r) => r.key)).size === v.rules.length,
+  )
+
 export const customizationSchema = z
   .object({
+    projectFields: projectFieldLayoutSchema.optional(),
     fields: z.array(customFieldDefinitionSchema),
     portfolioViews: z.array(portfolioViewSchema),
     selectedPortfolioViewId: uuidSchema.optional(),

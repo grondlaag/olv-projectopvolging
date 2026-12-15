@@ -16,9 +16,11 @@ import "./custom-fields.css"
 
 export function CustomFieldInputs({
   fields,
+  inline = false,
   values,
   onChange,
 }: {
+  inline?: boolean
   fields: readonly CustomFieldDefinition[]
   values: CustomFieldValues
   onChange: (values: CustomFieldValues) => void
@@ -36,49 +38,51 @@ export function CustomFieldInputs({
     onChange(next)
   }
   if (!fields.some((f) => !f.archived)) return null
+  const inputs = fields
+    .filter((f) => !f.archived)
+    .map((field) => (
+      <label key={field.id}>
+        <span>
+          {field.name}
+          {field.required ? " *" : ""}
+        </span>
+        {field.type === "choice" || field.type === "boolean" ? (
+          <select
+            aria-label={field.name}
+            aria-required={field.required}
+            value={String(values[field.id] ?? "")}
+            onChange={(e) => change(field, e.target.value)}
+          >
+            <option value="">Niet ingevuld</option>
+            {field.type === "boolean" ? (
+              <>
+                <option value="true">Ja</option>
+                <option value="false">Nee</option>
+              </>
+            ) : (
+              field.options.map((option) => (
+                <option key={option}>{option}</option>
+              ))
+            )}
+          </select>
+        ) : (
+          <input
+            type={field.type === "text" ? "text" : field.type}
+            step={field.type === "number" ? "any" : undefined}
+            aria-label={field.name}
+            aria-required={field.required}
+            value={String(values[field.id] ?? "")}
+            onChange={(e) => change(field, e.target.value)}
+          />
+        )}
+        {field.description ? <small>{field.description}</small> : null}
+      </label>
+    ))
+  if (inline) return <>{inputs}</>
   return (
     <fieldset className="custom-fields">
       <legend>Eigen velden</legend>
-      {fields
-        .filter((f) => !f.archived)
-        .map((field) => (
-          <label key={field.id}>
-            <span>
-              {field.name}
-              {field.required ? " *" : ""}
-            </span>
-            {field.type === "choice" || field.type === "boolean" ? (
-              <select
-                aria-label={field.name}
-                aria-required={field.required}
-                value={String(values[field.id] ?? "")}
-                onChange={(e) => change(field, e.target.value)}
-              >
-                <option value="">Niet ingevuld</option>
-                {field.type === "boolean" ? (
-                  <>
-                    <option value="true">Ja</option>
-                    <option value="false">Nee</option>
-                  </>
-                ) : (
-                  field.options.map((option) => (
-                    <option key={option}>{option}</option>
-                  ))
-                )}
-              </select>
-            ) : (
-              <input
-                type={field.type === "text" ? "text" : field.type}
-                step={field.type === "number" ? "any" : undefined}
-                aria-label={field.name}
-                aria-required={field.required}
-                value={String(values[field.id] ?? "")}
-                onChange={(e) => change(field, e.target.value)}
-              />
-            )}
-            {field.description ? <small>{field.description}</small> : null}
-          </label>
-        ))}
+      {inputs}
     </fieldset>
   )
 }

@@ -48,7 +48,40 @@ export interface PortfolioView {
   grouping: "hierarchy" | "none"
 }
 
+export const projectChoiceKeys = [
+  "phase",
+  "site",
+  "location",
+  "department",
+] as const
+export const projectFieldKeys = [
+  "description",
+  "phase",
+  "coordinatorActorId",
+  "site",
+  "location",
+  "department",
+  "startDate",
+  "plannedEndDate",
+  "actualEndDate",
+  "progressPercent",
+  "size",
+  "documentsUrl",
+] as const
+export type ProjectFieldKey = (typeof projectFieldKeys)[number]
+export interface ProjectFieldRule {
+  key: ProjectFieldKey
+  showInDetail: boolean
+  required: boolean
+  availableInPortfolio: boolean
+  strict: boolean
+}
+export interface ProjectFieldLayout {
+  order: (ProjectFieldKey | UUID)[]
+  rules: ProjectFieldRule[]
+}
 export interface DataCustomization {
+  projectFields?: ProjectFieldLayout
   fields: CustomFieldDefinition[]
   portfolioViews: PortfolioView[]
   selectedPortfolioViewId?: UUID

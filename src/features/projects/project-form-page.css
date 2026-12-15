@@ -340,3 +340,20 @@
     position: static;
   }
 }
+
+.project-form-page .project-form {
+  gap: var(--space-4);
+}
+.project-form-page .project-form__grid {
+  gap: var(--space-3);
+}
+.project-form-page .project-form__section-heading {
+  margin-bottom: var(--space-3);
+}
+.project-form-page .project-form__grid > label small:not([role="alert"]) {
+  color: var(--color-ink-muted);
+}
+.project-form-page .project-form__grid :is(input, textarea, select) {
+  min-width: 0;
+  scroll-margin-block: 8rem;
+}

@@ -21,9 +21,11 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
     "Groep",
     "Status",
   ])
-  await expect(catalog.getByText("Site", { exact: true })).toBeHidden()
-  await catalog.getByText(/Aanvullende velden/).click()
-  await expect(catalog.getByText("Site", { exact: true })).toBeVisible()
+  await expect(
+    catalog
+      .getByRole("group", { name: "Projectvelden" })
+      .getByRole("group", { name: "Site", exact: true }),
+  ).toBeVisible()
   await catalog
     .getByRole("button", { name: "Bekijk kernvelden van Groepen" })
     .click()

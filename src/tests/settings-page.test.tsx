@@ -45,9 +45,10 @@ describe("volwaardige instellingenpagina", () => {
     fireEvent.change(screen.getByLabelText("Planning openen per"), {
       target: { value: "year" },
     })
-    const site = screen.getByLabelText("Toevoegen aan Site")
+    fireEvent.click(screen.getByLabelText("Keuzes voor Site"))
+    const site = screen.getByLabelText("Keuzes Site")
     fireEvent.change(site, { target: { value: "Campus" } })
-    fireEvent.keyDown(site, { key: "Enter" })
+    fireEvent.click(screen.getByRole("button", { name: "Keuzes opslaan" }))
     expect(records().choiceLists[0]?.label).toBe("Campus")
     const file = gateway.export(useAppStore.getState().session!.state)
     const next = await gateway.importText(file.text, file.fileName)
@@ -101,13 +102,13 @@ describe("volwaardige instellingenpagina", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "+ Waarde" })[0]!)
     dialog = screen.getByRole("dialog", { name: "Nieuwe keuzewaarde" })
     fireEvent.change(within(dialog).getByLabelText("Keuzelijst"), {
-      target: { value: "site" },
+      target: { value: "meeting-type" },
     })
     fireEvent.change(within(dialog).getByLabelText("Technische sleutel"), {
-      target: { value: "campus-west" },
+      target: { value: "werfoverleg" },
     })
     fireEvent.change(within(dialog).getByLabelText("Label"), {
-      target: { value: "Campus West" },
+      target: { value: "Werfoverleg" },
     })
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Waarde toevoegen" }),
@@ -121,7 +122,7 @@ describe("volwaardige instellingenpagina", () => {
       expect(state.session?.state.records.actors).toHaveLength(1)
       expect(
         state.session?.state.records.choiceLists.some(
-          (item) => item.valueKey === "campus-west",
+          (item) => item.valueKey === "werfoverleg",
         ),
       ).toBe(true)
       expect(state.dirty).toBe(true)

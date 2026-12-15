@@ -152,6 +152,18 @@ export function overlappingTargets(a: CustomFieldTarget, b: CustomFieldTarget) {
   )
 }
 function newFieldConflict(target: CustomFieldTarget, name: string) {
+  if (
+    target === "projects" &&
+    [
+      "omschrijving",
+      "projectcoördinator",
+      "projectomvang",
+      "documenten-url",
+      "voortgang (%)",
+      "gereed",
+    ].includes(name.toLocaleLowerCase("nl"))
+  )
+    return true
   const entry = Object.values(objectCatalog).find((o) => o.target === target)
   return (
     entry &&
@@ -164,9 +176,19 @@ export function fieldsFor(
   records: DomainCollections,
   entity: CustomFieldTarget,
 ) {
-  return customization(records)
-    .fields.filter((f) => overlappingTargets(f.entity, entity))
-    .sort((a, b) => a.order - b.order)
+  const settings = customization(records)
+  const fields = settings.fields.filter((f) =>
+    overlappingTargets(f.entity, entity),
+  )
+  const order =
+    entity === "projects" ? settings.projectFields?.order : undefined
+  if (!order?.length) return fields.sort((a, b) => a.order - b.order)
+  const rank = new Map(order.map((k, i) => [k, i]))
+  return fields.sort(
+    (a, b) =>
+      (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length) ||
+      a.order - b.order,
+  )
 }
 export function valueLabel(
   value: string | number | boolean | undefined,
@@ -223,7 +245,7 @@ export function validateCustomValues(
     }
   return errors
 }
-function commit(
+export function commitCustomization(
   state: NormalizedDomainState,
   next: DataCustomization,
 ): NormalizedDomainState {
@@ -301,7 +323,7 @@ export function saveField(
         "Deze wijziging zou bestaande waarden ongeldig maken. Behoud de gebruikte keuzemogelijkheden.",
       )
   }
-  return commit(state, {
+  return commitCustomization(state, {
     ...data,
     fields: previous
       ? data.fields.map((f) => (f.id === field.id ? field : f))
@@ -391,7 +413,7 @@ export function savePortfolioView(
     throw new Error("Een weergave met deze naam bestaat al.")
   const errors = validateView(view, data.fields, state.records)
   if (errors.length) throw new Error(errors.join(" "))
-  return commit(state, {
+  return commitCustomization(state, {
     ...data,
     portfolioViews: [
       ...data.portfolioViews.filter((v) => v.id !== view.id),
@@ -410,7 +432,7 @@ export function selectPortfolioView(
   const next = { ...data }
   delete next.selectedPortfolioViewId
   if (id) next.selectedPortfolioViewId = id
-  return commit(state, next)
+  return commitCustomization(state, next)
 }
 export function deletePortfolioView(
   state: NormalizedDomainState,
@@ -422,7 +444,7 @@ export function deletePortfolioView(
     portfolioViews: data.portfolioViews.filter((v) => v.id !== id),
   }
   if (next.selectedPortfolioViewId === id) delete next.selectedPortfolioViewId
-  return commit(state, next)
+  return commitCustomization(state, next)
 }
 export function validateView(
   view: PortfolioView,

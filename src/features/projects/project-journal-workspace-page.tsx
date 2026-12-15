@@ -1,3 +1,4 @@
+import { projectFields } from "../../application/services/project-fields"
 import { budgetEnabled } from "../../config/features"
 import { ProjectEntry } from "./project-entry"
 import { Register, Documents } from "./project-register"
@@ -49,6 +50,7 @@ function Dashboard({
 }) {
   const state = useAppStore((store) => store.session!.state)
   const projectId = workspace.project.id
+  const visible = projectFields(state.records).filter((f) => f.showInDetail)
   const location = useLocation()
   const budget = budgetEnabled
     ? buildProjectBudgetModel(state, projectId)
@@ -139,16 +141,20 @@ function Dashboard({
         title="Dossierdetails"
         summary={`${workspace.openActions.length} open acties · ${meetings.length} komende overleggen`}
       >
-        <p>
-          Voortgang:{" "}
-          <strong>
-            {workspace.project.progressPercent === undefined
-              ? "—"
-              : workspace.project.progressPercent + "%"}
-          </strong>{" "}
-          · Omvang:{" "}
-          <strong>{workspace.project.size ?? "Niet ingeschaald"}</strong>
-        </p>
+        {visible
+          .filter((f) => f.native === "progressPercent" || f.native === "size")
+          .map((f) => (
+            <p key={f.key}>
+              {f.name}{" "}
+              <strong>
+                {f.native === "size"
+                  ? (workspace.project.size ?? "Niet ingeschaald")
+                  : workspace.project.progressPercent === undefined
+                    ? "—"
+                    : workspace.project.progressPercent + "%"}
+              </strong>
+            </p>
+          ))}
         <div className="project-dashboard__grid">
           {sections.map((section) => (
             <section

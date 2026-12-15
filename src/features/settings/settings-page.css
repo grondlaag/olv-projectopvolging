@@ -395,3 +395,20 @@
 .settings-page .settings-grid .quick-entry {
   background: var(--grid-head);
 }
+.actor-removal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px;
+  background: var(--grid-head);
+}
+.settings-page .actor-removal select {
+  width: auto;
+  max-width: 260px;
+  background: white;
+}
+.settings-grid td:last-child {
+  min-width: 68px;
+  white-space: nowrap;
+}

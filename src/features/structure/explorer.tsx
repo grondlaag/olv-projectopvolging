@@ -137,6 +137,7 @@ export function StructureExplorer({
   useEffect(() => () => clearTimeout(timer.current), [])
   const [vertical, setVertical] = useState(false)
   const [zoom, setZoom] = useState(1)
+  const [table, setTable] = useState(false)
   const [fold, setFold] = useState(new Set<UUID>())
   const [query, setQuery] = useState("")
   const [selected, select] = useState<UUID>()
@@ -159,7 +160,8 @@ export function StructureExplorer({
   const active = selected && items.get(selected)
   const root = focus && items.has(focus) ? focus : null
   const nodes = useMemo(() => {
-    if (!edit || edit.id) return layout(children, fold, vertical, root)
+    if (!edit || edit.id)
+      return layout(children, table ? new Set() : fold, vertical, root)
     const tree = new Map(children)
     const list = [...(tree.get(edit.parent) ?? [])]
     const i = list.findIndex((n) => n.id === edit.before)
@@ -178,7 +180,7 @@ export function StructureExplorer({
     })
     tree.set(edit.parent, list)
     return layout(tree, fold, vertical, root)
-  }, [children, fold, vertical, root, edit])
+  }, [children, fold, vertical, root, edit, table])
   const group =
     active && !active.project
       ? groupsOf(state.records).get(active.id)
@@ -265,7 +267,7 @@ export function StructureExplorer({
       return orderBefore(next, id, edit.parent, edit.before)
     })
   }
-  const [table, setTable] = useState(false)
+
   const [bulkParent, setBulkParent] = useState<UUID | null>(null)
   const [bulkType, setBulkType] = useState("Groep")
   const bulkInput = useRef<HTMLInputElement>(null)
@@ -304,7 +306,12 @@ export function StructureExplorer({
       })
     ) {
       if (bulkInput.current) bulkInput.current.value = ""
-      setFold(new Set())
+      setFold((old) => {
+        const next = new Set(old)
+        for (let p = bulkParent; p; p = items.get(p)?.parent ?? null)
+          next.delete(p)
+        return next
+      })
       setQuery("")
     }
   }
@@ -331,22 +338,55 @@ export function StructureExplorer({
     event.currentTarget.classList.remove("drop-here")
     const id = event.dataTransfer.getData("application/x-olv") as UUID
     if (!items.has(id) || before === id || id === parent) return
+    relocate(marked.has(id) ? marked : new Set([id]), parent, before)
+  }
+  const [marked, mark] = useState(new Set<UUID>())
+  const [target, setTarget] = useState<UUID | null>(null)
+  function check(n: Item) {
+    return (
+      <input
+        type="checkbox"
+        className="org-check"
+        aria-label={"Selecteer " + n.code}
+        checked={marked.has(n.id)}
+        onClick={(e) => e.stopPropagation()}
+        onChange={() => {
+          clearTimeout(timer.current)
+          setPanel(false)
+          const next = new Set(marked)
+          if (!next.delete(n.id)) next.add(n.id)
+          mark(next)
+        }}
+      />
+    )
+  }
+  function relocate(ids: Set<UUID>, parent: UUID | null, before?: UUID) {
+    const ordered = layout(children, new Set(), false, null).filter((n) => {
+      if (!ids.has(n.id)) return false
+      for (let p = n.parent; p; p = items.get(p)?.parent ?? null)
+        if (ids.has(p)) return false
+      return true
+    })
+    if (!ordered.length || (before && ids.has(before))) return
     if (
-      change(() =>
-        orderBefore(
-          items.get(id)?.parent === parent
-            ? state
-            : moveNode(state, id, parent),
-          id,
-          parent,
-          before,
-        ),
-      )
+      change(() => {
+        let next = state
+        for (const n of ordered) {
+          if (n.parent !== parent) next = moveNode(next, n.id, parent)
+          next = orderBefore(next, n.id, parent, before)
+        }
+        return next
+      })
     ) {
-      setDestination(parent)
-      setFold(new Set())
+      mark(new Set())
       setPanel(false)
-      select(id)
+      select(ordered[0]?.id)
+      setDestination(parent)
+      setFold((old) => {
+        const next = new Set(old)
+        for (let p = parent; p; p = items.get(p)?.parent ?? null) next.delete(p)
+        return next
+      })
     }
   }
   function fit() {
@@ -499,6 +539,7 @@ export function StructureExplorer({
           </form>
         ) : (
           <>
+            {check(n)}
             {n.branch ? (
               <button
                 aria-label={
@@ -561,23 +602,26 @@ export function StructureExplorer({
         {!mode && (
           <>
             <strong>Structuur</strong>
-            <select
-              aria-label="Weergave"
-              value={table ? "tabel" : graph ? "grafisch" : "boom"}
-              onChange={(e) => {
-                setTable(e.target.value === "tabel")
-                setGraph(e.target.value === "grafisch")
-                setPanel(false)
-                setEdit(undefined)
-                setError("")
-                setFocus(null)
-                setFold(new Set())
-              }}
-            >
-              <option value="tabel">Tabel</option>
-              <option value="boom">Boom</option>
-              <option value="grafisch">Grafisch</option>
-            </select>
+            <div className="org-modes">
+              {["Boom", "Grafisch", "Tabel"].map((label) => (
+                <button
+                  key={label}
+                  aria-pressed={
+                    label === (table ? "Tabel" : graph ? "Grafisch" : "Boom")
+                  }
+                  onClick={() => {
+                    setTable(label === "Tabel")
+                    setGraph(label === "Grafisch")
+                    setPanel(false)
+                    setEdit(undefined)
+                    setError("")
+                    setFocus(null)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <input
               type="search"
               placeholder="Zoek in structuur…"
@@ -602,15 +646,17 @@ export function StructureExplorer({
             >
               {fold.size ? "Uitklappen" : "Inklappen"}
             </button>
-            <select
-              aria-label="Informatielaag"
-              value={layer}
-              onChange={(e) => setLayer(e.target.value)}
-            >
-              {["Structuur", "Eigenaar", "Acties"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            {mode && (
+              <select
+                aria-label="Informatielaag"
+                value={layer}
+                onChange={(e) => setLayer(e.target.value)}
+              >
+                {["Structuur", "Eigenaar", "Acties"].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            )}
           </>
         )}
         {root && <button onClick={() => setFocus(null)}>Alle takken</button>}
@@ -619,6 +665,8 @@ export function StructureExplorer({
             onClick={() => {
               replace(undo.previous)
               setUndo(undefined)
+              mark(new Set())
+              setTarget(null)
               setError("")
               select(undefined)
             }}
@@ -627,6 +675,38 @@ export function StructureExplorer({
           </button>
         )}
       </div>
+      {marked.size > 0 && (
+        <div className="org-bar org-batch">
+          <strong>{marked.size} geselecteerd</strong>
+          <select
+            aria-label="Bestemming selectie"
+            value={target ?? ""}
+            onChange={(e) => setTarget((e.target.value || null) as UUID | null)}
+          >
+            <option value="">Hoogste niveau</option>
+            {[...items.values()]
+              .filter((g) => !g.project && !marked.has(g.id))
+              .map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.code} · {g.title}
+                </option>
+              ))}
+          </select>
+          <button
+            onClick={() =>
+              relocate(
+                marked,
+                target,
+                children.get(target)?.find((g) => !marked.has(g.id))?.id,
+              )
+            }
+          >
+            Bovenaan
+          </button>
+          <button onClick={() => relocate(marked, target)}>Onderaan</button>
+          <button onClick={() => mark(new Set())}>Selectie wissen</button>
+        </div>
+      )}
       {panel &&
         active &&
         (active.project ? (
@@ -852,7 +932,7 @@ export function StructureExplorer({
             if (
               graph &&
               e.pointerType === "mouse" &&
-              !(e.target as Element).closest(".org-node")
+              !(e.target as Element).closest(".org-node,button,select,input")
             ) {
               const el = e.currentTarget
               pan.current = {
@@ -901,7 +981,10 @@ export function StructureExplorer({
                           data-node={n.id}
                           className={n.project ? "" : "group"}
                         >
-                          <td>{n.project ? "Project" : "Groep"}</td>
+                          <td>
+                            {check(n)}
+                            {n.project ? "Project" : "Groep"}
+                          </td>
                           {(["code", "title"] as const).map((k) => (
                             <td
                               key={k}

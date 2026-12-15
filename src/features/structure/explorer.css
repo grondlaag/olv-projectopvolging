@@ -462,3 +462,36 @@
 .bulk-entry select {
   max-width: 230px;
 }
+.org-modes {
+  display: flex;
+  gap: 2px;
+}
+.org .org-check {
+  min-height: 0;
+  height: 14px;
+  width: 14px;
+  flex: none;
+  padding: 0;
+  accent-color: #866600;
+  vertical-align: middle;
+}
+.org .org-node:has(.org-check:checked),
+.org tr:has(.org-check:checked) {
+  background: var(--grid-select);
+}
+.org-batch {
+  background: var(--grid-head);
+  position: sticky;
+  top: 82px;
+  z-index: 3;
+}
+.org .structure-table td .org-check {
+  width: 14px;
+  min-height: 0;
+}
+.org-graph .org-node {
+  column-gap: 1px;
+}
+.org-graph .org-node button {
+  padding-inline: 4px;
+}

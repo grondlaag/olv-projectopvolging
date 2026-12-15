@@ -72,8 +72,13 @@ test("structuurtabel en slepen voor en na groepen", async ({ page }) => {
     .getByRole("button", { name: "Leeg starten in Instellingen" })
     .click()
   const org = page.locator(".org")
-  const mode = org.getByLabel("Weergave", { exact: true })
-  await mode.selectOption("tabel")
+  const mode = (name: string) =>
+    org.getByRole("button", { name, exact: true }).click()
+  await mode("Grafisch")
+  await org.getByText("＋ Groep toevoegen", { exact: true }).click()
+  await expect(org.getByLabel("Groepsnaam")).toBeFocused()
+  await page.keyboard.press("Escape")
+  await mode("Tabel")
   const entry = org.getByLabel("Snel toevoegen")
   async function paste(text: string) {
     await entry.evaluate((el, text) => {
@@ -95,7 +100,7 @@ test("structuurtabel en slepen voor en na groepen", async ({ page }) => {
   await org.getByLabel("Toevoegen onder").selectOption({ label: "G1 · Bouw" })
   await entry.fill("Campus")
   await entry.press("Enter")
-  await mode.selectOption("boom")
+  await mode("Boom")
   const row = (text: string) =>
     org.locator(".org-node").filter({ hasText: text })
   await row("Techniek").dragTo(row("Bouw"), { targetPosition: { x: 50, y: 3 } })
@@ -104,8 +109,17 @@ test("structuurtabel en slepen voor en na groepen", async ({ page }) => {
     targetPosition: { x: 50, y: 30 },
   })
   await expect(org.locator(".org-node").last()).toContainText("Campus")
-  await mode.selectOption("grafisch")
+  await mode("Grafisch")
   await row("Bouw").dragTo(row("Techniek"), { targetPosition: { x: 50, y: 5 } })
   await expect(org.locator(".org-node").first()).toContainText("Bouw")
   await expect(org.locator(".org-node").nth(1)).toContainText("Campus")
+  await mode("Boom")
+  await org.getByLabel("Inklappen Bouw").click()
+  await org.getByLabel("Selecteer G2").check()
+  await org.getByLabel("Selecteer G3").check()
+  await org.getByText("Bovenaan", { exact: true }).click()
+  await expect(org.locator(".org-node").last()).toContainText("Bouw")
+  await expect(row("Campus")).toHaveCount(0)
+  await mode("Tabel")
+  await expect(org.locator("tbody tr")).toHaveCount(4)
 })

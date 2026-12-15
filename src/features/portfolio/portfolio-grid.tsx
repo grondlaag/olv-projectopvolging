@@ -1,4 +1,9 @@
-import { groupsOf, groupParent } from "../../application/services/group-tree"
+import {
+  groupsOf,
+  groupParent,
+  moveNode,
+  orderBefore,
+} from "../../application/services/group-tree"
 import { StructureExplorer } from "../structure/explorer"
 import { budgetEnabled } from "../../config/features"
 import { portfolioReturn, type PortfolioReturn } from "./portfolio-return"
@@ -372,6 +377,7 @@ export function PortfolioGrid({
     else openProject(id, portfolio)
   }
   const indices = new Map(visible.map((r, i) => [r.project.id, i]))
+  const [moveTarget, setMoveTarget] = useState("")
   const checked = visible.filter((r) => selected.has(r.project.id))
   const range = selectionRange(active, anchor, visible, cols)
   const canUndo = history.current.at(-1)?.after === state
@@ -1139,6 +1145,46 @@ export function PortfolioGrid({
             }}
           >
             Toepassen
+          </button>
+          <select
+            aria-label="Selectie naar groep"
+            value={moveTarget}
+            onChange={(e) => setMoveTarget(e.target.value)}
+          >
+            <option value="">Naar groep…</option>
+            <option value="top">Hoogste niveau</option>
+            {[...groupsOf(state.records).values()]
+              .filter((g) => g.audit.active && g.code !== "H-000")
+              .map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.code} · {g.title}
+                </option>
+              ))}
+          </select>
+          <button
+            disabled={!moveTarget}
+            onClick={() => {
+              try {
+                const target =
+                  moveTarget === "top" ? null : (moveTarget as UUID)
+                let next = state
+                for (const { project } of checked)
+                  next = orderBefore(
+                    moveNode(next, project.id, target),
+                    project.id,
+                    target,
+                  )
+                publish(next)
+                setSelected(new Set())
+                setMoveTarget("")
+              } catch (e) {
+                setError(
+                  e instanceof Error ? e.message : "Verplaatsen mislukt.",
+                )
+              }
+            }}
+          >
+            Verplaatsen
           </button>
           <button onClick={() => setSelected(new Set())}>
             Selectie opheffen

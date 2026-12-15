@@ -844,3 +844,7 @@ Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie ui
 Sleep naar de bovenste of onderste rand van een rij of kaart om een item op hetzelfde niveau te plaatsen. Het midden van een groep verplaatst het item naar die groep. Een groep verhuist met alle onderliggende items.
 
 In Instellingen → Structuur → Tabel kies je onderaan de soort en de bovenliggende groep. Enter voegt een naam toe. Plak één kolom met namen of twee kolommen met nummer en naam zonder hoofding. De volledige reeks vormt één wijziging. Gebruik de pijlen voor de volgorde binnen een groep.
+
+Gebruik in Instellingen de knoppen Boom, Grafisch en Tabel. Vink een of meer rijen of kaarten aan. Kies een bestemming en Bovenaan of Onderaan, of sleep de selectie. Een onderliggende selectie reist mee met de geselecteerde groep. Bij verplaatsen openen alleen de nodige bovenliggende groepen.
+
+Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. Definitieve overleggegevens en auteurs blijven bewaard via een inactieve actor. De actieve gebruiker wordt bij verwijdering afgemeld als huidige actor. Conflicterende deelnemers en actieve personeelskoppelingen blokkeren de wijziging.

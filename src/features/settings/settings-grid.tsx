@@ -1,3 +1,4 @@
+import { removeActor } from "../../application/services/actor-removal"
 import { useState, type KeyboardEvent } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import { SettingsManagementService } from "../../application/services"
@@ -35,6 +36,10 @@ export function ActorGrid({
   open: (id: UUID) => void
 }) {
   const [error, setError] = useState("")
+  const [removing, setRemoving] = useState<UUID>()
+  const [to, setTo] = useState("")
+  const all = useAppStore((s) => s.session!.state.records.actors)
+  const source = all.find((a) => a.id === removing)
   const current = useAppStore(
     (s) => s.session!.state.records.config[0]?.currentActorId,
   )
@@ -69,6 +74,70 @@ export function ActorGrid({
   return (
     <div className="settings-grid">
       {error && <p role="alert">{error}</p>}
+      {source && (
+        <div className="actor-removal">
+          <strong>{source.displayName} verwijderen</strong>
+          <select
+            aria-label="Opvolger"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          >
+            <option value="">Geen opvolger</option>
+            {all
+              .filter((a) => a.active && a.id !== source.id)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.displayName} · {a.organization || a.email || a.type}
+                </option>
+              ))}
+          </select>
+          <button
+            onClick={() => {
+              try {
+                const result = removeActor(
+                  latest(),
+                  source.id,
+                  (to || undefined) as UUID | undefined,
+                )
+                if (
+                  !window.confirm(
+                    source.displayName +
+                      (result.archive
+                        ? " archiveren om historische verwijzingen te bewaren"
+                        : " definitief verwijderen") +
+                      "? " +
+                      result.count +
+                      " koppelingen overdragen" +
+                      (to
+                        ? " aan " + all.find((a) => a.id === to)?.displayName
+                        : "") +
+                      ". " +
+                      (source.id === current
+                        ? "Huidige actor wordt gewist."
+                        : ""),
+                  )
+                )
+                  return
+                commit(result.state)
+                setRemoving(undefined)
+                setError("")
+              } catch (e) {
+                setError(message(e))
+              }
+            }}
+          >
+            Controleren en verwijderen
+          </button>
+          <button
+            onClick={() => {
+              setRemoving(undefined)
+              setError("")
+            }}
+          >
+            Annuleren
+          </button>
+        </div>
+      )}
       <table>
         <thead>
           <tr>
@@ -145,6 +214,18 @@ export function ActorGrid({
                   onClick={() => open(a.id)}
                 >
                   •••
+                </button>
+                <button
+                  title="Verwijderen of overdragen"
+                  aria-label={"Verwijder " + a.displayName}
+                  onClick={(e) => {
+                    setRemoving(a.id)
+                    setTo("")
+                    setError("")
+                    e.currentTarget.closest(".settings-grid")?.scrollTo(0, 0)
+                  }}
+                >
+                  ×
                 </button>
               </td>
             </tr>

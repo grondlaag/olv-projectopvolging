@@ -113,3 +113,57 @@ describe("instellingenbeheer", () => {
     expect(enabled.record.status).toBe("Active")
   })
 })
+it("verwijdert ongebruikte actoren en draagt rollen over zonder historische auteurs te vervangen", async () => {
+  const { removeActor } = await import("../application/services/actor-removal")
+  const service = new SettingsManagementService()
+  const gateway = new JsonDataFileGateway()
+  const empty = gateway.createNewSession().state
+  const first = service.createActor(empty, {
+    displayName: "A",
+    type: "Intern",
+    active: true,
+  })
+  expect(
+    removeActor(first.state, first.record.id).state.records.actors,
+  ).toHaveLength(0)
+  const second = service.createActor(first.state, {
+    displayName: "B",
+    type: "Intern",
+    active: true,
+  })
+  const active = service.updateGeneral(second.state, {
+    defaultCurrency: "EUR",
+    currentActorId: first.record.id,
+  })
+  const third = service.createActor(active.state, {
+    displayName: "C",
+    type: "Intern",
+    active: true,
+  })
+  const removed = removeActor(third.state, first.record.id, second.record.id)
+  expect(removed.archive).toBe(true)
+  expect(
+    removed.state.indices.actorById.get(third.record.id)?.audit
+      .createdByActorId,
+  ).toBe(first.record.id)
+  const fixture = createPortfolioTestSession().state
+  const from = fixture.records.projects.find(
+    (p) => p.coordinatorActorId,
+  )!.coordinatorActorId!
+  const successor = service.createActor(fixture, {
+    displayName: "D",
+    type: "Intern",
+    active: true,
+  })
+  expect(() => removeActor(successor.state, from)).toThrow()
+  const result = removeActor(successor.state, from, successor.record.id)
+  expect(
+    result.state.records.projects.some(
+      (p) => p.coordinatorActorId === successor.record.id,
+    ),
+  ).toBe(true)
+  const file = gateway.export(result.state)
+  expect(
+    (await gateway.importText(file.text, file.fileName)).hasBlockingIssues,
+  ).toBe(false)
+})

@@ -18,6 +18,9 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
     resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
   )
   await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await importDialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
   await page

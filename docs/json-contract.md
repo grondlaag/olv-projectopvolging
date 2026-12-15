@@ -108,7 +108,7 @@ kolommapping.
 | `agendaItems` | AgendaItem | overleg, bronobject historisch optioneel |
 | `reports` | Report | overleg, auteur |
 | `reportItems` | ReportItem | verslag, optioneel snapshotbron |
-| `config` | Config | optioneel huidige actor |
+| `config` | Config | gedeelde werkruimte en planningsvoorkeuren |
 | `choiceLists` | ChoiceList | — |
 | `log` | LogEntry | optioneel bronobject |
 
@@ -302,3 +302,9 @@ Projecten kunnen een optionele structureOrder hebben (niet-negatief geheel getal
 ## Instellingen per gegevensset
 
 Nieuwe bestanden starten zonder actoren en zonder suggesties in choiceLists. Bestaande bestanden behouden hun gegevens. De optionele config-velden planningZoom (week, month, quarter, year) en capacityStep (week, month) bepalen de startweergave. Bij afwezigheid gelden kwartaal en week. Een expliciete tijdschaal in een link heeft voorrang.
+
+## Werkruimte en persoonlijke identiteit
+
+Het optionele object `config[0].workspace` bevat vier tekstvelden. Lege waarden zijn toegestaan. De velden `name`, `organization` en `description` hebben een maximale lengte van respectievelijk 100, 120 en 500 tekens. De basisnaam `filePrefix` mag maximaal 80 tekens bevatten, met letters, cijfers, spaties, underscores en koppeltekens. De app voegt datum, tijd en extensie toe. Een lege basisnaam gebruikt `OLV_Projectopvolging`.
+
+Het vroegere veld `currentActorId` blijft leesbaar voor oudere JSON-bestanden. De app negeert de keuze bij het openen en laat deze weg bij export. De actorrecords en alle historische verwijzingen blijven in het bestand. Zie [ADR 030](decisions/ADR-030-persoonlijke-actor.md).

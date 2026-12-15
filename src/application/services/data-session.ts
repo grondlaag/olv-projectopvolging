@@ -1,3 +1,4 @@
+import { sharedConfig } from "./session-actor"
 import { DATA_SCHEMA_VERSION } from "../../config/data-format"
 import {
   createEmptyDomainCollections,
@@ -55,7 +56,10 @@ export function createDataSessionSnapshot(
     savedAt: new Date().toISOString(),
     fileName: session.fileName,
     schemaVersion: session.schemaVersion,
-    records: structuredClone(session.state.records),
+    records: structuredClone({
+      ...session.state.records,
+      config: session.state.records.config.map(sharedConfig),
+    }),
     ...(session.preservation
       ? { preservation: structuredClone(session.preservation) }
       : {}),
@@ -114,6 +118,7 @@ export function restoreDataSession(
         schemaVersion: DATA_SCHEMA_VERSION,
       }
   }
+  records.config = records.config.map(sharedConfig)
   const integrityIssues = validateDomainIntegrity(records)
   if (integrityIssues.length)
     throw new Error(

@@ -140,7 +140,8 @@ Mutatieregels in fase 3:
 - createdAt;
 - appVersion;
 - defaultCurrency;
-- currentActorId?;
+- workspace? met naam, organisatie, omschrijving en basisnaam voor downloads
+- currentActorId? alleen tijdens de sessie
 - audit.
 
 Er bestaat exact één Config-record per gegevensset. `dataSetId` is stabiel over

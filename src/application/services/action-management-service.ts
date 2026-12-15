@@ -125,7 +125,7 @@ function activeCurrentActorId(state: NormalizedDomainState): UUID {
     throw new ActionManagementError([
       {
         field: "changedByActorId",
-        message: "Kies een actieve huidige actor voordat je een actie wijzigt.",
+        message: "Kies je naam bovenaan voordat je een actie wijzigt.",
       },
     ])
   }

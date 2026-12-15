@@ -353,7 +353,14 @@ export interface ChoiceList extends AuditedEntity {
   active: boolean
 }
 
+export interface WorkspaceDetails {
+  name: string
+  organization: string
+  description: string
+  filePrefix: string
+}
 export interface Config extends AuditedEntity {
+  workspace?: WorkspaceDetails
   customization?: import("./customization").DataCustomization
   schemaVersion: string
   dataSetId: UUID

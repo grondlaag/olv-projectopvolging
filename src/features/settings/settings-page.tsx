@@ -1,3 +1,5 @@
+import type { WorkspaceDetails } from "../../domain"
+import { personalSession } from "../../app/state/local-actor"
 import { ActorGrid, ChoiceGrid } from "./settings-grid"
 import { StructureExplorer } from "../structure/explorer"
 import { buildPortfolioRows } from "../../application/queries"
@@ -382,74 +384,224 @@ function GeneralSettings() {
   const session = useAppStore((state) => state.session)!
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const config = session.state.records.config[0]
+  const localOnly = useAppStore((s) => s.actorLocalOnly)
+  const [message, feedback] = useState("")
+  const [error, setError] = useState("")
   if (!config) return null
+  const workspace: WorkspaceDetails = config.workspace ?? {
+    name: "",
+    organization: "",
+    description: "",
+    filePrefix: "",
+  }
   function update(
     patch: Partial<
-      Pick<NonNullable<typeof config>, "planningZoom" | "capacityStep">
+      Pick<
+        NonNullable<typeof config>,
+        "planningZoom" | "capacityStep" | "workspace"
+      >
     >,
-    id = config?.currentActorId,
   ) {
     const state = useAppStore.getState().session!.state
-    replaceDomainState(
-      service.updateGeneral(state, {
-        defaultCurrency: state.records.config[0]!.defaultCurrency,
-        ...patch,
-        ...(id ? { currentActorId: id } : {}),
-      }).state,
-    )
+    const latest = state.records.config[0]!
+    try {
+      replaceDomainState(
+        service.updateGeneral(state, {
+          defaultCurrency: latest.defaultCurrency,
+          ...patch,
+          ...(latest.currentActorId
+            ? { currentActorId: latest.currentActorId }
+            : {}),
+        }).state,
+      )
+      feedback(
+        "Bijgewerkt in deze sessie. Download het bestand om de wijzigingen te delen.",
+      )
+      setError("")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Wijziging mislukt.")
+    }
+  }
+  function field(key: keyof WorkspaceDetails) {
+    return {
+      defaultValue: workspace[key],
+      autoComplete: "off",
+      onBlur: (
+        event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+      ) => {
+        const node = event.currentTarget
+        const value = node.value.trim()
+        if (
+          key === "filePrefix" &&
+          value &&
+          !/^[\p{L}\p{M}\p{N} _-]+$/u.test(value)
+        ) {
+          node.value = workspace[key]
+          setError(
+            "Basisnaam niet gewijzigd. Gebruik alleen letters, cijfers, spaties, - en _.",
+          )
+          return
+        }
+        node.value = value
+        if (value !== workspace[key])
+          update({ workspace: { ...workspace, [key]: value } })
+      },
+      onKeyDown: (
+        event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+      ) => {
+        if (event.key === "Escape") {
+          event.preventDefault()
+          event.currentTarget.value = workspace[key]
+          event.currentTarget.blur()
+        }
+        if (
+          event.key === "Enter" &&
+          key !== "description" &&
+          !event.nativeEvent.isComposing
+        ) {
+          event.preventDefault()
+          event.currentTarget.blur()
+        }
+      },
+    }
   }
   return (
-    <section className="settings-section">
+    <section className="settings-section general-settings">
       <div className="settings-section__heading">
         <h2>Algemene instellingen</h2>
       </div>
-      <div className="settings-defaults">
-        <label>
-          Huidige actor
-          <select
-            value={config.currentActorId ?? ""}
-            onChange={(e) => update({}, e.target.value as UUID)}
-          >
-            <option value="">Geen huidige actor</option>
-            {session.state.records.actors
-              .filter((a) => a.active && a.audit.active)
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.displayName}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Planning openen per
-          <select
-            value={config.planningZoom ?? "quarter"}
-            onChange={(e) =>
-              update({
-                planningZoom: e.target.value as NonNullable<
-                  typeof config.planningZoom
-                >,
-              })
-            }
-          >
-            <option value="week">Week</option>
-            <option value="month">Maand</option>
-            <option value="quarter">Kwartaal</option>
-            <option value="year">Jaar</option>
-          </select>
-        </label>
-        <label>
-          Teamcapaciteit per
-          <select
-            value={config.capacityStep ?? "week"}
-            onChange={(e) =>
-              update({ capacityStep: e.target.value as "week" | "month" })
-            }
-          >
-            <option value="week">Week</option>
-            <option value="month">Maand</option>
-          </select>
-        </label>
+      <div className="general-content">
+        <h3>
+          Persoonlijk <small>Deze browser</small>
+        </h3>
+        <div className="general-fields">
+          <label>
+            Huidige actor
+            <select
+              value={config.currentActorId ?? ""}
+              onChange={(e) =>
+                useAppStore
+                  .getState()
+                  .chooseActor(
+                    (e.target.value || undefined) as UUID | undefined,
+                  )
+              }
+            >
+              <option value="">Geen huidige actor</option>
+              {session.state.records.actors
+                .filter((a) => a.active && a.audit.active)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.displayName}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <p>
+            {!session.state.records.actors.some(
+              (a) => a.active && a.audit.active,
+            ) ? (
+              <button
+                type="button"
+                className="general-new-actor"
+                popoverTarget="actor-switcher"
+              >
+                Je naam toevoegen
+              </button>
+            ) : localOnly ? (
+              "Lokale opslag is geblokkeerd. Je keuze geldt alleen voor deze sessie."
+            ) : (
+              "Deze keuze bepaalt Mijn werk en de standaardnaam bij nieuwe bijdragen."
+            )}
+          </p>
+        </div>
+        <h3>
+          Werkruimte <small>In het JSON-bestand</small>
+        </h3>
+        <div className="general-fields">
+          <label>
+            Naam werkruimte
+            <input
+              key={workspace.name}
+              {...field("name")}
+              maxLength={100}
+              placeholder="Projectopvolging"
+            />
+          </label>
+          <label>
+            Organisatie
+            <input
+              key={workspace.organization}
+              {...field("organization")}
+              maxLength={120}
+              placeholder="Naam van de organisatie"
+            />
+          </label>
+          <label className="general-full">
+            Omschrijving
+            <textarea
+              key={workspace.description}
+              {...field("description")}
+              maxLength={500}
+              rows={2}
+            />
+          </label>
+          <label>
+            Basisnaam voor downloads
+            <input
+              key={workspace.filePrefix}
+              {...field("filePrefix")}
+              maxLength={80}
+              placeholder="OLV_Projectopvolging"
+            />
+          </label>
+          <p>
+            Voorbeeld
+            <br />
+            {workspace.filePrefix || "OLV_Projectopvolging"}_
+            {todayAsLocalDate()}_09-30.json
+          </p>
+        </div>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : (
+          message && <p role="status">{message}</p>
+        )}
+        <h3>
+          Standaardplanning <small>In het JSON-bestand</small>
+        </h3>
+        <div className="general-fields">
+          <label>
+            Planning openen per
+            <select
+              value={config.planningZoom ?? "quarter"}
+              onChange={(e) =>
+                update({
+                  planningZoom: e.target.value as NonNullable<
+                    typeof config.planningZoom
+                  >,
+                })
+              }
+            >
+              <option value="week">Week</option>
+              <option value="month">Maand</option>
+              <option value="quarter">Kwartaal</option>
+              <option value="year">Jaar</option>
+            </select>
+          </label>
+          <label>
+            Teamcapaciteit per
+            <select
+              value={config.capacityStep ?? "week"}
+              onChange={(e) =>
+                update({ capacityStep: e.target.value as "week" | "month" })
+              }
+            >
+              <option value="week">Week</option>
+              <option value="month">Maand</option>
+            </select>
+          </label>
+        </div>
       </div>
     </section>
   )
@@ -614,7 +766,7 @@ export function SettingsPage() {
             </section>
           </div>
           <div id="settings-general">
-            <GeneralSettings />
+            <GeneralSettings key={session.state.records.config[0]?.dataSetId} />
           </div>
           <div id="settings-choices">
             <section
@@ -730,7 +882,9 @@ export function SettingsPage() {
                       }
                       useAppStore
                         .getState()
-                        .setPendingSession(restoreDataSession(snapshot))
+                        .setPendingSession(
+                          personalSession(restoreDataSession(snapshot)),
+                        )
                       setImportPanelOpen(true)
                     } catch {
                       setSaveFeedback(

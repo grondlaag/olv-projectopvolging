@@ -78,7 +78,7 @@ overleg; resultaten openen het concrete record rechtstreeks.
 
 De instellingenpagina beheert de echte domeinrecords:
 
-- algemeen: standaardvaluta en huidige actor;
+- algemeen met persoonlijke actor, gedeelde werkruimte en standaardplanning
 - hoofdstukken en clusters: aanmaken, bewerken en veilig deactiveren;
 - actoren: contact- en rolgegevens, actief/inactief;
 - keuzelijsten: projectfase, site, locatie, afdeling en

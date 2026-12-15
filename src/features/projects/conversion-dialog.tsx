@@ -192,6 +192,27 @@ export function ConversionDialog({
             <p>Bewaar vooraf een JSON-kopie als je wilt kunnen terugkeren.</p>
           </div>
         )}
+        {!state.records.config[0]?.currentActorId && (
+          <label>
+            Werken als
+            <select
+              required
+              value=""
+              onChange={(e) =>
+                useAppStore.getState().chooseActor(e.target.value as UUID)
+              }
+            >
+              <option value="">Kies je naam</option>
+              {state.records.actors
+                .filter((a) => a.active && a.audit.active)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.displayName}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {error && <p role="alert">{error}</p>}
         <footer>
           <Button variant="tertiary" type="button" onClick={close}>

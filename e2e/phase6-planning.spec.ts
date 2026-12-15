@@ -14,6 +14,9 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
   )
   await expect(importDialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await importDialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
   await page

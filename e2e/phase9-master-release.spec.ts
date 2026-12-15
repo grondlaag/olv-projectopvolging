@@ -14,6 +14,9 @@ async function openDataFile(page: Page, path: string) {
   await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible({
     timeout: 25_000,
   })
+  await dialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   await expect(dialog).toBeHidden()
 }

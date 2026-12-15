@@ -1,3 +1,4 @@
+import { ActorSwitcher } from "./actor-switcher"
 import {
   useDeferredValue,
   useEffect,
@@ -226,6 +227,8 @@ export function AppHeader({
         download.current
       ) {
         event.preventDefault()
+        if (target instanceof HTMLElement && target.closest(".general-fields"))
+          target.blur()
         download.current.click()
         return
       }
@@ -325,13 +328,14 @@ export function AppHeader({
   }
 
   async function saveDataFile() {
-    if (!session) return
+    const latest = useAppStore.getState().session
+    if (!latest) return
     setSaving(true)
     setSaveFeedback("")
     try {
       const exported = jsonDataFileService.exportAndDownload(
-        session.state,
-        session.preservation,
+        latest.state,
+        latest.preservation,
       )
       markSaved(exported.fileName)
       setSaveFeedback(
@@ -416,7 +420,10 @@ export function AppHeader({
                 e.currentTarget.hidePopover()
             }}
           >
-            <strong>{loadedFileName ?? "Projectopvolging"}</strong>
+            <strong>
+              {config?.workspace?.name || loadedFileName || "Projectopvolging"}
+            </strong>
+            {config?.workspace?.name && <small>{loadedFileName}</small>}
             <small>
               {compact
                 ? fileStatus
@@ -680,6 +687,7 @@ export function AppHeader({
             </Button>
           </>
         )}
+        <ActorSwitcher key={config?.dataSetId} />
       </div>
       {saveFeedback ? (
         <p

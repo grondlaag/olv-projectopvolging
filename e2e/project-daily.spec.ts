@@ -80,6 +80,7 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(file)),
   })
+  await page.getByLabel("Werken als").selectOption({ label: actor.displayName })
   await page.getByRole("button", { name: "Bestand openen" }).click()
   await page.getByRole("link", { name: "Portfolio", exact: true }).click()
   await page.getByLabel("Zoekterm").fill("Noord")

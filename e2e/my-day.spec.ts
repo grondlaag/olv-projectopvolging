@@ -58,6 +58,9 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
     buffer: Buffer.from(JSON.stringify(data)),
   })
   await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await dialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   const work = page.getByRole("region", { name: "Mijn open acties" })
   const check = async (width: number) => {

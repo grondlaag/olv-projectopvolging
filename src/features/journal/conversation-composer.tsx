@@ -70,9 +70,10 @@ export function ConversationComposer({
   const [kind, setKind] = useState<ConversationKind>("update")
   const [text, setText] = useState("")
   const [date, setDate] = useState<LocalDate>(todayAsLocalDate() as LocalDate)
-  const [actorId, setActorId] = useState<UUID | "">(
-    currentActor?.active && currentActor.audit.active ? currentActor.id : "",
-  )
+  const [chosenActor, setActorId] = useState<UUID | "">()
+  const actorId =
+    chosenActor ??
+    (currentActor?.active && currentActor.audit.active ? currentActor.id : "")
   const [deadline, setDeadline] = useState<LocalDate | "">("")
   const [priority, setPriority] = useState<Priority>("Normaal")
   const [makeCurrent, setMakeCurrent] = useState(false)

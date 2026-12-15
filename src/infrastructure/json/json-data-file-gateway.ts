@@ -1,3 +1,4 @@
+import { sharedConfig } from "../../application/services/session-actor"
 import {
   createEmptyDomainCollections,
   normalizeDomainState,
@@ -103,6 +104,8 @@ function importedSession(
   envelope: JsonDataEnvelope,
   fileName: string,
 ): DataFileSession {
+  // Legacy files may carry the last editor. Never adopt that person's identity.
+  envelope.records.config = envelope.records.config.map(sharedConfig)
   const issues: DataValidationIssue[] = validateDomainIntegrity(
     envelope.records,
   ).map((issue) => ({
@@ -162,10 +165,13 @@ function createInitialRecords() {
   return records
 }
 
-function exportFileName(now = new Date()): string {
+function exportFileName(
+  prefix = "OLV_Projectopvolging",
+  now = new Date(),
+): string {
   const date = now.toISOString().slice(0, 10)
   const time = `${String(now.getHours()).padStart(2, "0")}-${String(now.getMinutes()).padStart(2, "0")}`
-  return `OLV_Projectopvolging_${date}_${time}.json`
+  return `${prefix}_${date}_${time}.json`
 }
 
 export class JsonDataFileGateway implements DataFileGateway {
@@ -288,7 +294,7 @@ export class JsonDataFileGateway implements DataFileGateway {
     }
     const records = structuredClone(state.records)
     records.config[0] = {
-      ...config,
+      ...sharedConfig(config),
       schemaVersion: JSON_DATA_SCHEMA_VERSION,
     }
     const envelope: JsonDataEnvelope = {
@@ -303,7 +309,7 @@ export class JsonDataFileGateway implements DataFileGateway {
     const text = `${JSON.stringify({ ...preservation?.envelope, ...checked, records: { ...preservation?.collections, ...checked.records } }, null, 2)}\n`
     return {
       blob: new Blob([text], { type: "application/json;charset=utf-8" }),
-      fileName: exportFileName(),
+      fileName: exportFileName(config.workspace?.filePrefix || undefined),
       text,
       issues: [],
     }

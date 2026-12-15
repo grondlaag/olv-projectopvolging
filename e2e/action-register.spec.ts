@@ -37,6 +37,9 @@ async function loadActions(page: Page, count: number) {
     buffer: Buffer.from(JSON.stringify(data)),
   })
   await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await dialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   return r
 }

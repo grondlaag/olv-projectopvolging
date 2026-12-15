@@ -100,6 +100,9 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
     buffer: Buffer.from(JSON.stringify(data)),
   })
   await expect(importer.getByText("Geen blokkerende fouten")).toBeVisible()
+  await importer
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await importer.getByRole("button", { name: "Bestand openen" }).click()
   await page.evaluate((hash) => {
     window.location.hash = hash

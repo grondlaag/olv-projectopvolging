@@ -197,13 +197,7 @@ export function ActorGrid({
                   checked={current === a.id}
                   disabled={!a.active}
                   onChange={() => {
-                    const s = latest()
-                    commit(
-                      service.updateGeneral(s, {
-                        defaultCurrency: s.records.config[0]!.defaultCurrency,
-                        currentActorId: a.id,
-                      }).state,
-                    )
+                    useAppStore.getState().chooseActor(a.id)
                     setError("")
                   }}
                 />

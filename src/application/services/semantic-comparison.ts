@@ -1,3 +1,4 @@
+import { sharedConfig } from "./session-actor"
 import type { Entity } from "../../domain"
 import type {
   DomainCollectionKey,
@@ -41,8 +42,14 @@ export function compareDomainStates(
   const differences: SemanticDifference[] = []
 
   for (const collection of Object.keys(left.records) as DomainCollectionKey[]) {
-    const leftRecords = left.records[collection] as readonly Entity[]
-    const rightRecords = right.records[collection] as readonly Entity[]
+    const leftRecords =
+      collection === "config"
+        ? left.records.config.map(sharedConfig)
+        : (left.records[collection] as readonly Entity[])
+    const rightRecords =
+      collection === "config"
+        ? right.records.config.map(sharedConfig)
+        : (right.records[collection] as readonly Entity[])
 
     if (leftRecords.length !== rightRecords.length) {
       differences.push({

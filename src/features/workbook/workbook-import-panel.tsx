@@ -1,3 +1,5 @@
+import { personalSession } from "../../app/state/local-actor"
+import { withSessionActor } from "../../application/services/session-actor"
 import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
@@ -40,7 +42,6 @@ export function DataFilePanel() {
   const [title, setTitle] = useState("")
   const [author, setAuthor] = useState("")
   const picker = useRef<HTMLInputElement>(null)
-  const [selectedActor, setSelectedActor] = useState("")
   const pendingSession = useAppStore((state) => state.pendingSession)
   const setOpen = useAppStore((state) => state.setImportPanelOpen)
   const setPendingSession = useAppStore((state) => state.setPendingSession)
@@ -56,7 +57,6 @@ export function DataFilePanel() {
     if (busy) return
     setTitle("")
     setAuthor("")
-    setSelectedActor("")
     setPendingSession(undefined)
     setError(undefined)
     setOpen(false)
@@ -77,12 +77,13 @@ export function DataFilePanel() {
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    setSelectedActor("")
     setReading(true)
     setError(undefined)
     setPendingSession(undefined)
     try {
-      setPendingSession(await jsonDataFileService.importFile(file))
+      setPendingSession(
+        personalSession(await jsonDataFileService.importFile(file)),
+      )
     } catch (cause) {
       setError(userImportError(cause))
     } finally {
@@ -119,19 +120,8 @@ export function DataFilePanel() {
           active: true,
           displayName: author,
         })
-        state = settings.updateGeneral(created.state, {
-          defaultCurrency: "EUR",
-          currentActorId: created.record.id,
-        }).state
+        state = withSessionActor(created.state, created.record.id)
       }
-      const selected = state.records.actors.find(
-        (a) => a.id === selectedActor && a.active && a.audit.active,
-      )
-      if (selected && pendingSession.origin !== "new")
-        state = settings.updateGeneral(state, {
-          defaultCurrency: state.records.config[0]?.defaultCurrency ?? "EUR",
-          currentActorId: selected.id,
-        }).state
       if (mode === "project") {
         if (!title.trim()) throw Error("Vul een projectnaam in.")
         const target = ensureInboxChapter(state)
@@ -182,11 +172,8 @@ export function DataFilePanel() {
       })
       setPendingSession({ ...pendingSession, state })
       confirmPendingSession()
-      if (state !== pendingSession.state) useAppStore.getState().setDirty(true)
       setTitle("")
       setAuthor("")
-
-      setSelectedActor("")
     } catch {
       setError(
         "De huidige sessie kon niet als herstelpunt worden bewaard. Download eerst een JSON-back-up; de actieve gegevensset is niet vervangen.",
@@ -300,6 +287,11 @@ export function DataFilePanel() {
         {pendingSession && (
           <>
             <strong>{pendingSession.fileName}</strong>
+            {pendingSession.state.records.config[0]?.workspace?.name && (
+              <span>
+                {pendingSession.state.records.config[0].workspace.name}
+              </span>
+            )}
             <div className="file-check">
               <span>Gegevenscontrole</span>{" "}
               <span>
@@ -317,10 +309,18 @@ export function DataFilePanel() {
               <label>
                 Werken als
                 <select
-                  value={selectedActor || currentActor?.id || ""}
-                  onChange={(e) => setSelectedActor(e.target.value)}
+                  value={currentActor?.id ?? ""}
+                  onChange={(e) =>
+                    setPendingSession({
+                      ...pendingSession,
+                      state: withSessionActor(
+                        pendingSession.state,
+                        e.target.value,
+                      ),
+                    })
+                  }
                 >
-                  {!currentActor && <option value="">Later kiezen</option>}
+                  <option value="">Later kiezen</option>
                   {actors.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.displayName}

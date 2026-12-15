@@ -22,6 +22,9 @@ test("foto, invoegpositie, vastzetten en verplaatsen blijven bewaard", async ({
       mimeType: "application/json",
       buffer,
     })
+    await dialog
+      .getByLabel("Werken als")
+      .selectOption({ label: "Testcoördinator" })
     await dialog.getByRole("button", { name: "Bestand openen" }).click()
     await expect(dialog).toBeHidden()
     await page.evaluate((h) => {
@@ -158,6 +161,9 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
       buffer,
     })
     await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
+    await dialog
+      .getByLabel("Werken als")
+      .selectOption({ label: "Testcoördinator" })
     await dialog.getByRole("button", { name: "Bestand openen" }).click()
     await expect(dialog).toBeHidden()
   }

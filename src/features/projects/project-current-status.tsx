@@ -23,9 +23,8 @@ function StatusForm({
 }) {
   const state = useAppStore((store) => store.session!.state)
   const [text, setText] = useState("")
-  const [authorId, setAuthorId] = useState(
-    state.records.config[0]?.currentActorId ?? "",
-  )
+  const [chosenAuthor, setAuthorId] = useState<string>()
+  const authorId = chosenAuthor ?? state.records.config[0]?.currentActorId ?? ""
   const [error, setError] = useState("")
   const [discarding, setDiscarding] = useState(false)
   const [addingActor, setAddingActor] = useState(false)

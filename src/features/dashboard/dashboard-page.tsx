@@ -133,8 +133,14 @@ export function DashboardPage() {
           )}
           {!currentActor ? (
             <p className="dashboard-section__empty">
-              Kies in Instellingen wie je bent om hier je open acties te zien.{" "}
-              <Link to="/settings">Mijn naam kiezen</Link>
+              Kies je naam om je open acties te zien.{" "}
+              <button
+                type="button"
+                className="identity-link"
+                popoverTarget="actor-switcher"
+              >
+                Naam kiezen
+              </button>
             </p>
           ) : preview.length ? (
             <>

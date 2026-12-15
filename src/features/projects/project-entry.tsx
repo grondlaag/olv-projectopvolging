@@ -199,7 +199,7 @@ function EntryForm({
                 {task ? "Eigenaar" : ask ? "Gevraagd aan" : "Auteur"}
                 <select
                   name="actor"
-                  key={kind}
+                  key={kind + (task || ask ? "" : (current ?? ""))}
                   defaultValue={ask ? "" : (current ?? "")}
                   required
                 >

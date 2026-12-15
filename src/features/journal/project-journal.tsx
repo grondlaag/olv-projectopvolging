@@ -513,6 +513,19 @@ export function TopicComposer({
       onMutation("Bijdrage toegevoegd")
       if (extended) textareaRef.current?.focus()
     } catch (error) {
+      if (
+        !useAppStore.getState().session?.state.records.config[0]
+          ?.currentActorId &&
+        error instanceof Error &&
+        /auteur|eigenaar|actor|naam bovenaan/i.test(error.message)
+      ) {
+        document.getElementById("actor-switcher")?.showPopover?.()
+        onMutation(
+          "Kies je naam bovenaan en dien je bijdrage opnieuw in. Je tekst blijft staan.",
+          true,
+        )
+        return
+      }
       onMutation(
         error instanceof Error ? error.message : "Toevoegen mislukt",
         true,

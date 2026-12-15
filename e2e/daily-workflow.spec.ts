@@ -14,6 +14,9 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
   const chooser1 = await chooseJson(page)
   const importer = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await chooser1.setFiles(resolve("src/tests/fixtures/json/small-valid.json"))
+  await importer
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await importer.getByRole("button", { name: "Bestand openen" }).click()
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })

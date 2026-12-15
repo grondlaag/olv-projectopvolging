@@ -1,3 +1,4 @@
+import { workspaceDetailsSchema } from "../../validation/customization"
 import { validateGroups } from "./group-validation"
 import type {
   Actor,
@@ -48,6 +49,7 @@ export interface ChoiceListSettingsInput {
 }
 
 export interface GeneralSettingsInput {
+  workspace?: Config["workspace"]
   defaultCurrency: string
   planningZoom?: "week" | "month" | "quarter" | "year"
   capacityStep?: "week" | "month"
@@ -538,6 +540,15 @@ export class SettingsManagementService {
       defaultCurrency: currency,
       appVersion: APP_VERSION,
       audit: updatedAudit(existing.audit, now, currentActorId(state), true),
+    }
+    if (input.workspace) {
+      const parsed = workspaceDetailsSchema.safeParse(input.workspace)
+      if (!parsed.success)
+        throw new SettingsManagementError(
+          "workspace",
+          parsed.error.issues[0]?.message ?? "Controleer de werkruimte.",
+        )
+      record.workspace = parsed.data
     }
     if (input.planningZoom) record.planningZoom = input.planningZoom
     if (input.capacityStep) record.capacityStep = input.capacityStep

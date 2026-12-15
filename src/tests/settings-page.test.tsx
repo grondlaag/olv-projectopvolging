@@ -52,9 +52,8 @@ describe("volwaardige instellingenpagina", () => {
     const file = gateway.export(useAppStore.getState().session!.state)
     const next = await gateway.importText(file.text, file.fileName)
     expect(next.hasBlockingIssues).toBe(false)
-    expect(next.state.records.config[0]?.currentActorId).toBe(
-      records().actors[1]?.id,
-    )
+    expect(records().config[0]?.currentActorId).toBe(records().actors[1]?.id)
+    expect(next.state.records.config[0]?.currentActorId).toBeUndefined()
     expect(next.state.records.config[0]?.planningZoom).toBe("year")
   })
   it("voegt hoofdstuk, cluster, actor en keuzewaarde toe", async () => {

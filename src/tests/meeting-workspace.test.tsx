@@ -51,7 +51,7 @@ describe("overlegwerkruimte", () => {
     fireEvent.change(screen.getByLabelText("Scope"), {
       target: { value: testIds.projectOne },
     })
-    fireEvent.click(screen.getByLabelText(/Anna/))
+    fireEvent.click(screen.getByLabelText(/Anna/, { selector: "input" }))
     fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe actor" }))
 
     const actorPanel = screen.getByRole("dialog", { name: "Nieuwe actor" })
@@ -218,7 +218,7 @@ describe("overlegwerkruimte", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^Overleg \d/ }))
     expect(window.location.hash).toContain("modus=process")
-    fireEvent.click(screen.getByLabelText(/Anna/))
+    fireEvent.click(screen.getByLabelText(/Anna/, { selector: "input" }))
     expect(
       screen.getByRole("region", { name: "Overlegjournaal" }),
     ).toBeInTheDocument()

@@ -19,6 +19,9 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(data)),
   })
+  await importer
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await importer.getByRole("button", { name: "Bestand openen" }).click()
   await expect(importer).toBeHidden()
   await page.goto(new URL("#/projects/" + source.id, page.url()).href)

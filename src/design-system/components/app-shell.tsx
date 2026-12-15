@@ -1,3 +1,4 @@
+import { rememberedActor } from "../../app/state/local-actor"
 import { InspectorDock } from "./inspector-dock"
 import { downloadRecoveryCopy } from "../../app/providers/session-persistence"
 import { jsonDataFileService } from "../../app/providers/data-file-services"
@@ -63,7 +64,9 @@ export function AppShell() {
     store.setImportPanelOpen(true)
   }
 
-  const actorId = recoveryCandidate?.records.config?.[0]?.currentActorId
+  const actorId = rememberedActor(
+    recoveryCandidate?.records.config?.[0]?.dataSetId,
+  )
   const recoveryActor = recoveryCandidate?.records.actors?.find(
     (actor) => actor.id === actorId && actor.active && actor.audit.active,
   )

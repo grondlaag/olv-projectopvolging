@@ -117,7 +117,7 @@ function activeActorId(state: NormalizedDomainState): UUID {
   const actorId = state.records.config[0]?.currentActorId
   const actor = actorId ? state.indices.actorById.get(actorId) : undefined
   if (!actor?.active || !actor.audit.active) {
-    throw new Error("Kies eerst een actieve huidige actor in Instellingen.")
+    throw new Error("Kies je naam bovenaan om verder te werken.")
   }
   return actor.id
 }

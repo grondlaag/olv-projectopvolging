@@ -63,3 +63,19 @@ export const customizationSchema = z
     selectedPortfolioViewId: uuidSchema.optional(),
   })
   .strict()
+
+export const workspaceDetailsSchema = z
+  .object({
+    name: z.string().trim().max(100),
+    organization: z.string().trim().max(120),
+    description: z.string().trim().max(500),
+    filePrefix: z
+      .string()
+      .trim()
+      .max(80)
+      .refine(
+        (v) => !v || /^[\p{L}\p{M}\p{N} _-]+$/u.test(v),
+        "Gebruik letters, cijfers, spaties, - of _. Laat de extensie weg.",
+      ),
+  })
+  .passthrough()

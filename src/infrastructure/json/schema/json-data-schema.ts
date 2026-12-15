@@ -1,5 +1,6 @@
 import { z } from "zod"
 import {
+  workspaceDetailsSchema,
   customizationSchema,
   customFieldValuesSchema,
 } from "../../../validation/customization"
@@ -458,6 +459,7 @@ const configSchema = z
   .object({
     ...audited,
     customization: customizationSchema.optional(),
+    workspace: workspaceDetailsSchema.optional(),
     schemaVersion: z.string(),
     dataSetId: uuidSchema,
     createdAt: dateTimeSchema,

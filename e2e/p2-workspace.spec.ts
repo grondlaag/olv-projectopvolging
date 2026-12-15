@@ -11,6 +11,9 @@ test("P2 persoonlijke werkruimte en contextacties", async ({ page }) => {
   await chooser1.setFiles(
     resolve(process.cwd(), "src/tests/fixtures/json/small-valid.json"),
   )
+  await importDialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await importDialog.getByRole("button", { name: "Bestand openen" }).click()
 
   await page

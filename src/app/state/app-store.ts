@@ -1,3 +1,6 @@
+import { rememberActor, personalSession } from "./local-actor"
+import { withSessionActor } from "../../application/services/session-actor"
+import type { UUID } from "../../domain"
 import { create } from "zustand"
 import {
   defaultPortfolioFilters,
@@ -19,6 +22,8 @@ interface AppState {
   lastSavedAt: string | undefined
   importPanelOpen: boolean
   portfolioFilters: PortfolioFilters
+  actorLocalOnly: boolean
+  chooseActor: (id?: UUID) => void
   setLoadedFile: (fileName?: string) => void
   setPendingSession: (session?: DataFileSession) => void
   confirmPendingSession: () => void
@@ -36,6 +41,7 @@ interface AppState {
 }
 
 const initialState = {
+  actorLocalOnly: false,
   loadedFileName: undefined,
   session: undefined,
   pendingSession: undefined,
@@ -47,6 +53,7 @@ const initialState = {
   portfolioFilters: defaultPortfolioFilters,
 } satisfies Pick<
   AppState,
+  | "actorLocalOnly"
   | "loadedFileName"
   | "session"
   | "pendingSession"
@@ -60,14 +67,28 @@ const initialState = {
 
 export const useAppStore = create<AppState>((set) => ({
   ...initialState,
+  chooseActor: (id) =>
+    set((store) => {
+      if (!store.session) return store
+      const state = withSessionActor(store.session.state, id)
+      const config = state.records.config[0]
+      if (!config || (id && config.currentActorId !== id)) return store
+      return {
+        session: { ...store.session, state },
+        actorLocalOnly: !rememberActor(config.dataSetId, config.currentActorId),
+      }
+    }),
   setLoadedFile: (loadedFileName) => set({ loadedFileName }),
   setPendingSession: (pendingSession) => set({ pendingSession }),
   confirmPendingSession: () =>
     set((state) => {
       if (!state.pendingSession || state.pendingSession.hasBlockingIssues)
         return state
+      const config = state.pendingSession.state.records.config[0]
       return {
         session: state.pendingSession,
+        actorLocalOnly:
+          !!config && !rememberActor(config.dataSetId, config.currentActorId),
         portfolioFilters: defaultPortfolioFilters,
         loadedFileName: state.pendingSession.fileName,
         pendingSession: undefined,
@@ -79,7 +100,8 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   restoreSnapshot: (snapshot, session) =>
     set({
-      session,
+      session: personalSession(session),
+      actorLocalOnly: false,
       loadedFileName: session.fileName,
       recoveryCandidate: undefined,
       dirty: snapshot.dirty,
@@ -89,14 +111,14 @@ export const useAppStore = create<AppState>((set) => ({
   discardRecovery: () => set({ recoveryCandidate: undefined }),
   setDirty: (dirty) => set({ dirty }),
   replaceDomainState: (domainState) =>
-    set((state) =>
-      state.session
-        ? {
-            session: { ...state.session, state: domainState },
-            dirty: true,
-          }
-        : state,
-    ),
+    set((store) => {
+      if (!store.session) return store
+      const previous = store.session.state.records.config[0]
+      const next = withSessionActor(domainState, previous?.currentActorId)
+      if (previous?.currentActorId && !next.records.config[0]?.currentActorId)
+        rememberActor(previous.dataSetId)
+      return { session: { ...store.session, state: next }, dirty: true }
+    }),
   markSaved: (fileName, savedAt = new Date().toISOString()) =>
     set((state) => ({
       dirty: false,

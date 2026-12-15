@@ -37,6 +37,9 @@ test("gekoppelde werkruimte werkt op desktop, tablet en mobiel", async ({
     buffer: Buffer.from(JSON.stringify(source)),
   })
   await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()
+  await dialog
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
   await dialog.getByRole("button", { name: "Bestand openen" }).click()
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 })

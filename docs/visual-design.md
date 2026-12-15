@@ -835,7 +835,7 @@ Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de
 
 ## Actoren en keuzelijsten
 
-In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type. Bij een ongeldige rij wordt de volledige invoer geweigerd. Met Ik kies je de huidige actor voor het bestand. Algemeen laat ook een lege selectie toe.
+In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type. Bij een ongeldige rij wordt de volledige invoer geweigerd. Met Ik kies je de huidige actor lokaal per gegevensset. Algemeen laat ook een lege selectie toe.
 
 Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie uit de keuzelijst en bewaart de eerdere invoer. Een begrotingscode kan als gewoon eigen tekstveld worden toegevoegd.
 
@@ -871,3 +871,9 @@ na validatie de sessie bij. De laatste wijziging is via de knop of Ctrl+Z
 in het formulier terug te draaien zolang de sessie verder ongewijzigd is.
 Gebruik Opslaan voor eigen velden of voor het verlaten van een nog gewijzigd
 veld. Download de JSON om de wijzigingen ook buiten de browser te bewaren.
+
+## Algemeen en persoonlijke identiteit
+
+Het persoonsicoon rechtsboven opent een zoekveld met actieve personen. Na selectie verschijnen de initialen. Pijltjestoetsen navigeren door de resultaten. Bij één resultaat kiest Enter die persoon. Een nieuwe naam toevoegen vraagt een afzonderlijke klik. Zonder naam blijft Mijn werk bereikbaar met een directe knop voor de naamkeuze.
+
+Algemeen onderscheidt persoonlijke identiteit, gedeelde werkruimte en standaardplanning. Bij tekstvelden past Enter of het verlaten van het veld de wijziging toe. In de omschrijving voegt Enter een nieuwe regel in. Escape herstelt de oude invoer. Ctrl+S verwerkt ook het actieve veld vóór de download.

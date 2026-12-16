@@ -459,9 +459,21 @@ describe("overleg van voorbereiding tot opvolging", () => {
       },
       first.id,
     )
+    const pending = service.saveAgendaItem(
+      recurring.state,
+      meeting.id,
+      {
+        objectType: "Topic",
+        objectId: agenda[1]!.objectId!,
+        title: agenda[1]!.title,
+        discussionStatus: "Te bespreken",
+        notes: "Interne voorbereiding",
+      },
+      agenda[1]!.id,
+    )
     const journal = new ProjectJournalService()
     const one = journal.executeMeetingComposer(
-      recurring.state,
+      pending.state,
       first.id,
       "/beslissing-nodig Eerste vraag?",
     )
@@ -481,7 +493,7 @@ describe("overleg van voorbereiding tot opvolging", () => {
       minutes: 15,
       discussionStatus: "Te bespreken",
     })
-    expect(points[0]?.notes).toBeUndefined()
+    expect(points.every((point) => point.notes === undefined)).toBe(true)
     expect(() => closeMeeting(closed, meeting.id, "2026-09-23", true)).toThrow()
   })
   it("voegt varia tussen twee punten in en bewaart de eerste agenda bij heropenen", async () => {

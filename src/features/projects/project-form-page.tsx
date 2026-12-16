@@ -5,7 +5,7 @@ import {
   projectCodeAvailable,
 } from "../../application/services/project-start"
 import { addProjectGroup } from "../../application/services/group-tree"
-import { ensureInboxChapter } from "../../application/services/meeting-workflow"
+import { ensureInboxChapter } from "../../application/services/project-inbox"
 import { portfolioReturn } from "../portfolio/portfolio-return"
 import {
   projectFields,

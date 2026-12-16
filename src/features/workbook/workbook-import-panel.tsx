@@ -6,7 +6,7 @@ import { jsonDataFileService } from "../../app/providers/data-file-services"
 import { useAppStore } from "../../app/state/app-store"
 import { WriterConflict } from "../../app/providers/writer-lock"
 import { prepareReplacement } from "../../app/providers/session-persistence"
-import { inbox } from "../../application/services/meeting-workflow"
+import { inbox } from "../../application/services/project-inbox"
 import { projectInGroup } from "../../application/services/project-start"
 import {
   SettingsManagementService,

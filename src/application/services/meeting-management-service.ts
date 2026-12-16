@@ -1,3 +1,5 @@
+import { localDateSchema } from "../../validation"
+import { carriedAgenda, seriesHasNumber } from "../queries/meeting-series"
 import { isActionOpen } from "../queries/action-query"
 import {
   isAgendaObjectInMeetingScope,
@@ -172,6 +174,38 @@ function validateMeetingInput(
     })),
   )
 
+  if (!localDateSchema.safeParse(input.date).success)
+    issues.push({ field: "date", message: "Kies een geldige overlegdatum." })
+  if (
+    input.nextMeetingDate &&
+    (!localDateSchema.safeParse(input.nextMeetingDate).success ||
+      input.nextMeetingDate <= input.date)
+  )
+    issues.push({
+      field: "nextMeetingDate",
+      message: "Kies een vervolgdatum na dit overleg.",
+    })
+  if (meetingId) {
+    const child = state.records.meetings.find(
+      (m) => m.audit.active && m.sourceMeetingId === meetingId,
+    )
+    if (child) {
+      if (child.date <= input.date)
+        issues.push({
+          field: "date",
+          message: "Kies een datum vóór het bestaande vervolgoverleg.",
+        })
+      if (
+        input.scopeType !== child.scopeType ||
+        input.scopeId !== child.scopeId
+      )
+        issues.push({
+          field: "scopeId",
+          message: "Behoud de scope van het bestaande vervolgoverleg.",
+        })
+    }
+  }
+
   if (input.sourceMeetingId) {
     const source = state.indices.meetingById.get(input.sourceMeetingId)
     if (!source?.audit.active) {
@@ -194,6 +228,35 @@ function validateMeetingInput(
           "Een vervolgoverleg behoudt dezelfde scope als het bronoverleg.",
       })
     }
+    if (
+      source &&
+      state.records.meetings.some(
+        (m) =>
+          m.audit.active &&
+          m.id !== meetingId &&
+          m.sourceMeetingId === source.id,
+      )
+    )
+      issues.push({
+        field: "date",
+        message: "Dit overleg heeft al een vervolg.",
+      })
+    if (source && input.date <= source.date)
+      issues.push({
+        field: "date",
+        message: "Kies een datum na het vorige overleg.",
+      })
+  }
+  const relatedId = meetingId ?? input.sourceMeetingId
+  if (
+    relatedId &&
+    input.number?.trim() &&
+    seriesHasNumber(state, relatedId, input.number, meetingId)
+  ) {
+    issues.push({
+      field: "number",
+      message: "Dit nummer is al gebruikt in deze reeks.",
+    })
   }
 
   const actorIds = new Set<UUID>()
@@ -697,7 +760,9 @@ export class MeetingManagementService {
   createMeeting(
     state: NormalizedDomainState,
     input: MeetingInput,
-    options: MeetingMutationOptions = {},
+    options: MeetingMutationOptions & {
+      carryPointIds?: ReadonlySet<UUID>
+    } = {},
   ): MeetingMutationResult<Meeting> {
     validateMeetingInput(state, input)
     const now = options.now ?? new Date()
@@ -722,51 +787,15 @@ export class MeetingManagementService {
       const source = records.meetings.find(
         (m) => m.id === input.sourceMeetingId,
       )!
-      if (
-        source.cadence &&
-        records.meetings.some(
-          (m) =>
-            m.id !== meeting.id &&
-            m.audit.active &&
-            m.sourceMeetingId === source.id,
-        )
-      )
-        throw new MeetingManagementError([
-          { field: "date", message: "Dit overleg heeft al een vervolg." },
-        ])
-      if (source.cadence && meeting.date <= source.date)
-        throw new MeetingManagementError([
-          { field: "date", message: "Kies een datum na het vorige overleg." },
-        ])
       if (source.reportStyle) meeting.reportStyle = source.reportStyle
       if (source.ignoreActions)
         meeting.ignoreActions = [...source.ignoreActions]
       if (source.followActions)
         meeting.followActions = [...source.followActions]
-      const queued = source.nextAgenda ?? []
+      const items = carriedAgenda(state, source, options.carryPointIds)
       delete source.nextAgenda
-      const openAction = (id?: UUID) => {
-        const action = id && state.indices.actionById.get(id)
-        return action && isActionOpen(action)
-      }
-      const carriedItems = (
-        state.indices.agendaItemsByMeeting.get(input.sourceMeetingId) ?? []
-      ).filter(
-        (item) =>
-          item.audit.active &&
-          (item.discussionStatus === "Doorgeschoven" || item.recurring) &&
-          (item.objectType === "Project" ||
-            item.objectType === "Topic" ||
-            (item.objectType === "Action" && openAction(item.objectId))) &&
-          Boolean(item.objectId),
-      )
-      const unique = new Map(
-        [...carriedItems.sort((a, b) => a.order - b.order), ...queued].map(
-          (item) => [item.objectType + ":" + item.objectId, item],
-        ),
-      )
       records.agendaItems.push(
-        ...[...unique.values()].map((item, index): AgendaItem => ({
+        ...items.map((item, index): AgendaItem => ({
           id: createUuid(),
           meetingId: meeting.id,
           order: index + 1,
@@ -800,6 +829,14 @@ export class MeetingManagementService {
     options: MeetingMutationOptions = {},
   ): MeetingMutationResult<Meeting> {
     const existing = ensureConceptMeeting(state, meetingId)
+    if (existing.sourceMeetingId !== input.sourceMeetingId)
+      throw new MeetingManagementError([
+        {
+          field: "sourceMeetingId",
+          message:
+            "De koppeling met het bronoverleg kan niet gewijzigd worden.",
+        },
+      ])
     validateMeetingInput(state, input, meetingId)
     if (
       existing.nextAgenda?.length &&

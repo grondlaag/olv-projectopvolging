@@ -507,9 +507,11 @@ Invarianten:
 - status is `Concept` of `Definitief`;
 - `sourceMeetingId` verwijst, indien gevuld, naar een ander actief overleg met
   exact dezelfde scope;
-- een vervolgoverleg krijgt een nieuw ID en kopieert alleen actieve,
-  brongebonden agendapunten met status `Doorgeschoven`; de nieuwe punten krijgen
-  nieuwe IDs en status `Te bespreken`;
+- per overleg kan de app één actief vervolg aanmaken met een strikt latere datum
+- een ingevuld nummer moet bij opslaan vrij zijn binnen de gekoppelde reeks
+- vaste punten, doorgeschoven punten en de wachtrij leveren per bron één nieuw
+  agendapunt met een eigen ID en status `Te bespreken` op
+- alleen open acties kunnen mee en interne notities blijven bij de bron
 - deelnemers en basisvelden worden in het vervolgformulier vooringevuld, maar
   pas bij expliciete save opgeslagen;
 - een definitief overleg blijft historisch beschikbaar en inhoudelijke
@@ -540,7 +542,7 @@ verwerking geregistreerd; personen worden niet als vrije tekst gedupliceerd.
 - discussionStatus;
 - audit.
 
-Nieuwe of bewerkte agendapunten verwijzen naar één bestaand `Project` of `Topic`
+Nieuwe of bewerkte agendapunten verwijzen naar een project, topic of open actie
 binnen de overlegscope. Historisch geïmporteerde vrije of anders gekoppelde
 punten blijven leesbaar omdat de bronvelden optioneel zijn, maar kunnen niet als
 nieuw los punt worden opgeslagen. De volgorde is expliciet en uniek gemaakt

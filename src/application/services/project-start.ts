@@ -3,7 +3,7 @@ import type {
   DomainCollections,
   NormalizedDomainState as State,
 } from "./domain-state"
-import { ensureInboxChapter } from "./meeting-workflow"
+import { ensureInboxChapter } from "./project-inbox"
 import { ProjectManagementService } from "./project-management-service"
 
 export function projectCodeAvailable(

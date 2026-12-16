@@ -26,6 +26,7 @@ import "../journal/project-journal.css"
 const service = new MeetingManagementService()
 
 export function MeetingProcessingWorkspace({
+  startAt,
   model,
   frozen,
   onMessage,
@@ -33,6 +34,7 @@ export function MeetingProcessingWorkspace({
   onEditAgenda,
 }: {
   model: MeetingDetailModel
+  startAt: "focus" | "attendance" | undefined
   frozen: boolean
   onMessage: (message: string) => void
   onBuildReport: () => void
@@ -61,6 +63,7 @@ export function MeetingProcessingWorkspace({
   const previous = model.meeting.sourceMeetingId
     ? state.indices.meetingById.get(model.meeting.sourceMeetingId)
     : undefined
+  const [focus, setFocus] = useState(startAt === "focus")
   const [selection, setSelection] = useState<JournalSelection>()
   const [ownerId, setOwnerId] = useState("")
   const [newTopicParent, setNewTopicParent] = useState<{
@@ -82,39 +85,48 @@ export function MeetingProcessingWorkspace({
     <div
       className={`meeting-continuous-workspace${selection ? " has-properties" : ""}`}
     >
-      <details className="meeting-process-attendance">
-        <summary>
-          Aanwezigheid ·{" "}
-          {
-            model.participants.filter((item) => item.participant.attended)
-              .length
-          }
-          /{model.participants.length} geregistreerd
-        </summary>
-        <div>
-          {model.participants.map(({ participant, actor }) => (
-            <label key={participant.id}>
-              <input
-                type="checkbox"
-                checked={participant.attended}
-                disabled={frozen}
-                onChange={(event) =>
-                  mutate(() =>
-                    service.setParticipantAttendance(
-                      useAppStore.getState().session!.state,
-                      participant.id,
-                      event.target.checked,
-                    ),
-                  )
-                }
-              />
-              {actor?.displayName ?? "Onbekende actor"}
-            </label>
-          ))}
-        </div>
-      </details>
+      {!!model.participants.length && (
+        <details
+          className="meeting-process-attendance"
+          open={startAt === "attendance"}
+        >
+          <summary>
+            Aanwezigheid ·{" "}
+            {
+              model.participants.filter((item) => item.participant.attended)
+                .length
+            }
+            /{model.participants.length} geregistreerd
+          </summary>
+          <div>
+            {model.participants.map(({ participant, actor }) => (
+              <label key={participant.id}>
+                <input
+                  type="checkbox"
+                  checked={participant.attended}
+                  disabled={frozen}
+                  onChange={(event) =>
+                    mutate(() =>
+                      service.setParticipantAttendance(
+                        useAppStore.getState().session!.state,
+                        participant.id,
+                        event.target.checked,
+                      ),
+                    )
+                  }
+                />
+                {actor?.displayName ?? "Onbekende actor"}
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
       {!frozen && <QuickSubject model={model} />}
-      <MeetingNavigator agenda={journal.blocks.map((block) => block.item)} />
+      <MeetingNavigator
+        focus={focus}
+        setFocus={setFocus}
+        agenda={journal.blocks.map((block) => block.item)}
+      />
       {previous && (
         <small className="live-since">
           Sinds {formatLocalDate(previous.date)} · {previous.title} · open
@@ -139,14 +151,16 @@ export function MeetingProcessingWorkspace({
             >
               <header className="meeting-journal-point__header">
                 <div>
-                  {(blockIndex === 0 ||
+                  {(focus ||
+                    blockIndex === 0 ||
                     journal.blocks[blockIndex - 1]?.context.chapter?.id !==
                       context.chapter?.id) && (
                     <h3 className="meeting-journal-chapter">
                       {context.chapter?.title ?? "Zonder hoofdstuk"}
                     </h3>
                   )}
-                  {(blockIndex === 0 ||
+                  {(focus ||
+                    blockIndex === 0 ||
                     journal.blocks[blockIndex - 1]?.context.cluster?.id !==
                       context.cluster?.id ||
                     journal.blocks[blockIndex - 1]?.context.project?.id !==

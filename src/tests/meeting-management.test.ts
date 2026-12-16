@@ -167,6 +167,7 @@ describe("agenda, suggesties en volgorde", () => {
         sourceMeetingId: source.record.id,
         number: "OV-2026-02",
         date: "2026-09-10" as LocalDate,
+        nextMeetingDate: "2026-10-10" as LocalDate,
       }),
       { now, createUuid },
     )
@@ -745,6 +746,8 @@ it("bewaart de wachtrij in JSON en neemt elk agendapunt één keer over", async 
   const id = source.record.id
   const input = {
     title: "Toegang",
+    recurring: true,
+    minutes: 20,
     objectType: "Topic",
     objectId: testIds.topicCritical,
     discussionStatus: "Doorgeschoven",
@@ -759,6 +762,7 @@ it("bewaart de wachtrij in JSON en neemt elk agendapunt één keer over", async 
   expect(loaded.state.indices.meetingById.get(id)?.nextAgenda).toHaveLength(1)
   const nextInput = meetingInput({
     sourceMeetingId: id,
+    number: "OV-2026-02",
     cadence: "fortnight",
     date: "2026-08-24" as LocalDate,
   })
@@ -770,9 +774,12 @@ it("bewaart de wachtrij in JSON en neemt elk agendapunt één keer over", async 
   expect(() => service.createMeeting(result.state, nextInput)).toThrow(
     "al een vervolg",
   )
+  expect(
+    result.state.indices.agendaItemsByMeeting.get(result.record.id)?.[0],
+  ).toMatchObject({ recurring: true, minutes: 20 })
   const biweekly = { ...source.record }
   delete biweekly.nextMeetingDate
-  expect(followingDate(biweekly, "")).toEqual("2026-08-24")
+  expect(followingDate(biweekly)).toEqual("2026-08-24")
   expect(followingNumber("BO-009")).toBe("BO-010")
   const monthly = {
     ...source.record,
@@ -780,7 +787,7 @@ it("bewaart de wachtrij in JSON en neemt elk agendapunt één keer over", async 
     cadence: "month" as const,
   }
   delete monthly.nextMeetingDate
-  expect(followingDate(monthly, "")).toBe("2028-02-29")
+  expect(followingDate(monthly)).toBe("2028-02-29")
 })
 
 it("agendeert één actie, bewaart de momentopname en schuift alleen open acties door", async () => {
@@ -863,4 +870,126 @@ it("agendeert één actie, bewaart de momentopname en schuift alleen open acties
       .get(next.record.id)
       ?.map((i) => i.objectId),
   ).toEqual([a.id])
+})
+
+describe("vervolg zonder herhaling", () => {
+  function oneOff() {
+    const input = meetingInput()
+    delete input.nextMeetingDate
+    return service.createMeeting(createPortfolioTestSession().state, input)
+  }
+
+  it("stelt geen dag voor zonder afspraak en controleert beide datums bij aanmaken en bewerken", () => {
+    const source = oneOff()
+    const base = source.record
+    expect(followingDate(base)).toBe("")
+    expect(followingDate({ ...base, nextMeetingDate: base.date })).toBe("")
+    const input = meetingInput({
+      sourceMeetingId: base.id,
+      number: "OV-2026-02",
+      date: "2026-08-11" as LocalDate,
+    })
+    for (const date of ["2026-08-09", "2026-08-10", "2026-02-31"]) {
+      expect(() =>
+        service.createMeeting(source.state, {
+          ...input,
+          date: date as LocalDate,
+        }),
+      ).toThrow(/datum/)
+    }
+    expect(() =>
+      service.createMeeting(source.state, {
+        ...input,
+        nextMeetingDate: input.date,
+      }),
+    ).toThrow(/vervolgdatum/)
+    expect(() =>
+      service.createMeeting(source.state, {
+        ...input,
+        number: "  ov-2026-01 ",
+      }),
+    ).toThrow(/nummer/)
+    const next = service.createMeeting(source.state, input)
+    expect(() => service.createMeeting(next.state, input)).toThrow(
+      /al een vervolg/,
+    )
+    expect(() =>
+      service.updateMeeting(next.state, next.record.id, {
+        ...input,
+        date: base.date,
+      }),
+    ).toThrow(/na het vorige/)
+    expect(() =>
+      service.updateMeeting(
+        next.state,
+        base.id,
+        meetingInput({ date: input.date }),
+      ),
+    ).toThrow(/vóór het bestaande/)
+    expect(() =>
+      service.createMeeting(next.state, {
+        ...input,
+        sourceMeetingId: next.record.id,
+        number: "OV-2026-01",
+        date: "2026-08-20" as LocalDate,
+      }),
+    ).toThrow(/nummer/)
+  })
+
+  it("onderscheidt datumnummers van gewone reeksnummers", () => {
+    expect(followingNumber("261216", "2026-12-16", "")).toBe("")
+    expect(followingNumber("261216", "2026-12-16", "2027-01-06")).toBe("270106")
+    expect(followingNumber("BO-20261216", "2026-12-16", "2027-01-06")).toBe(
+      "BO-20270106",
+    )
+    expect(followingNumber("BO-009", "2026-12-16", "2027-01-06")).toBe("BO-010")
+    expect(followingNumber("000099", "2026-12-16", "2027-01-06")).toBe("000100")
+  })
+
+  it("bewaart de definitieve versie en schuift een vast punt één keer door, ook na JSON-heropening", async () => {
+    const source = oneOff()
+    const agenda = service.saveAgendaItem(source.state, source.record.id, {
+      objectType: "Topic",
+      objectId: testIds.topicCritical,
+      title: "Afstemming",
+      discussionStatus: "Doorgeschoven",
+      recurring: true,
+      minutes: 15,
+      purpose: "Beslissen",
+    })
+    const draft = service.saveDraftReport(agenda.state, source.record.id)
+    const final = service.finalizeReport(draft.state, source.record.id)
+    const snapshots = structuredClone(
+      final.state.indices.reportItemsByReport.get(final.record.id),
+    )
+    const result = service.createMeeting(
+      final.state,
+      meetingInput({
+        sourceMeetingId: source.record.id,
+        number: "OV-2026-02",
+        date: "2026-08-11" as LocalDate,
+      }),
+    )
+    const gateway = new JsonDataFileGateway()
+    const file = gateway.export(result.state)
+    const reloaded = await gateway.importText(file.text, file.fileName)
+    expect(reloaded.hasBlockingIssues).toBe(false)
+    expect(
+      reloaded.state.indices.agendaItemsByMeeting.get(result.record.id),
+    ).toEqual([
+      expect.objectContaining({
+        title: "Afstemming",
+        discussionStatus: "Te bespreken",
+        recurring: true,
+        minutes: 15,
+        purpose: "Beslissen",
+      }),
+    ])
+    expect(
+      reloaded.state.indices.reportItemsByReport.get(final.record.id),
+    ).toEqual(snapshots)
+    expect(reloaded.state.indices.meetingById.get(source.record.id)).toEqual(
+      final.state.indices.meetingById.get(source.record.id),
+    )
+  })
 })

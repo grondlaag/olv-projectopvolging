@@ -1892,3 +1892,158 @@
 .agenda-action span {
   color: var(--color-ink-muted);
 }
+
+.meeting-workspace:not(:has(.meeting-suggestions)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.meeting-workspace .meeting-suggestions {
+  top: calc(var(--header-height, 48px) + 10px);
+  padding: 6px 12px;
+  min-width: 0;
+  background: var(--color-surface);
+  font-size: 13px;
+}
+.meeting-suggestions :is(header, footer) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  min-height: 38px;
+}
+.meeting-suggestions h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.meeting-suggestions :is(header, footer) button,
+.meeting-checks button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: var(--border-thin);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  min-height: 30px;
+}
+.meeting-suggestions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.meeting-suggestions input {
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0 8px;
+  min-height: 36px;
+  padding: 6px;
+  font: inherit;
+  border: var(--border-thin);
+}
+.meeting-suggestions li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  line-height: 1.35;
+}
+.meeting-suggestions li.is-attention {
+  border-left: 0;
+  padding-left: 0;
+}
+.meeting-suggestions li.is-attention small:last-child {
+  color: var(--color-warning, #825317);
+  font-weight: 600;
+}
+.meeting-suggestions li :is(strong, small) {
+  display: block;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.meeting-suggestions li small {
+  font-size: 12px;
+}
+.meeting-suggestions li strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meeting-suggestions li small:first-child {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.meeting-suggestions li .button {
+  font-size: 18px;
+  padding: 0;
+  min-width: 34px;
+  min-height: 34px;
+  background: var(--color-surface-warm);
+}
+.meeting-suggestions button:not(:disabled):hover,
+.meeting-checks button:hover {
+  background: var(--color-brand-pale);
+}
+.meeting-line .agenda-focus {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+.meeting-checks {
+  font-size: 13px;
+  margin: 0 0 8px;
+  padding: 0 10px;
+  background: var(--color-surface-warm);
+  border-left: 3px solid var(--color-warning);
+}
+.meeting-checks summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+.meeting-checks > :not(summary) {
+  margin: 0 0 8px;
+}
+.meeting-checks > a {
+  display: inline-block;
+  color: inherit;
+  text-decoration: underline;
+}
+.meeting-checks > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem);
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.meeting-checks select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  font: inherit;
+}
+@media (max-width: 650px) {
+  .meeting-checks > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meeting-suggestions li .button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .meeting-suggestions input {
+    font-size: 16px;
+  }
+}
+@media print {
+  .meeting-suggestions,
+  .meeting-checks,
+  .agenda-focus {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1000px) {
+  .meeting-workspace .meeting-suggestions {
+    grid-row: 1;
+    padding-block: 0;
+  }
+  .meeting-suggestions:not(:has(input)) ul {
+    display: none;
+  }
+}

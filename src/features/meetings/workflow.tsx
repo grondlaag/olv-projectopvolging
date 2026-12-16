@@ -11,7 +11,11 @@ import {
   buildMeetingJournal,
   isNewMeetingEntry,
 } from "../../application/queries/meeting-journal-query"
-import { followingDate } from "../../application/queries/meeting-series"
+import {
+  followingDate,
+  followingNumber,
+  nextDay,
+} from "../../application/queries/meeting-series"
 import { MeetingManagementService } from "../../application/services/meeting-management-service"
 import {
   archiveAgenda,
@@ -525,6 +529,8 @@ export function Review({ model }: { model: MeetingDetailModel }) {
   const { state, run, warning } = useWorkflow()
   const { meeting: m } = model
   const [picking, pick] = useState(false)
+  const [date, setDate] = useState(() => followingDate(m))
+  const number = date ? followingNumber(m.number, m.date, date) : ""
   const journal = buildMeetingJournal(state, m.id)
   const entries = new Map<UUID, string>()
   for (const b of journal.blocks)
@@ -643,17 +649,29 @@ export function Review({ model }: { model: MeetingDetailModel }) {
                   <input
                     type="date"
                     name="date"
-                    defaultValue={followingDate(m, "")}
+                    min={nextDay(m.date)}
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
                   />
                 </label>
-                <label>
-                  <input name="carry" type="checkbox" defaultChecked /> Punten
-                  met open vragen meenemen
-                </label>
-                <small>
-                  Vaste en doorgeschoven punten gaan automatisch mee bij een
-                  vervolg.
-                </small>
+                {date && (
+                  <>
+                    <label>
+                      <input name="carry" type="checkbox" defaultChecked />{" "}
+                      Punten met open vragen meenemen
+                    </label>
+                    <small>
+                      {number && "Nummer " + number + " · "}Vaste en
+                      doorgeschoven punten gaan automatisch mee.
+                    </small>
+                  </>
+                )}
+                {!date && (
+                  <small>
+                    Zonder datum rond je dit overleg af. Je kunt later een
+                    vervolg plannen.
+                  </small>
+                )}
               </>
             )}
             <button>Vergadering afronden</button>

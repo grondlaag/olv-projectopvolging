@@ -1,3 +1,4 @@
+import { AgendaSuggestions, MeetingChecks } from "./agenda-tools"
 import { isActionOpen } from "../../application/queries/action-query"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
 import { ActionSelection, QuickSubject, Review, EditSource } from "./workflow"
@@ -459,6 +460,7 @@ export function MeetingDetailPage() {
       : "prepare"
   const [panel, setPanel] = useState<DetailPanel>()
   const [statusMessage, setStatusMessage] = useState("")
+  const [startAt, setStartAt] = useState<"focus" | "attendance" | undefined>()
   const [confirmFinalize, setConfirmFinalize] = useState(false)
   const selectedVersion = Number(searchParameters.get("versie")) || undefined
   const model = useMemo(
@@ -513,7 +515,9 @@ export function MeetingDetailPage() {
     setPanel(nextPanel)
   }
 
-  function selectMode(nextMode: MeetingMode) {
+  function selectMode(nextMode: MeetingMode, start?: "focus" | "attendance") {
+    setStartAt(start)
+    setConfirmFinalize(false)
     setStatusMessage("")
     if (
       nextMode === "report" &&
@@ -681,6 +685,29 @@ export function MeetingDetailPage() {
             </small>
           </div>
 
+          {mode === "prepare" && !frozen && model.agendaGroups.length > 0 && (
+            <Button
+              variant="secondary"
+              className="agenda-focus"
+              onClick={() => selectMode("process", "focus")}
+            >
+              Focus
+            </Button>
+          )}
+          {mode === "report" && frozen && (
+            <Button
+              variant="secondary"
+              onClick={() =>
+                navigate(
+                  following
+                    ? "/meetings/" + following.id
+                    : "/meetings/new?vervolgVan=" + meeting.id,
+                )
+              }
+            >
+              Vervolg
+            </Button>
+          )}
           <OverflowMenu label="Overlegacties">
             {!frozen && (
               <Button
@@ -733,7 +760,13 @@ export function MeetingDetailPage() {
             className={mode === "prepare" ? "is-active" : ""}
             onClick={() => selectMode("prepare")}
           >
-            Agenda <span>{model.agenda.length}</span>
+            Agenda{" "}
+            <span>
+              {model.agendaGroups.reduce(
+                (total, g) => total + g.items.length,
+                0,
+              )}
+            </span>
           </button>
           <button
             aria-current={mode === "process" ? "page" : undefined}
@@ -796,6 +829,21 @@ export function MeetingDetailPage() {
           </div>
         ) : null}
       </div>{" "}
+      {!frozen && (
+        <MeetingChecks
+          key={meeting.id}
+          model={model}
+          participantsLink={
+            withReturnTo(
+              "/meetings/" + meeting.id + "/edit",
+              currentAppRoute(location),
+            ) + "&deelnemers=1"
+          }
+          review={mode === "report"}
+          showAttendance={() => selectMode("process", "attendance")}
+          onSaved={setStatusMessage}
+        />
+      )}
       {frozen && <Badge tone="success">Historisch vastgelegd</Badge>}
       {stale && (
         <p role="alert" className="meeting-notice">
@@ -826,7 +874,7 @@ export function MeetingDetailPage() {
               <p>
                 Voorzitter · {model.chair?.displayName ?? "—"} · Verslaggever ·{" "}
                 {model.reporter?.displayName ?? "—"} · Volgend overleg ·{" "}
-                {formatLocalDate(meeting.nextMeetingDate)}
+                {formatLocalDate(following?.date ?? meeting.nextMeetingDate)}
               </p>
               {sourceMeeting && (
                 <p>
@@ -911,51 +959,23 @@ export function MeetingDetailPage() {
               onEdit={(item) => setPanel({ type: "agenda", item })}
             />
           </main>
-          <aside className="meeting-suggestions">
-            <span>Slimme voorbereiding</span>
-            <h2>Voorgesteld voor agenda</h2>
-            <p>
-              Afgeleid uit open en kritieke topics, besliswacht en
-              achterstallige acties. Er worden geen nieuwe velden opgeslagen.
-            </p>
-            {model.suggestions.length ? (
-              <ul>
-                {model.suggestions.map((suggestion) => (
-                  <li
-                    key={`${suggestion.objectType}:${suggestion.objectId}`}
-                    className={
-                      suggestion.tone === "attention" ? "is-attention" : ""
-                    }
-                  >
-                    <strong>{suggestion.title}</strong>
-                    <small>{suggestion.reason}</small>
-                    {!frozen ? (
-                      <Button
-                        variant="tertiary"
-                        onClick={() =>
-                          addSuggestion(
-                            suggestion.objectType,
-                            suggestion.objectId,
-                            suggestion.title,
-                            suggestion.reason,
-                          )
-                        }
-                      >
-                        Toevoegen
-                      </Button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="meeting-suggestions__empty">
-                Geen nieuwe relevante suggesties.
-              </p>
-            )}
-          </aside>
+          <AgendaSuggestions
+            key={meeting.id}
+            items={model.suggestions}
+            add={(item) =>
+              addSuggestion(
+                item.objectType,
+                item.objectId,
+                item.title,
+                item.reason,
+              )
+            }
+          />
         </div>
       ) : mode === "process" ? (
         <MeetingProcessingWorkspace
+          key={meeting.id}
+          startAt={startAt}
           model={model}
           frozen={frozen}
           onMessage={setStatusMessage}
@@ -1013,7 +1033,7 @@ export function MeetingDetailPage() {
             </div>
           </header>
           {!frozen && !stale && model.selectedReport?.status === "Concept" && (
-            <Review model={model} />
+            <Review key={meeting.id} model={model} />
           )}{" "}
           {confirmFinalize && !frozen && !stale ? (
             <div className="meeting-inline-confirm" role="alert">

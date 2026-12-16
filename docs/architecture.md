@@ -324,6 +324,13 @@ invoer vuil is en waarschuwen ook bij het sluiten of herladen van het venster.
 Vervolgoverleggen gebruiken `?vervolgVan=<meetingId>` als tijdelijke
 formuliercontext en bewaren na save een domeinrelatie via `sourceMeetingId`.
 
+De overlegservice controleert de datum, het nummer binnen de gekoppelde reeks
+en de unieke opvolger. De functie `carriedAgenda` bepaalt zowel het aantal op
+het vervolgformulier als de over te nemen punten. Bij afronden kan de gebruiker
+ook punten met open vragen opnemen. De gedeelde dienst `project-inbox` beheert
+de technische opvang voor projecten en losse onderwerpen. Daardoor hoeven Start
+en Structuur de overlegverwerking niet te laden. Zie [ADR 035](decisions/ADR-035-overlegcyclus.md).
+
 Vite `base` gebruikt de repositorybase. Assets worden via imports geladen; er
 zijn geen root-absolute URLs of serverrewrites nodig.
 

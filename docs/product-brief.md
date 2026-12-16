@@ -146,20 +146,20 @@ Substantiële correcties maken BudgetMutation-historiek.
 
 ## Overleg en verslag
 
-Nieuwe agendapunten zijn altijd gekoppeld aan een bestaand project of topic, of
-ontstaan samen met een nieuw topic. Losse agendatekst is geen afzonderlijk
-domeinrecord meer. Voorbereiding groepeert de agenda volgens hoofdstuk, cluster
-en project. Tijdens verwerking blijft één punt actief: agenda links, een vaste
-invoerkaart voor update/beslissing/actie in het midden en het bronjournaal
-rechts. Agenda en verslag kunnen client-side als PDF worden gedownload of met
+Een agenda bevat bespreekpunten per project of topic. Afzonderlijk geselecteerde
+open acties komen onderaan per verantwoordelijke. De gebruiker kan vijf
+suggesties per keer bekijken en de rest doorzoeken. Focus opent de vergadering
+bij één punt, met de projectcontext en het bijbehorende journaal.
+
+Een gezamenlijke controle signaleert ontbrekende deelnemers en opvolgacties
+zonder eigenaar. De verslaggever kan een eigenaar direct toewijzen. Het verslag
+controleert ook of er aanwezigen aangeduid zijn. De waarschuwingen blokkeren
+het overleg niet. Agenda en verslag kunnen als PDF worden gedownload of met
 basisopmaak worden gekopieerd voor Outlook.
 
-Overleg ondersteunt scope, deelnemers, agenda, gekoppelde bronobjecten,
-beslissingen en acties. Verslagen bewaren snapshots en versies, zodat een
-definitief verslag niet verandert wanneer een bronrecord later wordt aangepast.
-Vanuit ieder overlegdossier kan een traceerbaar vervolgoverleg worden gemaakt;
-dezelfde scope, deelnemers en open gekoppelde agendapunten worden vooringevuld
-zonder het brondossier te wijzigen.
+Een definitief verslag behoudt zijn eigen inhoud. Vervolg maakt een nieuwe
+vergadering met een latere datum of opent de bestaande opvolger. De deelnemers
+gaan mee met hun rollen. De aanwezigheid start opnieuw. Zie ADR-035.
 
 Vanuit een project of topic kan de gebruiker in hetzelfde dossier kiezen op welk
 toekomstig conceptoverleg het besproken moet worden. De app toont alleen

@@ -164,6 +164,19 @@ De gatewaytests controleren:
 - leesbare pretty-printed uitvoer;
 - verkeerde extensie en blocking validation.
 
+## Overlegcyclus
+
+`e2e/meeting-cycle.spec.ts` gebruikt een synthetische vergadering. De test
+doorzoekt meerdere pagina’s suggesties op mobiel, wijst een eigenaar toe,
+voegt een deelnemer toe en gebruikt Focus. Beide routes voor een vervolg
+controleren de datum. De test controleert ook het automatische datumnummer,
+de handmatige nummerkeuze en de link vanuit een definitief verslag.
+
+`src/tests/meeting-management.test.ts` en `src/tests/meeting-journal-flow.test.ts`
+controleren dubbele vervolgen, datumvolgorde bij bewerken, de maandgrens,
+een dubbel aangeboden vast punt, privénotities en de ongewijzigde historische
+verslagregels na een JSON-overdracht.
+
 ## Playwright-hoofdflows
 
 - JSON openen en sessie herstellen;

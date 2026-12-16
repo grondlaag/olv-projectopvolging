@@ -1,5 +1,8 @@
 import {
+  carriedAgenda,
+  nextDay,
   followingDate,
+  followingTitle,
   followingNumber,
 } from "../../application/queries/meeting-series"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
@@ -8,7 +11,7 @@ import {
   saveCustomValues,
 } from "../../application/services/customization-service"
 import type { CustomFieldValues } from "../../domain"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
@@ -36,7 +39,7 @@ import {
   type MeetingScopeType,
   type UUID,
 } from "../../domain"
-import { todayAsLocalDate } from "../../utils"
+import { todayAsLocalDate, formatLocalDate } from "../../utils"
 import { InlineActorPanel } from "../projects/inline-actor-panel"
 import {
   meetingFormSchema,
@@ -115,6 +118,16 @@ export function MeetingFormPage() {
   const followUpSource = followUpSourceId
     ? session?.state.indices.meetingById.get(followUpSourceId)
     : undefined
+  const previous =
+    followUpSource ??
+    (meeting?.sourceMeetingId
+      ? session?.state.indices.meetingById.get(meeting.sourceMeetingId)
+      : undefined)
+  const suggestedDate = followUpSource ? followingDate(followUpSource) : ""
+  const carriedCount =
+    followUpSource && session
+      ? carriedAgenda(session.state, followUpSource).length
+      : 0
   const requestedScopeType = searchParameters.get("scopeType")
   const initialScopeType = meetingScopeTypes.includes(
     requestedScopeType as MeetingScopeType,
@@ -139,25 +152,14 @@ export function MeetingFormPage() {
               session?.state.indices.chapterById.has(initialScopeId),
             )
           : initialScopeType === "Portfolio"
-  const existingParticipants = useMemo(
-    () =>
-      meeting && session
-        ? (session.state.indices.meetingParticipantsByMeeting.get(meeting.id) ??
-          [])
-        : [],
-    [meeting, session],
-  )
-  const sourceParticipants = useMemo(
-    () =>
-      followUpSource && session
-        ? (session.state.indices.meetingParticipantsByMeeting.get(
-            followUpSource.id,
-          ) ?? [])
-        : [],
-    [followUpSource, session],
-  )
+  const template = meeting ?? followUpSource
+  const participants = template
+    ? (session?.state.indices.meetingParticipantsByMeeting.get(template.id) ??
+      [])
+    : []
   const {
     register,
+    getValues,
     handleSubmit,
     setError,
     setValue,
@@ -167,17 +169,21 @@ export function MeetingFormPage() {
     defaultValues: meeting
       ? meetingValues(
           meeting,
-          existingParticipants.map((item) => item.actorId),
+          participants.map((item) => item.actorId),
         )
       : followUpSource
         ? {
             ...meetingValues(
               followUpSource,
-              sourceParticipants.map((item) => item.actorId),
+              participants.map((item) => item.actorId),
             ),
-            number: followingNumber(followUpSource.number),
-            title: followUpSource.title,
-            date: followingDate(followUpSource, todayAsLocalDate()),
+            number: followingNumber(
+              followUpSource.number,
+              followUpSource.date,
+              suggestedDate,
+            ),
+            title: followingTitle(followUpSource, suggestedDate),
+            date: suggestedDate,
             nextMeetingDate: "",
           }
         : initialScopeType && initialScopeExists
@@ -192,6 +198,7 @@ export function MeetingFormPage() {
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
     isDirty || customDirty,
   )
+  const date = useWatch({ control, name: "date" })
   const scopeType = useWatch({ control, name: "scopeType" })
   const participantIds = useWatch({
     control,
@@ -288,8 +295,8 @@ export function MeetingFormPage() {
     const latest = useAppStore.getState().session?.state
     if (!latest) return
     const input = meetingValuesToInput(parsed.data)
-    const attendedByActor = new Map(
-      existingParticipants.map((item) => [item.actorId, item.attended]),
+    const participantByActor = new Map(
+      participants.map((item) => [item.actorId, item]),
     )
     const preservedInput: MeetingInput = {
       ...input,
@@ -298,11 +305,10 @@ export function MeetingFormPage() {
         : {}),
       participants: input.participants.map((participant) => ({
         ...participant,
-        role:
-          (meeting ? existingParticipants : sourceParticipants).find(
-            (p) => p.actorId === participant.actorId,
-          )?.role ?? "",
-        attended: attendedByActor.get(participant.actorId) ?? false,
+        role: participantByActor.get(participant.actorId)?.role ?? "",
+        attended: meeting
+          ? (participantByActor.get(participant.actorId)?.attended ?? false)
+          : false,
       })),
     }
     try {
@@ -384,22 +390,10 @@ export function MeetingFormPage() {
             {followUpSource.title}
           </Link>
           <small>
-            {
-              new Set(
-                [
-                  ...(
-                    session.state.indices.agendaItemsByMeeting.get(
-                      followUpSource.id,
-                    ) ?? []
-                  ).filter(
-                    (i) =>
-                      i.audit.active && i.discussionStatus === "Doorgeschoven",
-                  ),
-                  ...(followUpSource.nextAgenda ?? []),
-                ].map((i) => i.objectType + ":" + i.objectId),
-              ).size
-            }{" "}
-            open agendapunten worden na opslaan opnieuw klaargezet.
+            {formatLocalDate(followUpSource.date)} ·{" "}
+            {carriedCount === 1
+              ? "1 punt gaat mee"
+              : carriedCount + " punten gaan mee"}
           </small>
         </aside>
       ) : null}
@@ -438,7 +432,10 @@ export function MeetingFormPage() {
               <span>
                 Nummer <em>optioneel</em>
               </span>
-              <input {...register("number")} />
+              <input {...register("number")} aria-invalid={!!errors.number} />
+              {errors.number && (
+                <small role="alert">{errors.number.message}</small>
+              )}
             </label>
             <label className="meeting-form__wide">
               <span>Titel</span>
@@ -461,7 +458,45 @@ export function MeetingFormPage() {
             </label>
             <label>
               <span>Datum</span>
-              <input type="date" {...register("date")} />
+              <input
+                type="date"
+                required
+                aria-label="Datum"
+                min={previous ? nextDay(previous.date) : undefined}
+                aria-invalid={!!errors.date}
+                {...register("date", {
+                  onChange: (event) => {
+                    if (
+                      previous &&
+                      getValues("title") === followingTitle(previous, date)
+                    )
+                      setValue(
+                        "title",
+                        followingTitle(previous, event.target.value),
+                        { shouldDirty: true },
+                      )
+                    if (
+                      previous &&
+                      getValues("number") ===
+                        followingNumber(previous.number, previous.date, date)
+                    )
+                      setValue(
+                        "number",
+                        followingNumber(
+                          previous.number,
+                          previous.date,
+                          event.target.value,
+                        ),
+                        { shouldDirty: true },
+                      )
+                  },
+                })}
+              />
+              {previous && !errors.date && (
+                <small>
+                  Kies een datum na {formatLocalDate(previous.date)}.
+                </small>
+              )}
               {errors.date ? (
                 <small role="alert">{errors.date.message}</small>
               ) : null}
@@ -470,7 +505,15 @@ export function MeetingFormPage() {
               <span>
                 Volgend overleg <em>optioneel</em>
               </span>
-              <input type="date" {...register("nextMeetingDate")} />
+              <input
+                type="date"
+                min={date ? nextDay(date) : undefined}
+                aria-invalid={!!errors.nextMeetingDate}
+                {...register("nextMeetingDate")}
+              />
+              {errors.nextMeetingDate && (
+                <small role="alert">{errors.nextMeetingDate.message}</small>
+              )}
             </label>
           </div>
         </section>
@@ -567,6 +610,7 @@ export function MeetingFormPage() {
               <span>Deelnemers zoeken</span>
               <input
                 type="search"
+                autoFocus={searchParameters.get("deelnemers") === "1"}
                 value={participantSearch}
                 placeholder="Naam, organisatie of type"
                 onChange={(event) => setParticipantSearch(event.target.value)}

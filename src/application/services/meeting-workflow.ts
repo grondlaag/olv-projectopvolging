@@ -6,12 +6,11 @@ import {
 import { cloneDomainCollections } from "./semantic-comparison"
 import { MeetingManagementService } from "./meeting-management-service"
 import { UpdateManagementService } from "./update-management-service"
-import { ProjectManagementService } from "./project-management-service"
-import { SettingsManagementService } from "./settings-management-service"
+import { inbox } from "./project-inbox"
 import { ProjectJournalService } from "./project-journal-service"
 import { ActionManagementService } from "./action-management-service"
 import { buildMeetingJournal } from "../queries/meeting-journal-query"
-import { followingNumber } from "../queries/meeting-series"
+import { followingNumber, followingTitle } from "../queries/meeting-series"
 
 const service = new MeetingManagementService()
 const journal = new ProjectJournalService()
@@ -64,44 +63,6 @@ export function archiveAgenda(state: State, id: UUID, text: string) {
       { id: uuid(), createdAt: new Date().toISOString(), text },
     ],
   })
-}
-export function ensureInboxChapter(state: State) {
-  let chapter = state.records.chapters.find(
-    (c) => c.code === "H-000" && c.audit.active,
-  )
-  if (!chapter) {
-    const result = new SettingsManagementService().createChapter(state, {
-      code: "H-000",
-      title: "Algemeen",
-      active: true,
-    })
-    state = result.state
-    chapter = result.record
-  }
-  return { state, chapter }
-}
-export function inbox(state: State) {
-  const existing = state.records.projects.find((p) => p.systemInbox)
-  if (existing) return { state, project: existing }
-  if (state.records.projects.some((p) => p.code.toUpperCase() === "P-000"))
-    throw Error(
-      "P-000 is al in gebruik. Kies een vrij projectnummer voor het bestaande project.",
-    )
-  const target = ensureInboxChapter(state)
-  const chapter = target.chapter
-  state = target.state
-  const created = new ProjectManagementService().createProject(state, {
-    chapterId: chapter.id,
-    code: "P-000",
-    title: "Algemeen",
-    description: "Onderwerpen zonder vast project",
-    status: "Voorbereiding",
-    phase: "Algemeen",
-  })
-  const records = cloneDomainCollections(created.state.records)
-  const project = records.projects.find((p) => p.id === created.record.id)!
-  project.systemInbox = true
-  return { state: normalizeDomainState(records), project }
 }
 export function insertSubject(
   state: State,
@@ -316,52 +277,38 @@ export function closeMeeting(
   if (date) source.nextMeetingDate = date as LocalDate
   let next = normalizeDomainState(records)
   if (date) {
-    if (
-      date <= m.date ||
-      state.records.meetings.some(
-        (x) => x.audit.active && x.sourceMeetingId === id,
-      )
+    const number = followingNumber(m.number, m.date, date)
+    const result = service.createMeeting(
+      next,
+      {
+        type: m.type,
+        scopeType: m.scopeType,
+        ...(m.scopeId ? { scopeId: m.scopeId } : {}),
+        title: followingTitle(m, date),
+        sourceMeetingId: id,
+        number,
+        date: date as LocalDate,
+        status: "Concept",
+        cadence: m.cadence,
+        ...(m.chairActorId ? { chairActorId: m.chairActorId } : {}),
+        ...(m.reporterActorId ? { reporterActorId: m.reporterActorId } : {}),
+        participants: (state.indices.meetingParticipantsByMeeting.get(id) ?? [])
+          .filter((p) => p.audit.active)
+          .map((p) => ({
+            actorId: p.actorId,
+            attended: false,
+            ...(p.role ? { role: p.role } : {}),
+          })),
+      },
+      carry
+        ? {
+            carryPointIds: new Set(
+              pendingPoints(state, id).map((item) => item.id),
+            ),
+          }
+        : {},
     )
-      throw Error("Controleer de vervolgdatum en bestaande vervolgvergadering.")
-    const number = followingNumber(m.number)
-    const result = service.createMeeting(next, {
-      type: m.type,
-      scopeType: m.scopeType,
-      ...(m.scopeId ? { scopeId: m.scopeId } : {}),
-      title: m.title,
-      sourceMeetingId: id,
-      number,
-      date: date as LocalDate,
-      status: "Concept",
-      cadence: m.cadence,
-      ...(m.chairActorId ? { chairActorId: m.chairActorId } : {}),
-      ...(m.reporterActorId ? { reporterActorId: m.reporterActorId } : {}),
-      participants: (state.indices.meetingParticipantsByMeeting.get(id) ?? [])
-        .filter((p) => p.audit.active)
-        .map((p) => ({
-          actorId: p.actorId,
-          attended: false,
-          ...(p.role ? { role: p.role } : {}),
-        })),
-    })
     next = result.state
-    if (carry)
-      for (const item of pendingPoints(state, id)) {
-        if (
-          !item.objectId ||
-          !["Project", "Topic"].includes(item.objectType ?? "") ||
-          next.indices.agendaItemsByMeeting
-            .get(result.record.id)
-            ?.some((i) => i.objectId === item.objectId)
-        )
-          continue
-        next = service.saveAgendaItem(next, result.record.id, {
-          ...item,
-          objectId: item.objectId,
-          objectType: item.objectType as "Project" | "Topic",
-          discussionStatus: "Te bespreken",
-        }).state
-      }
   }
   return service.saveDraftReport(next, id).state
 }

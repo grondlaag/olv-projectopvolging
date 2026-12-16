@@ -151,12 +151,15 @@ export function LiveEntries({
 
 export function MeetingNavigator({
   agenda,
+  focus,
+  setFocus,
 }: {
+  focus: boolean
+  setFocus: (value: boolean) => void
   agenda: readonly AgendaItem[]
 }) {
   const nav = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
-  const [focus, setFocus] = useState(false)
   useEffect(() => {
     const points = nav.current?.parentElement?.querySelectorAll<HTMLElement>(
       ".meeting-journal-point",

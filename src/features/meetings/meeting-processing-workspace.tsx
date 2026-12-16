@@ -18,6 +18,10 @@ interface MeetingAgendaPreparationProps {
   onMove: (item: AgendaItem, direction: "up" | "down") => void
 }
 
+function pointCount(count: number) {
+  return count === 1 ? "1 punt" : count + " punten"
+}
+
 function statusTone(status: AgendaDiscussionStatus) {
   if (status === "Besproken") return "success" as const
   if (status === "Doorgeschoven") return "warning" as const
@@ -83,16 +87,11 @@ export function MeetingAgendaPreparation({
                 <span>{chapter.chapter?.code}</span>
                 <h2>{chapter.chapter?.title ?? "Zonder hoofdstuk"}</h2>
                 <small>
-                  {chapter.clusters.reduce(
-                    (total, cluster) =>
-                      total +
-                      cluster.groups.reduce(
-                        (count, group) => count + group.items.length,
-                        0,
-                      ),
-                    0,
-                  )}{" "}
-                  punten
+                  {pointCount(
+                    chapter.clusters
+                      .flatMap((cluster) => cluster.groups)
+                      .reduce((total, group) => total + group.items.length, 0),
+                  )}
                 </small>
               </summary>
               {chapter.clusters.map((cluster) => (

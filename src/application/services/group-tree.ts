@@ -8,7 +8,7 @@ import { cloneDomainCollections } from "./semantic-comparison"
 import { SettingsManagementService } from "./settings-management-service"
 import { ProjectManagementService } from "./project-management-service"
 import { projectCodeAvailable } from "./project-start"
-import { ensureInboxChapter } from "./meeting-workflow"
+import { ensureInboxChapter } from "./project-inbox"
 
 import { groupsOf, groupParent, validateGroups } from "./group-validation"
 export { groupsOf, groupParent } from "./group-validation"

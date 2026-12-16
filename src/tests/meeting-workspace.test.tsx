@@ -146,7 +146,7 @@ describe("overlegwerkruimte", () => {
       "Maandelijks werfoverleg",
     )
     expect(screen.getByLabelText("Datum")).toHaveValue("2026-09-10")
-    expect(screen.getByText(/1 open agendapunten/)).toBeInTheDocument()
+    expect(screen.getByText(/1 punt gaat mee/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Overleg opslaan" }))
     await waitFor(() =>
@@ -208,7 +208,7 @@ describe("overlegwerkruimte", () => {
       .getByText("TOP-001 · Toegang spoed")
       .closest("li")!
     fireEvent.click(
-      within(suggestion).getByRole("button", { name: "Toevoegen" }),
+      within(suggestion).getByRole("button", { name: /Toevoegen · TOP-001/ }),
     )
     expect(
       await screen.findByText(

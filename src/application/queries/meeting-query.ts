@@ -59,6 +59,8 @@ export interface AgendaSuggestion {
   objectId: UUID
   title: string
   reason: string
+  context?: string
+  priority: number
   tone: "attention" | "neutral"
 }
 
@@ -214,21 +216,8 @@ function topicSuggestion(topic: Topic): AgendaSuggestion {
       topic.priority === "Kritiek"
         ? "Kritiek open topic"
         : "Open topic voor opvolging",
+    priority: topic.priority === "Kritiek" ? 3 : 0,
     tone: topic.priority === "Kritiek" ? "attention" : "neutral",
-  }
-}
-
-function actionSuggestion(
-  action: Action & { objectType: "Project" | "Topic" },
-  today: string,
-): AgendaSuggestion {
-  const overdue = isActionOverdue(action, today)
-  return {
-    objectType: action.objectType,
-    objectId: action.objectId,
-    title: `${action.code} · ${action.title}`,
-    reason: overdue ? "Achterstallige actie" : "Wacht op beslissing",
-    tone: overdue ? "attention" : "neutral",
   }
 }
 
@@ -238,10 +227,14 @@ export function buildAgendaSuggestions(
   today: string,
 ): readonly AgendaSuggestion[] {
   const scopeReferences = references(state)
+  const excluded = new Set([
+    ...(meeting.ignoreActions ?? []),
+    ...(meeting.followActions ?? []),
+  ])
   const existing = new Set(
     (state.indices.agendaItemsByMeeting.get(meeting.id) ?? []).flatMap(
       (item) =>
-        item.objectType && item.objectId
+        item.audit.active && item.objectType && item.objectId
           ? [`${item.objectType}:${item.objectId}`]
           : [],
     ),
@@ -260,41 +253,59 @@ export function buildAgendaSuggestions(
         !existing.has(`Topic:${topic.id}`),
     )
     .map(topicSuggestion)
-  const actionSuggestions = state.records.actions
-    .filter(
-      (action) =>
-        action.audit.active &&
-        (action.objectType === "Project" || action.objectType === "Topic") &&
-        (action.status === "Wacht op beslissing" ||
-          isActionOverdue(action, today)) &&
-        isAgendaObjectInMeetingScope(
-          meeting,
-          action.objectType,
-          action.objectId,
-          scopeReferences,
-        ) &&
-        !existing.has("Action:" + action.id) &&
-        !existing.has(`${action.objectType}:${action.objectId}`),
+  const actionSuggestions: AgendaSuggestion[] = []
+  for (const action of state.records.actions) {
+    const { objectType, objectId } = action
+    const overdue = isActionOverdue(action, today)
+    if (
+      !isActionOpen(action) ||
+      (objectType !== "Project" && objectType !== "Topic") ||
+      (!overdue && action.status !== "Wacht op beslissing") ||
+      excluded.has(action.id) ||
+      action.sourceMeetingId === meeting.id ||
+      existing.has("Action:" + action.id) ||
+      existing.has(objectType + ":" + objectId) ||
+      !isAgendaObjectInMeetingScope(
+        meeting,
+        objectType,
+        objectId,
+        scopeReferences,
+      )
     )
-    .map((action) =>
-      actionSuggestion(
-        action as Action & { objectType: "Project" | "Topic" },
-        today,
-      ),
-    )
+      continue
+    const target =
+      objectType === "Project"
+        ? state.indices.projectById.get(objectId)
+        : state.indices.topicById.get(objectId)
+    if (!target?.audit.active) continue
+    actionSuggestions.push({
+      objectType,
+      objectId,
+      title: target.code + " · " + target.title,
+      reason: overdue ? "Achterstallige actie" : "Wacht op beslissing",
+      priority: overdue ? 2 : 1,
+      tone: "attention",
+    })
+  }
   const uniqueSuggestions = new Map<string, AgendaSuggestion>()
   for (const suggestion of [...topicSuggestions, ...actionSuggestions]) {
     const key = `${suggestion.objectType}:${suggestion.objectId}`
     const current = uniqueSuggestions.get(key)
-    if (
-      !current ||
-      (current.tone === "neutral" && suggestion.tone === "attention")
-    )
-      uniqueSuggestions.set(key, suggestion)
+    if (current && current.priority >= suggestion.priority) continue
+    if (suggestion.objectType === "Topic") {
+      const topic = state.indices.topicById.get(suggestion.objectId)
+      const parent = topic?.projectId
+        ? state.indices.projectById.get(topic.projectId)
+        : topic?.clusterId
+          ? state.indices.clusterById.get(topic.clusterId)
+          : undefined
+      if (parent) suggestion.context = parent.code + " · " + parent.title
+    }
+    uniqueSuggestions.set(key, suggestion)
   }
   return [...uniqueSuggestions.values()].sort(
     (left, right) =>
-      Number(right.tone === "attention") - Number(left.tone === "attention") ||
+      right.priority - left.priority ||
       left.title.localeCompare(right.title, "nl"),
   )
 }
@@ -609,7 +620,10 @@ export function buildMeetingDetailModel(
           ].sort((left, right) => left.order - right.order),
         )
       : [],
-    suggestions: buildAgendaSuggestions(state, meeting, today),
+    suggestions:
+      meeting.status === "Definitief"
+        ? []
+        : buildAgendaSuggestions(state, meeting, today),
     agendaGroups: buildMeetingAgendaGroups(state, subjects),
   }
 }

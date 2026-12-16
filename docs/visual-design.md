@@ -457,12 +457,16 @@ actie-, beslissing- of historieksecties.
 
 De overlegwerkruimte is tekstgericht en puntsgewijs. Voorbereiding en verwerking
 zijn herkenbare modi binnen hetzelfde dossier; ze openen geen keten van modals.
-Deelnemers, agenda en afgeleide suggesties hebben een rustige hiërarchie en de
-agenda gebruikt toegankelijke omhoog/omlaagbediening naast contextacties.
+De agenda toont op desktop hoogstens vijf suggesties naast de punten. Op een
+smal scherm staat de zoekknop bovenaan en opent hij de lijst op aanvraag.
+Een plus voegt het gekozen onderwerp toe. Focus in de overlegkop toont één
+punt met zijn projectcontext. Alles toont de volledige vergadering.
 
-`Vervolgoverleg maken` staat als contextactie in ieder overlegdossier. Het
-formulier toont zichtbaar welk bronoverleg wordt gebruikt en hoeveel open
-agendapunten worden meegenomen. Het oude dossier blijft ongewijzigd.
+Controle bundelt ontbrekende deelnemers en eigenaars. Bij een conceptverslag
+kan de gebruiker ook meteen naar Aanwezigheid gaan. Na definitief maken opent
+Vervolg de bestaande opvolger of het formulier met de bron en het aantal
+over te nemen punten. Een eenmalig vervolg zonder afspraak begint met een
+leeg datumveld. De eerste toegelaten dag is de dag na het bronoverleg.
 
 Tabs, werkmodi, filters, groepering, zoom en gekozen verslagversie worden waar
 relevant in hash-queryparameters bewaard. Een refresh, browser-terugactie of

@@ -370,3 +370,5 @@ De test in `session-persistence-errors.test.tsx` laat twee schrijfacties apart a
 - De tests voor het overlegjournaal controleren de selectie per vergadering, uitsluitingen, afhandeling en één vermelding van een actie bij meerdere vergaderingen.
 - De JSON-proef opent een synthetisch bestand met schema 1.3, wijzigt een actie, downloadt met schema 1.4 en vergelijkt de heropende acties en hun historiek.
 - De browsertests in e2e/meeting-cycle.spec.ts, e2e/my-day.spec.ts en e2e/action-register.spec.ts doorlopen de eigenaarswissel, opvolgdatum, dagkeuze, mobiele details, bronroute, afvinken en teruglezen in het projectjournaal.
+
+De herlaadproef in e2e/session-reliability.spec.ts controleert na iedere heropening de bevestigde journaalregel en het lege invoerveld. De laatste export moet alle twintig bijdragen elk precies één keer bevatten. Een tweede proef reconstrueert de vroegere opslag met één herstelkopie en controleert het behoud ervan bij de eerste opslag van een ander bestand.

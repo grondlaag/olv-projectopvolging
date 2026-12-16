@@ -17,7 +17,11 @@ async function start(page: Page, title = "Proefproject") {
 async function submit(page: Page, note: string) {
   await composer(page).fill(note)
   await composer(page).press("Enter")
-  await page.getByText(note, { exact: true }).first().waitFor()
+  await page
+    .locator(".journal-entry")
+    .getByText(note, { exact: true })
+    .first()
+    .waitFor()
 }
 async function reload(page: Page) {
   await page.reload()
@@ -46,7 +50,10 @@ test("twintig keer onmiddellijk herladen na bevestiging bewaart elke update prec
   for (const note of notes) {
     await submit(page, note)
     await reload(page)
-    await expect(page.getByText(note, { exact: true })).toHaveCount(1)
+    await expect(
+      page.locator(".journal-entry").getByText(note, { exact: true }),
+    ).toHaveCount(1)
+    await expect(composer(page)).toHaveValue("")
   }
   const { records } = JSON.parse(await download(page))
   expect(
@@ -277,4 +284,65 @@ test("lokaal verwijderen vereist toestemming, is geblokkeerd bij een actieve sch
   const file = await download(recovery)
   expect(file).toContain("Behouden")
   expect(file).not.toContain("Laatste wijziging")
+})
+
+test("eerste schrijfactie naast een oude herstelkopie bewaart beide gegevenssets", async ({
+  page,
+  context,
+}) => {
+  await start(page, "Oude indeling")
+  const note = "Afspraak uit de vorige versie"
+  await submit(page, note)
+  await expect(page.locator("[data-local]")).toHaveAttribute(
+    "data-local",
+    "saved",
+  )
+  const journalUrl = page.url()
+  const id = JSON.parse(await download(page)).dataSetId
+  await expect(page.locator("[data-local]")).toHaveAttribute(
+    "data-local",
+    "saved",
+  )
+  // Recreate the historical single-snapshot format in this isolated browser.
+  await page.evaluate(
+    (id: string) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open("olv-projectopvolging")
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const db = req.result
+          const tx = db.transaction("session-snapshots", "readwrite")
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onabort = () => reject(tx.error)
+          const store = tx.objectStore("session-snapshots")
+          const snapshot = store.get("session:" + id)
+          snapshot.onsuccess = () => {
+            store.clear()
+            store.put(snapshot.result, "active")
+          }
+        }
+      }),
+    id,
+  )
+  await page.close()
+  const other = await context.newPage()
+  await start(other, "Nieuwe indeling")
+  await expect(other.locator("[data-local]")).toHaveAttribute(
+    "data-local",
+    "saved",
+  )
+  await other.reload()
+  await button(other, "Herstellen").click()
+  const select = other.getByLabel("Lokaal bestand")
+  await expect(select.locator("option")).toHaveCount(2)
+  await select.selectOption(id)
+  await button(other, "Sessie herstellen").click()
+  await other.getByRole("navigation", { name: "Hoofdnavigatie" }).waitFor()
+  await other.goto(journalUrl)
+  await expect(
+    other.locator(".journal-entry").getByText(note, { exact: true }),
+  ).toBeVisible()
 })

@@ -48,6 +48,7 @@ function isSnapshot(v: unknown): v is RecoverableSessionSnapshot {
 }
 export class IndexedDbSessionSnapshotRepository implements SessionSnapshotRepository {
   private db: IDBDatabase | undefined
+  private legacyActive = true
   private opening: Promise<IDBDatabase> | undefined
   private async open() {
     if (this.db) return this.db
@@ -57,7 +58,18 @@ export class IndexedDbSessionSnapshotRepository implements SessionSnapshotReposi
       const req = indexedDB.open(databaseName, 1)
       req.onupgradeneeded = () => req.result.createObjectStore(storeName)
       this.opening = result(req)
-        .then((db) => {
+        .then(async (db) => {
+          // Current writers only store IDs here. Check once per connection so
+          // an ordinary save never depends on a read callback after navigation.
+          try {
+            const pointer = await result(
+              db.transaction(storeName).objectStore(storeName).get(active),
+            )
+            this.legacyActive = isSnapshot(pointer)
+          } catch (error) {
+            db.close()
+            throw error
+          }
           this.db = db
           db.onversionchange = db.onclose = () => {
             db.close()
@@ -130,23 +142,38 @@ export class IndexedDbSessionSnapshotRepository implements SessionSnapshotReposi
       const id = snapshot.records.config[0]?.dataSetId
       if (key !== active || !id) {
         store.put(snapshot, key)
+        store.transaction.commit?.()
         return
       }
-      // Index the legacy single-file recovery copy before replacing its pointer.
-      const last = store.get(active)
-      last.onsuccess = () => {
-        const old = last.result
-        if (!isSnapshot(old)) return
-        const oldId = old.records?.config?.[0]?.dataSetId
-        if (oldId && oldId !== id) putRecovery(store, oldId, old)
+      if (this.legacyActive) {
+        // Read again within this transaction. Another tab may already have
+        // indexed the old copy, so never write back a cached snapshot.
+        const last = store.get(active)
+        last.onsuccess = () => {
+          const old = last.result
+          if (isSnapshot(old)) {
+            const oldId = old.records?.config?.[0]?.dataSetId
+            if (oldId && oldId !== id) putRecovery(store, oldId, old)
+          }
+          store.transaction.commit?.()
+        }
+        store.transaction.addEventListener("complete", () => {
+          if (this.db === store.transaction.db) this.legacyActive = false
+        })
       }
       putRecovery(store, id, snapshot)
       store.put(id, active)
       if (drafts) store.put(drafts, draftsKey(id))
+      // Queue the commit in this event, before a reload can end the document.
+      // oncomplete remains the only success signal.
+      if (!this.legacyActive) store.transaction.commit?.()
     })
   }
   saveDrafts(id: string, drafts: JournalDrafts) {
-    return this.write((store) => store.put(drafts, draftsKey(id)))
+    return this.write((store) => {
+      store.put(drafts, draftsKey(id))
+      store.transaction.commit?.()
+    })
   }
   async clear(id?: string) {
     const target = id ?? (await this.load())?.records.config[0]?.dataSetId

@@ -7,6 +7,7 @@ import {
   meetingScopeLabel,
 } from "../../application/queries"
 import {
+  ProjectJournalService,
   MeetingManagementError,
   MeetingManagementService,
 } from "../../application/services"
@@ -19,11 +20,14 @@ import "./meetings.css"
 
 const meetingService = new MeetingManagementService()
 
-interface AgendaSchedulePanelProps {
+export interface ScheduleTarget {
   objectType: Extract<AgendaObjectType, "Project" | "Topic" | "Action">
   objectId: UUID
   sourceLabel: string
   initialReason?: string
+  contributionId?: UUID
+}
+interface AgendaSchedulePanelProps extends ScheduleTarget {
   onClose: () => void
   onSaved: (message: string) => void
 }
@@ -33,6 +37,7 @@ export function AgendaSchedulePanel({
   objectId,
   sourceLabel,
   initialReason = "",
+  contributionId,
   onClose,
   onSaved,
 }: AgendaSchedulePanelProps) {
@@ -50,10 +55,30 @@ export function AgendaSchedulePanel({
         objectType,
         objectId,
         todayAsLocalDate(),
+        contributionId,
       ),
-    [objectId, objectType, session],
+    [objectId, objectType, session, contributionId],
   )
 
+  const [search, setSearch] = useState("")
+  const query = search.trim().toLocaleLowerCase("nl")
+  const searchable = model.availableMeetings.length + model.series.length > 5
+  const matches = (m: (typeof model.availableMeetings)[number]) =>
+    !searchable ||
+    !query ||
+    [
+      m.title,
+      m.number,
+      m.type,
+      m.date,
+      formatLocalDate(m.date),
+      meetingScopeLabel(session.state, m),
+    ]
+      .join(" ")
+      .toLocaleLowerCase("nl")
+      .includes(query)
+  const choices = model.availableMeetings.filter(matches)
+  const series = model.series.filter(matches)
   const canSchedule =
     model.availableMeetings.length > 0 || model.series.length > 0
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -81,17 +106,37 @@ export function AgendaSchedulePanel({
         return
       }
       if (
-        objectType === "Action" &&
         !buildAgendaSchedulingModel(
           latest,
           objectType,
           objectId,
           todayAsLocalDate(),
+          contributionId,
         ).availableMeetings.some((m) => m.id === meetingId)
       ) {
         setError(
           "Dit overleg is niet meer beschikbaar. Kies een ander overleg.",
         )
+        return
+      }
+      if (contributionId) {
+        const project =
+          objectType === "Project"
+            ? objectId
+            : latest.indices.topicById.get(objectId)?.projectId
+        if (!project) throw new Error("Project niet gevonden.")
+        const result = new ProjectJournalService().linkToMeeting(
+          latest,
+          project,
+          objectId,
+          latest.indices.updateById.has(contributionId) ? "Update" : "Evidence",
+          contributionId,
+          meetingId as UUID,
+          { reason },
+        )
+        replaceDomainState(result.state)
+        draft.saved()
+        onSaved(result.message + " · back-up nodig")
         return
       }
       replaceDomainState(
@@ -103,13 +148,15 @@ export function AgendaSchedulePanel({
           ? "Actie op de agenda van " +
               latest.indices.meetingById.get(meetingId as UUID)?.title +
               " · back-up nodig"
-          : "Ingepland voor overleg in de lokale sessie",
+          : "Ingepland voor overleg in de lokale sessie · back-up nodig",
       )
     } catch (cause) {
       setError(
         cause instanceof MeetingManagementError
           ? (cause.issues[0]?.message ?? cause.message)
-          : "Inplannen voor overleg is mislukt.",
+          : cause instanceof Error
+            ? cause.message
+            : "Inplannen voor overleg is mislukt.",
       )
     }
   }
@@ -132,12 +179,36 @@ export function AgendaSchedulePanel({
         />
       </header>
 
-      <form {...draft.form} onSubmit={submit} noValidate>
+      <form
+        {...draft.form}
+        onChangeCapture={(e) => {
+          if (!(
+            e.target instanceof HTMLInputElement && e.target.type === "search"
+          ))
+            draft.form.onChangeCapture()
+        }}
+        onSubmit={submit}
+        noValidate
+      >
         <div className="meeting-panel__fixed">
           <span>{objectType === "Action" ? "Actie" : objectType}</span>
           <strong>{sourceLabel}</strong>
         </div>
 
+        {searchable && (
+          <input
+            type="search"
+            autoFocus
+            aria-label="Zoek overleg"
+            placeholder="Zoek op naam, datum of nummer…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setMeetingId("")
+              setError("")
+            }}
+          />
+        )}
         {model.scheduledMeetings.length ? (
           <section className="agenda-schedule-panel__scheduled">
             <span>Reeds ingepland</span>
@@ -158,7 +229,10 @@ export function AgendaSchedulePanel({
         {canSchedule ? (
           <fieldset className="agenda-schedule-panel__choices">
             <legend>Kies een overleg</legend>
-            {model.series.map((m) => {
+            {!choices.length && !series.length && (
+              <p role="status">Geen overleg gevonden voor deze zoekopdracht.</p>
+            )}
+            {series.map((m) => {
               const queued = m.nextAgenda?.some(
                 (item) =>
                   item.objectId === objectId && item.objectType === objectType,
@@ -183,10 +257,10 @@ export function AgendaSchedulePanel({
                 </label>
               )
             })}
-            {model.availableMeetings.map((meeting, index) => (
+            {choices.map((meeting, index) => (
               <label key={meeting.id}>
                 <input
-                  autoFocus={index === 0}
+                  autoFocus={!searchable && index === 0}
                   type="radio"
                   name="meetingId"
                   value={meeting.id}
@@ -198,6 +272,11 @@ export function AgendaSchedulePanel({
                 />
                 <span>
                   <strong>{meeting.title}</strong>
+                  {model.extendable.has(meeting.id) && (
+                    <small>
+                      Voegt deze bijdrage toe aan het bestaande agendapunt.
+                    </small>
+                  )}
                   <small>
                     {formatLocalDate(meeting.date)} · {meeting.type} ·{" "}
                     {meetingScopeLabel(session.state, meeting)}
@@ -210,8 +289,8 @@ export function AgendaSchedulePanel({
           <div className="agenda-schedule-panel__empty">
             <strong>Geen beschikbaar gepland overleg</strong>
             <p>
-              Maak eerst een toekomstig conceptoverleg binnen de juiste
-              portfolio-, hoofdstuk-, cluster- of projectscope.
+              Maak eerst een toekomstig conceptoverleg binnen de juiste groep of
+              het juiste project.
             </p>
             <Link className="button button--secondary" to="/meetings/new">
               + Nieuw overleg

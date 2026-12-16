@@ -1,3 +1,4 @@
+import { useJournalLabels } from "./journal-kind"
 import { useUnsavedFormGuard } from "../../design-system/patterns"
 import { OptionalField } from "../custom-fields/native-fields"
 import { FieldGroup } from "../custom-fields/field-group"
@@ -25,11 +26,7 @@ import type {
 } from "../../domain"
 import { actionStatuses, priorities, topicStatuses } from "../../domain"
 import { formatLocalDate } from "../../utils"
-import {
-  type JournalSelection,
-  journalTypeLabels,
-  topicDisplayId,
-} from "./project-journal"
+import { type JournalSelection, topicDisplayId } from "./project-journal"
 
 const journalService = new ProjectJournalService()
 const planningService = new PlanningManagementService()
@@ -58,6 +55,7 @@ export function JournalPropertiesPanel({
   floating?: boolean
   meetingId?: UUID
 }) {
+  const journalTypeLabels = useJournalLabels()
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const state = useAppStore((store) => store.session!.state)
   const customFieldNames = useMemo(
@@ -233,6 +231,88 @@ export function JournalPropertiesPanel({
       />
     </label>
   )
+  const entryControls = (
+    <>
+      {entry && (
+        <label>
+          Type
+          <select
+            value={entry.type}
+            onChange={(event) =>
+              run(
+                () =>
+                  journalService.convertEntry(
+                    state,
+                    entry.id,
+                    event.target.value as JournalEntryType,
+                  ),
+                true,
+              )
+            }
+          >
+            {Object.entries(journalTypeLabels).map(([value, label]) => (
+              <option value={value} key={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {entry?.type === "action" ? (
+        <label>
+          Status
+          <select
+            value={entry.status}
+            onChange={(event) =>
+              saveEntry({ status: event.target.value as ActionStatus })
+            }
+          >
+            {actionStatuses.map((status) => (
+              <option key={status}>{status}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {entry?.type === "decision_request" ? (
+        <label>
+          Status
+          <select
+            disabled={entry.requestStatus === "decided"}
+            value={entry.requestStatus ?? "pending"}
+            onChange={(event) =>
+              saveEntry({
+                decisionRequestStatus: event.target.value as
+                  "pending" | "decided" | "cancelled",
+              })
+            }
+          >
+            <option value="pending">Open</option>
+            {entry.requestStatus === "decided" && (
+              <option value="decided">{entry.resolutionLabel}</option>
+            )}
+            <option value="cancelled">Afgesloten zonder besluit</option>
+          </select>
+        </label>
+      ) : null}
+      {entry && (entry.type === "update" || entry.type === "decision") ? (
+        <Button
+          variant="tertiary"
+          onClick={() =>
+            run(() =>
+              journalService.setUpdateCompleted(
+                state,
+                entry.id,
+                !entry.completed,
+              ),
+            )
+          }
+        >
+          {journalTypeLabels[entry.type]}{" "}
+          {entry.completed ? "heropenen" : "afsluiten"}
+        </Button>
+      ) : null}
+    </>
+  )
   // Project-level contributions (T-000) have no topic or topic planning.
   if (!topicModel) {
     if (!entry) return null
@@ -250,6 +330,7 @@ export function JournalPropertiesPanel({
         <div className="properties-form" data-dirty={dirty}>
           <FieldGroup scope="entry" title="Kernvelden">
             {content}
+            {entryControls}
             {entry.createdBy && <p>Door {entry.createdBy.displayName}</p>}
           </FieldGroup>
         </div>
@@ -400,29 +481,7 @@ export function JournalPropertiesPanel({
               </label>
             ) : null}
             {entry ? (
-              <label>
-                Type
-                <select
-                  value={entry.type}
-                  onChange={(event) =>
-                    run(
-                      () =>
-                        journalService.convertEntry(
-                          state,
-                          entry.id,
-                          event.target.value as JournalEntryType,
-                        ),
-                      true,
-                    )
-                  }
-                >
-                  {Object.entries(journalTypeLabels).map(([value, label]) => (
-                    <option value={value} key={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              entryControls
             ) : (
               <label>
                 Status
@@ -438,55 +497,6 @@ export function JournalPropertiesPanel({
                 </select>
               </label>
             )}
-            {entry?.type === "action" ? (
-              <label>
-                Status
-                <select
-                  value={entry.status}
-                  onChange={(event) =>
-                    saveEntry({ status: event.target.value as ActionStatus })
-                  }
-                >
-                  {actionStatuses.map((status) => (
-                    <option key={status}>{status}</option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            {entry?.type === "decision_request" ? (
-              <label>
-                Status
-                <select
-                  value={request?.status ?? "pending"}
-                  onChange={(event) =>
-                    saveEntry({
-                      decisionRequestStatus: event.target.value as
-                        "pending" | "decided" | "cancelled",
-                    })
-                  }
-                >
-                  <option value="pending">Open</option>
-                  <option value="decided">Beslist</option>
-                  <option value="cancelled">Geannuleerd</option>
-                </select>
-              </label>
-            ) : null}
-            {entry?.type === "update" ? (
-              <Button
-                variant="tertiary"
-                onClick={() =>
-                  run(() =>
-                    journalService.setUpdateCompleted(
-                      state,
-                      entry.id,
-                      !entry.completed,
-                    ),
-                  )
-                }
-              >
-                {entry.completed ? "Update heropenen" : "Update afsluiten"}
-              </Button>
-            ) : null}
           </section>
         </FieldGroup>
         {(!entry ||
@@ -642,7 +652,11 @@ export function JournalPropertiesPanel({
                   <span>{link.meeting?.title ?? "Onbekend overleg"}</span>
                   <small>
                     {link.meeting ? formatLocalDate(link.meeting.date) : ""} ·{" "}
-                    {link.status ?? "scheduled"}
+                    {link.status === "discussed"
+                      ? "Besproken"
+                      : link.status === "pending"
+                        ? "In afwachting"
+                        : "Ingepland"}
                   </small>
                 </li>
               ))}

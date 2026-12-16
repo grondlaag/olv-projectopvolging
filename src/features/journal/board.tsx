@@ -19,7 +19,13 @@ import {
   TopicComposer,
   type JournalSelection,
 } from "./project-journal"
-import { AgendaSchedulePanel } from "../meetings/agenda-schedule-panel"
+import { KindIcon, useJournalLabels } from "./journal-kind"
+import { journalKinds } from "../../domain"
+import {
+  isJournalClosed,
+  type JournalEntryView,
+} from "../../application/queries/project-journal-query"
+import type { ScheduleTarget } from "../meetings/agenda-schedule-panel"
 import { Photos } from "./photo"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import { Collapsible } from "../../design-system/components"
@@ -36,14 +42,16 @@ export function JournalBoard({
   selection,
   onSelect,
   query,
-  mode,
+  onSchedule,
+  clearSearch,
   onStatus,
 }: {
   w: ProjectJournalWorkspace
   selection: JournalSelection | undefined
   onSelect: (s: JournalSelection | undefined) => void
   query: string
-  mode: string
+  onSchedule: (target: ScheduleTarget) => void
+  clearSearch: () => void
   onStatus: (msg: string, error?: boolean) => void
 }) {
   const state = useAppStore((s) => s.session!.state)
@@ -59,7 +67,13 @@ export function JournalBoard({
     }
   })
   const [inserting, insert] = useState<UUID | "end" | null>(null)
-  const [schedule, setSchedule] = useState<{ source: UUID; reason: string }>()
+  const [mode, setMode] = useState("")
+  const [status, setStatus] = useState("")
+  const labels = useJournalLabels()
+  const [filteredFold, setFilteredFold] = useState<{
+    key: string
+    ids: Set<UUID>
+  }>()
   const [menu, setMenu] = useState<UUID>()
   const [undo, setUndo] = useState<{ before: State; after: State }>()
   const [drafts, setDrafts] = useState<UUID[]>([])
@@ -89,11 +103,19 @@ export function JournalBoard({
   const [over, setOver] = useState<UUID>()
   const ids = w.activeTopics.map((t) => t.topic.id)
   const { pins, order } = layout(state, project, ids)
-  const active = order.map((id) =>
-    w.activeTopics.find((t) => t.topic.id === id)!,
-  )
+  const topicIndex = new Map(w.activeTopics.map((t) => [t.topic.id, t]))
+  const active = order.map((id) => topicIndex.get(id)!)
   const all = [project, ...order]
   const q = query.toLocaleLowerCase("nl").trim()
+  const filtered = !!(q || mode || status)
+  const filterKey = JSON.stringify([q, mode, status])
+  const visibleFold = filtered
+    ? filteredFold?.key === filterKey
+      ? filteredFold.ids
+      : new Set<UUID>()
+    : fold
+  const byStatus = (closed: boolean) =>
+    !status || (status === "closed") === closed
   const docs = state.records.evidence.filter(
     (e) =>
       e.audit.active &&
@@ -102,6 +124,10 @@ export function JournalBoard({
         (e.objectType === "Project" && e.objectId === project)),
   )
   function collapse(next: Set<UUID>) {
+    if (filtered) {
+      setFilteredFold({ key: filterKey, ids: next })
+      return
+    }
     setFold(next)
     try {
       localStorage.setItem(storage, JSON.stringify([...next]))
@@ -174,8 +200,8 @@ export function JournalBoard({
               )
                 .find(
                   (el) =>
-                    el.textContent ===
-                    (e.key.toLowerCase() === "a" ? "Actie" : "Beslissing"),
+                    el.dataset.kind ===
+                    (e.key.toLowerCase() === "a" ? "action" : "decision"),
                 )
                 ?.click(),
             )
@@ -292,7 +318,37 @@ export function JournalBoard({
       </button>
     )
   }
-  function controls(item: Drag, source: UUID, reason = "") {
+  function schedule(source: UUID, entry?: JournalEntryView, reason = "") {
+    if (entry?.type === "action") {
+      if (isJournalClosed(entry)) {
+        onStatus("Alleen open acties kunnen op de agenda.", true)
+        return
+      }
+      onSchedule({
+        objectType: "Action",
+        objectId: entry.id,
+        sourceLabel: entry.content,
+      })
+    } else {
+      const topic = state.indices.topicById.get(source)
+      onSchedule({
+        objectType: source === project ? "Project" : "Topic",
+        objectId: source,
+        sourceLabel: topic
+          ? topic.code + " " + topic.title
+          : w.project.code + " · " + w.project.title,
+        initialReason: entry?.content ?? reason,
+        ...(entry ? { contributionId: entry.id } : {}),
+      })
+    }
+    setMenu(undefined)
+  }
+  function controls(
+    item: Drag,
+    source: UUID,
+    reason = "",
+    entry?: JournalEntryView,
+  ) {
     if (menu !== item.id) return null
     const index = order.indexOf(source)
     return (
@@ -345,8 +401,7 @@ export function JournalBoard({
         )}
         <button
           onClick={() => {
-            setSchedule({ source, reason })
-            setMenu(undefined)
+            schedule(source, entry, reason)
           }}
         >
           Agenderen
@@ -376,6 +431,7 @@ export function JournalBoard({
     )
   }
   function gap(before: UUID | "end") {
+    if (filtered && inserting !== before) return null
     return inserting === before ? (
       <form
         className="new-topic-bar"
@@ -447,42 +503,48 @@ export function JournalBoard({
     }
     const id = t.id,
       system = id === project,
-      closed = model?.topic.status === "Afgesloten"
+      closed = !!model && model.topic.status !== "Open"
     const selected = selection?.topicId === id
     const collapsed =
-      fold.has(id) && !selected && source?.objectId !== id && !q && over !== id
+      visibleFold.has(id) && !selected && source?.objectId !== id && over !== id
     const code = model ? topicDisplayId(model.topic) : "T-000"
     const matches = (code + " " + t.title).toLocaleLowerCase("nl").includes(q)
+    const topicMatch =
+      matches &&
+      (!mode || mode === "topics") &&
+      byStatus(closed) &&
+      (!system || !filtered || (!status && !mode))
     const entries = (model?.entries ?? w.projectEntries).filter(
       (e) =>
         (matches || e.content.toLocaleLowerCase("nl").includes(q)) &&
-        (mode === "actions"
-          ? e.type === "action" &&
-            !["Afgerond", "Geannuleerd"].includes(e.status ?? "")
-          : mode === "decisions"
-            ? e.type === "decision" || e.type === "decision_request"
-            : true),
+        (!mode || e.type === mode) &&
+        byStatus(isJournalClosed(e)),
     )
     const files = docs.filter(
       (f) =>
         f.objectId === id &&
         !mode &&
+        !status &&
         (matches || f.title.toLocaleLowerCase("nl").includes(q)),
     )
     if (
       !entries.length &&
       !files.length &&
-      (!matches || mode) &&
-      !drafts.includes(id)
+      !topicMatch &&
+      !drafts.includes(id) &&
+      inserting !== id
     )
       return null
     const count = entries.filter(
-      (e) =>
-        e.type === "action" &&
-        !["Afgerond", "Geannuleerd"].includes(e.status ?? ""),
+      (e) => e.type === "action" && !isJournalClosed(e),
     ).length
     const topicItem: Drag = { id, kind: "topic" }
-    function entryWrap(key: UUID, title: string, children: ReactNode) {
+    function entryWrap(
+      key: UUID,
+      title: string,
+      children: ReactNode,
+      entry?: JournalEntryView,
+    ) {
       const item: Drag = { id: key, kind: "entry" }
       return (
         <div
@@ -491,7 +553,7 @@ export function JournalBoard({
         >
           {!closed && handle(item, title)}
           {children}
-          {controls(item, id, title)}
+          {controls(item, id, title, entry)}
         </div>
       )
     }
@@ -520,27 +582,36 @@ export function JournalBoard({
           }}
         >
           <header className="topic-line-head">
-            <button
-              className="topic-fold"
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? "Topic uitklappen" : "Topic inklappen"}
-              onClick={() => {
-                const next = new Set(fold)
-                if (collapsed) next.delete(id)
-                else {
-                  next.add(id)
-                  if (selected) onSelect(undefined)
-                }
-                collapse(next)
-              }}
-            >
-              {collapsed ? "›" : "⌄"}
-            </button>
+            {filtered &&
+            !entries.length &&
+            !files.length &&
+            !drafts.includes(id) &&
+            !selected ? (
+              <span className="topic-fold" aria-hidden="true" />
+            ) : (
+              <button
+                className="topic-fold"
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? "Topic uitklappen" : "Topic inklappen"}
+                onClick={() => {
+                  const next = new Set(visibleFold)
+                  if (collapsed) next.delete(id)
+                  else {
+                    next.add(id)
+                    if (selected) onSelect(undefined)
+                  }
+                  collapse(next)
+                }}
+              >
+                {collapsed ? "›" : "⌄"}
+              </button>
+            )}
             <button
               className="journal-topic__header"
-              onClick={() =>
+              onClick={(event) =>
                 system
-                  ? root.current
+                  ? event.currentTarget
+                      .closest("section")
                       ?.querySelector<HTMLTextAreaElement>(
                         ".journal-composer textarea",
                       )
@@ -553,7 +624,39 @@ export function JournalBoard({
                 <b>{t.title}</b>
               </span>
             </button>
+            {closed && <small>{model?.topic.status}</small>}
             {!!count && <small>{count} open</small>}
+            {model && (
+              <button
+                className="topic-status"
+                disabled={drafts.includes(id)}
+                title={closed ? "Topic heropenen" : "Topic afsluiten"}
+                aria-label={
+                  (closed ? "Topic heropenen: " : "Topic afsluiten: ") + t.title
+                }
+                onClick={() =>
+                  apply(
+                    () =>
+                      service.editTopic(state, id, {
+                        ...model.topic,
+                        status: closed ? "Open" : "Afgesloten",
+                      }).state,
+                  )
+                }
+              >
+                {closed ? "↺" : <KindIcon kind="open" />}
+              </button>
+            )}
+            {!closed && (
+              <button
+                className="journal-calendar"
+                title="Bespreken op overleg"
+                aria-label={"Agenderen: " + t.title}
+                onClick={() => schedule(id)}
+              >
+                <KindIcon kind="calendar" />
+              </button>
+            )}
             {!system && !closed && (
               <>
                 <button
@@ -604,7 +707,11 @@ export function JournalBoard({
                   }
                   onSelect={onSelect}
                   onMutation={onStatus}
+                  {...(!(e.type === "action" && isJournalClosed(e))
+                    ? { onSchedule: () => schedule(id, e) }
+                    : {})}
                 />,
+                e,
               ),
             )}
             {files.map((f) =>
@@ -619,13 +726,14 @@ export function JournalBoard({
                 </div>,
               ),
             )}
-            {!closed && (
-              <TopicComposer
-                project={project}
-                topic={{ topic: t }}
-                onMutation={onStatus}
-              />
-            )}
+            {!closed &&
+              (system || !filtered || selected || drafts.includes(id)) && (
+                <TopicComposer
+                  project={project}
+                  topic={{ topic: t }}
+                  onMutation={onStatus}
+                />
+              )}
           </div>
         </section>
       </div>
@@ -640,23 +748,6 @@ export function JournalBoard({
       aria-label="Projectjournaal"
     >
       <UnsavedFormDialog blocker={blocker} />
-      {schedule && (
-        <AgendaSchedulePanel
-          objectType={schedule.source === project ? "Project" : "Topic"}
-          objectId={schedule.source}
-          initialReason={schedule.reason}
-          sourceLabel={
-            schedule.source === project
-              ? w.project.title
-              : state.indices.topicById.get(schedule.source)!.title
-          }
-          onClose={() => setSchedule(undefined)}
-          onSaved={(msg) => {
-            setSchedule(undefined)
-            onStatus(msg)
-          }}
-        />
-      )}
       {undo && undo.after === state && (
         <button
           className="board-undo"
@@ -668,33 +759,92 @@ export function JournalBoard({
           Ongedaan maken
         </button>
       )}
-      <button
-        className="fold-all"
-        onClick={() => collapse(fold.size ? new Set() : new Set(all))}
-      >
-        {fold.size ? "Alles uitklappen" : "Alles inklappen"}
-      </button>
-      {rows}
-      {!rows.length && !closed.length && <p>Geen topics gevonden</p>}
-      {gap("end")}
-      {closed.length > 0 && (
-        <Collapsible
-          className="closed-topics"
-          open={
-            w.closedTopics.some(
-              (m) =>
-                m.topic.id === selection?.topicId ||
-                m.topic.id === source?.objectId,
-            )
-              ? true
-              : undefined
-          }
-          summary="Historiek"
-          title={closed.length + " gesloten topics"}
+      <div className="board-search journal-filters">
+        <div role="group" aria-label="Status filteren">
+          {(
+            [
+              ["", "Alles"],
+              ["open", "Openstaand"],
+              ["closed", "Afgesloten"],
+            ] as const
+          ).map(([key, title]) => (
+            <button
+              key={key}
+              aria-pressed={status === key}
+              onClick={() => setStatus(key)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        <select
+          aria-label="Bijdragen filteren"
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
         >
-          {closed}
-        </Collapsible>
+          <option value="">Alle soorten</option>
+          <option value="topics">Topics</option>
+          {journalKinds.map((k) => (
+            <option key={k} value={k}>
+              {labels[k]}
+            </option>
+          ))}
+        </select>
+        {filtered && (
+          <button
+            className="reset-journal"
+            onClick={() => {
+              setStatus("")
+              setMode("")
+              clearSearch()
+              setFilteredFold(undefined)
+            }}
+          >
+            Wis filters
+          </button>
+        )}
+        <button
+          className="fold-all"
+          onClick={() =>
+            collapse(
+              visibleFold.size
+                ? new Set()
+                : new Set([...all, ...w.closedTopics.map((m) => m.topic.id)]),
+            )
+          }
+        >
+          {visibleFold.size ? "Alles uitklappen" : "Alles inklappen"}
+        </button>
+      </div>
+      {rows}
+      {!rows.length && !closed.length && (
+        <p role="status">
+          {mode || status
+            ? "Geen resultaten voor deze filters."
+            : "Geen topics gevonden"}
+        </p>
       )}
+      {gap("end")}
+      {filtered
+        ? closed
+        : closed.length > 0 && (
+            <Collapsible
+              className="closed-topics"
+              open={
+                w.closedTopics.some(
+                  (m) =>
+                    m.topic.id === selection?.topicId ||
+                    m.topic.id === source?.objectId,
+                )
+                  ? true
+                  : undefined
+              }
+              summary="Historiek"
+              title={closed.length + " gesloten topics"}
+            >
+              {closed}
+            </Collapsible>
+          )}
     </main>
   )
 }

@@ -80,7 +80,22 @@ export interface ProjectFieldLayout {
   order: (ProjectFieldKey | UUID)[]
   rules: ProjectFieldRule[]
 }
+export const journalKinds = [
+  "update",
+  "action",
+  "decision_request",
+  "decision",
+] as const
+export type JournalLabels = Record<(typeof journalKinds)[number], string>
+export const defaultJournalLabels: JournalLabels = {
+  update: "Update",
+  action: "Actie",
+  decision_request: "Beslissing nodig",
+  decision: "Beslissing",
+}
+
 export interface DataCustomization {
+  journalLabels?: JournalLabels
   inactiveFields?: { entity: FieldEntity; key: string; mode: FieldMode }[]
   projectFields?: ProjectFieldLayout
   fields: CustomFieldDefinition[]

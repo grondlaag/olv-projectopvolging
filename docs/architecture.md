@@ -414,3 +414,7 @@ Zie [ADR 036](decisions/ADR-036-actieopvolging.md).
 De werkruimte beheert de selectie. De applicatieshell beheert de zichtbaarheid
 en de beschikbare ruimte. Formulieren melden niet-bewaarde invoer bij één
 navigatiecontrole. Zie [ADR 038](decisions/ADR-038-eigenschappen.md).
+
+## Bijdragen op de agenda
+
+Het journaal en het liveoverleg delen de soortkeuze. Het eigenschappenpaneel voor agenderen controleert de beschikbare overleggen opnieuw bij bevestiging. ProjectJournalService koppelt de bijdrage aan het agendapunt. De projectie leest foto's, afsluitingen en overlegkoppelingen via de index evidenceByObjectId. Een actie op de agenda telt mee bij de overleggen van haar project. Zie [ADR 039](decisions/ADR-039-journaal-en-agenda.md).

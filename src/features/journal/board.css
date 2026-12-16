@@ -272,14 +272,22 @@
 }
 .journal-workspace
   .journal-board
-  .journal-composer[data-draft="false"]:not([data-hold]):not(:focus-within) {
+  .journal-composer[data-draft="false"]:not(
+    [data-hold],
+    :focus-within,
+    :has(.kind-picker)
+  ) {
   border-color: transparent;
   padding-block: 0;
   box-shadow: none;
   gap: 0;
 }
 .journal-board
-  .journal-composer[data-draft="false"]:not([data-hold]):not(:focus-within)
+  .journal-composer[data-draft="false"]:not(
+    [data-hold],
+    :focus-within,
+    :has(.kind-picker)
+  )
   :is(
     .contribution-options,
     .journal-markdown-toolbar,
@@ -288,7 +296,11 @@
   display: none;
 }
 .journal-board
-  .journal-composer[data-draft="false"]:not([data-hold]):not(:focus-within)
+  .journal-composer[data-draft="false"]:not(
+    [data-hold],
+    :focus-within,
+    :has(.kind-picker)
+  )
   .journal-type-menu {
   opacity: 0;
 }
@@ -310,14 +322,6 @@
 }
 .journal-board .contribution-options:empty {
   display: none;
-}
-.journal-board .journal-type-menu__items {
-  z-index: 10;
-}
-.journal-board .journal-type-menu__items button {
-  text-align: left;
-  display: block;
-  width: 100%;
 }
 .journal-board .doc-row {
   padding: 8px;
@@ -436,17 +440,20 @@
     flex: 1 1 100%;
     font-size: 11px;
   }
-  .journal-board
-    .journal-entry:not(:hover, :focus-within, .is-selected)
-    .journal-entry__actions {
-    display: none;
+  .journal-board .journal-entry__actions {
+    grid-column: 3;
+    justify-self: end;
   }
   .journal-workspace .journal-board .journal-composer {
     grid-template-columns: minmax(0, 1fr);
     margin: 2px 0 0 16px;
   }
   .journal-board
-    .journal-composer[data-draft="false"]:not([data-hold]):not(:focus-within)
+    .journal-composer[data-draft="false"]:not(
+      [data-hold],
+      :focus-within,
+      :has(.kind-picker)
+    )
     .journal-composer__controls {
     display: none;
   }
@@ -472,10 +479,6 @@
   }
   .journal-board .topic-line-head .journal-topic__identity {
     gap: 5px;
-  }
-  .journal-board .journal-type-menu--composer .journal-type-menu__items {
-    left: 0;
-    right: auto;
   }
   .journal-board .drag-key,
   .journal-board .pin-key {
@@ -567,4 +570,84 @@
   background: #fff6ce;
   box-shadow: inset 3px 0 #d9a800;
   scroll-margin-block: 110px;
+}
+.journal-board .journal-filters {
+  gap: 6px;
+  padding: 0 0 6px;
+}
+.journal-filters [role="group"] {
+  display: flex;
+  gap: 2px;
+  background: #f1f4f7;
+  border-radius: 5px;
+  padding: 2px;
+}
+.journal-board .journal-filters button:not(.button) {
+  padding: 5px 8px;
+  min-height: 28px;
+  border-radius: 4px;
+}
+.journal-board .journal-filters button[aria-pressed="true"] {
+  color: var(--color-ink-strong);
+  background: white;
+  box-shadow: 0 1px 3px #25384c30;
+  font-weight: 600;
+}
+.journal-filters .fold-all {
+  margin-left: auto;
+}
+.journal-board .journal-entry__actions {
+  opacity: 1;
+  align-items: center;
+}
+.journal-board .journal-entry__actions button:not(.button):hover,
+.journal-board .journal-calendar:hover {
+  background: #edf1f5;
+}
+.journal-board .topic-line-head .journal-calendar,
+.journal-board .topic-line-head .topic-status {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  min-width: 28px;
+}
+.journal-board button:is(.topic-status, .journal-status) .symbol-open {
+  color: #8794a2;
+}
+.journal-board button:is(.topic-status, .journal-status):hover .symbol-open {
+  color: #244e6e;
+  fill: #d7e9f4;
+}
+@media (hover: hover) and (min-width: 641px) {
+  .journal-board
+    .journal-entry:not(:hover, :focus-within, .is-selected)
+    .journal-entry__actions
+    > .journal-edit {
+    opacity: 0;
+  }
+}
+.journal-board .journal-entry__label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.journal-board .journal-entry__meeting {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.journal-board
+  .journal-entry__actions:has(.journal-calendar):not(:has(.journal-status))
+  .journal-calendar {
+  margin-right: calc(1.9rem + 0.15rem);
+}
+.journal-board .journal-entry__content .journal-entry__label--action {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #89421e;
+  gap: 4px;
+  padding: 2px 5px;
+  background: #fff0e5;
+}
+.journal-board .journal-entry__content .journal-entry__label--action::before {
+  font-size: 14px;
 }

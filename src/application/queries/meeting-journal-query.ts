@@ -23,7 +23,9 @@ export function isNewMeetingEntry(
     return true
   return (
     entry.type === "decision_request" &&
-    entry.meetingLinks.some((link) => link.meeting?.id === meetingId)
+    entry.meetingLinks.some(
+      (link) => link.meeting?.id === meetingId && link.status === "discussed",
+    )
   )
 }
 
@@ -166,7 +168,13 @@ export function compactMeetingEntries(
   previous?: { id: UUID; date: string },
 ) {
   const recent = entries.filter((entry) => {
-    if (isNewMeetingEntry(entry, meetingId)) return true
+    if (
+      isNewMeetingEntry(entry, meetingId) ||
+      entry.meetingLinks.some(
+        (l) => l.meeting?.id === meetingId && l.status === "scheduled",
+      )
+    )
+      return true
     if (
       entry.requestStatus === "pending" ||
       (entry.type === "action" &&

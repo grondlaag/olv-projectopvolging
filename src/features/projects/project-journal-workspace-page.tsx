@@ -35,7 +35,10 @@ import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import { ActionPanel } from "../actions/action-panel"
 import { JournalPropertiesPanel } from "../journal/journal-properties-panel"
 import { type JournalSelection } from "../journal/project-journal"
-import { AgendaSchedulePanel } from "../meetings/agenda-schedule-panel"
+import {
+  AgendaSchedulePanel,
+  type ScheduleTarget,
+} from "../meetings/agenda-schedule-panel"
 import "../journal/project-journal.css"
 import { ProjectCurrentStatus } from "./project-current-status"
 import { ProjectDossierHeader } from "./project-dossier-header"
@@ -424,9 +427,27 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
     return () => clearTimeout(timer)
   }, [message])
   const [showNewTopic, setShowNewTopic] = useState(false)
-  const [agendaPanelOpen, setAgendaPanelOpen] = useState(false)
+  const [schedule, setSchedule] = useState<ScheduleTarget>()
+  function openSchedule(next: ScheduleTarget) {
+    const panel = document.querySelector<HTMLElement>(".agenda-schedule-panel")
+    if (
+      schedule &&
+      panel &&
+      schedule.objectId === next.objectId &&
+      schedule.contributionId === next.contributionId
+    ) {
+      revealInspector(panel)
+      return
+    }
+    if (
+      panel?.querySelector('[data-dirty="true"]') &&
+      !window.confirm("Niet-bewaarde invoer in het overlegpaneel verwerpen?")
+    )
+      return
+    setSchedule(next)
+  }
   const [density, setDensity] = useState<"compact" | "comfortable">("compact")
-  const [mode, setMode] = useState("")
+
   const [find, setFind] = useState(false)
   const [query, setQuery] = useState("")
   const workspace = useMemo(
@@ -520,7 +541,6 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               aria-expanded={find}
               onClick={() => {
                 setFind(!find)
-                setMode("")
                 setQuery("")
               }}
             >
@@ -540,7 +560,17 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
         }
         actions={
           <>
-            <Button variant="tertiary" onClick={() => setAgendaPanelOpen(true)}>
+            <Button
+              variant="tertiary"
+              onClick={() =>
+                openSchedule({
+                  objectType: "Project",
+                  objectId: workspace.project.id,
+                  sourceLabel:
+                    workspace.project.code + " · " + workspace.project.title,
+                })
+              }
+            >
               Project bespreken op overleg
             </Button>
             {view === "journal" && (
@@ -567,15 +597,6 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <select
-              aria-label="Bijdragen filteren"
-              value={mode}
-              onChange={(e) => setMode(e.target.value)}
-            >
-              <option value="">Alles</option>
-              <option value="actions">Open acties</option>
-              <option value="decisions">Beslissingen en vragen</option>
-            </select>
           </div>
         )
       ) : (
@@ -652,7 +673,8 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               w={workspace}
               selection={selection}
               query={query}
-              mode={mode}
+              onSchedule={openSchedule}
+              clearSearch={() => setQuery("")}
               onStatus={setStatus}
               onSelect={setSelection}
             />
@@ -681,15 +703,14 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
           ) : null}
         </>
       )}
-      {agendaPanelOpen ? (
+      {schedule ? (
         <AgendaSchedulePanel
-          objectType="Project"
-          objectId={workspace.project.id}
-          sourceLabel={`${workspace.project.code} · ${workspace.project.title}`}
-          onClose={() => setAgendaPanelOpen(false)}
+          key={schedule.contributionId ?? schedule.objectId}
+          {...schedule}
+          onClose={() => setSchedule(undefined)}
           onSaved={(savedMessage) => {
-            setStatus(`${savedMessage} · back-up nodig`)
-            setAgendaPanelOpen(false)
+            setStatus(savedMessage)
+            setSchedule(undefined)
           }}
         />
       ) : null}

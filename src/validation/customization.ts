@@ -87,8 +87,33 @@ export const projectFieldLayoutSchema = z
       new Set(v.rules.map((r) => r.key)).size === v.rules.length,
   )
 
+const journalLabel = z
+  .string()
+  .trim()
+  .min(1)
+  .max(28)
+  .regex(/^[^\r\n]+$/)
+export const journalLabelsSchema = z
+  .object({
+    update: journalLabel,
+    action: journalLabel,
+    decision_request: journalLabel,
+    decision: journalLabel,
+  })
+  .strict()
+  .refine((labels) => {
+    const names = [
+      ...Object.values(labels),
+      "Document",
+      "Topics",
+      "Alle soorten",
+    ].map((label) => label.toLocaleLowerCase("nl"))
+    return new Set(names).size === names.length
+  })
+
 export const customizationSchema = z
   .object({
+    journalLabels: journalLabelsSchema.optional(),
     projectFields: projectFieldLayoutSchema.optional(),
     inactiveFields: z
       .array(

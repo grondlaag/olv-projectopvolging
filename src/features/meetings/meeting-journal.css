@@ -522,7 +522,7 @@
   padding-block: 5px;
 }
 .meeting-continuous-journal
-  .journal-entry:not(:hover, :focus-within, .is-selected)
+  .journal-entry:not(:hover, :focus-within, .is-selected, :has(.kind-picker))
   .journal-entry__actions {
   visibility: hidden;
 }
@@ -555,7 +555,7 @@
     font-size: 12px;
   }
   .meeting-continuous-journal
-    .journal-entry:not(:focus-within, .is-selected)
+    .journal-entry:not(:focus-within, .is-selected, :has(.kind-picker))
     .journal-entry__actions {
     display: none;
   }

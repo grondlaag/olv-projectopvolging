@@ -2078,3 +2078,17 @@
   justify-content: start;
   border: 0;
 }
+.agenda-schedule-panel .agenda-schedule-panel__scheduled ul {
+  max-height: 18dvh;
+  overflow: auto;
+}
+.agenda-schedule-panel .agenda-schedule-panel__choices {
+  max-height: 38dvh;
+  overflow: auto;
+  min-width: 0;
+  padding: 2px;
+}
+.agenda-schedule-panel .meeting-panel__fixed strong,
+.agenda-schedule-panel .agenda-schedule-panel__choices strong {
+  overflow-wrap: anywhere;
+}

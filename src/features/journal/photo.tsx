@@ -185,7 +185,9 @@ export function Camera({
   )
 }
 export function Photos({ id }: { id: UUID }) {
-  const records = useAppStore((s) => s.session?.state.records.evidence)
+  const records = useAppStore((s) =>
+    s.session?.state.indices.evidenceByObjectId.get(id),
+  )
   return (
     <>
       {records

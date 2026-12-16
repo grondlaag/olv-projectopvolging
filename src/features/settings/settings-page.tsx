@@ -59,6 +59,7 @@ import {
   type ChoiceSettingsValues,
 } from "./settings-form-schema"
 import "./settings-page.css"
+import { JournalSettings } from "./journal-settings"
 import { FieldSettings } from "../custom-fields/field-settings"
 
 const service = new SettingsManagementService()
@@ -79,6 +80,7 @@ const workspaces = [
     pages: [
       ["structure", "Structuur"],
       ["fields", "Velden"],
+      ["journal", "Journaal"],
     ],
   },
   { label: "Acties", pages: [["actions", "Actievelden"]] },
@@ -1074,6 +1076,7 @@ export function SettingsPage() {
               </section>
             </div>
           )}
+          {tab === "journal" && <JournalSettings />}
           {tab in fieldPages && (
             <div id="settings-fields">
               <FieldSettings

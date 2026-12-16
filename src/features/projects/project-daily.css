@@ -467,7 +467,7 @@
 }
 .journal-workspace
   .project-journal
-  .journal-composer:not([data-hold]):not(:focus-within):has(
+  .journal-composer:not([data-hold], :focus-within, :has(.kind-picker)):has(
     textarea:placeholder-shown
   )
   .journal-markdown-toolbar {
@@ -549,7 +549,7 @@
   }
   .journal-workspace
     .project-journal
-    .journal-composer:not([data-hold]):not(:focus-within):has(
+    .journal-composer:not([data-hold], :focus-within, :has(.kind-picker)):has(
       textarea:placeholder-shown
     )
     .journal-composer__controls {

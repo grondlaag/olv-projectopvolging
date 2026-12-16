@@ -349,3 +349,9 @@ Na expliciete bevestiging verhuist het bestaande bewijsstuk van type `ProjectMer
 ### Inactieve standaardvelden
 
 De optionele lijst `customization.inactiveFields` bevat per object en veld één instelling met `entity`, `key` en `mode` (archived of removed). Zonder vermelding is een standaardveld actief. Alleen expliciet ondersteunde combinaties zijn geldig. Een verwijderd standaardveld houdt voor verplichte technische waarden de lege tekst of de prioriteit Normaal. Gebruik de bijgewerkte app om een bestand met deze instelling te openen.
+
+## Benamingen in het journaal
+
+Het optionele object `config[0].customization.journalLabels` bevat de vier presentatienamen voor `update`, `action`, `decision_request` en `decision`. Elke naam bevat één regel van 1 tot 28 tekens. Ze zijn uniek zonder onderscheid tussen hoofdletters en kleine letters. Document, Topics en Alle soorten blijven voorbehouden. Bij herstel van de standaardnamen vervalt het object. Bestaande bestanden zonder dit veld blijven leesbaar.
+
+De bestaande MeetingLink bevat bij het rechtstreeks agenderen van een bijdrage de overleg-ID, de agendapunt-ID en status `scheduled`. Bijdragen die tijdens het overleg gemaakt worden behouden `discussed`. De JSON-versie blijft gelijk.

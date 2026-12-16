@@ -398,3 +398,7 @@ Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven 
 - Controleer met `meeting-calendar.test.ts` onder meer de overgang via februari, tussenvoegen, doorschuiven naar een al geplande vergadering, koppelen na afsluiten en behoud van versies na een JSON-rondreis.
 - Controleer met `meeting-cycle.spec.ts` een leeg ad-hocoverleg, bevestiging bij verwijderen, het invoegen en toewijzen van een vrij topic, een vrije actie en de download van een herkenbare reconstructie.
 - Bekijk in een praktijkbestand één oude datum met en één zonder opgeslagen verslagtekst. Controleer bij export de gekozen versie en herkenbare aanduiding van ontbrekende informatie. Wijzig daarna de projectkoppeling en vergelijk een eerder definitief verslag.
+
+## Journaal en rechtstreeks agenderen
+
+De proeven in `journal-scheduling.test.ts` controleren de gegevensrelaties, een bestaande agenda, opnieuw inplannen, de actiegroepering en de opgeslagen verslagversie. De browserproeven in `journal-round.spec.ts` combineren de filterstanden met inklappen, afsluiten, heropenen, eigen benamingen en een JSON-rondgang. Controleer ook een smal scherm, een overleg met een bestaand topic en de keuze van een actie uit een lange lijst overleggen.

@@ -41,7 +41,7 @@ describe("journaalitems inplannen voor overleg", () => {
     })
   })
 
-  it("koppelt een entry via Eigenschappen aan een overlegcontext", async () => {
+  it("agendeert via Eigenschappen alleen de gekozen actie van een topic", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
     const router = createAppRouter()
     render(<RouterProvider router={router} />)
@@ -66,9 +66,17 @@ describe("journaalitems inplannen voor overleg", () => {
             evidence.objectId === "60000000-0000-4000-8000-000000000002",
         ),
       ).toBe(true)
+      expect(state.indices.agendaItemsByMeeting.get(meetingId)).toEqual([
+        expect.objectContaining({
+          objectType: "Action",
+          objectId: "60000000-0000-4000-8000-000000000002",
+        }),
+      ])
       expect(
-        state.indices.agendaItemsByObject.get(`Topic:${testIds.topicCritical}`),
-      ).toHaveLength(1)
+        state.indices.agendaItemsByObject.get(
+          `Topic:${testIds.topicCritical}`,
+        ) ?? [],
+      ).toHaveLength(0)
     })
     expect(
       within(panel).getByText("Projectoverleg januari"),

@@ -1,3 +1,5 @@
+import { JournalKindMenu, KindIcon, useJournalLabels } from "./journal-kind"
+import { isJournalClosed } from "../../application/queries/project-journal-query"
 import { OptionalField } from "../custom-fields/native-fields"
 import { ActorSwitcher } from "../../design-system/components/actor-switcher"
 import {
@@ -31,13 +33,6 @@ export type JournalSelection =
 
 const journalService = new ProjectJournalService()
 
-export const journalTypeLabels: Record<JournalEntryType, string> = {
-  update: "Update",
-  action: "Actie",
-  decision_request: "Beslissing nodig",
-  decision: "Beslissing",
-}
-
 export function topicDisplayId(topic: ProjectJournalTopic["topic"]): string {
   const match = /(?:TOP|T)-(\d+)$/i.exec(topic.code)
   return match ? `T-${match[1]!.padStart(3, "0")}` : topic.code
@@ -67,6 +62,7 @@ export function JournalEntryRow({
   selected,
   onSelect,
   onMutation,
+  onSchedule,
   meetingId,
 }: {
   entry: JournalEntryView
@@ -74,10 +70,24 @@ export function JournalEntryRow({
   selected: boolean
   onSelect: (selection: JournalSelection) => void
   onMutation: (message: string, error?: boolean) => void
+  onSchedule?: () => void
   meetingId?: UUID
 }) {
   const [editing, setEditing] = useState(false)
-  const [typeMenuOpen, setTypeMenuOpen] = useState(false)
+  const labels = useJournalLabels()
+  const closed = isJournalClosed(entry)
+  const statusText =
+    entry.requestStatus === "decided"
+      ? entry.resolutionLabel
+      : entry.requestStatus === "cancelled"
+        ? "Afgesloten zonder besluit"
+        : entry.type === "action"
+          ? entry.status
+          : closed
+            ? "Afgesloten"
+            : "Openstaand"
+  const toggleLabel =
+    labels[entry.type] + (closed ? " heropenen" : " afsluiten")
   const [full, setFull] = useState(false)
   const long =
     entry.content.length > 520 || entry.content.split("\n").length > 9
@@ -135,6 +145,8 @@ export function JournalEntryRow({
             )
           : result.state,
       )
+      if (selected && result.record && result.record.id !== entry.id)
+        onSelect({ kind: "entry", entryId: result.record.id, topicId })
       onMutation(result.message)
     } catch (error) {
       onMutation(
@@ -159,19 +171,27 @@ export function JournalEntryRow({
       )
     }
   }
-  const toggleUpdateCompleted = () => {
-    if (entry.type !== "update") return
+  const toggleCompleted = () => {
     try {
-      const result = journalService.setUpdateCompleted(
-        useAppStore.getState().session!.state,
-        entry.id,
-        !entry.completed,
-      )
+      const current = useAppStore.getState().session!.state
+      const result =
+        entry.type === "decision_request"
+          ? journalService.editEntry(current, entry.id, {
+              content: entry.content,
+              decisionRequestStatus: closed ? "pending" : "cancelled",
+            })
+          : journalService.setUpdateCompleted(current, entry.id, !closed)
       replaceDomainState(result.state)
-      onMutation(result.message)
+      onMutation(
+        entry.type === "decision_request"
+          ? closed
+            ? "Vraag heropend"
+            : "Vraag afgesloten zonder besluit"
+          : result.message,
+      )
     } catch (error) {
       onMutation(
-        error instanceof Error ? error.message : "Update afsluiten mislukt",
+        error instanceof Error ? error.message : "Status wijzigen mislukt",
         true,
       )
     }
@@ -184,7 +204,7 @@ export function JournalEntryRow({
       role="button"
       aria-pressed={selected}
       aria-label={entry.content}
-      className={`journal-entry journal-entry--${entry.type}${selected ? " is-selected" : ""}${entry.status === "Afgerond" || entry.completed ? " is-completed" : ""}`}
+      className={`journal-entry journal-entry--${entry.type}${selected ? " is-selected" : ""}${closed ? " is-completed" : ""}`}
       tabIndex={0}
       onClick={(event) => {
         if (
@@ -231,24 +251,18 @@ export function JournalEntryRow({
               entry.status === "Afgerond" || entry.status === "Geannuleerd"
             }
             aria-label={`Actie ${entry.content} voltooien`}
-            title={entry.status}
+            title={labels.action + " · " + entry.status}
           >
-            Actie
+            {labels.action}
           </button>
-        ) : entry.type !== "update" ? (
+        ) : (
           <span
             className={`journal-entry__label journal-entry__label--${entry.type}`}
           >
-            {entry.type === "decision"
-              ? "✓ "
-              : entry.type === "action"
-                ? "↗ "
-                : "△ "}
-            {entry.type === "decision_request" && !pending
-              ? "Vraag afgehandeld"
-              : journalTypeLabels[entry.type]}
+            {labels[entry.type]}
           </span>
-        ) : null}
+        )}
+        {closed && <small className="journal-closed">{statusText}</small>}
         {editing ? (
           <textarea
             autoFocus
@@ -335,7 +349,18 @@ export function JournalEntryRow({
         className="journal-entry__actions"
         onClick={(event) => event.stopPropagation()}
       >
-        {meetingId && entry.type === "action" && entry.status !== "Afgerond" ? (
+        {onSchedule && (
+          <button
+            type="button"
+            className="journal-calendar"
+            aria-label={"Agenderen: " + entry.content}
+            title="Bespreken op overleg"
+            onClick={onSchedule}
+          >
+            <KindIcon kind="calendar" />
+          </button>
+        )}
+        {meetingId && entry.type === "action" && !closed ? (
           <button
             type="button"
             onClick={complete}
@@ -345,53 +370,35 @@ export function JournalEntryRow({
             ✓
           </button>
         ) : null}
-        {entry.type === "update" ? (
+        {entry.type !== "action" && entry.requestStatus !== "decided" && (
           <button
             type="button"
-            onClick={toggleUpdateCompleted}
-            aria-label={`${entry.completed ? "Update heropenen" : "Update afsluiten"}: ${entry.content}`}
-            title={entry.completed ? "Update heropenen" : "Update afsluiten"}
+            className="journal-status"
+            onClick={toggleCompleted}
+            aria-label={toggleLabel + ": " + entry.content}
+            title={
+              entry.type === "decision_request" && !closed
+                ? "Afsluiten zonder besluit"
+                : toggleLabel
+            }
           >
-            {entry.completed ? "↺" : "✓"}
+            {closed ? "↺" : <KindIcon kind="open" />}
           </button>
-        ) : null}
+        )}
         <button
           type="button"
           aria-label={`Inhoud van ${entry.content} bewerken`}
           onClick={() => setEditing(true)}
+          className="journal-edit"
           title="Markdown bewerken"
         >
           ✎
         </button>
-        <div className="journal-type-menu">
-          <button
-            type="button"
-            aria-label={`Type van ${entry.content} wijzigen`}
-            aria-haspopup="menu"
-            aria-expanded={typeMenuOpen}
-            title="Type wijzigen"
-            onClick={() => setTypeMenuOpen((open) => !open)}
-          >
-            ⋯
-          </button>
-          {typeMenuOpen ? (
-            <div role="menu" className="journal-type-menu__items">
-              {Object.entries(journalTypeLabels).map(([value, label]) => (
-                <button
-                  type="button"
-                  role="menuitem"
-                  key={value}
-                  onClick={() => {
-                    setTypeMenuOpen(false)
-                    changeType(value as JournalEntryType)
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <JournalKindMenu
+          entry={entry.content}
+          type={entry.type}
+          onChange={changeType}
+        />
       </div>
     </article>
   )
@@ -435,7 +442,7 @@ export function TopicComposer({
     })
   }
   const options = useRef<HTMLDivElement>(null)
-  const [typeMenuOpen, setTypeMenuOpen] = useState(false)
+
   const [mentionMenuOpen, setMentionMenuOpen] = useState(false)
   const [preview, setPreview] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -551,7 +558,6 @@ export function TopicComposer({
         editDraft(key, null)
         setPreview(false)
         setMentionMenuOpen(false)
-        setTypeMenuOpen(false)
         textareaRef.current?.blur()
       }
       return
@@ -676,49 +682,14 @@ export function TopicComposer({
         onKeyDown={onKeyDown}
       />
       <div className="journal-composer__controls">
-        <div className="journal-type-menu journal-type-menu--composer">
-          <button
-            type="button"
-            aria-label="Soort bijdrage"
-            aria-haspopup="menu"
-            aria-expanded={typeMenuOpen}
-            title="Soort bijdrage kiezen"
-            onClick={() => setTypeMenuOpen((open) => !open)}
-          >
-            {doc ? "Document" : journalTypeLabels[type]}⌄
-          </button>
-          {typeMenuOpen ? (
-            <div role="menu" className="journal-type-menu__items">
-              {Object.entries(journalTypeLabels).map(([value, label]) => (
-                <button
-                  type="button"
-                  role="menuitem"
-                  key={value}
-                  onClick={() => {
-                    chooseType(value as JournalEntryType)
-                    textareaRef.current?.focus()
-                    setTypeMenuOpen(false)
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              {extended && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    chooseType("update", true)
-                    setTypeMenuOpen(false)
-                    textareaRef.current?.focus()
-                  }}
-                >
-                  Document
-                </button>
-              )}
-            </div>
-          ) : null}
-        </div>
+        <JournalKindMenu
+          extended={extended}
+          type={doc ? "document" : type}
+          onChange={(kind, isDocument) => {
+            chooseType(kind, isDocument)
+            textareaRef.current?.focus()
+          }}
+        />
         {extended && <Camera photo={photo} set={(photo) => patch({ photo })} />}
         <button
           type="button"

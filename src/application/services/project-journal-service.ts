@@ -810,6 +810,14 @@ export class ProjectJournalService {
     }
     if (request?.description) {
       const payload = JSON.parse(request.description) as DecisionRequestPayload
+      if (
+        input.decisionRequestStatus &&
+        input.decisionRequestStatus !== payload.status &&
+        (payload.status === "decided" ||
+          payload.resolvedByDecisionEntryId ||
+          input.decisionRequestStatus === "decided")
+      )
+        throw new Error("Een besliste vraag blijft gekoppeld aan het besluit.")
       const records = cloneDomainCollections(state.records)
       const index = records.evidence.findIndex((item) => item.id === entryId)
       records.evidence[index] = {
@@ -856,72 +864,107 @@ export class ProjectJournalService {
     objectType: "Topic" | "Update" | "Action" | "Evidence",
     objectId: UUID,
     meetingId: UUID,
-    options: JournalMutationOptions = {},
+    options: JournalMutationOptions & { reason?: string } = {},
   ): JournalMutationResult<Evidence> {
+    const project = state.indices.projectById.get(projectId)
     const topic = state.indices.topicById.get(topicId)
+    const general = topicId === projectId
+    const parent = general ? project : topic
+    if (
+      !project?.audit.active ||
+      !parent?.audit.active ||
+      (!general && topic?.projectId !== projectId)
+    )
+      throw new Error("Bron niet gevonden in dit project.")
     const meeting = state.indices.meetingById.get(meetingId)
-    if (!topic?.audit.active || topic.projectId !== projectId) {
-      throw new Error("Topic niet gevonden.")
-    }
-    if (!meeting?.audit.active || meeting.status !== "Concept") {
+    if (
+      !meeting?.audit.active ||
+      meeting.status !== "Concept" ||
+      meeting.endedAt
+    )
       throw new Error("Kies een actief conceptoverleg.")
-    }
+    const parentType = general ? "Project" : "Topic"
+    const action =
+      objectType === "Action"
+        ? state.indices.actionById.get(objectId)
+        : undefined
+    const source =
+      objectType === "Update"
+        ? state.indices.updateById.get(objectId)
+        : objectType === "Evidence"
+          ? state.records.evidence.find(
+              (e) => e.id === objectId && e.type === "DecisionRequest",
+            )
+          : action
+    if (
+      objectType === "Topic"
+        ? general || objectId !== topicId
+        : !source?.audit.active ||
+          source.objectType !== parentType ||
+          source.objectId !== topicId
+    )
+      throw new Error(
+        "De bijdrage is verplaatst of gewijzigd. Kies ze opnieuw.",
+      )
+    const targetType = action ? "Action" : parentType
+    const targetId = action?.id ?? topicId
     if (
       !this.meetingService.isAgendaObjectRelevant(
         state,
         meetingId,
-        "Topic",
-        topicId,
+        targetType,
+        targetId,
       )
-    ) {
-      throw new Error(
-        "Dit overleg valt buiten de projectcontext van het topic.",
-      )
-    }
-    const existingLink = state.records.evidence.find((item) => {
-      if (
-        !item.audit.active ||
-        item.type !== "MeetingLink" ||
-        item.objectType !== objectType ||
-        item.objectId !== objectId ||
-        !item.description
-      ) {
-        return false
-      }
-      try {
-        return (
-          (JSON.parse(item.description) as { meetingId?: UUID }).meetingId ===
-          meetingId
-        )
-      } catch {
-        return false
-      }
-    })
-    if (existingLink) {
+    )
+      throw new Error("Dit overleg valt buiten de projectcontext.")
+    const existing = (
+      state.indices.agendaItemsByObject.get(targetType + ":" + targetId) ?? []
+    ).find((i) => i.audit.active && i.meetingId === meetingId)
+    const linked = agendaLinksForObject(state, objectType, objectId).find(
+      (l) => l.meeting?.id === meetingId,
+    )
+    if (existing && linked)
       return {
         state,
-        record: existingLink,
+        ...(linked.evidence ? { record: linked.evidence } : {}),
         message: "Overleg was al gekoppeld",
       }
-    }
+    const reason = (
+      options.reason ??
+      (objectType === "Update"
+        ? state.indices.updateById.get(objectId)?.text
+        : objectType === "Evidence"
+          ? state.records.evidence.find((e) => e.id === objectId)?.title
+          : "")
+    )?.trim()
+    const addition =
+      reason &&
+      !existing?.reason?.split("\n\n").includes(reason) &&
+      existing?.reason !== reason
+        ? reason
+        : ""
     let workingState = state
-    const topicAlreadyScheduled = (
-      state.indices.agendaItemsByObject.get(`Topic:${topicId}`) ?? []
-    ).some((item) => item.audit.active && item.meetingId === meetingId)
-    if (!topicAlreadyScheduled) {
-      workingState = this.meetingService.saveAgendaItem(
+    let agendaItem = existing
+    if (!existing || addition) {
+      const result = this.meetingService.saveAgendaItem(
         state,
         meetingId,
         {
-          title: `${topic.code} ${topic.title}`,
-          reason: "Gekoppeld vanuit projectjournaal",
-          objectType: "Topic",
-          objectId: topicId,
-          discussionStatus: "Te bespreken",
+          ...existing,
+          title:
+            existing?.title ??
+            action?.title ??
+            parent.code + (general ? " · " : " ") + parent.title,
+          reason: [existing?.reason, addition].filter(Boolean).join("\n\n"),
+          objectType: targetType,
+          objectId: targetId,
+          discussionStatus: existing?.discussionStatus ?? "Te bespreken",
         },
-        undefined,
+        existing?.id,
         options,
-      ).state
+      )
+      workingState = result.state
+      agendaItem = result.record
     }
     const now = options.now ?? new Date()
     const actorId = activeActorId(workingState)
@@ -934,6 +977,7 @@ export class ProjectJournalService {
       description: JSON.stringify({
         projectId,
         meetingId,
+        agendaItemId: agendaItem!.id,
         status: "scheduled",
         createdAt: now.toISOString(),
       }),
@@ -966,7 +1010,7 @@ export class ProjectJournalService {
     entryId: UUID,
     targetType: JournalEntryType,
     options: JournalMutationOptions = {},
-  ): JournalMutationResult {
+  ): JournalMutationResult<Update | Action | Evidence> {
     const update = state.indices.updateById.get(entryId)
     const action = state.indices.actionById.get(entryId)
     const request = state.records.evidence.find(
@@ -1256,7 +1300,7 @@ export class ProjectJournalService {
     )
     return {
       state: normalizeDomainState(records),
-      record: records.updates.find((item) => item.id === entryId),
+      record: records.updates.find((item) => item.id === entryId)!,
       message: `Entry gewijzigd naar ${targetType}`,
     }
   }
@@ -1308,13 +1352,16 @@ export class ProjectJournalService {
         evidence.audit.active,
     )
 
-    if (completed && existingIndex < 0) {
+    const kind = update.type === "Beslissing" ? "Beslissing" : "Update"
+    if (completed === existingIndex >= 0)
+      return { state, record: update, message: "Geen wijzigingen" }
+    if (completed) {
       records.evidence.push({
         id: createUuid(),
         objectType: "Update",
         objectId: updateId,
         type: "JournalCompletion",
-        title: "Update afgesloten",
+        title: kind + " afgesloten",
         description: JSON.stringify({ completedAt: now.toISOString() }),
         date: todayAsLocalDate(now) as LocalDate,
         authorActorId: actorId,
@@ -1347,7 +1394,7 @@ export class ProjectJournalService {
     return {
       state: normalizeDomainState(records),
       record: update,
-      message: completed ? "Update afgesloten" : "Update heropend",
+      message: kind + (completed ? " afgesloten" : " heropend"),
     }
   }
 

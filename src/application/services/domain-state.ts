@@ -114,6 +114,7 @@ export interface DomainIndices {
   budgetMutationsByBudgetRecord: ReadonlyMap<UUID, readonly BudgetMutation[]>
   meetingParticipantsByMeeting: ReadonlyMap<UUID, readonly MeetingParticipant[]>
   agendaItemsByMeeting: ReadonlyMap<UUID, readonly AgendaItem[]>
+  evidenceByObjectId: ReadonlyMap<UUID, readonly Evidence[]>
   agendaItemsByObject: ReadonlyMap<string, readonly AgendaItem[]>
   reportsByMeeting: ReadonlyMap<UUID, readonly Report[]>
   reportItemsByReport: ReadonlyMap<UUID, readonly ReportItem[]>
@@ -181,6 +182,7 @@ export function buildDomainIndices(records: DomainCollections): DomainIndices {
   const meetingById = new Map(
     records.meetings.map((record) => [record.id, record]),
   )
+  const projectByAction = new Map<UUID, UUID>()
   const actionsByProject = new Map<UUID, Action[]>()
   const meetingsByProject = new Map<UUID, Meeting[]>()
   const projectsByChapter = groupBy(
@@ -205,6 +207,7 @@ export function buildDomainIndices(records: DomainCollections): DomainIndices {
       }
     }
     if (!projectId) continue
+    projectByAction.set(action.id, projectId)
     const projectActions = actionsByProject.get(projectId) ?? []
     projectActions.push(action)
     actionsByProject.set(projectId, projectActions)
@@ -241,7 +244,9 @@ export function buildDomainIndices(records: DomainCollections): DomainIndices {
         ? agendaItem.objectId
         : agendaItem.objectType === "Topic"
           ? topicById.get(agendaItem.objectId)?.projectId
-          : undefined
+          : agendaItem.objectType === "Action"
+            ? projectByAction.get(agendaItem.objectId)
+            : undefined
     const meeting = meetingById.get(agendaItem.meetingId)
     if (projectId && meeting) addMeetingToProject(projectId, meeting)
   }
@@ -357,6 +362,7 @@ export function buildDomainIndices(records: DomainCollections): DomainIndices {
       records.agendaItems,
       (record) => record.meetingId,
     ),
+    evidenceByObjectId: groupBy(records.evidence, (record) => record.objectId),
     agendaItemsByObject: groupBy(records.agendaItems, (record) =>
       record.objectType && record.objectId
         ? `${record.objectType}:${record.objectId}`

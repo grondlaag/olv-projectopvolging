@@ -1049,7 +1049,7 @@ export function TopicWorkspace({
           sourceLabel={`${selected.topic.code} · ${selected.topic.title}`}
           onClose={() => setPanel(undefined)}
           onSaved={(message) => {
-            setStatusMessage(`${message} · back-up nodig`)
+            setStatusMessage(message)
             setPanel(undefined)
           }}
         />

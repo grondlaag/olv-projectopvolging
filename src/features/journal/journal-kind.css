@@ -1,0 +1,122 @@
+.journal-symbol {
+  flex: none;
+  vertical-align: middle;
+}
+.symbol-update {
+  color: #425e7b;
+}
+.symbol-action {
+  color: #a3481c;
+}
+.symbol-decision {
+  color: #1d6b4c;
+}
+.symbol-decision_request {
+  color: #805611;
+}
+.journal-entry__label--update {
+  color: #425e7b;
+  background: #eef3f8;
+}
+.journal-entry .journal-closed {
+  color: #526075;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.journal-type-menu .kind-picker {
+  z-index: 20;
+  display: grid;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  background: var(--color-elevated);
+}
+.journal-type-menu .kind-picker button[role="menuitem"] {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  grid-template-columns: 18px minmax(0, 1fr) 16px;
+  min-height: 36px;
+  width: 100%;
+  padding: 5px 10px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.journal-type-menu .kind-picker button[aria-current="true"] {
+  background: var(--color-brand-pale);
+  color: var(--color-ink-strong);
+}
+.journal-type-menu .kind-picker button[role="menuitem"]:hover {
+  background: #edf1f5;
+}
+.journal-composer__controls
+  .journal-type-menu--composer
+  > button[aria-haspopup] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: min(40vw, 13rem);
+  min-width: 0;
+  width: auto;
+}
+.journal-type-menu--composer > button > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.journal-settings form {
+  display: grid;
+  max-width: 32rem;
+  gap: 4px;
+}
+.journal-settings label {
+  display: grid;
+  grid-template-columns: 18px minmax(7rem, 1fr) minmax(6rem, 1.5fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.journal-settings label input {
+  font: inherit;
+  border: 1px solid var(--color-border-strong);
+  min-width: 0;
+  border-radius: 4px;
+  padding: 7px;
+}
+.journal-settings footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+}
+.settings-content .settings-section.journal-settings {
+  padding: clamp(10px, 2vw, 20px);
+  gap: 12px;
+}
+.journal-settings p {
+  margin: 0;
+  line-height: 1.55;
+  max-width: 70ch;
+}
+.journal-settings form,
+.journal-settings label {
+  min-width: 0;
+}
+.journal-settings label input {
+  width: 100%;
+  box-sizing: border-box;
+}

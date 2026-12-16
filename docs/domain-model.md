@@ -637,3 +637,7 @@ Een reeks gebruikt de bestaande verwijzing `sourceMeetingId`. De keten heeft hoo
 Een vrij topic of een vrije actie hoort bij het systeemproject P-000. Alleen een uitdrukkelijke agendakoppeling mag hiervoor de gewone projectafbakening doorbreken. De latere bestemming hoort binnen de overlegscope. Bij verplaatsen blijft de identiteit van de bron behouden. Een vastgelegde verslagversie behoudt de oorspronkelijke teksten. Het bestandsformaat blijft gelijk.
 
 Een concept zonder historie kan na bevestiging weg. Bij gekoppelde historiek bewaart archivering de bron, agenda, deelnemers en verslagversies. Archiveer een reeks vanaf het laatste moment en herstel in omgekeerde volgorde. Een reconstructie gebruikt de beschikbare agenda en bijdragen en acties uit het overleg. De app slaat deze weergave niet op als verslagversie.
+
+## Toestand in het journaal
+
+Een topic is gesloten bij Afgesloten of Geannuleerd. Een actie volgt Afgerond of Geannuleerd. Updates en beslissingen gebruiken een actieve JournalCompletion. Heropenen deactiveert die markering. Een beslisvraag met status cancelled kan heropend worden. Een afgehandelde vraag met status decided behoudt de koppeling met het antwoord of de beslissing. Het sluiten van een topic verandert de toestand van de afzonderlijke bijdragen niet.

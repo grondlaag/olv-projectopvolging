@@ -957,3 +957,9 @@ De datum opent het eigenschappenpaneel met de reeks. De titel opent het dossier.
 Het plusje na een agendapunt opent de invoer voor een topic, actie of bestaand onderwerp. Acties staan onderaan per verantwoordelijke. Bij de voorbereiding tonen de symbolen het doel, tijdens het overleg de afhandeling. De actieve keuze krijgt een tekstlabel. Een automatisch afgeleide afhandeling toont ook **auto**. Een open beslisvraag blijft te bespreken. Een gewone bijdrage volstaat niet om een gevraagde beslissing te bevestigen.
 
 **Verslagen** toont de opgeslagen versie of benoemt de reconstructie expliciet, ook bij export. Onder **Nog te koppelen** kun je openstaande P-000-bronnen toewijzen. Het archief laat historische gegevens raadplegen en herstellen.
+
+## Journaal
+
+Kies de soort via het symbool rechts op de rij of in de invoerbalk. In **Instellingen → Portfolio → Journaal** pas je de vier benamingen aan. De symbolen en accenten blijven herkenbaar. Met de pijltoetsen kies je een soort en met Escape sluit je de lijst.
+
+Combineer **Openstaand** of **Afgesloten** met de soort en eventueel zoektekst. De cirkel sluit een topic, update, beslissing of open vraag. Het terugkeerpijltje heropent ze. Een antwoord en een besluit hebben elk een eigen aanduiding. De kalender opent meteen de overlegkeuze. Bij meer dan vijf keuzes kun je op titel, nummer of datum zoeken. Bij een bestaand punt meldt de app dat je de aanleiding aanvult.

@@ -1,4 +1,5 @@
 import type {
+  JournalLabels,
   Action,
   Actor,
   AgendaItem,
@@ -15,8 +16,17 @@ import type { NormalizedDomainState } from "../services/domain-state"
 
 const closedActionStatuses = new Set(["Afgerond", "Geannuleerd"])
 
-export type JournalEntryType =
-  "update" | "action" | "decision_request" | "decision"
+export type JournalEntryType = keyof JournalLabels
+
+export function isJournalClosed(entry: JournalEntryView): boolean {
+  if (entry.type === "action")
+    return closedActionStatuses.has(entry.status ?? "")
+  if (entry.type === "decision_request")
+    return (
+      entry.requestStatus === "decided" || entry.requestStatus === "cancelled"
+    )
+  return !!entry.completed
+}
 
 export interface JournalEntryView {
   id: UUID
@@ -28,6 +38,7 @@ export interface JournalEntryView {
   createdBy?: Actor
   owner?: Actor
   requestStatus?: DecisionRequestPayload["status"]
+  resolutionLabel?: "Beantwoord" | "Beslist" | "Afgehandeld"
   dueDate?: LocalDate
   status?: Action["status"]
   priority?: Action["priority"]
@@ -165,7 +176,9 @@ function updateEntry(
   update: Update,
 ): JournalEntryView {
   const createdBy = state.indices.actorById.get(update.authorActorId)
-  const completed = state.records.evidence.some(
+  const completed = (
+    state.indices.evidenceByObjectId.get(update.id) ?? []
+  ).some(
     (evidence) =>
       evidence.audit.active &&
       evidence.type === "JournalCompletion" &&
@@ -242,7 +255,9 @@ export function agendaLinksForObject(
             : ("scheduled" as const),
       }
     })
-  const evidenceLinks = state.records.evidence.flatMap((evidence) => {
+  const evidenceLinks = (
+    state.indices.evidenceByObjectId.get(objectId) ?? []
+  ).flatMap((evidence) => {
     if (
       !evidence.audit.active ||
       evidence.type !== "MeetingLink" ||
@@ -260,6 +275,11 @@ export function agendaLinksForObject(
         status?: "pending" | "scheduled" | "discussed"
       }
       if (!payload.meetingId) return []
+      if (payload.status === "scheduled" && payload.agendaItemId) {
+        const point = state.indices.agendaItemById.get(payload.agendaItemId)
+        if (!point?.audit.active || point.meetingId !== payload.meetingId)
+          return []
+      }
       const meeting = state.indices.meetingById.get(payload.meetingId)
       return [
         {
@@ -297,6 +317,16 @@ function decisionRequestEntry(
     type: "decision_request",
     content: request.question,
     requestStatus: request.status,
+    ...(request.status === "decided"
+      ? {
+          resolutionLabel: request.resolvedByDecisionEntryId
+            ? state.indices.updateById.get(request.resolvedByDecisionEntryId)
+                ?.type === "Beslissing"
+              ? "Beslist"
+              : "Beantwoord"
+            : "Afgehandeld",
+        }
+      : {}),
     createdAt: request.evidence.audit.createdAt,
     updatedAt: request.evidence.audit.updatedAt,
     date: (request.evidence.date ??

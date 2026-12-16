@@ -18,6 +18,7 @@ import {
   type Update,
   type UUID,
 } from "../../domain"
+import { agendaLinksForObject } from "./project-journal-query"
 import type { NormalizedDomainState } from "../services"
 import {
   buildActionListItems,
@@ -73,6 +74,7 @@ export interface AgendaSchedulingModel {
   series: readonly Meeting[]
   availableMeetings: readonly Meeting[]
   scheduledMeetings: readonly AgendaMeetingLink[]
+  extendable: ReadonlySet<UUID>
 }
 
 export interface MeetingParticipantView {
@@ -700,8 +702,9 @@ export function buildAgendaSchedulingModel(
   objectType: AgendaObjectType,
   objectId: UUID,
   fromDate: string,
+  contributionId?: UUID,
 ): AgendaSchedulingModel {
-  const scheduledMeetings = [
+  const parentPoints = [
     ...(state.indices.agendaItemsByObject.get(`${objectType}:${objectId}`) ??
       []),
   ]
@@ -711,6 +714,24 @@ export function buildAgendaSchedulingModel(
       return meeting?.audit.active ? [{ meeting, agendaItem }] : []
     })
     .sort((left, right) => left.meeting.date.localeCompare(right.meeting.date))
+  // One agenda point per source. Other contributions can extend its reason.
+  const linked = new Set(
+    contributionId
+      ? agendaLinksForObject(
+          state,
+          state.indices.updateById.has(contributionId) ? "Update" : "Evidence",
+          contributionId,
+        ).map((l) => l.meeting?.id)
+      : [],
+  )
+  const scheduledMeetings = contributionId
+    ? parentPoints.filter((p) => linked.has(p.meeting.id))
+    : parentPoints
+  const extendable = new Set(
+    parentPoints
+      .filter((p) => contributionId && !linked.has(p.meeting.id))
+      .map((p) => p.meeting.id),
+  )
   const scheduledIds = new Set(
     scheduledMeetings.map(({ meeting }) => meeting.id),
   )
@@ -722,6 +743,7 @@ export function buildAgendaSchedulingModel(
         !meeting.endedAt &&
         meeting.date >= fromDate &&
         !scheduledIds.has(meeting.id) &&
+        !linked.has(meeting.id) &&
         isAgendaObjectInMeetingScope(
           meeting,
           objectType,
@@ -756,5 +778,5 @@ export function buildAgendaSchedulingModel(
               references(state),
             ),
         )
-  return { availableMeetings, scheduledMeetings, series }
+  return { availableMeetings, scheduledMeetings, series, extendable }
 }

@@ -1,0 +1,127 @@
+.field-group {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-ink);
+  border-block-start: 1px solid var(--color-border, #e3e5e8);
+}
+.field-group > summary,
+.catalog-main details.field-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  padding: 7px 10px;
+  cursor: pointer;
+  background: var(--grid-head, #f6f7f8);
+  font: 600 13px/1.35 var(--font-family-sans);
+  min-height: 34px;
+  box-sizing: border-box;
+}
+.field-group > summary::-webkit-details-marker {
+  display: none;
+}
+.field-group > summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  margin: 0 4px 0 1px;
+}
+.field-group[open] > summary::before {
+  transform: rotate(45deg);
+  margin-top: -3px;
+}
+.field-group > summary:hover {
+  background: #edf0f3;
+}
+.field-group > summary:focus-visible {
+  outline: 2px solid #aa850b;
+  outline-offset: -2px;
+}
+.field-group > summary > span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #5f6872;
+  font-variant-numeric: tabular-nums;
+}
+.field-group-body {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+  padding: 10px 12px;
+}
+.field-group-body > * {
+  min-width: 0;
+}
+.project-form-page--inspector .project-form:has(> .field-group),
+.topic-panel__form:has(> .field-group),
+.journal-properties .properties-form:has(> .field-group) {
+  gap: 4px;
+}
+.field-group-body > .properties-section {
+  padding: 0;
+  border: 0;
+  gap: 9px;
+}
+.field-group-body > .custom-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 8px;
+}
+.catalog-main > .field-group,
+.catalog-custom > .field-group {
+  margin-bottom: 6px;
+}
+.catalog-main .field-group-body {
+  padding: 6px 0 8px;
+  gap: 5px;
+}
+.catalog-main .field-group-body > p {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #525c68;
+}
+.catalog-main .field-group .catalog-table :is(td, th) {
+  padding: 6px 10px;
+}
+.catalog-main .field-group .catalog-table thead th {
+  background: white;
+  color: #515b65;
+}
+.catalog-main .catalog-extra ul {
+  padding: 0;
+  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+}
+.catalog-main .catalog-extra li {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--color-border);
+  border-top: 0;
+}
+.catalog-main .catalog-custom {
+  padding: 0;
+  border-top: 0;
+}
+.catalog-main .custom-fields-toolbar {
+  gap: 6px;
+  padding: 0 4px;
+}
+.catalog-main .pf-help {
+  margin: 0;
+}
+.catalog-main .pf-help summary {
+  padding: 5px 6px;
+  font-size: 12px;
+  color: #555f69;
+}
+@media (max-width: 700px) {
+  .field-group > summary,
+  .catalog-main details.field-group > summary {
+    min-height: 40px;
+  }
+}

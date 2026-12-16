@@ -1,3 +1,4 @@
+import { FieldGroup } from "../custom-fields/field-group"
 import { ActionField, actionFieldLabels } from "../actions/action-field"
 import { budgetEnabled } from "../../config/features"
 import { ConversionDialog } from "../projects/conversion-dialog"
@@ -273,216 +274,229 @@ export function JournalPropertiesPanel({
       closeLabel="Sluiten"
     >
       <div className="properties-form">
-        {entry ? (
-          <label className="properties-form__content">
-            {entry.type === "decision_request" ? "Vraag" : "Inhoud"}
-            <textarea
-              rows={Math.max(5, entryContent.split("\n").length + 1)}
-              value={entryContent}
-              onChange={(event) => setEntryContent(event.target.value)}
-              onBlur={() => saveEntry({ content: entryContent })}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                  event.preventDefault()
-                  saveEntry({ content: entryContent })
-                }
-                if (event.key === "Escape") {
-                  setEntryContent(entry.content)
-                  event.currentTarget.blur()
-                }
-              }}
-            />
-          </label>
-        ) : (
-          <label>
-            Titel
-            <input
-              value={topicTitle}
-              onChange={(event) => setTopicTitle(event.target.value)}
-              onBlur={() => saveTopic({ title: topicTitle })}
-            />
-          </label>
-        )}
-
-        <section className="properties-section">
-          <h3>Algemeen</h3>
+        <FieldGroup scope={entry ? "entry" : "topic"} title="Kernvelden">
           {entry ? (
-            <label>
-              Topic
-              <select
-                value={targetTopicId || topicModel.topic.id}
-                onChange={(event) =>
-                  setTargetTopicId(event.target.value as UUID)
-                }
-              >
-                <option value={topicModel.topic.id}>
-                  {topicDisplayId(topicModel.topic)} {topicModel.topic.title}
-                </option>
-                {workspace.activeTopics
-                  .filter((item) => item.topic.id !== topicModel.topic.id)
-                  .map((item) => (
-                    <option key={item.topic.id} value={item.topic.id}>
-                      {topicDisplayId(item.topic)} {item.topic.title}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ) : null}
-          {entry ? (
-            <label>
-              Type
-              <select
-                value={entry.type}
-                onChange={(event) =>
-                  run(
-                    () =>
-                      journalService.convertEntry(
-                        state,
-                        entry.id,
-                        event.target.value as JournalEntryType,
-                      ),
-                    true,
-                  )
-                }
-              >
-                {Object.entries(journalTypeLabels).map(([value, label]) => (
-                  <option value={value} key={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+            <label className="properties-form__content">
+              {entry.type === "decision_request" ? "Vraag" : "Inhoud"}
+              <textarea
+                rows={Math.max(5, entryContent.split("\n").length + 1)}
+                value={entryContent}
+                onChange={(event) => setEntryContent(event.target.value)}
+                onBlur={() => saveEntry({ content: entryContent })}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    (event.metaKey || event.ctrlKey)
+                  ) {
+                    event.preventDefault()
+                    saveEntry({ content: entryContent })
+                  }
+                  if (event.key === "Escape") {
+                    setEntryContent(entry.content)
+                    event.currentTarget.blur()
+                  }
+                }}
+              />
             </label>
           ) : (
             <label>
-              Status
-              <select
-                value={topicModel.topic.status}
-                onChange={(event) =>
-                  saveTopic({ status: event.target.value as TopicStatus })
-                }
-              >
-                {topicStatuses.map((status) => (
-                  <option key={status}>{status}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {entry?.type === "action" ? (
-            <label>
-              Status
-              <select
-                value={entry.status}
-                onChange={(event) =>
-                  saveEntry({ status: event.target.value as ActionStatus })
-                }
-              >
-                {actionStatuses.map((status) => (
-                  <option key={status}>{status}</option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {entry?.type === "decision_request" ? (
-            <label>
-              Status
-              <select
-                value={request?.status ?? "pending"}
-                onChange={(event) =>
-                  saveEntry({
-                    decisionRequestStatus: event.target.value as
-                      "pending" | "decided" | "cancelled",
-                  })
-                }
-              >
-                <option value="pending">Open</option>
-                <option value="decided">Beslist</option>
-                <option value="cancelled">Geannuleerd</option>
-              </select>
-            </label>
-          ) : null}
-          {entry?.type === "update" ? (
-            <Button
-              variant="tertiary"
-              onClick={() =>
-                run(() =>
-                  journalService.setUpdateCompleted(
-                    state,
-                    entry.id,
-                    !entry.completed,
-                  ),
-                )
-              }
-            >
-              {entry.completed ? "Update heropenen" : "Update afsluiten"}
-            </Button>
-          ) : null}
-          {entry?.type === "action" ||
-          entry?.type === "decision_request" ||
-          !entry ? (
-            <label>
-              Eigenaar {entry?.type === "decision_request" ? "/ beslisser" : ""}
-              <select
-                value={entry?.owner?.id ?? topicModel.topic.ownerActorId ?? ""}
-                onChange={(event) => {
-                  const ownerActorId = event.target.value as UUID
-                  if (entry) saveEntry({ ownerActorId })
-                  else saveTopic({ ownerActorId })
-                }}
-              >
-                <option value="">Niet toegewezen</option>
-                {actors.map((actor) => (
-                  <option value={actor.id} key={actor.id}>
-                    {actor.displayName}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {entry?.type === "action" || !entry ? (
-            <label>
-              Prioriteit
-              <select
-                value={entry?.priority ?? topicModel.topic.priority}
-                onChange={(event) => {
-                  const priority = event.target.value as Priority
-                  if (entry) saveEntry({ priority })
-                  else saveTopic({ priority })
-                }}
-              >
-                {priorities.map((priority) => (
-                  <option key={priority}>{priority}</option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {entry?.type === "action" || entry?.type === "decision_request" ? (
-            <label>
-              Deadline
+              Titel
               <input
-                type="date"
-                defaultValue={entry.dueDate}
-                onBlur={(event) =>
-                  event.target.value &&
-                  saveEntry({ dueDate: event.target.value as LocalDate })
-                }
-              />
-            </label>
-          ) : null}
-          {sourceAction && (
-            <label>
-              Opvolgdatum
-              <ActionField
-                action={sourceAction}
-                field="followUpDate"
-                onSaved={onStatus}
+                value={topicTitle}
+                onChange={(event) => setTopicTitle(event.target.value)}
+                onBlur={() => saveTopic({ title: topicTitle })}
               />
             </label>
           )}
-        </section>
 
-        {!entry ? (
           <section className="properties-section">
-            <h3>Planning</h3>
+            {entry ? (
+              <label>
+                Topic
+                <select
+                  value={targetTopicId || topicModel.topic.id}
+                  onChange={(event) =>
+                    setTargetTopicId(event.target.value as UUID)
+                  }
+                >
+                  <option value={topicModel.topic.id}>
+                    {topicDisplayId(topicModel.topic)} {topicModel.topic.title}
+                  </option>
+                  {workspace.activeTopics
+                    .filter((item) => item.topic.id !== topicModel.topic.id)
+                    .map((item) => (
+                      <option key={item.topic.id} value={item.topic.id}>
+                        {topicDisplayId(item.topic)} {item.topic.title}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            ) : null}
+            {entry ? (
+              <label>
+                Type
+                <select
+                  value={entry.type}
+                  onChange={(event) =>
+                    run(
+                      () =>
+                        journalService.convertEntry(
+                          state,
+                          entry.id,
+                          event.target.value as JournalEntryType,
+                        ),
+                      true,
+                    )
+                  }
+                >
+                  {Object.entries(journalTypeLabels).map(([value, label]) => (
+                    <option value={value} key={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Status
+                <select
+                  value={topicModel.topic.status}
+                  onChange={(event) =>
+                    saveTopic({ status: event.target.value as TopicStatus })
+                  }
+                >
+                  {topicStatuses.map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {entry?.type === "action" ? (
+              <label>
+                Status
+                <select
+                  value={entry.status}
+                  onChange={(event) =>
+                    saveEntry({ status: event.target.value as ActionStatus })
+                  }
+                >
+                  {actionStatuses.map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {entry?.type === "decision_request" ? (
+              <label>
+                Status
+                <select
+                  value={request?.status ?? "pending"}
+                  onChange={(event) =>
+                    saveEntry({
+                      decisionRequestStatus: event.target.value as
+                        "pending" | "decided" | "cancelled",
+                    })
+                  }
+                >
+                  <option value="pending">Open</option>
+                  <option value="decided">Beslist</option>
+                  <option value="cancelled">Geannuleerd</option>
+                </select>
+              </label>
+            ) : null}
+            {entry?.type === "update" ? (
+              <Button
+                variant="tertiary"
+                onClick={() =>
+                  run(() =>
+                    journalService.setUpdateCompleted(
+                      state,
+                      entry.id,
+                      !entry.completed,
+                    ),
+                  )
+                }
+              >
+                {entry.completed ? "Update heropenen" : "Update afsluiten"}
+              </Button>
+            ) : null}
+          </section>
+        </FieldGroup>
+        {(!entry ||
+          entry.type === "action" ||
+          entry.type === "decision_request") && (
+          <FieldGroup
+            scope={entry ? "entry" : "topic"}
+            title="Aanvullende velden"
+          >
+            <section className="properties-section">
+              <label>
+                Eigenaar{" "}
+                {entry?.type === "decision_request" ? "/ beslisser" : ""}
+                <select
+                  value={
+                    entry?.owner?.id ?? topicModel.topic.ownerActorId ?? ""
+                  }
+                  onChange={(event) => {
+                    const ownerActorId = event.target.value as UUID
+                    if (entry) saveEntry({ ownerActorId })
+                    else saveTopic({ ownerActorId })
+                  }}
+                >
+                  <option value="">Niet toegewezen</option>
+                  {actors.map((actor) => (
+                    <option value={actor.id} key={actor.id}>
+                      {actor.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {entry?.type === "action" || !entry ? (
+                <label>
+                  Prioriteit
+                  <select
+                    value={entry?.priority ?? topicModel.topic.priority}
+                    onChange={(event) => {
+                      const priority = event.target.value as Priority
+                      if (entry) saveEntry({ priority })
+                      else saveTopic({ priority })
+                    }}
+                  >
+                    {priorities.map((priority) => (
+                      <option key={priority}>{priority}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {entry?.type === "action" ||
+              entry?.type === "decision_request" ? (
+                <label>
+                  Deadline
+                  <input
+                    type="date"
+                    defaultValue={entry.dueDate}
+                    onBlur={(event) =>
+                      event.target.value &&
+                      saveEntry({ dueDate: event.target.value as LocalDate })
+                    }
+                  />
+                </label>
+              ) : null}
+              {sourceAction && (
+                <label>
+                  Opvolgdatum
+                  <ActionField
+                    action={sourceAction}
+                    field="followUpDate"
+                    onSaved={onStatus}
+                  />
+                </label>
+              )}
+            </section>
+          </FieldGroup>
+        )}
+        {!entry ? (
+          <FieldGroup scope="topic" title="Planning">
             <label>
               Startdatum
               <input
@@ -502,7 +516,7 @@ export function JournalPropertiesPanel({
             <Button variant="tertiary" onClick={saveTiming}>
               Datums opslaan
             </Button>
-          </section>
+          </FieldGroup>
         ) : null}
 
         {!entry ? (

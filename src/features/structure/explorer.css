@@ -151,7 +151,7 @@
   scroll-margin-top: 100px;
   min-width: 0;
 }
-.settings-content > div[id] details > summary {
+.settings-content > div[id] details:not(:where(.field-group)) > summary {
   cursor: pointer;
   padding: 10px 0;
 }

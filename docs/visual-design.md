@@ -917,3 +917,7 @@ bereikbaar. Details toont de bewerkbare velden en de volledige context.
 ## Twee projecten samenvoegen
 
 Kies in het eigenschappenpaneel van het te vervangen project **Project beheren → Projecten samenvoegen**. Zoek het te behouden project op code, naam of groep. Gelijke namen staan vooraan. Selecteer bewust één resultaat en controleer het voorstel. Na bevestiging blijft de gebruiker in het huidige overzicht. De afgesloten fiche kan apart worden verwijderd. De app vermeldt eventuele resterende koppelingen bij de knop.
+
+### Veldgroepen
+
+In het eigenschappenpaneel van projecten en topics kun je de kernvelden en aanvullende velden afzonderlijk inklappen. In het journaal heeft de planning een eigen sectie. De app onthoudt de stand per veldgroep binnen het browsertabblad. Inklappen behoudt de invoer. Bij een validatiefout opent de betrokken groep automatisch.

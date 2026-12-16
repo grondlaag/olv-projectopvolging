@@ -1,3 +1,4 @@
+import { FieldGroup } from "./field-group"
 import {
   fieldsFor,
   saveField,
@@ -88,229 +89,243 @@ export function FieldTable({
   }
   return (
     <div className="catalog-custom">
-      <div className="custom-fields-toolbar">
-        <h4>{title}</h4>
-        <span className="pf-saved" role="status">
-          {message}
-        </span>
-        <Button
-          disabled={busy}
-          onClick={() => {
-            blank.current?.focus()
-            blank.current?.scrollIntoView({ block: "center" })
-          }}
-        >
-          + Eigen veld
-        </Button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <p className="pf-help">
-        Typ in de lege rij of plak uit Excel (naam, type, keuzes, toelichting).
-        Met Enter voeg je het volgende veld toe. Versleep rijen om ze te
-        ordenen.
-        {project &&
-          " Portfolio bepaalt welke kolommen en filters beschikbaar zijn."}
-      </p>
-      <div
-        className="pf-table"
-        data-project={project}
-        role="group"
-        aria-label={title}
+      <FieldGroup
+        scope={"settings." + entity}
+        title={project ? "Aanvullende velden" : "Eigen velden"}
+        count={fields.length}
       >
-        <div className="pf-head pf-row" aria-hidden="true">
-          <span>Veld</span>
-          <span>Type</span>
-          {flags.slice(0, project ? 3 : 2).map(([, label]) => (
-            <span key={label}>{label}</span>
-          ))}
-          <span>Volgorde</span>
+        <div className="custom-fields-toolbar">
+          <details className="pf-help">
+            <summary>Invoer en volgorde</summary>
+            <p>
+              Typ in de lege rij of plak uit Excel (naam, type, keuzes,
+              toelichting). Enter gaat naar de volgende rij. Versleep rijen om
+              ze te ordenen.
+              {project &&
+                " Portfolio bepaalt welke kolommen en filters beschikbaar zijn."}
+            </p>
+          </details>
+          <span className="pf-saved" role="status">
+            {message}
+          </span>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              blank.current?.focus()
+              blank.current?.scrollIntoView({ block: "center" })
+            }}
+          >
+            + Eigen veld
+          </Button>
         </div>
-        {fields.map((field, i) => {
-          const { key, name, custom, native } = field
-          const canEdit = native && hasChoices(native)
-          const open = () => {
-            feedback("")
-            if (native && hasChoices(native)) selectChoice(native)
-          }
-          const placement = {
-            "data-position":
-              over === key && drag && drag !== key
-                ? i > fields.findIndex((f) => f.key === drag)
-                  ? "after"
-                  : "before"
-                : undefined,
-            onDragOver: (e: React.DragEvent) => {
-              if (drag) {
-                e.preventDefault()
-                setOver(key)
-              }
-            },
-            onDrop: (e: React.DragEvent) => {
-              if (drag) {
-                e.preventDefault()
-                move(drag, key)
-              }
-              setDrag(undefined)
-              setOver(undefined)
-            },
-          }
-          const handle = {
-            draggable: !busy,
-            title: "Versleep om te verplaatsen",
-            onDragStart: (e: React.DragEvent) => {
-              e.dataTransfer.setData("text/plain", key)
-              e.dataTransfer.effectAllowed = "move"
-              setDrag(key)
-            },
-            onDragEnd: () => {
-              setDrag(undefined)
-              setOver(undefined)
-            },
-          }
-          const arrows = (
-            <span className="pf-move">
-              <button
-                disabled={busy || i === 0}
-                type="button"
-                aria-label={name + " omhoog"}
-                onClick={() => move(key, fields[i - 1]!.key)}
-              >
-                ↑
-              </button>
-              <button
-                disabled={busy || i === fields.length - 1}
-                type="button"
-                aria-label={name + " omlaag"}
-                onClick={() => move(key, fields[i + 1]!.key)}
-              >
-                ↓
-              </button>
-            </span>
-          )
-          if (custom)
-            return (
-              <CustomRow
-                key={key}
-                entity={entity}
-                order={order}
-                field={custom}
-                placement={placement}
-                handle={handle}
-                arrows={arrows}
-                disabled={busy}
-                apply={apply}
-                mark={mark}
-              />
-            )
-          return (
-            <Fragment key={key}>
-              <div
-                className="pf-row"
-                role="group"
-                aria-label={name}
-                data-expanded={key === choiceKey}
-                {...placement}
-              >
-                <span className="pf-name" {...handle}>
-                  <span aria-hidden="true">⠿</span>
-                  {name}
-                </span>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    className="pf-edit"
-                    disabled={busy}
-                    onClick={open}
-                    aria-label={"Keuzes voor " + name}
-                  >
-                    {field.typeName}
-                    {field.options.length
-                      ? " (" + field.options.length + ")"
-                      : ""}{" "}
-                    <span aria-hidden="true">⌄</span>
-                  </button>
-                ) : (
-                  <span className="pf-type">{field.typeName}</span>
-                )}
-                {flags.map(([prop, label]) => (
-                  <label key={prop} className="pf-flag">
-                    <input
-                      type="checkbox"
-                      aria-label={label + " · " + name}
-                      checked={field[prop]}
-                      disabled={
-                        busy || (prop === "showInDetail" && field.required)
-                      }
-                      onChange={(e) => {
-                        const checked = e.currentTarget.checked
-                        change((s) =>
-                          setProjectFieldFlags(s, key, {
-                            [prop]: checked,
-                            ...(prop === "required" && checked
-                              ? { showInDetail: true }
-                              : {}),
-                          }),
-                        )
-                      }}
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-                {arrows}
-              </div>
-              {choiceKey && key === choiceKey && (
-                <ChoiceEditor
-                  field={field}
-                  archived={archivedProjectChoices(records, choiceKey)}
-                  onCancel={() => selectChoice(undefined)}
-                  onSave={(options, strict) => {
-                    const store = useAppStore.getState()
-                    store.replaceDomainState(
-                      setProjectChoices(
-                        store.session!.state,
-                        choiceKey,
-                        options,
-                        strict,
-                      ),
-                    )
-                    selectChoice(undefined)
-                    feedback("Keuzes opgeslagen in de sessie.")
-                  }}
-                />
-              )}
-            </Fragment>
-          )
-        })}
-        <CustomRow
-          entity={entity}
-          order={order}
-          inputRef={blank}
-          disabled={busy}
-          apply={apply}
-          mark={mark}
-        />
-      </div>
-      {archived.length > 0 && (
-        <details>
-          <summary>Gearchiveerde velden ({archived.length})</summary>
-          {archived.map((f) => (
-            <div className="custom-field-row" key={f.id}>
-              <strong>{f.name}</strong>
-              <Button
-                disabled={busy}
-                variant="tertiary"
-                onClick={() =>
-                  change((s) => saveField(s, { ...f, archived: false }))
+        {error && <p role="alert">{error}</p>}
+        <div
+          className="pf-table"
+          data-project={project}
+          role="group"
+          aria-label={title}
+        >
+          <div className="pf-head pf-row" aria-hidden="true">
+            <span>Veld</span>
+            <span>Type</span>
+            {flags.slice(0, project ? 3 : 2).map(([, label]) => (
+              <span key={label}>{label}</span>
+            ))}
+            <span>Volgorde</span>
+          </div>
+          {fields.map((field, i) => {
+            const { key, name, custom, native } = field
+            const canEdit = native && hasChoices(native)
+            const open = () => {
+              feedback("")
+              if (native && hasChoices(native)) selectChoice(native)
+            }
+            const placement = {
+              "data-position":
+                over === key && drag && drag !== key
+                  ? i > fields.findIndex((f) => f.key === drag)
+                    ? "after"
+                    : "before"
+                  : undefined,
+              onDragOver: (e: React.DragEvent) => {
+                if (drag) {
+                  e.preventDefault()
+                  setOver(key)
                 }
-              >
-                Herstellen
-              </Button>
-            </div>
-          ))}
-        </details>
-      )}
+              },
+              onDrop: (e: React.DragEvent) => {
+                if (drag) {
+                  e.preventDefault()
+                  move(drag, key)
+                }
+                setDrag(undefined)
+                setOver(undefined)
+              },
+            }
+            const handle = {
+              draggable: !busy,
+              title: "Versleep om te verplaatsen",
+              onDragStart: (e: React.DragEvent) => {
+                e.dataTransfer.setData("text/plain", key)
+                e.dataTransfer.effectAllowed = "move"
+                setDrag(key)
+              },
+              onDragEnd: () => {
+                setDrag(undefined)
+                setOver(undefined)
+              },
+            }
+            const arrows = (
+              <span className="pf-move">
+                <button
+                  disabled={busy || i === 0}
+                  type="button"
+                  aria-label={name + " omhoog"}
+                  onClick={() => move(key, fields[i - 1]!.key)}
+                >
+                  ↑
+                </button>
+                <button
+                  disabled={busy || i === fields.length - 1}
+                  type="button"
+                  aria-label={name + " omlaag"}
+                  onClick={() => move(key, fields[i + 1]!.key)}
+                >
+                  ↓
+                </button>
+              </span>
+            )
+            if (custom)
+              return (
+                <CustomRow
+                  key={key}
+                  entity={entity}
+                  order={order}
+                  field={custom}
+                  placement={placement}
+                  handle={handle}
+                  arrows={arrows}
+                  disabled={busy}
+                  apply={apply}
+                  mark={mark}
+                />
+              )
+            return (
+              <Fragment key={key}>
+                <div
+                  className="pf-row"
+                  role="group"
+                  aria-label={name}
+                  data-expanded={key === choiceKey}
+                  {...placement}
+                >
+                  <span className="pf-name" {...handle}>
+                    <span aria-hidden="true">⠿</span>
+                    {name}
+                  </span>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      className="pf-edit"
+                      disabled={busy}
+                      onClick={open}
+                      aria-label={"Keuzes voor " + name}
+                    >
+                      {field.typeName}
+                      {field.options.length
+                        ? " (" + field.options.length + ")"
+                        : ""}{" "}
+                      <span aria-hidden="true">⌄</span>
+                    </button>
+                  ) : (
+                    <span className="pf-type">{field.typeName}</span>
+                  )}
+                  {flags.map(([prop, label]) => (
+                    <label key={prop} className="pf-flag">
+                      <input
+                        type="checkbox"
+                        aria-label={label + " · " + name}
+                        checked={field[prop]}
+                        disabled={
+                          busy || (prop === "showInDetail" && field.required)
+                        }
+                        onChange={(e) => {
+                          const checked = e.currentTarget.checked
+                          change((s) =>
+                            setProjectFieldFlags(s, key, {
+                              [prop]: checked,
+                              ...(prop === "required" && checked
+                                ? { showInDetail: true }
+                                : {}),
+                            }),
+                          )
+                        }}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                  {arrows}
+                </div>
+                {choiceKey && key === choiceKey && (
+                  <ChoiceEditor
+                    field={field}
+                    archived={archivedProjectChoices(records, choiceKey)}
+                    onCancel={() => selectChoice(undefined)}
+                    onSave={(options, strict) => {
+                      const store = useAppStore.getState()
+                      store.replaceDomainState(
+                        setProjectChoices(
+                          store.session!.state,
+                          choiceKey,
+                          options,
+                          strict,
+                        ),
+                      )
+                      selectChoice(undefined)
+                      feedback("Keuzes opgeslagen in de sessie.")
+                    }}
+                  />
+                )}
+              </Fragment>
+            )
+          })}
+          <CustomRow
+            entity={entity}
+            order={order}
+            inputRef={blank}
+            disabled={busy}
+            apply={apply}
+            mark={mark}
+          />
+        </div>
+        {archived.length > 0 && (
+          <details>
+            <summary>Gearchiveerde velden ({archived.length})</summary>
+            {archived.map((f) => (
+              <div className="custom-field-row" key={f.id}>
+                <strong>{f.name}</strong>
+                <Button
+                  disabled={busy}
+                  variant="tertiary"
+                  onClick={() =>
+                    change((s) => saveField(s, { ...f, archived: false }))
+                  }
+                >
+                  Herstellen
+                </Button>
+              </div>
+            ))}
+          </details>
+        )}
+      </FieldGroup>
       {customFields.length > 0 && (
-        <FieldValuesTable entity={entity} fields={customFields} mark={mark} />
+        <FieldGroup
+          scope={"settings." + entity}
+          title="Waarden"
+          count={customFields.length}
+        >
+          <FieldValuesTable entity={entity} fields={customFields} mark={mark} />
+        </FieldGroup>
       )}
       {project && (
         <details className="catalog-system">

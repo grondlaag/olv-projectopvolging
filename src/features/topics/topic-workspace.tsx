@@ -1,3 +1,4 @@
+import { FieldGroup } from "../custom-fields/field-group"
 import { budgetEnabled } from "../../config/features"
 import {
   CustomFieldInputs,
@@ -274,70 +275,72 @@ export function NewTopicPanel({
         onSubmit={(event) => void submit(event)}
         noValidate
       >
-        <label>
-          <span>Titel</span>
-          <input {...register("title")} aria-invalid={Boolean(errors.title)} />
-          {errors.title ? (
-            <small role="alert">{errors.title.message}</small>
-          ) : null}
-        </label>
-        <label>
-          <span>Context (optioneel)</span>
-          <textarea
-            rows={5}
-            {...register("context")}
-            aria-invalid={Boolean(errors.context)}
-          />
-          {errors.context ? (
-            <small role="alert">{errors.context.message}</small>
-          ) : null}
-        </label>
-        <SearchableSelect
-          label="Eigenaar"
-          emptyLabel="Nog niet toegewezen"
-          options={activeActors.map((actor) => ({
-            value: actor.id,
-            label: actor.displayName,
-          }))}
-          action={
-            <Button variant="tertiary" onClick={() => setActorMode(true)}>
-              + Nieuwe actor
-            </Button>
-          }
-          aria-invalid={Boolean(errors.ownerActorId)}
-          error={
-            errors.ownerActorId ? (
-              <small role="alert">{errors.ownerActorId.message}</small>
-            ) : null
-          }
-          {...register("ownerActorId")}
-        />
-        <label>
-          <span>Prioriteit</span>
-          <select {...register("priority")}>
-            {priorities.map((priority) => (
-              <option key={priority}>{priority}</option>
-            ))}
-          </select>
-        </label>
-        <details className="topic-panel__details">
-          <summary>Meer opties</summary>
+        <FieldGroup scope="topic-form" title="Kernvelden">
           <label>
-            <span>Topiccode</span>
+            <span>Titel</span>
             <input
-              {...register("code")}
-              readOnly={Boolean(topic)}
-              aria-invalid={Boolean(errors.code)}
+              {...register("title")}
+              aria-invalid={Boolean(errors.title)}
             />
-            {errors.code ? (
-              <small role="alert">{errors.code.message}</small>
+            {errors.title ? (
+              <small role="alert">{errors.title.message}</small>
             ) : null}
           </label>
-          <p>
-            Status staat bij aanmaak op Open. Volgorde en auditgegevens worden
-            automatisch beheerd.
-          </p>
-        </details>
+          <div>
+            <label>
+              <span>Topiccode</span>
+              <input
+                {...register("code")}
+                readOnly={Boolean(topic)}
+                aria-invalid={Boolean(errors.code)}
+              />
+              {errors.code ? (
+                <small role="alert">{errors.code.message}</small>
+              ) : null}
+            </label>
+          </div>
+        </FieldGroup>
+        <FieldGroup scope="topic-form" title="Aanvullende velden">
+          <label>
+            <span>Context (optioneel)</span>
+            <textarea
+              rows={5}
+              {...register("context")}
+              aria-invalid={Boolean(errors.context)}
+            />
+            {errors.context ? (
+              <small role="alert">{errors.context.message}</small>
+            ) : null}
+          </label>
+          <SearchableSelect
+            label="Eigenaar"
+            emptyLabel="Nog niet toegewezen"
+            options={activeActors.map((actor) => ({
+              value: actor.id,
+              label: actor.displayName,
+            }))}
+            action={
+              <Button variant="tertiary" onClick={() => setActorMode(true)}>
+                + Nieuwe actor
+              </Button>
+            }
+            aria-invalid={Boolean(errors.ownerActorId)}
+            error={
+              errors.ownerActorId ? (
+                <small role="alert">{errors.ownerActorId.message}</small>
+              ) : null
+            }
+            {...register("ownerActorId")}
+          />
+          <label>
+            <span>Prioriteit</span>
+            <select {...register("priority")}>
+              {priorities.map((priority) => (
+                <option key={priority}>{priority}</option>
+              ))}
+            </select>
+          </label>
+        </FieldGroup>
         {session ? (
           <CustomFieldInputs
             fields={fieldsFor(session.state.records, "topics")}

@@ -65,7 +65,6 @@ export function FieldValuesTable({
   return (
     <section className="pf-values" aria-label="Veldwaarden">
       <div className="custom-fields-toolbar">
-        <h4>Waarden</h4>
         <span role="status" className="pf-saved">
           {feedback}
         </span>

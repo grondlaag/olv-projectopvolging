@@ -1,3 +1,4 @@
+import { FieldGroup } from "./field-group"
 import { FieldTable, type ChoiceKey } from "./project-field-table"
 import {
   objectCatalog,
@@ -72,20 +73,12 @@ export function FieldSettings({
           </nav>
         )}
         <div className="catalog-main" key={selected}>
-          {item.target && (
-            <FieldTable
-              choiceKey={choiceKey}
-              selectChoice={selectChoice}
-              entity={item.target}
-              mark={(key, dirty) => {
-                if (dirty) pending.current.add(key)
-                else pending.current.delete(key)
-              }}
-            />
-          )}
-
-          <details className="catalog-extra" open={!item.target}>
-            <summary>Kernvelden voor {item.label}</summary>
+          <FieldGroup
+            scope={"settings." + selected}
+            title={"Kernvelden voor " + item.label}
+            count={item.core.length}
+            initial={!item.target}
+          >
             <p>{item.hint}</p>
             <table
               className="catalog-table"
@@ -112,27 +105,45 @@ export function FieldSettings({
                 ))}
               </tbody>
             </table>
-          </details>
+          </FieldGroup>
           {selected !== "projects" && Object.keys(item.extra).length > 0 && (
-            <details className="catalog-extra">
-              <summary>
-                Aanvullende velden ({Object.keys(item.extra).length})
-              </summary>
-              <ul>
-                {Object.entries(item.extra).map(([key, name]) => (
-                  <li key={key}>{name}</li>
-                ))}
-              </ul>
-            </details>
+            <FieldGroup
+              scope={"settings." + selected}
+              title="Aanvullende velden"
+              count={Object.keys(item.extra).length}
+            >
+              <div className="catalog-extra">
+                <ul>
+                  {Object.entries(item.extra).map(([key, name]) => (
+                    <li key={key}>{name}</li>
+                  ))}
+                </ul>
+              </div>
+            </FieldGroup>
           )}
-          <details className="catalog-system">
-            <summary>Systeemgegevens</summary>
+          {item.target && (
+            <FieldTable
+              choiceKey={choiceKey}
+              selectChoice={selectChoice}
+              entity={item.target}
+              mark={(key, dirty) => {
+                if (dirty) pending.current.add(key)
+                else pending.current.delete(key)
+              }}
+            />
+          )}
+
+          <FieldGroup
+            scope={"settings." + selected}
+            title="Systeemgegevens"
+            initial={false}
+          >
             <p>
               De app bewaart automatisch een uniek ID, de aanmaakdatum, de
               laatste wijziging en de archiefstatus. Waar bekend bewaart de app
               ook wie de wijziging deed.
             </p>
-          </details>
+          </FieldGroup>
         </div>
       </div>
     </section>

@@ -54,10 +54,6 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
     catalog.getByRole("button", { name: "+ Eigen veld" }),
   ).toHaveCount(0)
   await picker.selectOption({ label: "Projecten" })
-  await catalog
-    .locator("summary")
-    .filter({ hasText: "Kernvelden voor Projecten" })
-    .click()
   await expect(core).toBeVisible()
   expect(
     await catalog.evaluate((el) => el.scrollWidth - el.clientWidth),

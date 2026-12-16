@@ -1,3 +1,4 @@
+import { FieldGroup } from "./field-group"
 import { useState } from "react"
 import type {
   CustomFieldDefinition,
@@ -80,10 +81,13 @@ export function CustomFieldInputs({
     ))
   if (inline) return <>{inputs}</>
   return (
-    <fieldset className="custom-fields">
-      <legend>Eigen velden</legend>
-      {inputs}
-    </fieldset>
+    <FieldGroup
+      scope={"own." + fields[0]?.entity}
+      title="Eigen velden"
+      count={inputs.length}
+    >
+      <div className="custom-fields">{inputs}</div>
+    </FieldGroup>
   )
 }
 
@@ -136,40 +140,47 @@ export function CustomFieldRecordEditor({
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const fields = fieldsFor(state.records, entity)
-  if (!fields.length) return null
+  if (!fields.some((f) => !f.archived)) return null
   return (
-    <form
-      className="custom-fields"
-      onSubmit={(e) => {
-        e.preventDefault()
-        try {
-          const current = useAppStore.getState().session!.state
-          useAppStore
-            .getState()
-            .replaceDomainState(
-              saveCustomValues(current, entity, recordId, values),
-            )
-          setError("")
-          setMessage(
-            "Eigen velden opgeslagen in de sessie. Download het bestand om ze mee te nemen.",
-          )
-        } catch (err) {
-          setError(err instanceof Error ? err.message : "Opslaan mislukt.")
-        }
-      }}
+    <FieldGroup
+      scope={"editor." + entity}
+      title="Eigen velden"
+      count={fields.filter((f) => !f.archived).length}
     >
-      <CustomFieldInputs
-        fields={fieldsFor(state.records, entity)}
-        values={values}
-        onChange={(next) => {
-          setValues(next)
-          setMessage("")
+      <form
+        className="custom-fields"
+        onSubmit={(e) => {
+          e.preventDefault()
+          try {
+            const current = useAppStore.getState().session!.state
+            useAppStore
+              .getState()
+              .replaceDomainState(
+                saveCustomValues(current, entity, recordId, values),
+              )
+            setError("")
+            setMessage(
+              "Eigen velden opgeslagen in de sessie. Download het bestand om ze mee te nemen.",
+            )
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Opslaan mislukt.")
+          }
         }}
-      />
-      <CustomFieldDetails entity={entity} recordId={recordId} />
-      {error ? <p role="alert">{error}</p> : null}
-      {message ? <p role="status">{message}</p> : null}
-      <Button type="submit">Eigen velden opslaan</Button>
-    </form>
+      >
+        <CustomFieldInputs
+          inline
+          fields={fields}
+          values={values}
+          onChange={(next) => {
+            setValues(next)
+            setMessage("")
+          }}
+        />
+        <CustomFieldDetails entity={entity} recordId={recordId} />
+        {error ? <p role="alert">{error}</p> : null}
+        {message ? <p role="status">{message}</p> : null}
+        <Button type="submit">Eigen velden opslaan</Button>
+      </form>
+    </FieldGroup>
   )
 }

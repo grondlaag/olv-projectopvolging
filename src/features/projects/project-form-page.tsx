@@ -1,3 +1,4 @@
+import { FieldGroup } from "../custom-fields/field-group"
 import { ConversionDialog } from "./conversion-dialog"
 import {
   deleteEmptyProject,
@@ -501,6 +502,34 @@ export function ProjectEditor({
     </label>
   )
 
+  function section(
+    id: string,
+    number: string,
+    title: string,
+    panelTitle: string,
+    count: number,
+    content: React.ReactNode,
+  ) {
+    return isPanel ? (
+      <FieldGroup
+        headingId={id}
+        scope="project"
+        title={panelTitle}
+        count={count}
+        invalid={id === "project-details" && !!errors.root}
+      >
+        {content}
+      </FieldGroup>
+    ) : (
+      <section aria-labelledby={id}>
+        <div className="project-form__section-heading">
+          <span>{number}</span>
+          <h2 id={id}>{title}</h2>
+        </div>
+        {content}
+      </section>
+    )
+  }
   if (short && !project)
     return (
       <div className="project-start">
@@ -663,13 +692,12 @@ export function ProjectEditor({
           onSubmit={(event) => void submit(event)}
           noValidate
         >
-          <section aria-labelledby="project-identity">
-            <div className="project-form__section-heading">
-              <span>01</span>
-              <div>
-                <h2 id="project-identity">Identiteit</h2>
-              </div>
-            </div>
+          {section(
+            "project-identity",
+            "01",
+            "Identiteit",
+            "Kernvelden",
+            4,
             <div className="project-form__grid project-form__grid--identity">
               <label>
                 <span>Projectcode</span>
@@ -708,14 +736,15 @@ export function ProjectEditor({
                   {selectedGroup ? "+ Nieuwe subgroep" : "+ Nieuwe groep"}
                 </Button>
               )}
-            </div>
-          </section>
-          {visibleFields.length > 0 && (
-            <section aria-labelledby="project-details">
-              <div className="project-form__section-heading">
-                <span>02</span>
-                <h2 id="project-details">Projectvelden</h2>
-              </div>
+            </div>,
+          )}
+          {visibleFields.length > 0 &&
+            section(
+              "project-details",
+              "02",
+              "Projectvelden",
+              "Aanvullende velden",
+              visibleFields.length,
               <div className="project-form__grid">
                 {visibleFields.map((field) => {
                   if (field.custom)
@@ -861,9 +890,8 @@ export function ProjectEditor({
                     </label>
                   )
                 })}
-              </div>
-            </section>
-          )}
+              </div>,
+            )}
           {errors.root ? <p role="alert">{errors.root.message}</p> : null}
           <footer className="project-form__footer">
             <div role="status">

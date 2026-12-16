@@ -64,6 +64,11 @@ test("projectvelden sturen fiche, paneel, keuzelijst en Portfolio na heropenen",
       .first(),
   ).toContainText("Site")
   await site.selectOption("")
+  await panel
+    .locator("summary")
+    .filter({ hasText: "Aanvullende velden" })
+    .press("Enter")
+  await expect(site).toBeHidden()
   await panel.getByRole("button", { name: "Wijzigingen opslaan" }).click()
   await expect(panel.getByText("Site is verplicht.")).toBeVisible()
   await site.selectOption("Noord")

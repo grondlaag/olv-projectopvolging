@@ -1,6 +1,6 @@
 # Objecten en velden
 
-In **Instellingen** kies je de werkruimte waar je het object gebruikt. Bij **Portfolio**, **Planning** en **Overleg** kies je **Velden**. Voor actoren ga je naar **Algemeen → Actorvelden** en voor acties naar **Acties**. Klik op een object om de instelbare velden te bewerken. Onderaan kun je de kernvelden openklappen.
+In **Instellingen** kies je de werkruimte waar je het object gebruikt. Bij **Portfolio**, **Planning** en **Overleg** kies je **Velden**. Voor actoren ga je naar **Algemeen → Actorvelden** en voor acties naar **Acties**. Klik op een object om de instelbare velden te bewerken. Bovenaan kun je de kernvelden openklappen. Daaronder staan de aanvullende en eigen velden. Bij projecten staan die samen in één tabel zodat je zelf hun volgorde kunt bepalen.
 
 ## Welke gegevens zijn echt nodig?
 

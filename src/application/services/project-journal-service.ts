@@ -113,6 +113,15 @@ function auditFields(now: Date, actorId?: UUID): AuditFields {
   }
 }
 
+function ownerForNewAction(
+  state: NormalizedDomainState,
+  previous: UUID | undefined,
+  fallback: UUID,
+) {
+  const preferred = previous && state.indices.actorById.get(previous)
+  return preferred?.active && preferred.audit.active ? preferred.id : fallback
+}
+
 function activeActorId(state: NormalizedDomainState): UUID {
   const actorId = state.records.config[0]?.currentActorId
   const actor = actorId ? state.indices.actorById.get(actorId) : undefined
@@ -281,7 +290,7 @@ export class ProjectJournalService {
           objectType: "Topic",
           objectId: topic.id,
           title: text,
-          ownerActorId: topic.ownerActorId ?? actorId,
+          ownerActorId: ownerForNewAction(state, topic.ownerActorId, actorId),
           status: "Open",
           priority: topic.priority,
         },
@@ -1096,8 +1105,11 @@ export class ProjectJournalService {
           objectId,
           code: nextActionCode(state),
           title: content,
-          ownerActorId:
-            activeAction?.ownerActorId ?? topic?.ownerActorId ?? actorId,
+          ownerActorId: ownerForNewAction(
+            state,
+            activeAction?.ownerActorId ?? topic?.ownerActorId,
+            actorId,
+          ),
           ...(activeAction?.deadline
             ? { deadline: activeAction.deadline }
             : {}),
@@ -1507,7 +1519,7 @@ export class ProjectJournalService {
         objectType: "Topic",
         objectId: topicId,
         title,
-        ownerActorId: topic.ownerActorId ?? actorId,
+        ownerActorId: ownerForNewAction(state, topic.ownerActorId, actorId),
         status: "Open",
         priority: topic.priority,
       },

@@ -168,7 +168,12 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
           </label>
         </OptionalField>
         <label className="action-panel__checkbox">
-          <input type="checkbox" {...register("active")} />
+          <input
+            className="actor-toggle"
+            role="switch"
+            type="checkbox"
+            {...register("active")}
+          />
           <span>Actieve actor</span>
         </label>
         <div className="action-panel__footer">
@@ -225,7 +230,9 @@ function ActionEditor({
   const [customError, setCustomError] = useState("")
   const activeActors =
     session?.state.records.actors.filter(
-      (actor) => actor.active && actor.audit.active,
+      (actor) =>
+        (actor.active && actor.audit.active) ||
+        actor.id === action?.ownerActorId,
     ) ?? []
   const topic =
     action?.objectType === "Topic"
@@ -501,7 +508,9 @@ function ActionEditor({
                 emptyLabel="Kies een eigenaar"
                 options={activeActors.map((actor) => ({
                   value: actor.id,
-                  label: actor.displayName,
+                  label:
+                    actor.displayName +
+                    (actor.active && actor.audit.active ? "" : " (inactief)"),
                 }))}
                 action={
                   <Button variant="tertiary" onClick={() => setActorMode(true)}>

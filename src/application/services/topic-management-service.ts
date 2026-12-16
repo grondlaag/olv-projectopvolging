@@ -1,3 +1,4 @@
+import { validAssignment } from "./actor-responsibilities"
 import type {
   AuditFields,
   DateTime,
@@ -103,6 +104,7 @@ function currentActorId(state: NormalizedDomainState): UUID | undefined {
 function validateTopicInput(
   state: NormalizedDomainState,
   input: TopicInput,
+  existing?: Topic,
 ): void {
   const issues: TopicManagementIssue[] = []
   if (!requiredText(input.code)) {
@@ -124,7 +126,13 @@ function validateTopicInput(
   }
   if (input.ownerActorId) {
     const owner = state.indices.actorById.get(input.ownerActorId)
-    if (!owner?.active || !owner.audit.active) {
+    if (
+      !validAssignment(
+        owner,
+        existing?.ownerActorId,
+        existing?.status ?? "Open",
+      )
+    ) {
       issues.push({
         field: "ownerActorId",
         message: "De eigenaar moet een actieve actor zijn.",
@@ -213,8 +221,8 @@ export class TopicManagementService {
     input: TopicInput,
     options: TopicMutationOptions = {},
   ): TopicMutationResult<Topic> {
-    validateTopicInput(state, input)
     const existing = state.indices.topicById.get(topicId)
+    validateTopicInput(state, input, existing)
     if (!existing?.audit.active) {
       throw new TopicManagementError([
         { field: "topic", message: "Topic niet gevonden." },
@@ -323,6 +331,21 @@ export class TopicManagementService {
     }
     const now = options.now ?? new Date()
     const actorId = currentActorId(state)
+    if (
+      topic.ownerActorId &&
+      !validAssignment(
+        state.indices.actorById.get(topic.ownerActorId),
+        topic.ownerActorId,
+        status,
+      )
+    )
+      throw new TopicManagementError([
+        {
+          field: "ownerActorId",
+          message:
+            "Kies eerst een actieve eigenaar of maak het veld leeg om dit topic te heropenen.",
+        },
+      ])
     const updated: Topic = {
       ...topic,
       status,

@@ -1,3 +1,4 @@
+import { validAssignment } from "./actor-responsibilities"
 import {
   validatePlanningDependency,
   validatePlanningEntry,
@@ -229,8 +230,20 @@ function assertDateRange(startDate: LocalDate, endDate: LocalDate): void {
   }
 }
 
-function assertActor(state: NormalizedDomainState, actorId?: UUID): void {
-  if (actorId && !state.indices.actorById.get(actorId)?.active) {
+function assertActor(
+  state: NormalizedDomainState,
+  input: ProjectPhaseInput | MilestoneInput,
+  existing?: ProjectPhase | Milestone,
+): void {
+  const actorId = input.ownerActorId
+  if (
+    actorId &&
+    !validAssignment(
+      state.indices.actorById.get(actorId),
+      existing?.ownerActorId,
+      input.status,
+    )
+  ) {
     throw new PlanningManagementError([
       { field: "ownerActorId", message: "Kies een actieve actor." },
     ])
@@ -296,7 +309,7 @@ function assertPhaseInput(
     ])
   }
   assertDateRange(input.startDate, input.endDate)
-  assertActor(state, input.ownerActorId)
+  assertActor(state, input, existing)
   if (input.progressPercent < 0 || input.progressPercent > 100) {
     throw new PlanningManagementError([
       {
@@ -555,7 +568,7 @@ export class PlanningManagementService {
       throw new PlanningManagementError([
         { field: "phaseId", message: "De fase hoort niet bij dit project." },
       ])
-    assertActor(state, input.ownerActorId)
+    assertActor(state, input)
     const now = options.now ?? new Date()
     const record: Milestone = {
       id: (options.createUuid ?? defaultUuid)(),
@@ -598,7 +611,7 @@ export class PlanningManagementService {
       throw new PlanningManagementError([
         { field: "phaseId", message: "De fase hoort niet bij dit project." },
       ])
-    assertActor(state, input.ownerActorId)
+    assertActor(state, input, existing)
     const record: Milestone = {
       ...existing,
       ...input,

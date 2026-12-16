@@ -19,14 +19,9 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page.getByLabel("Groepsnaam").fill("Zorg en werking")
   await page.getByLabel("Groepsnaam").press("Enter")
   await page.getByRole("tab", { name: "Algemeen", exact: true }).click()
-  await page.getByRole("button", { name: "+ Actor", exact: true }).click()
-  await page
-    .getByRole("dialog", { name: "Nieuwe actor", exact: true })
-    .getByLabel("Naam", { exact: true })
-    .fill("Testcoördinator")
-  await page
-    .getByRole("button", { name: "Actor toevoegen", exact: true })
-    .click()
+  const actor = page.getByLabel("Nieuwe actornaam")
+  await actor.fill("Testcoördinator")
+  await actor.press("Enter")
   await page.getByRole("tab", { name: "Mijn werk", exact: true }).click()
   await page
     .getByRole("combobox", { name: "Huidige actor", exact: true })

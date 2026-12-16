@@ -920,11 +920,16 @@ export function ActionsPage() {
             }
           >
             <option value="">Alle eigenaars</option>
-            {activeActors.map((actor) => (
-              <option key={actor.id} value={actor.id}>
-                {actor.displayName}
-              </option>
-            ))}
+            {session.state.records.actors
+              .filter(
+                (a) =>
+                  a.active || session.state.indices.actionsByOwner.has(a.id),
+              )
+              .map((actor) => (
+                <option key={actor.id} value={actor.id}>
+                  {actor.displayName}
+                </option>
+              ))}
           </select>
         </label>
         <label>
@@ -1073,7 +1078,7 @@ export function ActionsPage() {
                 .filter((x) => visibleSelectedIds.has(x.action.id))
                 .map(
                   (x) =>
-                    activeActors.find((a) => a.id === x.action.ownerActorId)
+                    session.state.indices.actorById.get(x.action.ownerActorId)
                       ?.displayName ?? "",
                 ),
             )}

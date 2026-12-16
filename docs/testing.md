@@ -402,3 +402,9 @@ Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven 
 ## Journaal en rechtstreeks agenderen
 
 De proeven in `journal-scheduling.test.ts` controleren de gegevensrelaties, een bestaande agenda, opnieuw inplannen, de actiegroepering en de opgeslagen verslagversie. De browserproeven in `journal-round.spec.ts` combineren de filterstanden met inklappen, afsluiten, heropenen, eigen benamingen en een JSON-rondgang. Controleer ook een smal scherm, een overleg met een bestaand topic en de keuze van een actie uit een lange lijst overleggen.
+
+## Actoren en teams
+
+De tests in `settings-page.test.tsx` en `settings-management.test.ts` controleren groepsinvoer uit Excel, gedeelde rijen, afgehandeld werk, de huidige gebruiker, de planningskoppeling en JSON-heropening. De browserproeven in `e2e/settings-practice.spec.ts` testen sortering per kolom, inklappen, de schakelaar, de overgang naar het eigenschappenpaneel en het annuleren en bevestigen van een overdracht.
+
+Controleer bij een praktijkproef ook een oud-medewerker die een verslag schreef. Vergelijk de opgeslagen versie vóór en na overdracht, open de JSON opnieuw en kijk onder Inactief. Gebruik een kopie van het werkbestand.

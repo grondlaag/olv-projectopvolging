@@ -94,18 +94,13 @@ describe("volwaardige instellingenpagina", () => {
       screen.getByLabelText("Subgroep onder Digitale infrastructuur"),
     )
     add("Digitale werkplek")
-    let dialog: HTMLElement
 
     fireEvent.click(screen.getByRole("tab", { name: "Algemeen" }))
     expect(window.location.hash).toContain("tab=actors")
-    fireEvent.click(screen.getByRole("button", { name: "+ Actor" }))
-    dialog = screen.getByRole("dialog", { name: "Nieuwe actor" })
-    fireEvent.change(within(dialog).getByLabelText("Naam"), {
-      target: { value: "Nieuwe beheerder" },
-    })
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Actor toevoegen" }),
-    )
+    expect(screen.queryByRole("button", { name: "+ Actor" })).toBeNull()
+    const actor = screen.getByLabelText("Nieuwe actornaam")
+    fireEvent.change(actor, { target: { value: "Nieuwe beheerder" } })
+    fireEvent.keyDown(actor, { key: "Enter" })
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     )
@@ -113,7 +108,7 @@ describe("volwaardige instellingenpagina", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Overleg" }))
     expect(window.location.hash).toContain("tab=choices")
     fireEvent.click(screen.getAllByRole("button", { name: "+ Waarde" })[0]!)
-    dialog = screen.getByRole("dialog", { name: "Nieuwe keuzewaarde" })
+    const dialog = screen.getByRole("dialog", { name: "Nieuwe keuzewaarde" })
     fireEvent.change(within(dialog).getByLabelText("Keuzelijst"), {
       target: { value: "meeting-type" },
     })
@@ -142,4 +137,43 @@ describe("volwaardige instellingenpagina", () => {
     })
     router.dispose()
   })
+})
+
+it("voegt een Excelblok atomair toe binnen het team, ook bij meerdere teams", async () => {
+  useAppStore.getState().reset()
+  const session = new JsonDataFileGateway().createNewSession()
+  useAppStore.setState({
+    session: { ...session, origin: "import" },
+    loadedFileName: "teams.json",
+    dirty: false,
+  })
+  window.location.hash = "#/settings?tab=actors"
+  render(<RouterProvider router={createAppRouter()} />)
+  const empty = await screen.findByLabelText("Nieuwe actornaam")
+  fireEvent.paste(empty, {
+    clipboardData: {
+      getData: () => "Test A\tBureau\tRol\t\tIntern\tBouw; Techniek\n",
+    },
+  })
+  const entry = screen.getByLabelText("Nieuwe actornaam · Bouw")
+  const records = () => useAppStore.getState().session!.state.records.actors
+  fireEvent.paste(entry, {
+    clipboardData: { getData: () => "Test B\nTest C\t\t\tgeen-email" },
+  })
+  expect(records()).toHaveLength(1)
+  fireEvent.paste(entry, {
+    clipboardData: {
+      getData: () => "Test B\nTest C\t\t\t\tIntern\tbouw; Techniek",
+    },
+  })
+  expect(records()).toHaveLength(3)
+  expect(records()[1]?.teams).toEqual(["Bouw"])
+  expect(records()[2]?.teams).toEqual(["Bouw", "Techniek"])
+  expect(screen.getAllByLabelText("Naam · Test C")).toHaveLength(2)
+  fireEvent.click(screen.getAllByLabelText("Naam · Test C")[0]!)
+  expect(
+    screen
+      .getAllByLabelText("Naam · Test C")
+      .every((el) => el.closest("tr")?.dataset.selected === "true"),
+  ).toBe(true)
 })

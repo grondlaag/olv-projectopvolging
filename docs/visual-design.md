@@ -846,7 +846,11 @@ Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de
 
 ## Actoren en keuzelijsten
 
-In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type en eventueel teams. Bij een ongeldige rij wordt de volledige invoer geweigerd. Gebruik een puntkomma tussen teamnamen. Filter op team, activiteit of tekst en sorteer via Naam. De pijl opent de details. Zolang het paneel open is, volgt het de rij die je bewerkt. Alleen Werken als of Mijn werk wijzigt de persoonlijke actor.
+Actoren staan per team in een inklapbare groep. Klik op een naam om de fiche rechts te openen. De gele selectie volgt dezelfde persoon in elke groep. Een klik op een kolomkop sorteert binnen de groepen. Teams sorteert ook de groepen. De telling bovenaan telt personen één keer.
+
+Enter of Tab bevestigt een cel. Escape herstelt de invoer. Typ een naam op de lege rij binnen een groep en druk op Enter. Plak er Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type en eventueel teams. Een fout in één rij houdt het hele blok tegen. Scheid meerdere teams met een puntkomma. Met **+ Team** start je een groep en met de eerste naam bewaar je ze.
+
+De schakelaar vermeldt Actief of Inactief. Bij open werk toont het paneel de overdracht. Bekijk de open en behouden koppelingen per soort en controleer bij samenvoegen de wijzigingen aan de fiche. De persoonlijke actor blijft onafhankelijk van de rijselectie.
 
 Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie uit de keuzelijst en bewaart de eerdere invoer. Een begrotingscode kan als gewoon eigen tekstveld worden toegevoegd.
 

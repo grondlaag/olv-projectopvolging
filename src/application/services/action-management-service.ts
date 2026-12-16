@@ -1,3 +1,4 @@
+import { validAssignment } from "./actor-responsibilities"
 import type {
   Action,
   ActionHistory,
@@ -149,7 +150,11 @@ function contextExists(
   )
 }
 
-function validateInput(state: NormalizedDomainState, input: ActionInput): void {
+function validateInput(
+  state: NormalizedDomainState,
+  input: ActionInput,
+  existing?: Action,
+): void {
   const issues: ActionManagementIssue[] = []
   if (!contextExists(state, input.objectType, input.objectId)) {
     issues.push({
@@ -161,7 +166,7 @@ function validateInput(state: NormalizedDomainState, input: ActionInput): void {
     issues.push({ field: "title", message: "Titel is verplicht." })
   }
   const owner = state.indices.actorById.get(input.ownerActorId)
-  if (!owner?.active || !owner.audit.active) {
+  if (!validAssignment(owner, existing?.ownerActorId, input.status)) {
     issues.push({
       field: "ownerActorId",
       message: "De eigenaar moet een actieve actor zijn.",
@@ -248,14 +253,14 @@ function normalizeCompletion(
   )
 }
 
-function createHistoryEntry(
+export function createHistoryEntry(
   actionId: UUID,
   field: (typeof trackedFields)[number],
   previousValue: string | undefined,
   newValue: string | undefined,
   now: Date,
   actorId: UUID,
-  createUuid: () => UUID,
+  createUuid: () => UUID = defaultUuid,
 ): ActionHistory {
   return {
     id: createUuid(),
@@ -355,7 +360,7 @@ export class ActionManagementService {
       priority: rawInput.priority,
       ...(completedAt ? { completedAt } : {}),
     }
-    validateInput(state, input)
+    validateInput(state, input, existing)
 
     const updated: Action = {
       ...existing,

@@ -1,3 +1,5 @@
+import { createHistoryEntry } from "./action-management-service"
+import { actorWork, historicalMeeting } from "./actor-responsibilities"
 import type { UUID, Actor, AuditedEntity } from "../../domain"
 import {
   normalizeDomainState,
@@ -68,33 +70,89 @@ export function removeActor(
   if (!actor) throw Error("Actor ontbreekt.")
   const destination = r.actors.find((a) => a.id === to)
   if (
-    (to || mode === "merge") &&
+    (to || mode !== "remove") &&
     (to === id || !destination?.active || !destination.audit.active)
   )
     throw Error("Kies een andere actieve actor.")
   const summary = new Map<string, number>()
-  const meetings: string[] = []
+  const moving = new Map<string, string[]>()
+  const retained = new Map<string, string[]>()
+  const profile: string[] = []
+  function note(map: Map<string, string[]>, label: string, detail: string) {
+    const rows = map.get(label) ?? []
+    rows.push(detail)
+    map.set(label, rows)
+  }
   let count = 0
-  function move(label: string) {
+  function move(label: string, detail: string) {
     if (!to)
       throw Error("Kies eerst een opvolger voor de gekoppelde taken en rollen.")
     summary.set(label, (summary.get(label) ?? 0) + 1)
+    note(moving, label, detail)
     count++
     return to
   }
-  if (mode === "merge" && destination) combineActors(actor, destination)
+  if (mode === "merge" && destination) {
+    for (const [key, label] of [
+      ["email", "E-mail"],
+      ["organization", "Organisatie"],
+      ["role", "Rol"],
+      ["type", "Type"],
+    ] as const) {
+      const value = actor[key]
+      if (value && value !== destination[key])
+        profile.push(
+          destination[key]
+            ? label +
+                " · " +
+                destination[key] +
+                " behouden, " +
+                value +
+                " niet overgenomen"
+            : label + " · " + value + " toegevoegd",
+        )
+    }
+    const before = new Set(
+      (destination.teams ?? []).map((t) => t.toLocaleLowerCase("nl")),
+    )
+    const fields = Object.keys(actor.customFields ?? {}).filter(
+      (k) => !Object.hasOwn(destination.customFields ?? {}, k),
+    )
+    combineActors(actor, destination)
+    for (const team of destination.teams ?? [])
+      if (!before.has(team.toLocaleLowerCase("nl")))
+        profile.push("Team · " + team + " toegevoegd")
+    if (fields.length) profile.push("Eigen velden aangevuld · " + fields.length)
+  }
+  const editor = r.config[0]?.currentActorId
+  const now = new Date()
   for (const config of r.config)
     if (config.currentActorId === id) delete config.currentActorId
-  for (const p of r.projects)
-    if (p.coordinatorActorId === id) p.coordinatorActorId = move("Projecten")
-  for (const [label, rows] of [
-    ["Acties", r.actions],
-    ["Topics", r.topics],
-    ["Projectfasen", r.projectPhases],
-    ["Mijlpalen", r.milestones],
-  ] as const)
-    for (const row of rows)
-      if (row.ownerActorId === id) row.ownerActorId = move(label)
+  for (const { label, detail, historical, row } of actorWork(r, id)) {
+    if (historical) note(retained, label, detail)
+    else if (row.coordinatorActorId === id)
+      row.coordinatorActorId = move(label, detail)
+    else {
+      row.ownerActorId = move(label, detail)
+      if ("objectType" in row && editor && destination) {
+        // Use snapshots so a correction of a duplicate does not make the
+        // duplicate a new permanent dependency of the history itself.
+        const change = createHistoryEntry(
+          row.id,
+          "ownerActorId",
+          actor.displayName,
+          destination.displayName,
+          now,
+          editor,
+        )
+        change.reason =
+          mode === "merge" ? "Dubbele actor samengevoegd" : "Werk overgedragen"
+        r.actionHistory.push(change)
+        row.audit.updatedAt = change.changedAt
+        row.audit.updatedByActorId = editor
+      }
+    }
+  }
   const participants = new Map(
     r.meetingParticipants
       .filter((p) => p.actorId === id)
@@ -110,53 +168,66 @@ export function removeActor(
     const entry = participants.get(meeting.id)
     if (!entry && meeting.chairActorId !== id && meeting.reporterActorId !== id)
       continue
-    if (meeting.status === "Definitief" || meeting.endedAt) {
-      meetings.push(meeting.title + " · historiek behouden")
+    const title =
+      meeting.date +
+      " · " +
+      meeting.title +
+      (meeting.audit.active ? "" : " · Archief")
+    if (historicalMeeting(meeting)) {
+      if (meeting.chairActorId === id) note(retained, "Voorzitter", title)
+      if (meeting.reporterActorId === id) note(retained, "Verslaggever", title)
+      if (entry)
+        note(retained, entry.attended ? "Aanwezigheden" : "Deelnames", title)
       continue
     }
-    const notes: string[] = []
     if (meeting.chairActorId === id) {
-      meeting.chairActorId = move("Voorzitter")
-      notes.push("voorzitterschap overdragen")
+      meeting.chairActorId = move("Voorzitter", title)
     }
     if (meeting.reporterActorId === id) {
-      meeting.reporterActorId = move("Verslaggever")
-      notes.push("verslaggeving overdragen")
+      meeting.reporterActorId = move("Verslaggever", title)
     }
-    if (entry?.attended)
-      notes.push("aanwezigheid van de oorspronkelijke deelnemer behouden")
+    if (entry?.attended) note(retained, "Aanwezigheden", title)
     else if (entry) {
       const other = existing.get(meeting.id)
-      const newId = move("Deelnames")
       if (other) {
         combineFields(entry, other, "deelnemers van " + meeting.title)
         const roles = [...new Set([other.role, entry.role].filter(Boolean))]
         if (roles.length) other.role = roles.join(" / ")
         redundant.add(entry.id)
-        notes.push(
-          "opvolger staat al op de lijst, één deelname behouden" +
+        move(
+          "Deelnames",
+          title +
+            " · één uitnodiging behouden" +
             (roles.length ? " · " + other.role : ""),
         )
       } else {
-        entry.actorId = newId
-        notes.push("uitnodiging overdragen")
+        entry.actorId = move(
+          "Deelnames",
+          title + (entry.role ? " · " + entry.role : ""),
+        )
       }
     }
-    meetings.push(meeting.title + " · " + notes.join(", "))
   }
   r.meetingParticipants = r.meetingParticipants.filter(
     (p) => !redundant.has(p.id),
   )
-  if (r.resources.some((x) => x.actorId === id && x.audit.active))
+  const capacity = r.resources.filter((x) => x.actorId === id && x.audit.active)
+  if (capacity.length)
     throw Error(
-      "Wijzig eerst de actieve personeelskoppeling in Planning om dubbele capaciteit te vermijden.",
+      "Wijzig eerst de personeelskoppeling in Planning voor " +
+        capacity.map((x) => x.name).join(", ") +
+        ". Zo vermijd je dubbele capaciteit.",
     )
   r.actors = r.actors.filter((a) => a.id !== id)
   // Scan only the isolated proposal, including preserved extension fields.
-  const remaining = Object.entries(r).flatMap(([key, rows]) =>
-    JSON.stringify(rows).includes(id) ? [key] : [],
-  )
-  const archive = mode === "transfer" || remaining.length > 0
+  const remaining = new Map<string, number>()
+  for (const [key, rows] of Object.entries(r)) {
+    const count = rows.filter((row: unknown) =>
+      JSON.stringify(row).includes(id),
+    ).length
+    if (count) remaining.set(key, count)
+  }
+  const archive = mode === "transfer" || remaining.size > 0
   if (archive) {
     actor.active = false
     actor.audit.active = false
@@ -169,7 +240,9 @@ export function removeActor(
     count,
     archive,
     summary,
-    meetings,
+    moving,
+    retained,
+    profile,
     remaining,
   }
 }

@@ -1,3 +1,4 @@
+import { validAssignment } from "./actor-responsibilities"
 import type {
   Actor,
   ActorType,
@@ -121,6 +122,7 @@ function currentActorId(state: NormalizedDomainState): UUID | undefined {
 export function validateProjectInput(
   state: NormalizedDomainState,
   input: ProjectInput,
+  existing?: Project,
 ): void {
   const issues: ProjectManagementIssue[] = []
   if (!requiredText(input.code)) {
@@ -153,7 +155,7 @@ export function validateProjectInput(
 
   if (input.coordinatorActorId) {
     const actor = state.indices.actorById.get(input.coordinatorActorId)
-    if (!actor?.active) {
+    if (!validAssignment(actor, existing?.coordinatorActorId, input.status)) {
       issues.push({
         field: "coordinatorActorId",
         message: "De projectcoördinator moet een actieve actor zijn.",
@@ -272,8 +274,8 @@ export class ProjectManagementService {
     input: ProjectInput,
     options: ProjectMutationOptions = {},
   ): ProjectMutationResult<Project> {
-    validateProjectInput(state, input)
     const existing = state.indices.projectById.get(projectId)
+    validateProjectInput(state, input, existing)
     if (existing?.systemInbox)
       throw new ProjectManagementError([
         { field: "project", message: "P-000 is een beschermd systeemproject." },

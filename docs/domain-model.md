@@ -121,7 +121,7 @@ Mutatieregels in fase 3:
 
 ## Actor
 
-Een persoon kan lid zijn van meerdere teams. De optionele lijst `teams` bevat namen die binnen het gegevensbestand worden gebruikt voor zoeken en filteren. Actor-ID’s blijven de basis van alle koppelingen. Bij overdracht blijven auteurs, feitelijke aanwezigheden en afgesloten of definitieve overleggen aan de oorspronkelijke actor gekoppeld. De inactieve fiche blijft bestaan zolang er nog verwijzingen zijn.
+Een persoon kan lid zijn van meerdere teams. De optionele lijst `teams` bevat namen die binnen het gegevensbestand worden gebruikt voor zoeken en filteren. Actor-ID’s blijven de basis van alle koppelingen. Bij overdracht blijven auteurs, feitelijke aanwezigheden en afgesloten of definitieve overleggen aan de oorspronkelijke actor gekoppeld. De inactieve fiche blijft bestaan zolang er nog verwijzingen zijn. Open werk gaat naar de opvolger. De projectcoördinator, topic- en actie-eigenaars en verantwoordelijken in Planning blijven op afgesloten werk bewaard. Een gemiste mijlpaal vraagt nog opvolging. Zie [ADR 040](decisions/ADR-040-actoren-en-overdracht.md).
 
 - teams? als lijst van namen
 - id;
@@ -184,7 +184,7 @@ Mutatieregels in fase 4:
 
 - een nieuw topic krijgt een stabiele UUID v4 en exact één bestaande project-
   of clusterouder;
-- een ingevulde eigenaar verwijst naar een actieve actor;
+- bij een open topic verwijst een ingevulde eigenaar naar een actieve actor. Een afgesloten of geannuleerd topic mag zijn historische eigenaar behouden.
 - statusovergangen behouden hetzelfde topicrecord en ondersteunen `Open`,
   `Afgesloten`, `Geannuleerd` en heropenen naar `Open`;
 - een journaalbijdrage is append-only: bestaande updates en beslissingen worden
@@ -275,7 +275,7 @@ Regels:
 
 - `objectType` en `objectId` verwijzen samen naar een bestaand Project, Cluster,
   Topic of Meeting;
-- eigenaar verwijst naar een actieve actor;
+- open acties vereisen een actieve eigenaar. Afgeronde en geannuleerde acties behouden hun historische eigenaar.
 - deadline en opvolgdatum zijn onafhankelijke, optionele kalenderdatums. De opvolgdatum stuurt de persoonlijke opvolging. De afgesproken deadline bepaalt of een actie te laat is.
 - status `Afgerond` vereist `completedAt`;
 - iedere andere status heeft geen `completedAt`;
@@ -507,7 +507,7 @@ Invarianten:
 - `Portfolio` heeft geen `scopeId`;
 - `Hoofdstuk`, `Cluster` en `Project` hebben exact één bestaand `scopeId` van
   het overeenkomstige type;
-- voorzitter, verslaggever en deelnemers verwijzen naar actieve actoren;
+- bij een open overleg vereisen de voorzitter, verslaggever en uitgenodigde deelnemers een actieve fiche. Aanwezigheden en afgesloten overleggen behouden de oorspronkelijke actor.
 - status is `Concept` of `Definitief`;
 - `sourceMeetingId` verwijst, indien gevuld, naar een ander actief overleg met
   exact dezelfde scope;

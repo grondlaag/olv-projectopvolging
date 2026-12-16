@@ -100,6 +100,8 @@ export function JournalPropertiesPanel({
   const [timingEndDate, setTimingEndDate] = useState(
     topicModel?.planning?.plannedEndDate ?? "",
   )
+  const ownerId = entry?.owner?.id ?? topicModel?.topic.ownerActorId
+  const owner = ownerId && state.indices.actorById.get(ownerId)
   const actors = state.records.actors.filter(
     (actor) => actor.active && actor.audit.active,
   )
@@ -515,9 +517,7 @@ export function JournalPropertiesPanel({
                   Eigenaar{" "}
                   {entry?.type === "decision_request" ? "/ beslisser" : ""}
                   <select
-                    value={
-                      entry?.owner?.id ?? topicModel.topic.ownerActorId ?? ""
-                    }
+                    value={ownerId ?? ""}
                     onChange={(event) => {
                       const ownerActorId = event.target.value as UUID
                       if (entry) saveEntry({ ownerActorId })
@@ -525,6 +525,11 @@ export function JournalPropertiesPanel({
                     }}
                   >
                     <option value="">Niet toegewezen</option>
+                    {owner && (!owner.active || !owner.audit.active) && (
+                      <option value={owner.id}>
+                        {owner.displayName} (inactief)
+                      </option>
+                    )}
                     {actors.map((actor) => (
                       <option value={actor.id} key={actor.id}>
                         {actor.displayName}

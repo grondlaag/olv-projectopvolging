@@ -312,11 +312,15 @@ export function ProjectEditor({
   const actors = useMemo(
     () =>
       session?.state.records.actors
-        .filter((actor) => actor.active && actor.audit.active)
+        .filter(
+          (actor) =>
+            (actor.active && actor.audit.active) ||
+            actor.id === project?.coordinatorActorId,
+        )
         .sort((left, right) =>
           left.displayName.localeCompare(right.displayName),
         ) ?? [],
-    [session],
+    [session, project?.coordinatorActorId],
   )
   const visibleFields = useMemo(
     () =>
@@ -775,7 +779,7 @@ export function ProjectEditor({
                           emptyLabel="Geen coördinator"
                           options={actors.map((actor) => ({
                             value: actor.id,
-                            label: `${actor.displayName}${actor.organization ? ` · ${actor.organization}` : ""}`,
+                            label: `${actor.displayName}${actor.active && actor.audit.active ? "" : " (inactief)"}${actor.organization ? ` · ${actor.organization}` : ""}`,
                           }))}
                           action={
                             <Button

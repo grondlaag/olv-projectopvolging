@@ -150,7 +150,12 @@ export function InlineActorPanel({
           </label>
         </OptionalField>
         <label className="project-inline-panel__checkbox">
-          <input type="checkbox" {...register("active")} />
+          <input
+            className="actor-toggle"
+            role="switch"
+            type="checkbox"
+            {...register("active")}
+          />
           <span>Actor is actief</span>
         </label>
         <div className="project-inline-panel__actions">

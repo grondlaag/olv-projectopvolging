@@ -1,3 +1,4 @@
+import { hasResponsibilities } from "./actor-responsibilities"
 import { workspaceDetailsSchema } from "../../validation/customization"
 import { actorTeams } from "./actor-removal"
 import { validateGroups } from "./group-validation"
@@ -376,38 +377,11 @@ export class SettingsManagementService {
     const existing = state.indices.actorById.get(actorId)
     if (!existing)
       throw new SettingsManagementError("actor", "Actor niet gevonden.")
-    if (!input.active) {
-      const inUse =
-        state.records.config.some((item) => item.currentActorId === actorId) ||
-        state.records.projects.some(
-          (item) => item.coordinatorActorId === actorId,
-        ) ||
-        state.records.topics.some((item) => item.ownerActorId === actorId) ||
-        state.records.actions.some((item) => item.ownerActorId === actorId) ||
-        [...state.records.projectPhases, ...state.records.milestones].some(
-          (x) => x.ownerActorId === actorId,
-        ) ||
-        state.records.resources.some(
-          (x) => x.audit.active && x.actorId === actorId,
-        ) ||
-        state.records.meetings.some(
-          (item) =>
-            item.status === "Concept" &&
-            !item.endedAt &&
-            (item.chairActorId === actorId || item.reporterActorId === actorId),
-        ) ||
-        state.records.meetingParticipants.some(
-          (item) =>
-            item.actorId === actorId &&
-            !item.attended &&
-            state.indices.meetingById.get(item.meetingId)?.status ===
-              "Concept" &&
-            !state.indices.meetingById.get(item.meetingId)?.endedAt,
-        )
-      if (inUse) {
+    if (!input.active && existing.active) {
+      if (hasResponsibilities(state, actorId)) {
         throw new SettingsManagementError(
           "active",
-          "Deze actor kan niet worden gedeactiveerd zolang die een actieve rol of huidige gebruikerscontext heeft.",
+          "Deze actor kan niet worden gedeactiveerd. Draag eerst het open werk over via Actoren en teams en controleer de personeelskoppeling in Planning.",
         )
       }
     }
@@ -438,6 +412,9 @@ export class SettingsManagementService {
     if (role) record.role = role
     else delete record.role
     const records = cloneDomainCollections(state.records)
+    if (!record.active)
+      for (const config of records.config)
+        if (config.currentActorId === actorId) delete config.currentActorId
     records.actors[records.actors.findIndex((item) => item.id === actorId)] =
       record
     return { record, state: normalizeDomainState(records) }

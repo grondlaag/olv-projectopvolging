@@ -1,3 +1,4 @@
+import { historicalWork, historicalMeeting } from "./actor-responsibilities"
 import { projectLayoutIssue } from "./project-fields"
 import { validateGroups } from "./group-validation"
 import {
@@ -277,7 +278,9 @@ export function validateDomainIntegrity(
     }
     if (
       project.coordinatorActorId &&
-      !activeActor(project.coordinatorActorId)
+      !(historicalWork(project) ? knownActor : activeActor)(
+        project.coordinatorActorId,
+      )
     ) {
       add(
         "projects",
@@ -386,7 +389,10 @@ export function validateDomainIntegrity(
         topic.id,
       )
     }
-    if (topic.ownerActorId && !activeActor(topic.ownerActorId)) {
+    if (
+      topic.ownerActorId &&
+      !(historicalWork(topic) ? knownActor : activeActor)(topic.ownerActorId)
+    ) {
       add(
         "topics",
         "data.relation.topic-owner",
@@ -436,7 +442,9 @@ export function validateDomainIntegrity(
         action.id,
       )
     }
-    if (!activeActor(action.ownerActorId)) {
+    if (
+      !(historicalWork(action) ? knownActor : activeActor)(action.ownerActorId)
+    ) {
       add(
         "actions",
         "data.relation.action-owner",
@@ -579,7 +587,9 @@ export function validateDomainIntegrity(
         phase.id,
       )
     }
-    if (!activeActor(phase.ownerActorId)) {
+    if (
+      !(historicalWork(phase) ? knownActor : activeActor)(phase.ownerActorId)
+    ) {
       add(
         "projectPhases",
         "data.relation.phase-owner",
@@ -617,7 +627,11 @@ export function validateDomainIntegrity(
         milestone.id,
       )
     }
-    if (!activeActor(milestone.ownerActorId)) {
+    if (
+      !(historicalWork(milestone) ? knownActor : activeActor)(
+        milestone.ownerActorId,
+      )
+    ) {
       add(
         "milestones",
         "data.relation.milestone-owner",
@@ -812,16 +826,12 @@ export function validateDomainIntegrity(
       add("meetings", problem.code, problem.message, meeting.id)
     }
     if (
-      !(
-        meeting.status === "Definitief" || meeting.endedAt
-          ? knownActor
-          : activeActor
-      )(meeting.chairActorId) ||
-      !(
-        meeting.status === "Definitief" || meeting.endedAt
-          ? knownActor
-          : activeActor
-      )(meeting.reporterActorId)
+      !(historicalMeeting(meeting) ? knownActor : activeActor)(
+        meeting.chairActorId,
+      ) ||
+      !(historicalMeeting(meeting) ? knownActor : activeActor)(
+        meeting.reporterActorId,
+      )
     ) {
       add(
         "meetings",
@@ -875,8 +885,7 @@ export function validateDomainIntegrity(
       !meetings.has(participant.meetingId) ||
       !(
         participant.attended ||
-          meetings.get(participant.meetingId)?.endedAt ||
-          meetings.get(participant.meetingId)?.status === "Definitief"
+          historicalMeeting(meetings.get(participant.meetingId)!)
           ? knownActor
           : activeActor
       )(participant.actorId)

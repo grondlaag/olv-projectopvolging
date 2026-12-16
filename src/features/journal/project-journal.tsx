@@ -435,7 +435,7 @@ export function TopicComposer({
       value,
       photo,
       reference,
-      actor: type === "action" ? (topic.topic.ownerActorId ?? "") : "",
+      actor: type === "action" ? (preferredOwner ?? "") : "",
       deadline: "",
       priority: topic.topic.priority ?? "Normaal",
       current: false,
@@ -455,6 +455,9 @@ export function TopicComposer({
     .sort((left, right) =>
       left.displayName.localeCompare(right.displayName, "nl"),
     )
+  const preferredOwner = actors.find(
+    (a) => a.id === topic.topic.ownerActorId,
+  )?.id
   const command = value.startsWith("/")
     ? value.split(/\s/)[0]!.toLocaleLowerCase("nl")
     : ""
@@ -523,7 +526,7 @@ export function TopicComposer({
             actor:
               (opt("actor") as UUID) ||
               (slash && shorthand[slash[1]!] === "action" && type !== "action"
-                ? topic.topic.ownerActorId
+                ? preferredOwner
                 : undefined),
             deadline: (opt("deadline") as LocalDate) || undefined,
             priority: (opt("priority") ||
@@ -750,9 +753,7 @@ export function TopicComposer({
                     name="actor"
                     value={
                       draft.actor ??
-                      (type === "action"
-                        ? (topic.topic.ownerActorId ?? "")
-                        : "")
+                      (type === "action" ? (preferredOwner ?? "") : "")
                     }
                     onChange={(e) => patch({ actor: e.target.value })}
                   >

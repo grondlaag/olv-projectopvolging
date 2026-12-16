@@ -7,7 +7,7 @@ import { workPeriod, rememberPeriod } from "../../app/state/local-actor"
 import { useLocalStatus } from "../../design-system/components/local-status"
 import type { WorkspaceDetails } from "../../domain"
 import { personalSession } from "../../app/state/local-actor"
-import { ActorGrid, ChoiceGrid } from "./settings-grid"
+import { ActorGrid, ChoiceGrid, teamNames } from "./settings-grid"
 import { StructureExplorer } from "../structure/explorer"
 import { buildPortfolioRows } from "../../application/queries"
 import { todayAsLocalDate } from "../../utils"
@@ -101,7 +101,8 @@ const workspaces = [
 ] as const
 type SettingsTab = (typeof workspaces)[number]["pages"][number][0]
 type Editor =
-  { kind: "actor"; id?: UUID } | { kind: "choice"; id?: UUID; listKey?: string }
+  | { kind: "actor"; id: UUID; transfer?: number }
+  | { kind: "choice"; id?: UUID; listKey?: string }
 function editorKey(editor: Editor) {
   return (
     editor.kind +
@@ -333,7 +334,12 @@ export function ActorForm({
         />
       </label>
       <label className="settings-form__checkbox">
-        <input type="checkbox" {...register("active")} />
+        <input
+          className="actor-toggle"
+          role="switch"
+          type="checkbox"
+          {...register("active")}
+        />
         <span>Actor is actief</span>
         {errors.active ? (
           <small role="alert">{errors.active.message}</small>
@@ -747,7 +753,6 @@ export function SettingsPage() {
     query: "",
     status: "active",
     team: "",
-    descending: false,
   })
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const markSaved = useAppStore((state) => state.markSaved)
@@ -761,6 +766,7 @@ export function SettingsPage() {
   const [editor, setEditor] = useState<Editor>()
   const [saveFeedback, setSaveFeedback] = useState("")
   const localEditor = useRef<HTMLDivElement>(null)
+  const transferRequest = useRef(0)
   // Only release the editor after the router accepted the tab change.
   if (editor && tab !== (editor.kind === "actor" ? "actors" : "choices"))
     setEditor(undefined)
@@ -770,7 +776,12 @@ export function SettingsPage() {
   function openEditor(next?: Editor) {
     const panel =
       localEditor.current?.querySelector<HTMLElement>(".settings-drawer")
-    if (editor && next && editorKey(editor) === editorKey(next)) {
+    if (
+      editor &&
+      next &&
+      editorKey(editor) === editorKey(next) &&
+      !(next.kind === "actor" && next.transfer)
+    ) {
       revealInspector(panel ?? null)
       return
     }
@@ -779,6 +790,7 @@ export function SettingsPage() {
       !window.confirm("Niet-bewaarde invoer in het paneel verwerpen?")
     )
       return
+    if (next?.kind === "actor" && next.transfer) revealInspector(panel ?? null)
     setEditor(next)
   }
   function selectTab(nextTab: SettingsTab) {
@@ -837,9 +849,7 @@ export function SettingsPage() {
   }
 
   const actors = session.state.records.actors
-  const teams = Array.from(new Set(actors.flatMap((a) => a.teams ?? []))).sort(
-    (a, b) => a.localeCompare(b, "nl"),
-  )
+  const teams = teamNames(actors)
   function saveJson() {
     try {
       const exported = jsonDataFileService.exportAndDownload(
@@ -855,25 +865,22 @@ export function SettingsPage() {
     }
   }
 
-  const visibleActors = actors
-    .filter(
-      (a) =>
-        (filter.status === "all" ||
-          a.active === (filter.status === "active")) &&
-        (!filter.team ||
-          (filter.team === "-"
-            ? !a.teams?.length
-            : a.teams?.includes(filter.team.slice(1)))) &&
-        [a.displayName, a.email, a.organization, a.role, ...(a.teams ?? [])]
-          .join(" ")
-          .toLowerCase()
-          .includes(filter.query.trim().toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        a.displayName.localeCompare(b.displayName, "nl", { numeric: true }) *
-        (filter.descending ? -1 : 1),
-    )
+  const visibleActors = actors.filter(
+    (a) =>
+      (filter.status === "all" || a.active === (filter.status === "active")) &&
+      (!filter.team ||
+        (filter.team === "-"
+          ? !a.teams?.length
+          : a.teams?.some(
+              (name) =>
+                name.trim().toLocaleLowerCase("nl") ===
+                filter.team.slice(1).toLocaleLowerCase("nl"),
+            ))) &&
+      [a.displayName, a.email, a.organization, a.role, ...(a.teams ?? [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(filter.query.trim().toLowerCase()),
+  )
   return (
     <div className="settings-page workspace-page" ref={localEditor}>
       <ModuleHeading title="Instellingen" />
@@ -949,9 +956,6 @@ export function SettingsPage() {
                   <div>
                     <h2 id="actors-title">Actoren en teams</h2>
                   </div>
-                  <Button onClick={() => openEditor({ kind: "actor" })}>
-                    + Actor
-                  </Button>
                 </div>
                 <div className="actor-filters">
                   <input
@@ -998,29 +1002,37 @@ export function SettingsPage() {
                     <option value="all">Alle actoren</option>
                   </select>
                   <small>
-                    {visibleActors.length} van {actors.length}
+                    {visibleActors.length} van {actors.length} actoren
                   </small>
                 </div>
-                {!visibleActors.length && !!actors.length && (
-                  <p role="status">Geen overeenkomende actoren.</p>
-                )}
+                {!visibleActors.length &&
+                  !!actors.length &&
+                  !(
+                    filter.team.startsWith("+") &&
+                    !teams.includes(filter.team.slice(1))
+                  ) && <p role="status">Geen overeenkomende actoren.</p>}
                 <ActorGrid
                   actors={visibleActors}
                   teams={teams}
-                  descending={filter.descending}
-                  sort={() =>
-                    setFilter({ ...filter, descending: !filter.descending })
-                  }
+                  teamFilter={filter.team}
+                  status={filter.status}
                   selected={editor?.id}
-                  open={(id) => openEditor({ kind: "actor", id })}
-                  onAdded={() =>
+                  open={(id, transfer = false) =>
+                    openEditor({
+                      kind: "actor",
+                      id,
+                      transfer: transfer ? ++transferRequest.current : 0,
+                    })
+                  }
+                  onTeam={(team) =>
                     setFilter({
                       ...filter,
                       query: "",
-                      team: "",
+                      team: "+" + team,
                       status: "active",
                     })
                   }
+                  onAdded={() => setFilter({ ...filter, query: "" })}
                 />
               </section>
             </div>
@@ -1193,9 +1205,7 @@ export function SettingsPage() {
             }
             title={
               editor.kind === "actor"
-                ? editor.id
-                  ? ((resolvedEditor as Actor)?.displayName ?? "Actor")
-                  : "Nieuwe actor"
+                ? ((resolvedEditor as Actor)?.displayName ?? "Actor")
                 : editor.id
                   ? "Keuzewaarde bewerken"
                   : "Nieuwe keuzewaarde"
@@ -1204,14 +1214,12 @@ export function SettingsPage() {
           >
             {editor.kind === "actor" && editor.id && resolvedEditor && (
               <ActorDetails
-                key={editor.id}
+                key={editor.id + "-" + (editor.transfer ?? 0)}
+                transfer={!!editor.transfer}
                 actor={resolvedEditor as Actor}
                 onClose={() => setEditor(undefined)}
               />
             )}
-            {editor.kind === "actor" && !editor.id ? (
-              <ActorForm onClose={() => setEditor(undefined)} />
-            ) : null}
             {editor.kind === "choice" ? (
               <ChoiceForm
                 record={resolvedEditor as ChoiceList | undefined}

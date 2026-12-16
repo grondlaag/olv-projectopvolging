@@ -272,3 +272,137 @@ it("voegt een foutieve fiche met teams samen zonder een inactief dubbel achter t
     email: first.record.email,
   })
 })
+
+it("draagt uitsluitend open werk over en bewaart de oude eigenaar bij heropening van het bestand", async () => {
+  const { removeActor } = await import("../application/services/actor-removal")
+  const { changeAction } =
+    await import("../application/services/action-management-service")
+  const { withSessionActor } =
+    await import("../application/services/session-actor")
+  const { validateDomainIntegrity } =
+    await import("../application/services/domain-integrity")
+  const state = createPortfolioTestSession().state
+  const { actorOne: a, actorTwo: b } = testIds
+  const original = JSON.stringify(state.records)
+  const result = removeActor(state, a, b, "transfer")
+  expect(JSON.stringify(state.records)).toBe(original)
+  expect(result.moving.get("Acties")).toHaveLength(2)
+  expect(result.retained.get("Acties")).toEqual([
+    expect.stringContaining("Afgeronde actie"),
+  ])
+  expect(result.retained.get("Projecten")).toEqual([
+    expect.stringContaining("Afgeronde onthaalstudie"),
+  ])
+  expect(result.count).toBe(3)
+  expect(result.state.records.config[0]?.currentActorId).toBeUndefined()
+  expect(
+    result.state.records.actionHistory.filter(
+      (h) =>
+        h.field === "ownerActorId" &&
+        h.previousValue === state.indices.actorById.get(a)?.displayName &&
+        h.newValue === state.indices.actorById.get(b)?.displayName,
+    ),
+  ).toHaveLength(2)
+  const gateway = new JsonDataFileGateway()
+  const file = gateway.export(result.state)
+  const imported = await gateway.importText(file.text, file.fileName)
+  expect(imported.hasBlockingIssues).toBe(false)
+  const reopened = withSessionActor(imported.state, b)
+  expect(reopened.indices.actorById.get(a)?.active).toBe(false)
+  expect(
+    reopened.indices.projectById.get(testIds.projectTwo)?.coordinatorActorId,
+  ).toBe(a)
+  expect(
+    reopened.indices.projectById.get(testIds.projectOne)?.coordinatorActorId,
+  ).toBe(b)
+  const closed = reopened.records.actions.find((x) => x.status === "Afgerond")!
+  expect(closed.ownerActorId).toBe(a)
+  expect(
+    changeAction(reopened, closed.id, {
+      priority: "Hoog",
+    }).indices.actionById.get(closed.id)?.ownerActorId,
+  ).toBe(a)
+  expect(() => changeAction(reopened, closed.id, { status: "Open" })).toThrow(
+    "actieve actor",
+  )
+  expect(
+    changeAction(reopened, closed.id, {
+      status: "Open",
+      ownerActorId: b,
+    }).indices.actionById.get(closed.id)?.ownerActorId,
+  ).toBe(b)
+  expect(
+    validateDomainIntegrity({
+      ...reopened.records,
+      actors: reopened.records.actors.filter((x) => x.id !== a),
+    }),
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ code: "data.relation.action-owner" }),
+    ]),
+  )
+})
+
+it("laat een actor met enkel historiek uit dienst gaan en bewaart zijn fiche", async () => {
+  const settings = new SettingsManagementService()
+  const state = createPortfolioTestSession().state
+  const { actorOne: a, actorTwo: b } = testIds
+  for (const p of state.records.projects)
+    if (p.status !== "Afgesloten") p.coordinatorActorId = b
+  for (const x of state.records.actions)
+    if (x.status !== "Afgerond") x.ownerActorId = b
+  const topic = state.indices.topicById.get(testIds.topicClosed)!
+  topic.ownerActorId = a
+  const actor = state.indices.actorById.get(a)!
+  const next = settings.updateActor(state, a, { ...actor, active: false })
+  expect(next.state.records.config[0]?.currentActorId).toBeUndefined()
+  expect(next.record.audit.active).toBe(false)
+  expect(next.state.records.updates[0]?.authorActorId).toBe(a)
+  const { TopicManagementService } =
+    await import("../application/services/topic-management-service")
+  const service = new TopicManagementService()
+  expect(() => service.setTopicStatus(next.state, topic.id, "Open")).toThrow(
+    "actieve eigenaar",
+  )
+  const { ProjectJournalService } =
+    await import("../application/services/project-journal-service")
+  const { withSessionActor } =
+    await import("../application/services/session-actor")
+  const added = new ProjectJournalService().addEntry(
+    withSessionActor(next.state, b),
+    topic.id,
+    "action",
+    "Nieuwe opvolging",
+  )
+  expect(added.state.records.actions.at(-1)?.ownerActorId).toBe(b)
+  const restored = settings.updateActor(next.state, a, {
+    ...actor,
+    active: true,
+  })
+  expect(restored.record.id).toBe(a)
+  expect(restored.state.records.config[0]?.currentActorId).toBeUndefined()
+  expect(
+    service.setTopicStatus(restored.state, topic.id, "Open").record
+      .ownerActorId,
+  ).toBe(a)
+})
+
+it("behoudt de koppeling met Planning tot de personeelsasset is aangepast", async () => {
+  const { removeActor } = await import("../application/services/actor-removal")
+  const { PlanningManagementService } =
+    await import("../application/services/planning-management-service")
+  const state = createPortfolioTestSession().state
+  const { actorOne: a, actorTwo: b } = testIds
+  const resource = new PlanningManagementService().createResource(state, {
+    type: "human",
+    name: "Bouwteam",
+    actorId: a,
+    capacityFte: 1,
+    projectAvailabilityFte: 1,
+    weeklyCapacityHours: 38,
+  })
+  expect(() => removeActor(resource.state, a, b, "transfer")).toThrow(
+    /Planning.*Bouwteam/,
+  )
+  expect(resource.state.records.resources[0]?.actorId).toBe(a)
+})

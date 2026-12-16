@@ -196,11 +196,15 @@ export function NewTopicPanel({
   const activeActors = useMemo(
     () =>
       session?.state.records.actors
-        .filter((actor) => actor.active && actor.audit.active)
+        .filter(
+          (actor) =>
+            (actor.active && actor.audit.active) ||
+            actor.id === topic?.ownerActorId,
+        )
         .sort((left, right) =>
           left.displayName.localeCompare(right.displayName, "nl"),
         ) ?? [],
-    [session],
+    [session, topic?.ownerActorId],
   )
 
   const submit = handleSubmit((values) => {
@@ -320,7 +324,9 @@ export function NewTopicPanel({
               emptyLabel="Nog niet toegewezen"
               options={activeActors.map((actor) => ({
                 value: actor.id,
-                label: actor.displayName,
+                label:
+                  actor.displayName +
+                  (actor.active && actor.audit.active ? "" : " (inactief)"),
               }))}
               action={
                 <Button variant="tertiary" onClick={() => setActorMode(true)}>

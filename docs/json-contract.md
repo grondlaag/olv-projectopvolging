@@ -309,7 +309,9 @@ Bij verplaatsing van een tak volgt de interne `chapterId` van gekoppelde cluster
 
 ## Instellingen per gegevensset
 
-Een actor kan een optionele lijst `teams` met namen van 1 tot 80 tekens bevatten. De editor scheidt namen met een puntkomma en verwijdert dubbele namen per actor. Een ontbrekende lijst betekent dat de actor geen team heeft. De persoonlijke periode van Mijn werk blijft lokaal per gebruiker en gegevensset.
+Een actor kan een optionele lijst `teams` met namen van 1 tot 80 tekens bevatten. De editor scheidt namen met een puntkomma en verwijdert dubbele namen per actor. Een ontbrekende lijst betekent dat de actor geen team heeft. Teamnamen zijn hoofdletterongevoelig bij groeperen. De persoonlijke periode van Mijn werk blijft lokaal per gebruiker en gegevensset.
+
+De controle accepteert een bestaande inactieve eigenaar bij historisch werk volgens [ADR 040](decisions/ADR-040-actoren-en-overdracht.md). Een onbekende actor blijft een fout. Nieuwe overdrachten met een gekozen gebruiker bewaren in de actiehistoriek de toenmalige namen als tekst en de uitvoerder als actor-ID. Bestaande historiek blijft ongewijzigd.
 
 Nieuwe bestanden starten zonder actoren en zonder suggesties in choiceLists. Bestaande bestanden behouden hun gegevens. De optionele config-velden planningZoom (week, month, quarter, year) en capacityStep (week, month) bepalen de startweergave. Bij afwezigheid gelden kwartaal en week. Een expliciete tijdschaal in een link heeft voorrang.
 

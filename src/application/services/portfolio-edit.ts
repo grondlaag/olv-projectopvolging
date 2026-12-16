@@ -136,7 +136,7 @@ export function editPortfolio(
     edits.set(id, row)
   }
   for (const row of edits.values()) {
-    validateProjectInput(state, row)
+    validateProjectInput(state, row, state.indices.projectById.get(row.id))
     if (
       row.customFields !== state.indices.projectById.get(row.id)?.customFields
     ) {

@@ -218,6 +218,21 @@ export function PlanningPropertiesPanel({
     .sort((left, right) =>
       left.displayName.localeCompare(right.displayName, "nl"),
     )
+  function ownerOptions(id?: UUID) {
+    const current = id && session.state.indices.actorById.get(id)
+    return (
+      <>
+        {current && (!current.active || !current.audit.active) && (
+          <option value={current.id}>{current.displayName} (inactief)</option>
+        )}
+        {actors.map((actor) => (
+          <option key={actor.id} value={actor.id}>
+            {actor.displayName}
+          </option>
+        ))}
+      </>
+    )
+  }
   const availableResourceActors = actors.filter((actor) => {
     const linked = session.state.records.resources.find(
       (item) => item.audit.active && item.actorId === actor.id,
@@ -535,11 +550,7 @@ export function PlanningPropertiesPanel({
                   defaultValue={phase?.ownerActorId ?? ""}
                 >
                   <option value="">Niet toegewezen</option>
-                  {actors.map((actor) => (
-                    <option key={actor.id} value={actor.id}>
-                      {actor.displayName}
-                    </option>
-                  ))}
+                  {ownerOptions(phase?.ownerActorId)}
                 </select>
               </label>
             </section>
@@ -596,11 +607,7 @@ export function PlanningPropertiesPanel({
                 defaultValue={milestone?.ownerActorId ?? ""}
               >
                 <option value="">Niet toegewezen</option>
-                {actors.map((actor) => (
-                  <option key={actor.id} value={actor.id}>
-                    {actor.displayName}
-                  </option>
-                ))}
+                {ownerOptions(milestone?.ownerActorId)}
               </select>
             </label>
           </section>

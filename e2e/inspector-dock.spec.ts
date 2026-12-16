@@ -72,6 +72,19 @@ test("vastgezet paneel op elke werkruimte, Nieuw blijft bereikbaar en Escape slu
     await expect(page.locator(".dock-empty")).toBeVisible()
     await expect(toggle).toHaveAttribute("aria-expanded", "true")
   }
+  for (const width of [320, 390, 768, 1100]) {
+    await page.setViewportSize({ width, height: 740 })
+    const title = page.getByRole("heading", {
+      name: "Overleg",
+      level: 1,
+      exact: true,
+    })
+    await expect(title).toBeVisible()
+    await expect
+      .poll(() => title.evaluate((h) => h.clientWidth >= h.scrollWidth))
+      .toBe(true)
+    await expect(toggle).toBeVisible()
+  }
   await page.getByRole("button", { name: "Nieuw", exact: true }).click()
   const menu = page.getByRole("menuitem", { name: /Nieuw overlegmoment/ })
   await expect(menu).toBeVisible()

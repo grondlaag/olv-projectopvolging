@@ -467,6 +467,10 @@
     font-size: 12px;
     padding: 4px 6px;
   }
+  /* Nieuw bevat al een ingang voor overleg. Geef de paginatitel ruimte. */
+  .module-bar .module-heading.meeting-line > .button {
+    display: none;
+  }
   .module-bar button.module-search:not(.button) {
     display: grid;
     place-items: center;
@@ -576,4 +580,26 @@
 .workspace-page .budget-section__heading > strong {
   font: 500 13px/1.35 var(--font-family-sans);
   color: var(--color-ink-muted);
+}
+
+@media (max-width: 380px) {
+  .module-bar .module-heading {
+    gap: 1px;
+  }
+  /* Bestand openen blijft ook bereikbaar via OLV. */
+  .app-header.module-bar
+    .app-header__session
+    > .button[aria-label="JSON openen"] {
+    display: none;
+  }
+  .module-bar .module-heading > .button {
+    padding-inline: 2px;
+  }
+  .app-header.module-bar .app-header__session {
+    gap: 1px;
+  }
+  .app-shell .app-header.module-bar {
+    padding-inline: 2px;
+    gap: 1px;
+  }
 }

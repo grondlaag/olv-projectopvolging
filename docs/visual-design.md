@@ -869,6 +869,8 @@ Sleep de rand of gebruik de pijltjestoetsen op de scheiding. Dubbelklik herstelt
 browsertabblad vrij als de selectie verdwijnt. Inklappen behoudt het formulier.
 Op smallere schermen vult een nieuw formulier de ruimte onder de bovenbalk.
 Kleiner toont het onderaan. Meervoudige selecties starten daar compact.
+Op telefoonbreedte maak je een overleg via **Nieuw → Nieuw overlegmoment**.
+Bij maximaal 380 px vind je Bestand openen in het OLV-menu.
 Bij de overgang van desktop naar een smal scherm klapt een geopende fiche
 in. De knop rechtsboven toont de invoer opnieuw.
 

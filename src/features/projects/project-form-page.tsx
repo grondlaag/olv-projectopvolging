@@ -1,5 +1,8 @@
 import { ConversionDialog } from "./conversion-dialog"
-import { deleteEmptyProject } from "../../application/services/dossier-conversion"
+import {
+  deleteEmptyProject,
+  mergedInto,
+} from "../../application/services/dossier-conversion"
 import { isProjectClosed } from "../../application/queries/portfolio-query"
 import { projectGroups } from "../../application/queries/project-groups"
 import {
@@ -217,6 +220,7 @@ export function ProjectEditor({
     before: NormalizedDomainState
     after: NormalizedDomainState
   }>()
+  const [deleteError, setDeleteError] = useState("")
   const [saved, setSaved] = useState(false)
   const isEditing = Boolean(projectId)
   const [short, setShort] = useState(!isEditing)
@@ -228,6 +232,13 @@ export function ProjectEditor({
     ? session?.state.indices.projectById.get(projectId as UUID)
     : undefined
 
+  const merged = useMemo(
+    () =>
+      session && project && isProjectClosed(project.status)
+        ? mergedInto(session.state, project.id)?.destination
+        : undefined,
+    [session, project],
+  )
   const groupId = searchParameters.get("groep") as UUID
   const groupCluster = session?.state.indices.clusterById.get(groupId)
   const groupChapter = session?.state.indices.chapterById.get(groupId)
@@ -885,6 +896,16 @@ export function ProjectEditor({
         {isPanel && !inDossier && project && !project.systemInbox && (
           <details className="project-maintenance">
             <summary>Project beheren</summary>
+            {merged && (
+              <p role="status">
+                Samengevoegd met{" "}
+                <strong>
+                  {merged.code} · {merged.title}
+                </strong>
+                . Je kunt deze oude fiche verwijderen. De groepshistoriek en een
+                kopie van de fiche blijven bij het behouden project.
+              </p>
+            )}
             <p>
               {session.state.indices.topicsByProject.get(project.id)?.length ??
                 0}{" "}
@@ -942,28 +963,41 @@ export function ProjectEditor({
                         project.code +
                           " · " +
                           project.title +
-                          " en alle ingevulde velden definitief verwijderen?",
+                          (merged
+                            ? " uit de projecten verwijderen? De fiche en groepshistoriek blijven bewaard bij " +
+                              merged.code +
+                              " · " +
+                              merged.title +
+                              "."
+                            : " en alle ingevulde velden definitief verwijderen?"),
                       )
                     ) {
                       replaceDomainState(next)
                       onClose?.()
                     }
                   } catch (e) {
-                    setError("root", {
-                      message:
-                        e instanceof Error ? e.message : "Verwijderen mislukt.",
-                    })
+                    setDeleteError(
+                      e instanceof Error ? e.message : "Verwijderen mislukt.",
+                    )
                   }
                 }}
               >
-                Ongekoppeld project verwijderen
+                {merged
+                  ? "Samengevoegd project verwijderen"
+                  : "Project verwijderen"}
               </Button>
             </fieldset>
+            {deleteError && <p role="alert">{deleteError}</p>}
             {(isDirty || customDirty) && <p>Bewaar eerst je wijzigingen.</p>}
             {convert && (
               <ConversionDialog
                 projectId={project.id}
                 combine={convert === "combine"}
+                onMerged={(updated) => {
+                  reset(projectValues(updated))
+                  remember(undefined)
+                  setDeleteError("")
+                }}
                 close={() => setConvert(undefined)}
               />
             )}

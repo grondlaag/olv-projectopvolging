@@ -6,17 +6,20 @@ import { useAppStore } from "../../app/state/app-store"
 import { prepareConversion } from "../../application/services/dossier-conversion"
 import { isProjectClosed } from "../../application/queries/portfolio-query"
 import { Button } from "../../design-system/components"
-import type { UUID } from "../../domain"
+import { projectGroups } from "../../application/queries/project-groups"
+import type { Project, UUID } from "../../domain"
 import "./conversion-dialog.css"
 
 export function ConversionDialog({
   projectId,
   combine = false,
+  onMerged,
   topicId,
   close,
 }: {
   projectId: UUID
   combine?: boolean
+  onMerged?: (source: Project) => void
   topicId?: UUID
   close: () => void
 }) {
@@ -25,12 +28,43 @@ export function ConversionDialog({
   const state = useAppStore((s) => s.session!.state)
   const source = state.indices.projectById.get(projectId)!
   const topic = topicId ? state.indices.topicById.get(topicId) : undefined
+  const [query, search] = useState("")
+  const [selected, select] = useState("")
   const [error, fail] = useState("")
   const [review, setReview] = useState<{
     base: typeof state
     plan: ReturnType<typeof prepareConversion>
   }>()
   const plan = review?.plan
+  const normalize = (text: string) =>
+    text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
+  const groups = new Map(
+    projectGroups(state.records).map((g) => [g.id, g.label]),
+  )
+  const terms = normalize(query).split(/\s+/)
+  const choices = combine
+    ? state.records.projects
+        .filter(
+          (p) =>
+            p.audit.active &&
+            p.id !== projectId &&
+            !p.systemInbox &&
+            !isProjectClosed(p.status),
+        )
+        .map((p) => {
+          const group = groups.get(p.clusterId ?? p.chapterId) ?? "Zonder groep"
+          const same = normalize(p.title) === normalize(source.title)
+          const key = normalize([p.code, p.title, group].join(" "))
+          return { p, group, same, key }
+        })
+        .filter((c) => terms.every((t) => c.key.includes(t)))
+        .sort(
+          (a, b) =>
+            Number(b.same) - Number(a.same) ||
+            a.p.title.localeCompare(b.p.title, "nl", { numeric: true }) ||
+            a.p.code.localeCompare(b.p.code, "nl", { numeric: true }),
+        )
+    : []
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
@@ -39,6 +73,7 @@ export function ConversionDialog({
   return createPortal(
     <dialog
       className="conversion"
+      data-merge={combine}
       ref={ref}
       aria-labelledby="convert-heading"
       onCancel={close}
@@ -64,10 +99,16 @@ export function ConversionDialog({
               }
               latest.replaceDomainState(review.plan.state)
               close()
+              if (combine) {
+                onMerged?.(
+                  review.plan.state.indices.projectById.get(projectId)!,
+                )
+                return
+              }
               navigate(
                 "/projects/" +
                   review.plan.destination.id +
-                  (combine ? "" : "/journal?topicId=" + review.plan.topicId),
+                  ("/journal?topicId=" + review.plan.topicId),
               )
               return
             }
@@ -96,6 +137,7 @@ export function ConversionDialog({
       >
         <header>
           <small>
+            {combine && "Wordt afgesloten · "}
             {source.code} · {source.title}
           </small>
           <h2 id="convert-heading">
@@ -140,27 +182,80 @@ export function ConversionDialog({
             </>
           ) : (
             <>
-              <label>
-                Doelproject
-                <select required name="project" defaultValue="">
-                  <option disabled value="">
-                    Kies project
-                  </option>
-                  {state.records.projects
-                    .filter(
-                      (p) =>
-                        p.audit.active &&
-                        p.id !== projectId &&
-                        !p.systemInbox &&
-                        !isProjectClosed(p.status),
-                    )
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code} · {p.title}
-                      </option>
+              {combine ? (
+                <div className="project-target">
+                  <label>
+                    Welk project wil je behouden?
+                    <input
+                      autoFocus
+                      type="search"
+                      placeholder="Zoek op nummer, naam of groep"
+                      value={query}
+                      onChange={(e) => {
+                        search(e.target.value)
+                        select("")
+                        fail("")
+                      }}
+                    />
+                  </label>
+                  <small>
+                    {choices.length
+                      ? choices.length + " resultaten · gelijke namen eerst"
+                      : "Geen projecten gevonden. Pas je zoekopdracht aan."}
+                  </small>
+                  <div
+                    className="project-results"
+                    role="radiogroup"
+                    aria-label="Te behouden project"
+                  >
+                    {choices.map(({ p, group, same }) => (
+                      <label key={p.id}>
+                        <input
+                          type="radio"
+                          name="project"
+                          value={p.id}
+                          checked={selected === p.id}
+                          onChange={() => {
+                            select(p.id)
+                            fail("")
+                          }}
+                        />
+                        <span>
+                          <strong>
+                            {p.code} · {p.title}
+                          </strong>
+                          {same && <small>Gelijke naam</small>}
+                          <span>
+                            {group} · {p.status}
+                          </span>
+                        </span>
+                      </label>
                     ))}
-                </select>
-              </label>
+                  </div>
+                </div>
+              ) : (
+                <label>
+                  Doelproject
+                  <select required name="project" defaultValue="">
+                    <option disabled value="">
+                      Kies project
+                    </option>
+                    {state.records.projects
+                      .filter(
+                        (p) =>
+                          p.audit.active &&
+                          p.id !== projectId &&
+                          !p.systemInbox &&
+                          !isProjectClosed(p.status),
+                      )
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.code} · {p.title}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
               <p>
                 {combine
                   ? "De topics, bijdragen en acties gaan naar het doelproject. Dat behoudt zijn eigen velden. De bron blijft raadpleegbaar als afgesloten dossier."
@@ -172,7 +267,8 @@ export function ConversionDialog({
         {plan && (
           <div role="status">
             <strong>
-              → {plan.destination.code} · {plan.destination.title}
+              {combine ? "Behouden · " : "→ "}
+              {plan.destination.code} · {plan.destination.title}
             </strong>
             <p>
               {plan.topics} bestaande topics · {plan.contributions} updates en
@@ -251,7 +347,7 @@ export function ConversionDialog({
               Terug
             </Button>
           )}
-          <Button type="submit">
+          <Button type="submit" disabled={combine && !selected}>
             {plan
               ? combine
                 ? "Samenvoegen"

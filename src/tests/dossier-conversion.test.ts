@@ -228,3 +228,38 @@ it("voegt twee dossiers samen zonder een extra topic te maken en behoudt de oors
     (await gateway.importText(file.text, file.fileName)).hasBlockingIssues,
   ).toBe(false)
 })
+
+it("bewaart de oude fiche en groepshistoriek bij het doel en weigert andere verwijzingen", async () => {
+  const { deleteEmptyProject } =
+    await import("../application/services/dossier-conversion")
+  const state = base()
+  const source = state.indices.projectById.get(ids.projectThree)!
+  const history = {
+    id: uuid(),
+    projectId: source.id,
+    clusterId: ids.cluster,
+    validFrom: date,
+    validTo: date,
+    audit: source.audit,
+  }
+  state.records.projectClusterHistory.push(history)
+  const merged = prepareConversion(state, { ...merge, combine: true }).state
+  const gateway = new JsonDataFileGateway()
+  const file = gateway.export(merged)
+  const opened = await gateway.importText(file.text, file.fileName)
+  expect(opened.hasBlockingIssues).toBe(false)
+  const next = deleteEmptyProject(opened.state, source.id)
+  const exportFile = gateway.export(next)
+  const result = await gateway.importText(exportFile.text, exportFile.fileName)
+  expect(result.hasBlockingIssues).toBe(false)
+  expect(result.state.indices.projectById.has(source.id)).toBe(false)
+  const marker = result.state.records.evidence.find(
+    (e) => e.type === "ProjectMerge" && e.objectId === ids.projectOne,
+  )!
+  expect(JSON.parse(marker.description!).archivedSource).toMatchObject({
+    project: { code: source.code },
+    history: [history],
+  })
+  expect(() => deleteEmptyProject(merged, ids.projectOne)).toThrow(/topics/)
+  expect(merged.indices.projectById.has(source.id)).toBe(true)
+})

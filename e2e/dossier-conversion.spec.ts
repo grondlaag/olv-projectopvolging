@@ -60,3 +60,64 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
     "Tijdelijke toegang",
   )
 })
+
+test("gelijknamige projecten samenvoegen en de bron opruimen zonder Structuur te verlaten", async ({
+  page,
+}) => {
+  const data = JSON.parse(
+    await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
+  )
+  const [target, source] = data.records.projects
+  source.title = target.title = "Zelfde naam"
+  data.records.projects.push({
+    ...source,
+    id: "50000000-0000-4000-8000-000000000099",
+    code: "A-000",
+    title: "Ander project",
+  })
+  await page.goto("/#/settings")
+  const picker = await chooseJson(page)
+  await picker.setFiles({
+    name: "dubbel.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  })
+  const importer = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
+  await importer
+    .getByLabel("Werken als")
+    .selectOption({ label: "Testcoördinator" })
+  await importer.getByRole("button", { name: "Bestand openen" }).click()
+  await page
+    .getByRole("link", { name: "Instellingen", exact: true })
+    .first()
+    .click()
+  const row = page.locator(".org-node.project").filter({ hasText: source.code })
+  await row.locator(".org-title").click()
+  const url = page.url()
+  await page.locator(".project-maintenance summary").click()
+  await page.getByRole("button", { name: "Projecten samenvoegen" }).click()
+  const dlg = page.locator("dialog.conversion")
+  const radio = dlg.getByRole("radio")
+  await expect(radio).toHaveCount(2)
+  await expect(radio.first()).toHaveValue(target.id)
+  await dlg.getByRole("searchbox").fill("PRJ-001 zelfde")
+  await expect(radio).toHaveCount(1)
+  await radio.check()
+  await dlg.getByText("Voorstel bekijken").click()
+  await dlg.getByRole("button", { name: "Samenvoegen", exact: true }).click()
+  await expect(page).toHaveURL(url)
+  await expect(row).toContainText("Afgesloten")
+  const remove = page.getByRole("button", {
+    name: "Samengevoegd project verwijderen",
+  })
+  page.once("dialog", (d) => d.dismiss())
+  await remove.click()
+  await expect(row).toBeVisible()
+  page.once("dialog", (d) => d.accept())
+  await remove.click()
+  await expect(row).toHaveCount(0)
+  await expect(
+    page.locator(".org-node.project").filter({ hasText: target.code }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(url)
+})

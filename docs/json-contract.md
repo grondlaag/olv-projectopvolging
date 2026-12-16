@@ -341,3 +341,7 @@ Een actie zonder opvolgdatum behoudt haar bestaande deadline en krijgt geen
 afgeleide datum. De invoer blijft intact. Nieuwe downloads gebruiken 1.4.0.
 Werk alle clients bij voordat je een nieuw bestand deelt. De dagkeuze blijft
 lokaal. Zie [ADR 036](decisions/ADR-036-actieopvolging.md).
+
+## Oude projectfiche verwijderen na samenvoegen
+
+Na expliciete bevestiging verhuist het bestaande bewijsstuk van type `ProjectMerge` naar het behouden project. In de beschrijving bevat `archivedSource` de afgesloten fiche in `project` en de oude groepshistoriek in `history`. Die momentopname maakt geen nieuwe actieve groepskoppeling. Andere verwijzingen blokkeren verwijdering. Dezelfde regel geldt voor eerder samengevoegde dossiers.

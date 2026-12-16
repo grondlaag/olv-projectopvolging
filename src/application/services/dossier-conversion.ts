@@ -340,17 +340,88 @@ export function prepareConversion(state: State, input: Conversion) {
   }
 }
 
-// Permanent deletion is only offered for unreferenced mistakes. Extension
-// data, membership history and report links must also keep a dossier alive.
+// Resolve markers written by both the first and the current merge flow.
+export function mergedInto(state: State, id: UUID) {
+  const markers = state.records.evidence.filter(
+    (e) =>
+      e.type === "ProjectMerge" &&
+      e.audit.active &&
+      e.objectType === "Project" &&
+      e.objectId === id,
+  )
+  const marker = markers[0]
+  if (!marker || markers.length !== 1) return
+  try {
+    const payload = JSON.parse(marker.description ?? "")
+    const destination = state.indices.projectById.get(payload.destination)
+    if (
+      destination?.audit.active &&
+      destination.id !== id &&
+      !payload.archivedSource
+    )
+      return { marker, destination, payload }
+  } catch {
+    return
+  }
+}
+
 export function deleteEmptyProject(state: State, id: UUID) {
   const p = state.indices.projectById.get(id)
   if (!p || p.systemInbox) throw Error("Dit dossier is beschermd.")
   const records = cloneDomainCollections(state.records)
+  const merge = isProjectClosed(p.status) ? mergedInto(state, id) : undefined
   records.projects = records.projects.filter((x) => x.id !== id)
-  if (JSON.stringify(records).includes(id))
-    throw Error(
-      "Dit dossier heeft nog koppelingen of historiek. Sluit het af of voeg het samen.",
+  // Group history belongs to the old identity. Never reopen it on the target.
+  const history = records.projectClusterHistory.filter(
+    (h) => h.projectId === id,
+  )
+  if (merge) {
+    records.projectClusterHistory = records.projectClusterHistory.filter(
+      (h) => h.projectId !== id,
     )
+    records.evidence = records.evidence.filter((e) => e.id !== merge.marker.id)
+  }
+  const labels: Record<string, string> = {
+    projects: "projecten",
+    topics: "topics",
+    actions: "acties",
+    planning: "planningsregels",
+    projectClusterHistory: "groepshistoriek",
+    updates: "bijdragen",
+    evidence: "documenten of verwijzingen",
+    meetings: "overleggen",
+    agendaItems: "agendapunten",
+    reports: "verslagen",
+    reportItems: "verslagregels",
+    projectPhases: "fasen",
+    resourceAssignments: "toewijzingen",
+    milestones: "mijlpalen",
+    budgets: "historische bedragen",
+    log: "logboek",
+    actionHistory: "actiehistoriek",
+    config: "instellingen",
+  }
+  const blockers = Object.entries(records).flatMap(([key, rows]) => {
+    const count = rows.filter((row: unknown) =>
+      JSON.stringify(row).includes(id),
+    ).length
+    return count ? [count + " × " + (labels[key] ?? key)] : []
+  })
+  if (blockers.length)
+    throw Error(
+      "Verwijderen geblokkeerd door " +
+        blockers.join(", ") +
+        ". De gekoppelde gegevens blijven behouden.",
+    )
+  if (merge)
+    records.evidence.push({
+      ...merge.marker,
+      objectId: merge.destination.id,
+      description: JSON.stringify({
+        ...merge.payload,
+        archivedSource: { project: p, history },
+      }),
+    })
   const issue = validateDomainIntegrity(records)[0]
   if (issue) throw Error(issue.message)
   return normalizeDomainState(records)

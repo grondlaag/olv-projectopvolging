@@ -913,3 +913,7 @@ De ster kiest maximaal drie acties voor vandaag. Het selectievakje in Mijn werk
 rondt de actie af. In het centrale actieregister dient het selectievakje voor
 groepsbewerkingen. Op mobiel blijven afvinken, de ster en agenderen op de rij
 bereikbaar. Details toont de bewerkbare velden en de volledige context.
+
+## Twee projecten samenvoegen
+
+Kies in het eigenschappenpaneel van het te vervangen project **Project beheren → Projecten samenvoegen**. Zoek het te behouden project op code, naam of groep. Gelijke namen staan vooraan. Selecteer bewust één resultaat en controleer het voorstel. Na bevestiging blijft de gebruiker in het huidige overzicht. De afgesloten fiche kan apart worden verwijderd. De app vermeldt eventuele resterende koppelingen bij de knop.

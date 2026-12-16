@@ -134,5 +134,15 @@ test("mobiel paneel bewaart invoer bij inklappen en wisselt terug na nieuwe acto
   await expect(page.locator(".project-inline-panel")).toBeVisible()
   await expect(project).toBeHidden()
   await page.getByLabel("Actorpaneel sluiten").click()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-dock", "open")
+  await page.setViewportSize({ width: 1, height: 1 })
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-dock", "open")
+  await page.setViewportSize({ width: 390, height: 775 })
+  await expect(page.locator(".app-shell")).toHaveAttribute(
+    "data-dock",
+    "closed",
+  )
+  await page.locator(".dock-toggle").click()
   await expect(title).toHaveValue("Lopende invoer")
 })

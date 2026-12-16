@@ -31,7 +31,16 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
   useEffect(() => {
     if (!window.matchMedia) return
     const media = window.matchMedia("(max-width: 959px)")
+    let wasSmall = media.matches
     const update = () => {
+      // A minimized window or full-page capture can briefly report a 1px viewport.
+      if (
+        window.innerWidth <= 1 ||
+        window.innerHeight <= 1 ||
+        media.matches === wasSmall
+      )
+        return
+      wasSmall = media.matches
       setSmall(media.matches)
       expand(false)
       // Keep the underlying page usable on rotation without discarding the form.
@@ -45,8 +54,8 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       )
         collapse(true)
     }
-    media.addEventListener("change", update)
-    return () => media.removeEventListener("change", update)
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
   }, [])
   useEffect(() => {
     try {

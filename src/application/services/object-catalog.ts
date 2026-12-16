@@ -221,6 +221,7 @@ export const objectCatalog = {
     ],
     extra: {
       deadline: "Deadline",
+      followUpDate: "Opvolgdatum",
       priority: "Prioriteit",
       description: "Beschrijving",
       completedAt: "Afronddatum",

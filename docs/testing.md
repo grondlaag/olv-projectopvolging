@@ -363,3 +363,10 @@ Voer `npx playwright test session-reliability journal-camera` uit voor een geric
 - Simuleer een volle opslag en ontbrekende Web Locks. Controleer de waarschuwing, de download en bij herstelbare fouten de herhaling van de schrijfactie.
 
 De test in `session-persistence-errors.test.tsx` laat twee schrijfacties apart afronden. De eerste voltooiing mag de tweede nooit als bewaard aanduiden.
+
+## Sessie 5 · Actieopvolging
+
+- De tests voor actiebeheer controleren het onderscheid tussen deadline en opvolgdatum, lege datums, ongeldige invoer, de historiek en het bewerken van tekst.
+- De tests voor het overlegjournaal controleren de selectie per vergadering, uitsluitingen, afhandeling en één vermelding van een actie bij meerdere vergaderingen.
+- De JSON-proef opent een synthetisch bestand met schema 1.3, wijzigt een actie, downloadt met schema 1.4 en vergelijkt de heropende acties en hun historiek.
+- De browsertests in e2e/meeting-cycle.spec.ts, e2e/my-day.spec.ts en e2e/action-register.spec.ts doorlopen de eigenaarswissel, opvolgdatum, dagkeuze, mobiele details, bronroute, afvinken en teruglezen in het projectjournaal.

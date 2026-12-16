@@ -24,7 +24,7 @@ Operationele bestanden worden niet in Git of de Pages-build opgenomen.
 ```json
 {
   "format": "olv-projectopvolging",
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "exportedAt": "2026-08-16T12:00:00.000Z",
   "appVersion": "1.2.0",
   "dataSetId": "00000000-0000-4000-8000-000000000001",
@@ -207,9 +207,9 @@ notitie of verslaginvoer. Er ontstaat geen `entries`- of
 verwijst naar een `Update`. Daardoor kan een update worden afgesloten en
 heropend zonder extra collectie, schemawijziging of verlies van de brontekst.
 
-De huidige schemawaarde is `1.3.0`. Schema `1.0.0` wordt expliciet gemigreerd:
+De huidige schemawaarde is `1.4.0`. Schema `1.0.0` wordt expliciet gemigreerd:
 de vier nieuwe planningcollecties worden leeg toegevoegd en de envelope en
-Config krijgen versie `1.3.0`. Bestaande `PlanningEntry`-records en
+Config krijgen versie `1.4.0`. Bestaande `PlanningEntry`-records en
 `PlanningDependency`-records blijven ongewijzigd in hun oorspronkelijke
 collecties, zodat oudere mijlpalen en vrije planningitems bewerkbaar en
 verliesloos blijven. Schema `1.1.0` wordt eveneens expliciet gemigreerd:
@@ -323,3 +323,15 @@ Het optionele object `config[0].customization.projectFields` bevat twee lijsten.
 De opties staan in de bestaande collectie `choiceLists`. Alleen `phase` (lijstsleutel `project-phase`), `site`, `location` en `department` kunnen een vaste lijst krijgen. Met `strict` is minstens één actieve keuze vereist. Een bestaande afwijkende tekst mag ongewijzigd blijven. Eigen velden behouden hun definitie in `customization.fields`.
 
 Een bestand zonder deze uitbreiding krijgt geen extra sleutels door het openen. Oudere builds met een strikt configuratieschema kunnen een bestand met `projectFields` weigeren. Werk alle clients bij voor je de configuratie deelt.
+
+## Opvolgdatum van een actie in schema 1.4
+
+Een actie kan een optionele kalenderdatum `followUpDate` bevatten, in de vorm
+`YYYY-MM-DD`. Bij wissen vervalt de sleutel. Een ongeldige datum blokkeert de
+import. Bij een wijziging bevat `actionHistory` de veldnaam `followUpDate`.
+
+De migratie uit 1.3 wijzigt alleen de versies van het bestand en het configuratierecord.
+Een actie zonder opvolgdatum behoudt haar bestaande deadline en krijgt geen
+afgeleide datum. De invoer blijft intact. Nieuwe downloads gebruiken 1.4.0.
+Werk alle clients bij voordat je een nieuw bestand deelt. De dagkeuze blijft
+lokaal. Zie [ADR 036](decisions/ADR-036-actieopvolging.md).

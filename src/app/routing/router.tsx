@@ -2,7 +2,11 @@ import { budgetEnabled } from "../../config/features"
 import { lazy } from "react"
 import { createHashRouter, Navigate, useParams } from "react-router-dom"
 import { AppShell, ErrorState } from "../../design-system/components"
-import { DashboardPage } from "../../features/dashboard/dashboard-page"
+const DashboardPage = lazy(() =>
+  import("../../features/dashboard/dashboard-page").then((m) => ({
+    default: m.DashboardPage,
+  })),
+)
 const PortfolioPage = lazy(() =>
   import("../../features/portfolio/portfolio-page").then((m) => ({
     default: m.PortfolioPage,

@@ -9,13 +9,15 @@ import {
 } from "../../domain"
 import { InlineDate } from "../projects/inline-date"
 
-const labels = {
+export const actionFieldLabels = {
   ownerActorId: "Eigenaar",
   deadline: "Deadline",
+  followUpDate: "Opvolgdatum",
+  complete: "Afronden",
   status: "Status",
   priority: "Prioriteit",
 }
-type Field = keyof typeof labels
+type Field = keyof typeof actionFieldLabels
 export function ActionField({
   action,
   field,
@@ -26,7 +28,7 @@ export function ActionField({
   onSaved?: (text: string) => void
 }) {
   const [error, setError] = useState("")
-  const label = labels[field] + " van " + action.title
+  const label = actionFieldLabels[field] + " van " + action.title
   const owner = useAppStore((s) =>
     field === "ownerActorId"
       ? s.session?.state.indices.actorById.get(action.ownerActorId)
@@ -46,7 +48,7 @@ export function ActionField({
       onSaved?.(
         changes.status === "Afgerond"
           ? "Actie afgerond · back-up nodig"
-          : labels[field] + " bijgewerkt · back-up nodig",
+          : actionFieldLabels[field] + " bijgewerkt · back-up nodig",
       )
     } catch (e) {
       setError(e instanceof Error ? e.message : "Controleer de actie.")
@@ -55,11 +57,20 @@ export function ActionField({
   const options = field === "status" ? actionStatuses : priorities
   return (
     <>
-      {field === "deadline" ? (
+      {field === "complete" ? (
+        <input
+          type="checkbox"
+          className="action-complete"
+          aria-label={label}
+          title="Actie afronden"
+          checked={action.status === "Afgerond"}
+          onChange={() => save({ status: "Afgerond" })}
+        />
+      ) : field === "deadline" || field === "followUpDate" ? (
         <InlineDate
-          value={action.deadline ?? ""}
+          value={action[field] ?? ""}
           label={label}
-          commit={(deadline) => save({ deadline })}
+          commit={(value) => save({ [field]: value })}
         />
       ) : field === "ownerActorId" ? (
         <select

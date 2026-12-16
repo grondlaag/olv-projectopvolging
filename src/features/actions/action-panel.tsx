@@ -51,6 +51,7 @@ function actionValues(action?: Action): ActionFormValues {
     description: action?.description ?? "",
     ownerActorId: action?.ownerActorId ?? "",
     deadline: action?.deadline ?? "",
+    followUpDate: action?.followUpDate ?? "",
     status: action?.status ?? "Open",
     priority: action?.priority ?? "Normaal",
     completedAt: action?.completedAt ?? "",
@@ -448,6 +449,15 @@ export function ActionPanel({
                   Deadline <em>optioneel</em>
                 </span>
                 <input type="date" {...register("deadline")} />
+              </label>
+              <label>
+                <span>
+                  Opvolgdatum <em>optioneel</em>
+                </span>
+                <input type="date" {...register("followUpDate")} />
+                {errors.followUpDate && (
+                  <small role="alert">{errors.followUpDate.message}</small>
+                )}
               </label>
             </div>
 

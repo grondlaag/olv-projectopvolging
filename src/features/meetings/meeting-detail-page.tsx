@@ -954,6 +954,7 @@ export function MeetingDetailPage() {
               onMove={move}
             />
             <ActionSelection
+              onSaved={setStatusMessage}
               model={model}
               frozen={frozen}
               onEdit={(item) => setPanel({ type: "agenda", item })}

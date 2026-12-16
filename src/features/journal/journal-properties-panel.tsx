@@ -1,3 +1,4 @@
+import { ActionField, actionFieldLabels } from "../actions/action-field"
 import { budgetEnabled } from "../../config/features"
 import { ConversionDialog } from "../projects/conversion-dialog"
 import { CustomFieldRecordEditor } from "../custom-fields/custom-field-inputs"
@@ -242,6 +243,10 @@ export function JournalPropertiesPanel({
     .sort((left, right) =>
       right.audit.createdAt.localeCompare(left.audit.createdAt),
     )
+  const sourceAction =
+    entry?.type === "action"
+      ? state.indices.actionById.get(entry.id)
+      : undefined
   const actionHistory =
     entry?.type === "action"
       ? (state.indices.actionHistoryByAction.get(entry.id) ?? [])
@@ -463,6 +468,16 @@ export function JournalPropertiesPanel({
               />
             </label>
           ) : null}
+          {sourceAction && (
+            <label>
+              Opvolgdatum
+              <ActionField
+                action={sourceAction}
+                field="followUpDate"
+                onSaved={onStatus}
+              />
+            </label>
+          )}
         </section>
 
         {!entry ? (
@@ -741,8 +756,14 @@ export function JournalPropertiesPanel({
               {actionHistory.map((item) => (
                 <li key={item.id}>
                   <span>
-                    {customFieldNames.get(item.field) ?? item.field}:{" "}
-                    {item.previousValue ?? "—"} → {item.newValue ?? "—"}
+                    {customFieldNames.get(item.field) ??
+                      (Object.hasOwn(actionFieldLabels, item.field)
+                        ? actionFieldLabels[
+                            item.field as keyof typeof actionFieldLabels
+                          ]
+                        : undefined) ??
+                      item.field}
+                    : {item.previousValue ?? "—"} → {item.newValue ?? "—"}
                   </span>
                   <time>
                     {new Date(item.changedAt).toLocaleString("nl-BE")}

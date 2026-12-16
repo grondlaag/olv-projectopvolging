@@ -133,6 +133,7 @@ export interface Action extends AuditedEntity {
   description?: string
   ownerActorId: UUID
   deadline?: LocalDate
+  followUpDate?: LocalDate
   status: ActionStatus
   priority: Priority
   completedAt?: LocalDate

@@ -203,7 +203,7 @@
 .work-register table {
   table-layout: fixed;
   border-collapse: collapse;
-  min-width: 880px;
+  min-width: 1030px;
   width: 100%;
   font: inherit;
 }
@@ -230,13 +230,14 @@
 .work-register th:nth-child(3) {
   width: 16%;
 }
-.work-register th:nth-child(4) {
+.work-register th:nth-child(4),
+.work-register th:nth-child(5) {
   width: 147px;
 }
-.work-register th:nth-child(5) {
+.work-register th:nth-child(6) {
   width: 102px;
 }
-.work-register th:nth-child(6) {
+.work-register th:nth-child(7) {
   width: 163px;
 }
 .work-register td .record-inspector-trigger {
@@ -261,7 +262,7 @@
 .work-register td:focus-within {
   background: #f5f8fc;
 }
-.work-register tr.late input {
+.work-register tr.late td:nth-child(4) .daily-date {
   color: #b03326;
   font-weight: 600;
 }

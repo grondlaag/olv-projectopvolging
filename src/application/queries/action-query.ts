@@ -19,9 +19,12 @@ export type ActionDateScope =
   | "next14"
   | "noDeadline"
   | "waitingDecision"
+  | "followUp"
+  | "discussion"
 
 export interface ActionFilters {
   search: string
+  meetingId?: string
   ownerActorId: string
   projectId: string
   clusterId: string
@@ -92,6 +95,8 @@ function endOfWeek(today: string): string {
 export const personalPeriods = {
   overdue: "Achterstallig",
   today: "Vandaag",
+  followUp: "Opvolgen",
+  discussion: "Te bespreken",
   laterThisWeek: "Later deze week",
   noDeadline: "Zonder deadline",
   waitingDecision: "Wacht op beslissing",
@@ -108,8 +113,17 @@ function inPeriod(
   period: PersonalPeriod,
   today: string,
   weekEnd: string,
+  discussion?: ReadonlyMap<UUID, unknown>,
 ) {
   switch (period) {
+    case "discussion":
+      return discussion?.has(action.id) ?? false
+    case "followUp":
+      return (
+        isActionOpen(action) &&
+        !!action.followUpDate &&
+        action.followUpDate <= today
+      )
     case "overdue":
       return isActionOverdue(action, today)
     case "today":
@@ -127,13 +141,21 @@ function inPeriod(
       return action.status === "Wacht op beslissing"
   }
 }
-export function personalLists(items: readonly ActionListItem[], today: string) {
+export function personalLists(
+  items: readonly ActionListItem[],
+  today: string,
+  discussion?: ReadonlyMap<UUID, unknown>,
+) {
   const weekEnd = endOfWeek(today)
   const matching = (period: PersonalPeriod) =>
-    items.filter(({ action }) => inPeriod(action, period, today, weekEnd))
+    items.filter(({ action }) =>
+      inPeriod(action, period, today, weekEnd, discussion),
+    )
   return {
     "": items,
     overdue: matching("overdue"),
+    followUp: matching("followUp"),
+    discussion: matching("discussion"),
     today: matching("today"),
     laterThisWeek: matching("laterThisWeek"),
     noDeadline: matching("noDeadline"),
@@ -219,6 +241,10 @@ export function filterActionListItems(
   items: readonly ActionListItem[],
   filters: ActionFilters,
   today: string,
+  agenda?: {
+    nextByAction: ReadonlyMap<UUID, unknown>
+    actionIdsByMeeting: ReadonlyMap<UUID, ReadonlySet<UUID>>
+  },
 ): readonly ActionListItem[] {
   const search = filters.search.trim().toLocaleLowerCase("nl")
   const weekEnd = endOfWeek(today)
@@ -236,7 +262,16 @@ export function filterActionListItems(
     if (filters.status && action.status !== filters.status) return false
     if (filters.priority && action.priority !== filters.priority) return false
 
-    if (period && !inPeriod(action, period, today, weekEnd)) return false
+    if (
+      filters.meetingId &&
+      !agenda?.actionIdsByMeeting.get(filters.meetingId as UUID)?.has(action.id)
+    )
+      return false
+    if (
+      period &&
+      !inPeriod(action, period, today, weekEnd, agenda?.nextByAction)
+    )
+      return false
     if (
       filters.dateScope === "thisWeek" &&
       (!isActionOpen(action) ||

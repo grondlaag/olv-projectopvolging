@@ -73,6 +73,7 @@ async function open(page: Page) {
   await page.getByRole("link", { name: "Overleg", exact: true }).click()
   await button(page, "Afstemming 16/12/2026 openen").click()
   await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(1)
+  return { meetingId, projectId: base.projectId, topicTitle: base.title }
 }
 
 test("beperkte suggesties, zoeken, Focus en gerichte controle op deelnemers en eigenaars", async ({
@@ -180,4 +181,107 @@ test("afronden en definitief maken houden het vervolg en het verslag apart", asy
   await button(page, "Vervolg").click()
   await expect(page.locator(".meeting-line")).toContainText("270106")
   await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(1)
+})
+
+test("overlegactie zonder deadline via Mijn werk afronden en opnieuw openen", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-16T10:00:00Z"))
+  const { meetingId, projectId, topicTitle } = await open(page)
+  const go = async (path: string) => {
+    await page.goto(new URL("#/" + path, page.url()).href)
+  }
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
+  const composer = page.getByLabel("Nieuwe bijdrage aan " + topicTitle)
+  const title = "Controleer de doorgang"
+  await composer.fill("/actie " + title)
+  await composer.press("Enter")
+  const follow = page.locator(".meeting-open-actions")
+  const row = follow.locator("li").filter({ hasText: title })
+  await expect(row).toHaveCount(1)
+  await row
+    .getByLabel("Eigenaar van " + title)
+    .selectOption({ label: "Nog toe te wijzen" })
+  await expect(
+    follow.locator("section").filter({ hasText: "Nog toe te wijzen" }),
+  ).toContainText(title)
+  await row.getByLabel("Opvolgdatum van " + title).fill("2026-12-16")
+  await row.getByLabel("Opvolgdatum van " + title).press("Enter")
+  await row.getByLabel("Status van " + title).selectOption("Bezig")
+  await go("dashboard")
+  const work = page.getByRole("region", { name: "Mijn open acties" })
+  await expect(work).not.toContainText(title)
+  await work.getByRole("link", { name: /2 acties per eigenaar/ }).click()
+  const register = page.locator(".actions-table tbody tr")
+  await expect(register).toHaveCount(2)
+  const action = register.filter({ hasText: title })
+  await expect(action.getByLabel("Opvolgdatum van " + title)).toHaveValue(
+    "2026-12-16",
+  )
+  await action
+    .getByLabel("Eigenaar van " + title)
+    .selectOption({ label: "Testcoördinator" })
+  await go("dashboard")
+  await work.getByRole("button", { name: "Te bespreken 1" }).click()
+  await expect(work.locator("li")).toContainText(title)
+  await expect(work.getByLabel("Status van " + title)).toHaveValue("Bezig")
+  await expect(work).toContainText("Geen deadline")
+  await expect(
+    work.getByRole("button", { name: "Achterstallig 0" }),
+  ).toBeVisible()
+  await work.getByRole("button", { name: "Opvolgen 1" }).click()
+  await page.setViewportSize({ width: 390, height: 820 })
+  await work.getByLabel("Details van " + title).click()
+  await expect(work.getByLabel("Opvolgdatum van " + title)).toHaveValue(
+    "2026-12-16",
+  )
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390)
+  await work.getByLabel("Afronden van " + title).click()
+  await expect(work).not.toContainText(title)
+  await expect(
+    work.getByRole("button", { name: "Te bespreken 0" }),
+  ).toBeVisible()
+  await page.setViewportSize({ width: 1440, height: 840 })
+  await go("actions?overleg=" + meetingId)
+  await expect(register).toHaveCount(1)
+  await expect(register).not.toContainText(title)
+  const dl = page.waitForEvent("download")
+  await page.keyboard.press("Control+s")
+  const bytes = await readFile((await (await dl).path())!)
+  const r = JSON.parse(bytes.toString("utf8")).records
+  const record = r.actions.find((a: { title: string }) => a.title === title)
+  expect(record).toMatchObject({
+    status: "Afgerond",
+    sourceMeetingId: meetingId,
+    completedAt: "2026-12-16",
+    followUpDate: "2026-12-16",
+    ownerActorId: r.actors[0].id,
+  })
+  expect(record.deadline).toBeUndefined()
+  expect(
+    r.actionHistory.some(
+      (h: { actionId: string; field: string }) =>
+        h.actionId === record.id && h.field === "followUpDate",
+    ),
+  ).toBe(true)
+  await (
+    await chooseJson(page)
+  ).setFiles({
+    name: "opvolging.json",
+    mimeType: "application/json",
+    buffer: bytes,
+  })
+  await button(page, "Bestand openen").click()
+  await expect(
+    page.getByRole("dialog", { name: "JSON-gegevensbestand" }),
+  ).toBeHidden()
+  await go("projects/" + projectId + "/journal?bron=" + record.id)
+  await expect(
+    page.locator(".journal-entry.is-completed").filter({ hasText: title }),
+  ).toHaveCount(1)
+  await go("actions")
+  await expect(register).toHaveCount(1)
+  await expect(register).not.toContainText(title)
 })

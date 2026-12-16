@@ -5,7 +5,13 @@ import {
   ProjectJournalService,
   normalizeDomainState,
 } from "../application/services"
-import { buildMeetingDetailModel } from "../application/queries"
+import {
+  buildMeetingDetailModel,
+  buildDashboardModel,
+  buildActionListItems,
+  defaultActionFilters,
+  filterActionListItems,
+} from "../application/queries"
 import { buildMeetingAgendaHierarchy } from "../application/queries/meeting-query"
 import {
   buildMeetingJournal,
@@ -92,6 +98,75 @@ function setup() {
 }
 
 describe("vrije overlegagenda en doorlopend journaal", () => {
+  it("gebruikt dezelfde open acties in de agenda, Mijn werk en de overlegfilter", () => {
+    const { state, meeting } = setup()
+    const r = structuredClone(state.records)
+    const [project, topic, other, closed] = r.actions
+    const first = r.meetings.find((m) => m.id === meeting.id)!
+    first.followActions = [project!.id, topic!.id, closed!.id, other!.id]
+    first.ignoreActions = [other!.id]
+    const later = {
+      ...first,
+      id: crypto.randomUUID() as UUID,
+      date: "2026-09-10" as LocalDate,
+      followActions: [topic!.id],
+    }
+    r.meetings.push({
+      ...later,
+      id: crypto.randomUUID() as UUID,
+      date: meeting.date,
+      endedAt: "2026-09-08T11:00:00Z",
+      followActions: [other!.id],
+      ignoreActions: [],
+    })
+    r.meetings.unshift(
+      later,
+      {
+        ...later,
+        id: crypto.randomUUID() as UUID,
+        date: "2026-09-07" as LocalDate,
+        followActions: [other!.id],
+        ignoreActions: [],
+      },
+      {
+        ...later,
+        id: crypto.randomUUID() as UUID,
+        status: "Definitief",
+        followActions: [other!.id],
+        ignoreActions: [],
+      },
+    )
+    const next = normalizeDomainState(r)
+    const model = buildDashboardModel(next, meeting.date, testIds.actorOne)
+    expect(model.agenda.nextByAction.get(topic!.id)?.id).toBe(first.id)
+    expect(model.agenda.nextByAction.has(other!.id)).toBe(false)
+    expect(model.personal.discussion.map((i) => i.action.id)).toEqual([
+      project!.id,
+      topic!.id,
+    ])
+    const list = buildActionListItems(next)
+    const byMeeting = filterActionListItems(
+      list,
+      { ...defaultActionFilters, meetingId: later.id },
+      meeting.date,
+      model.agenda,
+    )
+    expect(byMeeting.map((i) => i.action.id)).toEqual([topic!.id])
+    const mine = filterActionListItems(
+      list,
+      {
+        ...defaultActionFilters,
+        dateScope: "discussion",
+        ownerActorId: testIds.actorOne,
+      },
+      meeting.date,
+      model.agenda,
+    )
+    expect(mine).toEqual(model.personal.discussion)
+    const agenda = buildMeetingDetailModel(next, first.id, meeting.date)!
+    expect(agenda.followUpGroups.flatMap((g) => g.actions)).toEqual(mine)
+  })
+
   it("deelt een hoofdstukkop over verschillende clusters en toont alleen open acties op de agenda", () => {
     const { state, meeting } = setup()
     const groups = buildMeetingDetailModel(

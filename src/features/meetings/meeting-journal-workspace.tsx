@@ -1,3 +1,4 @@
+import { FollowUpFields } from "../actions/follow-up-fields"
 import { Link } from "react-router-dom"
 import { QuickSubject, ActionFollow } from "./workflow"
 import { LiveEntries, MeetingNavigator } from "./live-journal"
@@ -65,7 +66,12 @@ export function MeetingProcessingWorkspace({
     : undefined
   const [focus, setFocus] = useState(startAt === "focus")
   const [selection, setSelection] = useState<JournalSelection>()
-  const [ownerId, setOwnerId] = useState("")
+  const [ownerFilter, setOwnerId] = useState("")
+  const ownerId = journal.actionOwnerGroups.some(
+    (g) => g.ownerActorId === ownerFilter,
+  )
+    ? ownerFilter
+    : ""
   const [newTopicParent, setNewTopicParent] = useState<{
     type: "Project" | "Cluster"
     id: UUID
@@ -445,12 +451,25 @@ export function MeetingProcessingWorkspace({
                         </small>
                       )}
                     </div>
-                    <span>
-                      {action.status} · {formatLocalDate(action.deadline)}
+                    <span className="meeting-action-progress">
+                      <small>
+                        {action.status}
+                        {action.deadline &&
+                          " · Deadline " + formatLocalDate(action.deadline)}
+                        {action.followUpDate && (
+                          <span className="follow-caption">
+                            {" "}
+                            · Opvolgen {formatLocalDate(action.followUpDate)}
+                          </span>
+                        )}
+                      </small>
                       {!frozen && (
                         <ActionFollow id={model.meeting.id} action={action} />
                       )}
                     </span>
+                    {!frozen && (
+                      <FollowUpFields action={action} onSaved={onMessage} />
+                    )}
                   </li>
                 ))}
               </ul>

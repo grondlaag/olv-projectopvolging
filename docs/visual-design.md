@@ -776,11 +776,11 @@ Het verslag groepeert de acties achteraan met hun voortgangsnotities. Een nieuwe
 
 ## Actieregister · fase 5A
 
-Mijn werk toont de eerste acht open acties van de huidige actor. ‘Alle … bekijken’ opent dezelfde selectie in Acties. De persoonlijke lijst volgt dezelfde volgorde als het centrale register, met de vroegste deadline eerst en acties zonder datum achteraan.
+Mijn werk toont de eerste acht open acties van de huidige actor. ‘Alle … bekijken’ opent dezelfde selectie in Acties. De dagkeuze komt eerst. Daarna volgen verstreken en huidige deadlines, acties die opvolging vragen, te bespreken acties en de overige open acties. Meer tonen breidt de lijst ter plaatse uit.
 
 In Acties opent de titel de volledige bewerking. De kolom Project / context brengt je naar de bron. In het projectjournaal krijgt de actie een gele markering, ook in T-000. De terugknop in de projectkop keert terug naar de gefilterde lijst. Vanuit een cluster of overleg gebruik je de terugknop van de browser.
 
-Wijzig eigenaar, deadline, status en prioriteit in de rij. Bevestig een datum met Enter of verlaat het veld. Escape annuleert de invoer. Op kleine schermen staan dezelfde velden per actie onder de titel. Per eigenaar, Per project en Per datum groeperen het gefilterde resultaat. De laatste datumgroep bevat acties zonder deadline.
+Wijzig eigenaar, deadline, opvolgdatum, status en prioriteit in de rij. Bevestig een datum met Enter of verlaat het veld. Escape annuleert de invoer. Op kleine schermen toont Details deze velden onder de titel. Per eigenaar, Per project en Per datum groeperen het gefilterde resultaat. De laatste datumgroep bevat acties zonder deadline.
 
 De lijst toont maximaal 50 acties per pagina. Een grote groep kan doorlopen op de volgende pagina. De groepskop telt alleen de acties op de huidige pagina. Bulkbewerkingen gelden voor aangevinkte acties op de geopende pagina. Bij bladeren vervalt de selectie.
 
@@ -902,3 +902,15 @@ Via **OLV** zie je de bestandsnaam, de toestand van de lokale opslag, het tijdst
 **Herstellen** toont bij meerdere lokale bestanden een keuzelijst. De beginpagina behoudt de drie bestaande acties. Is hetzelfde bestand elders actief, sluit dan eerst dat tabblad en kies **Bewerking overnemen**. De app leest de nieuwste lokale versie opnieuw.
 
 **Klad · lokaal** betekent dat de bijdrage bij het topic of het agendapunt terugkomt. Pas na verzending verschijnt ze in het journaal en de JSON. Bij een opslagfout blijven de waarschuwing en **Opnieuw proberen** zichtbaar. Download dan de bevestigde gegevens en kopieer nog niet verzonden tekst apart.
+
+## Dagkeuze en opvolging
+
+Boven de persoonlijke lijst staat het volgende overleg. De link met het aantal
+acties opent de volledige overlegselectie per eigenaar. Te bespreken beperkt
+de persoonlijke lijst tot eigen acties op komende agenda’s. Opvolgen toont
+de eigen acties met een opvolgdatum tot en met vandaag.
+
+De ster kiest maximaal drie acties voor vandaag. Het selectievakje in Mijn werk
+rondt de actie af. In het centrale actieregister dient het selectievakje voor
+groepsbewerkingen. Op mobiel blijven afvinken, de ster en agenderen op de rij
+bereikbaar. Details toont de bewerkbare velden en de volledige context.

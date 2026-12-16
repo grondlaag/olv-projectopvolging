@@ -101,6 +101,7 @@ export function Register({
                   "Onderwerp",
                   "Eigenaar",
                   "Deadline",
+                  "Opvolgdatum",
                   "Prioriteit",
                   "Status",
                 ].map((v) => (
@@ -129,6 +130,9 @@ export function Register({
                   </td>
                   <td>
                     <ActionField action={a} field="deadline" />
+                  </td>
+                  <td>
+                    <ActionField action={a} field="followUpDate" />
                   </td>
                   <td>
                     <ActionField action={a} field="priority" />

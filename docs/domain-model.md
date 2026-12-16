@@ -261,7 +261,8 @@ het Journaal als `T-###` gepresenteerd.
 - title;
 - description?;
 - ownerActorId;
-- deadline?;
+- deadline?
+- followUpDate?
 - status;
 - priority;
 - completedAt?;
@@ -272,7 +273,7 @@ Regels:
 - `objectType` en `objectId` verwijzen samen naar een bestaand Project, Cluster,
   Topic of Meeting;
 - eigenaar verwijst naar een actieve actor;
-- deadline is optioneel;
+- deadline en opvolgdatum zijn onafhankelijke, optionele kalenderdatums. De opvolgdatum stuurt de persoonlijke opvolging. De afgesproken deadline bepaalt of een actie te laat is.
 - status `Afgerond` vereist `completedAt`;
 - iedere andere status heeft geen `completedAt`;
 - heropenen wist de afronddatum;
@@ -301,7 +302,7 @@ Statussen:
 - reason?;
 - audit.
 
-Wijzigingen aan eigenaar, deadline, status en prioriteit maken elk een apart,
+Wijzigingen aan eigenaar, deadline, opvolgdatum, status en prioriteit maken elk een apart,
 append-only historierecord. Afronden en heropenen overschrijven bestaande
 historiek niet.
 

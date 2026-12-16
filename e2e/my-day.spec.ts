@@ -72,6 +72,16 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
   }
   await expect(work.locator("li")).toHaveCount(5)
   await check(1440)
+  const pick = (n: number) => work.getByLabel("Dagkeuze · ACT-00" + n)
+  for (const n of [5, 4, 3]) await pick(n).click()
+  await expect(pick(2)).toBeDisabled()
+  await work.getByRole("button", { name: /Dagkeuze 3\/3/ }).click()
+  await expect(work.locator("li")).toHaveCount(3)
+  await expect(work).toContainText("Afspraak vastleggen")
+  await pick(3).click()
+  await expect(work.locator("li")).toHaveCount(2)
+  await work.getByRole("button", { name: "Alles 5" }).click()
+  await expect(pick(2)).toBeEnabled()
   await check(320)
   for (const [key, title] of [
     ["Achterstallig", "Bestek nalezen"],
@@ -96,6 +106,9 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
   await panel.getByRole("button", { name: "Op agenda plaatsen" }).click()
   await expect(panel).toBeHidden()
   await page.goBack()
+  await expect(
+    work.getByRole("button", { name: /Dagkeuze 2\/3/ }),
+  ).toBeVisible()
   await expect(work.locator("li")).toHaveCount(1)
   await work.getByLabel("Agenderen · ACT-002").click()
   await expect(panel.getByText("Reeds ingepland")).toBeVisible()

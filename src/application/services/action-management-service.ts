@@ -13,6 +13,7 @@ import {
   validateActionCompletion,
   validateAgendaObjectScope,
 } from "../../domain"
+import { localDateSchema } from "../../validation"
 import { todayAsLocalDate } from "../../utils"
 import {
   normalizeDomainState,
@@ -33,6 +34,7 @@ export interface ActionInput {
   description?: string
   ownerActorId: UUID
   deadline?: LocalDate
+  followUpDate?: LocalDate
   status: ActionStatus
   priority: Priority
   completedAt?: LocalDate
@@ -43,6 +45,7 @@ export interface ActionUpdateInput {
   description?: string
   ownerActorId: UUID
   deadline?: LocalDate
+  followUpDate?: LocalDate | ""
   status: ActionStatus
   priority: Priority
   completedAt?: LocalDate
@@ -74,6 +77,7 @@ export class ActionManagementError extends Error {
 const trackedFields = [
   "ownerActorId",
   "deadline",
+  "followUpDate",
   "status",
   "priority",
 ] as const
@@ -205,6 +209,15 @@ function validateInput(state: NormalizedDomainState, input: ActionInput): void {
       })
     }
   }
+  if (
+    input.followUpDate &&
+    !localDateSchema.safeParse(input.followUpDate).success
+  ) {
+    issues.push({
+      field: "followUpDate",
+      message: "Kies een geldige opvolgdatum.",
+    })
+  }
   for (const issue of validateActionCompletion(input)) {
     issues.push({ field: issue.field, message: issue.message })
   }
@@ -275,6 +288,7 @@ export class ActionManagementService {
       ...(description ? { description } : {}),
       ownerActorId: rawInput.ownerActorId,
       ...(rawInput.deadline ? { deadline: rawInput.deadline } : {}),
+      ...(rawInput.followUpDate ? { followUpDate: rawInput.followUpDate } : {}),
       status: rawInput.status,
       priority: rawInput.priority,
       ...(completedAt ? { completedAt } : {}),
@@ -294,6 +308,7 @@ export class ActionManagementService {
       ...(input.description ? { description: input.description } : {}),
       ownerActorId: input.ownerActorId,
       ...(input.deadline ? { deadline: input.deadline } : {}),
+      ...(input.followUpDate ? { followUpDate: input.followUpDate } : {}),
       status: input.status,
       priority: input.priority,
       ...(input.completedAt ? { completedAt: input.completedAt } : {}),
@@ -335,6 +350,7 @@ export class ActionManagementService {
       ...(description ? { description } : {}),
       ownerActorId: rawInput.ownerActorId,
       ...(rawInput.deadline ? { deadline: rawInput.deadline } : {}),
+      ...(rawInput.followUpDate ? { followUpDate: rawInput.followUpDate } : {}),
       status: rawInput.status,
       priority: rawInput.priority,
       ...(completedAt ? { completedAt } : {}),
@@ -353,6 +369,9 @@ export class ActionManagementService {
     else delete updated.description
     if (input.deadline) updated.deadline = input.deadline
     else delete updated.deadline
+    // Editors of journal text and minutes can omit this independent date.
+    if (input.followUpDate) updated.followUpDate = input.followUpDate
+    else if (rawInput.followUpDate === "") delete updated.followUpDate
     if (input.completedAt) updated.completedAt = input.completedAt
     else delete updated.completedAt
 
@@ -390,6 +409,7 @@ const actionEditor = new ActionManagementService()
 export type ActionEdit = Partial<
   Pick<Action, "ownerActorId" | "priority" | "status">
 > & {
+  followUpDate?: LocalDate | ""
   deadline?: LocalDate | ""
 }
 
@@ -400,15 +420,20 @@ export function changeAction(
 ) {
   const current = state.indices.actionById.get(id)
   if (!current?.audit.active) throw Error("Actie niet gevonden.")
-  const { deadline = current.deadline, ...fields } = changes
+  const {
+    deadline = current.deadline,
+    followUpDate = current.followUpDate,
+    ...fields
+  } = changes
   if (
     (deadline || undefined) === current.deadline &&
+    (followUpDate || undefined) === current.followUpDate &&
     Object.entries(fields).every(
       ([key, value]) => current[key as keyof ActionEdit] === value,
     )
   )
     return state
-  const input = { ...current, ...fields }
+  const input = { ...current, ...fields, followUpDate: followUpDate ?? "" }
   if (deadline) input.deadline = deadline
   else delete input.deadline
   return actionEditor.updateAction(state, id, input).state

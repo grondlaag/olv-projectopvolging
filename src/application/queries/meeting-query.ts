@@ -473,42 +473,84 @@ export function buildAgendaItemContext(
   }
 }
 
+function actionsForAgenda(
+  state: NormalizedDomainState,
+  meeting: Meeting,
+  agenda: readonly AgendaItem[],
+) {
+  const ignored = new Set(meeting.ignoreActions)
+  const open = new Map<UUID, Action>()
+  function add(action?: Action) {
+    if (action && !ignored.has(action.id) && isActionOpen(action))
+      open.set(action.id, action)
+  }
+  function includeSource(key: string) {
+    for (const action of state.indices.actionsByObject.get(key) ?? [])
+      add(action)
+  }
+  for (const id of meeting.followActions ?? [])
+    add(state.indices.actionById.get(id))
+  includeSource("Meeting:" + meeting.id)
+  for (const item of agenda) {
+    if (!item.audit.active || !item.objectId) continue
+    if (item.objectType === "Action")
+      add(state.indices.actionById.get(item.objectId))
+    else includeSource(item.objectType + ":" + item.objectId)
+    if (item.objectType === "Project") {
+      for (const topic of state.indices.topicsByProject.get(item.objectId) ??
+        [])
+        if (topic.audit.active) includeSource("Topic:" + topic.id)
+    }
+  }
+  const visited = new Set<UUID>()
+  let source: UUID | undefined = meeting.id
+  while (source && !visited.has(source)) {
+    visited.add(source)
+    for (const action of state.indices.actionsByMeeting.get(source) ?? [])
+      add(action)
+    source = state.indices.meetingById.get(source)?.sourceMeetingId
+  }
+  return [...open.values()]
+}
+
+// One membership rule for the agenda, personal work and the action register.
+// Keep the first date for a personal row, but index every matching meeting.
+export function upcomingActionMeetings(
+  state: NormalizedDomainState,
+  today: string,
+) {
+  const drafts = state.records.meetings
+    .filter((m) => m.audit.active && m.status === "Concept")
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const meetings = drafts.filter((m) => !m.endedAt && m.date >= today)
+  const past = drafts.filter((m) => m.endedAt || m.date < today).reverse()
+  const selectableMeetings = [...meetings, ...past]
+  const nextByAction = new Map<UUID, Meeting>()
+  const actionIdsByMeeting = new Map<UUID, Set<UUID>>()
+  for (const meeting of selectableMeetings) {
+    const agenda = state.indices.agendaItemsByMeeting.get(meeting.id) ?? []
+    const ids = new Set<UUID>()
+    for (const action of actionsForAgenda(state, meeting, agenda)) {
+      ids.add(action.id)
+      if (
+        !meeting.endedAt &&
+        meeting.date >= today &&
+        !nextByAction.has(action.id)
+      )
+        nextByAction.set(action.id, meeting)
+    }
+    actionIdsByMeeting.set(meeting.id, ids)
+  }
+  return { meetings, selectableMeetings, nextByAction, actionIdsByMeeting }
+}
+
 export function meetingFollowUp(
   state: NormalizedDomainState,
   meeting: Meeting,
   agenda: readonly AgendaItem[],
 ) {
-  const meetingId = meeting.id
-  const targets = new Set(
-    agenda.map((item) => item.objectType + ":" + item.objectId),
-  )
-  for (const item of agenda) {
-    if (item.objectType === "Project" && item.objectId) {
-      for (const topic of state.indices.topicsByProject.get(item.objectId) ??
-        [])
-        if (topic.audit.active) targets.add("Topic:" + topic.id)
-    }
-  }
-  const ancestors = new Set<UUID>()
-  let parent = meeting.sourceMeetingId
-  while (parent && !ancestors.has(parent)) {
-    ancestors.add(parent)
-    parent = state.indices.meetingById.get(parent)?.sourceMeetingId
-  }
+  const actions = actionsForAgenda(state, meeting, agenda)
   const ignored = new Set(meeting.ignoreActions)
-  const follow = new Set(meeting.followActions)
-  const actions = state.records.actions.filter(
-    (action) =>
-      isActionOpen(action) &&
-      !ignored.has(action.id) &&
-      (follow.has(action.id) ||
-        targets.has("Action:" + action.id) ||
-        !!(action.sourceMeetingId && ancestors.has(action.sourceMeetingId)) ||
-        action.sourceMeetingId === meetingId ||
-        targets.has(action.objectType + ":" + action.objectId) ||
-        (action.objectType === "Meeting" && action.objectId === meetingId)),
-  )
-
   const actionAgenda = new Map<UUID, AgendaItem>()
   for (const item of agenda)
     if (item.objectType === "Action" && item.objectId)
@@ -590,9 +632,9 @@ export function buildMeetingDetailModel(
   const reporter = meeting.reporterActorId
     ? state.indices.actorById.get(meeting.reporterActorId)
     : undefined
-  const agenda = [
-    ...(state.indices.agendaItemsByMeeting.get(meeting.id) ?? []),
-  ].sort((left, right) => left.order - right.order)
+  const agenda = [...(state.indices.agendaItemsByMeeting.get(meeting.id) ?? [])]
+    .filter((item) => item.audit.active)
+    .sort((left, right) => left.order - right.order)
   const { groups, subjects, actionAgenda } = meetingFollowUp(
     state,
     meeting,
@@ -676,6 +718,7 @@ export function buildAgendaSchedulingModel(
       (meeting) =>
         meeting.audit.active &&
         meeting.status === "Concept" &&
+        !meeting.endedAt &&
         meeting.date >= fromDate &&
         !scheduledIds.has(meeting.id) &&
         isAgendaObjectInMeetingScope(

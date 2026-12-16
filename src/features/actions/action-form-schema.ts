@@ -27,6 +27,7 @@ export const actionFormSchema = z.object({
       "Eigenaar is verplicht.",
     ),
   deadline: optionalDate,
+  followUpDate: optionalDate,
   status: z.enum(actionStatuses),
   priority: z.enum(priorities),
   completedAt: optionalDate,
@@ -45,6 +46,9 @@ export function actionValuesToInput(
     ...(values.description ? { description: values.description } : {}),
     ownerActorId: values.ownerActorId as UUID,
     ...(values.deadline ? { deadline: values.deadline as LocalDate } : {}),
+    ...(values.followUpDate
+      ? { followUpDate: values.followUpDate as LocalDate }
+      : {}),
     status: values.status as ActionStatus,
     priority: values.priority as Priority,
     ...(values.completedAt
@@ -57,6 +61,7 @@ export function actionValuesToUpdateInput(
   values: ActionFormValues,
 ): ActionUpdateInput {
   return {
+    followUpDate: values.followUpDate as LocalDate | "",
     title: values.title,
     ...(values.description ? { description: values.description } : {}),
     ownerActorId: values.ownerActorId as UUID,

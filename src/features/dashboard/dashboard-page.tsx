@@ -1,3 +1,5 @@
+import { FollowUpFields } from "../actions/follow-up-fields"
+import type { Actor, UUID } from "../../domain"
 import { ScheduleAction } from "../actions/schedule-action"
 import { useLocalDay } from "../actions/use-local-day"
 import { MeetingPreview } from "./meeting-preview"
@@ -21,6 +23,13 @@ import {
 import { formatLocalDate } from "../../utils"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
 import "./dashboard-page.css"
+function meetingCaption(meeting: { title: string; date: string }) {
+  const day = meeting.date.split("-").reverse().join("/")
+  return meeting.title.includes(day)
+    ? meeting.title
+    : formatLocalDate(meeting.date) + " · " + meeting.title
+}
+
 export function DashboardPage() {
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
@@ -68,8 +77,6 @@ export function DashboardPage() {
     )
   }
 
-  const matching = model.personal[period]
-  const preview = matching.slice(0, 8)
   const currentActor = currentActorId
     ? session.state.indices.actorById.get(currentActorId)
     : undefined
@@ -87,117 +94,20 @@ export function DashboardPage() {
       ) : null}
 
       <div className="dashboard-sections">
-        <section
-          className="dashboard-section dashboard-my-work"
-          aria-label="Mijn open acties"
-        >
-          <div className="dashboard-section__heading">
-            <div>
-              <span>Persoonlijke werkvoorraad</span>
-              <h2>Mijn open acties</h2>
-            </div>
-            {currentActor ? (
-              <Link
-                to={"/actions?scope=mine" + (period ? "&timing=" + period : "")}
-              >
-                {matching.length === 0
-                  ? "Naar acties"
-                  : matching.length === 1
-                    ? "1 actie bekijken"
-                    : `Alle ${matching.length} bekijken`}
-              </Link>
-            ) : (
-              <Link to="/actions">Alle acties</Link>
-            )}
-          </div>
-          {currentActor && (
-            <div
-              className="day-scopes"
-              role="group"
-              aria-label="Persoonlijke selectie"
-            >
-              <button aria-pressed={!period} onClick={() => selectPeriod("")}>
-                Alles <b>{model.myActionCount}</b>
-              </button>
-              {(Object.keys(personalPeriods) as PersonalPeriod[]).map((key) => (
-                <button
-                  key={key}
-                  data-period={key}
-                  aria-pressed={period === key}
-                  onClick={() => selectPeriod(period === key ? "" : key)}
-                >
-                  {personalPeriods[key]} <b>{model.personal[key].length}</b>
-                </button>
-              ))}
-            </div>
-          )}
-          {!currentActor ? (
-            <p className="dashboard-section__empty">
-              Kies je naam om je open acties te zien.{" "}
-              <button
-                type="button"
-                className="identity-link"
-                popoverTarget="actor-switcher"
-              >
-                Naam kiezen
-              </button>
-            </p>
-          ) : preview.length ? (
-            <>
-              {matching.length > preview.length && (
-                <p className="dashboard-my-work__intro">
-                  {preview.length} van {matching.length} open acties
-                </p>
-              )}
-              <ul className="dashboard-action-list dashboard-my-work__list">
-                {preview.map((item) => (
-                  <li key={item.action.id}>
-                    <RecordInspectorTrigger type="action" id={item.action.id}>
-                      <strong>{item.action.title}</strong>
-                      <span>
-                        {item.project
-                          ? item.projectLabel +
-                            (item.topic ? " · " + item.topic.title : "")
-                          : item.contextLabel}
-                      </span>
-                    </RecordInspectorTrigger>
-                    <div>
-                      <time
-                        className={
-                          item.action.deadline && item.action.deadline < today
-                            ? "past-due"
-                            : ""
-                        }
-                      >
-                        {!item.action.deadline
-                          ? "Geen datum"
-                          : item.action.deadline === today
-                            ? "Vandaag"
-                            : formatLocalDate(item.action.deadline)}
-                      </time>
-                      <ActionField
-                        field="status"
-                        action={item.action}
-                        onSaved={setStatusMessage}
-                      />
-                      <ScheduleAction
-                        action={item.action}
-                        onSaved={setStatusMessage}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="dashboard-section__empty">
-              {period
-                ? "Geen open acties in deze selectie."
-                : `Geen open acties voor ${currentActor.displayName}.`}
-            </p>
-          )}
-        </section>
-
+        <MyWork
+          key={[
+            session.state.records.config[0]?.dataSetId,
+            currentActorId,
+            today,
+          ].join(":")}
+          dataset={session.state.records.config[0]!.dataSetId}
+          currentActor={currentActor}
+          today={today}
+          model={model}
+          period={period}
+          selectPeriod={selectPeriod}
+          setStatusMessage={setStatusMessage}
+        />
         <section
           className="dashboard-section dashboard-meetings"
           aria-label="Komende overlegmomenten"
@@ -264,5 +174,269 @@ export function DashboardPage() {
         </section>
       </div>
     </div>
+  )
+}
+
+function MyWork({
+  dataset,
+  currentActor,
+  today,
+  model,
+  period,
+  selectPeriod,
+  setStatusMessage,
+}: {
+  dataset: UUID
+  currentActor: Actor | undefined
+  today: string
+  model: ReturnType<typeof buildDashboardModel>
+  period: PersonalPeriod | ""
+  selectPeriod: (value: PersonalPeriod | "") => void
+  setStatusMessage: (message: string) => void
+}) {
+  const key = "olv:dagkeuze:" + dataset + ":" + currentActor?.id
+  const [saved, setSaved] = useState<string[]>(() => {
+    if (!currentActor) return []
+    try {
+      const [day, ...ids] = (localStorage.getItem(key) ?? "").split("|")
+      return day === today ? ids.slice(0, 3) : []
+    } catch {
+      return []
+    }
+  })
+  const [onlyPicks, showPicks] = useState(false)
+  const [limit, setLimit] = useState(8)
+  const picks = new Set(
+    model.personal[""]
+      .filter((i) => saved.includes(i.action.id))
+      .map((i) => i.action.id),
+  )
+  function togglePick(id: UUID) {
+    const next = new Set(picks)
+    if (!next.delete(id) && next.size < 3) next.add(id)
+    setSaved([...next])
+    if (!next.size) showPicks(false)
+    try {
+      localStorage.setItem(key, [today, ...next].join("|"))
+    } catch {
+      setStatusMessage(
+        "De dagkeuze blijft enkel hier zichtbaar. Browseropslag is niet beschikbaar.",
+      )
+    }
+  }
+  const upcoming = model.upcomingMeetings[0]
+  const count = upcoming
+    ? (model.agenda.actionIdsByMeeting.get(upcoming.id)?.size ?? 0)
+    : 0
+  const focused = onlyPicks && picks.size > 0
+  const current = focused ? "" : period
+  const matching = focused
+    ? model.personal[""].filter((i) => picks.has(i.action.id))
+    : model.personal[current]
+  const rank = ({ action: a }: (typeof matching)[number]) =>
+    picks.has(a.id)
+      ? 0
+      : a.deadline && a.deadline <= today
+        ? 1
+        : a.followUpDate && a.followUpDate <= today
+          ? 2
+          : model.agenda.nextByAction.has(a.id)
+            ? 3
+            : 4
+  const preview = [...matching]
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, limit)
+  function filter(value: PersonalPeriod | "") {
+    showPicks(false)
+    setLimit(8)
+    selectPeriod(value)
+  }
+  return (
+    <section
+      className="dashboard-section dashboard-my-work"
+      aria-label="Mijn open acties"
+    >
+      <div className="dashboard-section__heading">
+        <div>
+          <h2>Mijn open acties</h2>
+        </div>
+        {currentActor && !focused ? (
+          <Link
+            to={"/actions?scope=mine" + (period ? "&timing=" + period : "")}
+          >
+            {matching.length === 0
+              ? "Naar acties"
+              : matching.length === 1
+                ? "1 actie bekijken"
+                : `Alle ${matching.length} bekijken`}
+          </Link>
+        ) : (
+          !currentActor && <Link to="/actions">Alle acties</Link>
+        )}
+      </div>
+      {upcoming && (
+        <div className="next-agenda">
+          <Link to={"/meetings/" + upcoming.id}>
+            Volgend overleg · {meetingCaption(upcoming)}
+          </Link>
+          {count > 0 && (
+            <Link to={"/actions?overleg=" + upcoming.id + "&groep=eigenaar"}>
+              {count} {count === 1 ? "actie" : "acties"} per eigenaar →
+            </Link>
+          )}
+        </div>
+      )}
+      {currentActor && (
+        <div
+          className="day-scopes"
+          role="group"
+          aria-label="Persoonlijke selectie"
+        >
+          <button aria-pressed={!focused && !period} onClick={() => filter("")}>
+            Alles <b>{model.myActionCount}</b>
+          </button>
+          <button
+            type="button"
+            aria-pressed={focused}
+            title="Kies met de ster maximaal drie acties voor vandaag op dit toestel"
+            disabled={picks.size === 0}
+            onClick={() => showPicks(!focused)}
+          >
+            <span aria-hidden="true" className="pick-star">
+              ★
+            </span>{" "}
+            Dagkeuze <b>{picks.size}/3</b>
+          </button>
+          {(Object.keys(personalPeriods) as PersonalPeriod[]).map((key) => (
+            <button
+              key={key}
+              data-period={key}
+              title={
+                key === "followUp"
+                  ? "Opvolgdatum vandaag of eerder"
+                  : key === "discussion"
+                    ? "Open acties op de agenda van een komend overleg"
+                    : undefined
+              }
+              aria-pressed={!focused && period === key}
+              onClick={() => filter(!focused && period === key ? "" : key)}
+            >
+              {personalPeriods[key]} <b>{model.personal[key].length}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      {!currentActor ? (
+        <p className="dashboard-section__empty">
+          Kies je naam om je open acties te zien.{" "}
+          <button
+            type="button"
+            className="identity-link"
+            popoverTarget="actor-switcher"
+          >
+            Naam kiezen
+          </button>
+        </p>
+      ) : preview.length ? (
+        <>
+          {matching.length > preview.length && (
+            <p className="dashboard-my-work__intro">
+              {preview.length} van {matching.length} open acties
+            </p>
+          )}
+          <ul className="dashboard-action-list dashboard-my-work__list">
+            {preview.map((item) => {
+              const action = item.action
+              const next = model.agenda.nextByAction.get(action.id)
+              const picked = picks.has(action.id)
+              return (
+                <li key={action.id}>
+                  <ActionField
+                    action={action}
+                    field="complete"
+                    onSaved={setStatusMessage}
+                  />
+                  <button
+                    className="pick-day"
+                    type="button"
+                    aria-label={"Dagkeuze · " + action.code}
+                    title={
+                      picked
+                        ? "Uit dagkeuze halen"
+                        : picks.size === 3
+                          ? "Haal eerst een actie uit je dagkeuze"
+                          : "Kies voor vandaag"
+                    }
+                    aria-pressed={picked}
+                    disabled={!picked && picks.size === 3}
+                    onClick={() => togglePick(action.id)}
+                  >
+                    {picked ? "★" : "☆"}
+                  </button>
+                  <span className="work-source">
+                    <RecordInspectorTrigger type="action" id={action.id}>
+                      <strong>{action.title}</strong>
+                      <span>
+                        {item.project
+                          ? item.projectLabel +
+                            (item.topic ? " · " + item.topic.title : "")
+                          : item.contextLabel}
+                      </span>
+                    </RecordInspectorTrigger>
+                    {next && (
+                      <Link to={"/meetings/" + next.id} title={next.title}>
+                        {meetingCaption(next)}
+                      </Link>
+                    )}
+                    <small className="work-mobile-state">
+                      {item.project?.code && item.project.code + " · "}
+                      {action.status}
+                      {action.followUpDate
+                        ? " · Opvolgen " + formatLocalDate(action.followUpDate)
+                        : next && " · Overleg " + formatLocalDate(next.date)}
+                    </small>
+                  </span>
+                  <time
+                    className={
+                      action.deadline && action.deadline < today
+                        ? "past-due"
+                        : ""
+                    }
+                  >
+                    {action.deadline
+                      ? "Deadline " +
+                        (action.deadline === today
+                          ? "vandaag"
+                          : formatLocalDate(action.deadline))
+                      : "Geen deadline"}
+                  </time>
+                  <FollowUpFields
+                    key={action.id}
+                    action={action}
+                    onSaved={setStatusMessage}
+                  />
+                  <ScheduleAction action={action} onSaved={setStatusMessage} />
+                </li>
+              )
+            })}
+          </ul>
+          {matching.length > preview.length && (
+            <button
+              className="show-more-work"
+              type="button"
+              onClick={() => setLimit(limit + 24)}
+            >
+              Meer tonen
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="dashboard-section__empty">
+          {period
+            ? "Geen open acties in deze selectie."
+            : `Geen open acties voor ${currentActor.displayName}.`}
+        </p>
+      )}
+    </section>
   )
 }

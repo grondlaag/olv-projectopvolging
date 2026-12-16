@@ -17,6 +17,7 @@ import {
   filterActionListItems,
   groupActionListItemsByOwner,
   personalPeriods,
+  upcomingActionMeetings,
   isActionOpen,
   isActionOverdue,
   type ActionFilters,
@@ -180,6 +181,7 @@ const actionTableColumns = [
   { id: "topic", label: "Topic" },
   { id: "owner", label: "Eigenaar" },
   { id: "deadline", label: "Deadline" },
+  { id: "followUpDate", label: "Opvolgdatum" },
   { id: "status", label: "Status" },
   { id: "priority", label: "Prioriteit" },
 ] as const
@@ -194,6 +196,16 @@ function ActionTable({
   hiddenColumns,
   density,
 }: ActionTableProps) {
+  const location = useLocation()
+  const [detail, showDetail] = useState<UUID | undefined>(() =>
+    lastSource &&
+    (location.key === lastSource.key ||
+      location.state?.actionsKey === lastSource.key) &&
+    useAppStore.getState().session?.state.records.config[0]?.dataSetId ===
+      lastSource.dataset
+      ? lastSource.id
+      : undefined,
+  )
   const today = todayAsLocalDate()
   const allSelected =
     items.length > 0 && items.every((item) => selectedIds.has(item.action.id))
@@ -219,6 +231,9 @@ function ActionTable({
             {!hiddenColumns.has("deadline") ? (
               <th data-field="deadline">Deadline</th>
             ) : null}
+            {!hiddenColumns.has("followUpDate") && (
+              <th data-field="followUpDate">Opvolgdatum</th>
+            )}
             {!hiddenColumns.has("status") ? (
               <th data-field="status">Status</th>
             ) : null}
@@ -231,6 +246,7 @@ function ActionTable({
           {items.map((item) => (
             <tr
               key={item.action.id}
+              data-details={detail === item.action.id}
               className={
                 isActionOverdue(item.action, today) ? "is-overdue" : undefined
               }
@@ -257,7 +273,34 @@ function ActionTable({
                   {isActionOpen(item.action) && (
                     <ScheduleAction action={item.action} onSaved={onSaved} />
                   )}
+                  <button
+                    type="button"
+                    className="action-expand"
+                    aria-label={"Details van " + item.action.title}
+                    aria-expanded={detail === item.action.id}
+                    onClick={() =>
+                      showDetail(
+                        detail === item.action.id ? undefined : item.action.id,
+                      )
+                    }
+                  >
+                    {detail === item.action.id ? "Minder" : "Details"}
+                  </button>
                 </div>
+                <span className="action-brief">
+                  {[
+                    !hiddenColumns.has("owner") && item.owner?.displayName,
+                    !hiddenColumns.has("status") && item.action.status,
+                    !hiddenColumns.has("deadline") &&
+                      item.action.deadline &&
+                      "Deadline " + formatLocalDate(item.action.deadline),
+                    !hiddenColumns.has("followUpDate") &&
+                      item.action.followUpDate &&
+                      "Opvolgen " + formatLocalDate(item.action.followUpDate),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               </td>
               {!hiddenColumns.has("context") ? (
                 <td className="action-context">
@@ -273,7 +316,7 @@ function ActionTable({
                 </td>
               ) : null}
               {!hiddenColumns.has("owner") && (
-                <td className="action-owner">
+                <td className="action-owner" data-label="Eigenaar">
                   <ActionField
                     action={item.action}
                     field="ownerActorId"
@@ -282,7 +325,7 @@ function ActionTable({
                 </td>
               )}
               {!hiddenColumns.has("deadline") && (
-                <td className="action-deadline">
+                <td className="action-deadline" data-label="Deadline">
                   <ActionField
                     action={item.action}
                     field="deadline"
@@ -290,8 +333,17 @@ function ActionTable({
                   />
                 </td>
               )}
+              {!hiddenColumns.has("followUpDate") && (
+                <td className="action-follow-up" data-label="Opvolgdatum">
+                  <ActionField
+                    action={item.action}
+                    field="followUpDate"
+                    onSaved={onSaved}
+                  />
+                </td>
+              )}
               {!hiddenColumns.has("status") && (
-                <td className="action-status">
+                <td className="action-status" data-label="Status">
                   <ActionField
                     action={item.action}
                     field="status"
@@ -300,7 +352,7 @@ function ActionTable({
                 </td>
               )}
               {!hiddenColumns.has("priority") && (
-                <td className="action-priority">
+                <td className="action-priority" data-label="Prioriteit">
                   <ActionField
                     action={item.action}
                     field="priority"
@@ -326,6 +378,7 @@ export function ActionsPage() {
     const priority = searchParameters.get("prioriteit") ?? ""
     const dateScope = searchParameters.get("timing") ?? ""
     return {
+      meetingId: searchParameters.get("overleg") ?? "",
       search: searchParameters.get("zoeken") ?? "",
       ownerActorId: searchParameters.get("eigenaar") ?? "",
       projectId: searchParameters.get("project") ?? "",
@@ -337,13 +390,9 @@ export function ActionsPage() {
         ? (priority as ActionFilters["priority"])
         : "",
       dateScope: [
-        "overdue",
-        "today",
-        "laterThisWeek",
+        ...Object.keys(personalPeriods),
         "thisWeek",
         "next14",
-        "noDeadline",
-        "waitingDecision",
       ].includes(dateScope)
         ? (dateScope as ActionFilters["dateScope"])
         : "",
@@ -403,9 +452,14 @@ export function ActionsPage() {
       ),
     [items, todayKey],
   )
+  const agenda = useMemo(
+    () =>
+      session ? upcomingActionMeetings(session.state, todayKey) : undefined,
+    [session, todayKey],
+  )
   const filtered = useMemo(
-    () => filterActionListItems(items, filters, todayKey),
-    [filters, items, todayKey],
+    () => filterActionListItems(items, filters, todayKey, agenda),
+    [filters, items, todayKey, agenda],
   )
   const currentActorId = session?.state.records.config[0]?.currentActorId
   const visible = useMemo(() => {
@@ -532,6 +586,7 @@ export function ActionsPage() {
     parameters.delete("pagina")
     const keys: Record<keyof ActionFilters, string> = {
       search: "zoeken",
+      meetingId: "overleg",
       ownerActorId: "eigenaar",
       projectId: "project",
       clusterId: "cluster",
@@ -565,6 +620,7 @@ export function ActionsPage() {
     parameters.delete("pagina")
     for (const key of [
       "zoeken",
+      "overleg",
       "eigenaar",
       "project",
       "cluster",
@@ -578,6 +634,18 @@ export function ActionsPage() {
   }
 
   const activeFilters = [
+    ...(filters.meetingId
+      ? [
+          {
+            id: "overleg",
+            label:
+              "Overleg · " +
+              (session.state.indices.meetingById.get(filters.meetingId as UUID)
+                ?.title ?? "Onbekend"),
+            onRemove: () => updateFilter("meetingId", ""),
+          },
+        ]
+      : []),
     ...(filters.search
       ? [
           {
@@ -903,6 +971,20 @@ export function ActionsPage() {
           </select>
         </label>
         <label>
+          <span>Overleg</span>
+          <select
+            value={filters.meetingId}
+            onChange={(e) => updateFilter("meetingId", e.target.value)}
+          >
+            <option value="">Alle acties</option>
+            {agenda?.selectableMeetings.map((m) => (
+              <option key={m.id} value={m.id}>
+                {formatLocalDate(m.date)} · {m.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           <span>Timing</span>
           <select
             value={filters.dateScope}
@@ -914,6 +996,8 @@ export function ActionsPage() {
             }
           >
             <option value="">Alle deadlines</option>
+            <option value="discussion">Te bespreken</option>
+            <option value="followUp">Opvolgen</option>
             <option value="overdue">Achterstallig</option>
             <option value="today">Vandaag</option>
             <option value="laterThisWeek">Later deze week</option>

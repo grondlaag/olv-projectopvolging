@@ -1,3 +1,4 @@
+import { upcomingActionMeetings } from "./meeting-query"
 import { budgetEnabled } from "../../config/features"
 import type {
   Meeting,
@@ -50,6 +51,7 @@ export interface DashboardModel {
   planningRiskProjects: readonly Project[]
   projectsWithoutEstimateRecord: readonly Project[]
   upcomingMeetings: readonly Meeting[]
+  agenda: ReturnType<typeof upcomingActionMeetings>
   recentMeetingDecisions: readonly Update[]
 }
 
@@ -74,7 +76,12 @@ export function buildDashboardModel(
         isActionOpen,
       )
     : []
-  const personal = personalLists(buildActionListItems(state, mine), today)
+  const agenda = upcomingActionMeetings(state, today)
+  const personal = personalLists(
+    buildActionListItems(state, mine),
+    today,
+    agenda.nextByAction,
+  )
   const actionLimit = addLocalDateDays(today, 14)
   const milestoneLimit = addDays(today, 30)
   const upcomingMilestones: PlanningEntry[] = [
@@ -196,15 +203,8 @@ export function buildDashboardModel(
       .sort((left, right) => left.code.localeCompare(right.code, "nl")),
     projectsWithoutEstimateRecord:
       budgetModel?.projectsWithoutEstimateRecord ?? [],
-    upcomingMeetings: state.records.meetings
-      .filter(
-        (meeting) =>
-          meeting.audit.active &&
-          meeting.status === "Concept" &&
-          meeting.date >= today,
-      )
-      .sort((left, right) => left.date.localeCompare(right.date))
-      .slice(0, 5),
+    agenda,
+    upcomingMeetings: agenda.meetings.slice(0, 5),
     recentMeetingDecisions: state.records.updates
       .filter(
         (update) =>

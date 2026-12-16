@@ -267,7 +267,7 @@ describe("Eigen velden en draagbare weergaven", () => {
     const text = JSON.stringify(envelope)
     const opened = await gateway.importText(text, "oud.json")
     expect(opened.hasBlockingIssues).toBe(false)
-    expect(opened.schemaVersion).toBe("1.3.0")
+    expect(opened.schemaVersion).toBe("1.4.0")
     expect(opened.state.records.projects).toEqual(envelope.records.projects)
     expect(envelope.schemaVersion).toBe("1.2.0")
   })

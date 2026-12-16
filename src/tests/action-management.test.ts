@@ -4,12 +4,15 @@ import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
+  changeAction,
   ActionManagementError,
   ActionManagementService,
   ProjectManagementService,
 } from "../application/services"
 import {
   buildActionListItems,
+  buildDashboardModel,
+  defaultActionFilters,
   buildProjectActionSummary,
   filterActionListItems,
   groupActionListItemsByOwner,
@@ -47,6 +50,46 @@ beforeEach(() => {
 })
 
 describe("actiebeheer en verantwoordelijkheden", () => {
+  it("volgt op zonder de deadline te wijzigen en registreert ook wissen", () => {
+    const today = "2026-12-16" as LocalDate
+    const deadline = "2026-12-20" as LocalDate
+    const { record, state } = service.createAction(
+      createPortfolioTestSession().state,
+      actionInput({ deadline }),
+      { now, createUuid },
+    )
+    const id = record.id
+    expect(() =>
+      changeAction(state, id, { followUpDate: "2026-02-31" as LocalDate }),
+    ).toThrow(/opvolgdatum/)
+    const next = changeAction(state, id, { followUpDate: today })
+    expect(changeAction(next, id, { followUpDate: today })).toBe(next)
+    const source = next.indices.actionById.get(id)!
+    expect(source.deadline).toBe(deadline)
+    expect(isActionOverdue(source, today)).toBe(false)
+    const all = buildActionListItems(next)
+    const filter = { ...defaultActionFilters, dateScope: "followUp" as const }
+    expect(filterActionListItems(all, filter, "2026-12-15")).toHaveLength(0)
+    expect(
+      filterActionListItems(all, filter, today).map((x) => x.action.id),
+    ).toEqual([id])
+    const mine = buildDashboardModel(next, today, testIds.actorOne).personal
+    expect(mine.followUp.map((x) => x.action.id)).toEqual([id])
+    expect(mine.today.map((x) => x.action.id)).not.toContain(id)
+    const updated = service.updateAction(
+      next,
+      id,
+      actionInput({ deadline, title: "Nieuwe tekst" }),
+    )
+    expect(updated.record.followUpDate).toBe(today)
+    const cleared = changeAction(updated.state, id, { followUpDate: "" })
+    expect(cleared.indices.actionById.get(id)?.followUpDate).toBeUndefined()
+    expect(cleared.indices.actionById.get(id)?.deadline).toBe(deadline)
+    expect(
+      cleared.indices.actionHistoryByAction.get(id)?.map((h) => h.field),
+    ).toEqual(["followUpDate", "followUpDate"])
+  })
+
   it.each([
     ["Project", testIds.projectOne],
     ["Topic", testIds.topicCritical],

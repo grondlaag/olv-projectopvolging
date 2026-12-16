@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom"
+import { FollowUpFields } from "../actions/follow-up-fields"
 import { useState, type FormEvent } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import type { MeetingDetailModel } from "../../application/queries"
@@ -244,9 +246,11 @@ export function QuickSubject({
 
 export function ActionSelection({
   model,
+  onSaved,
   frozen,
   onEdit,
 }: {
+  onSaved: (text: string) => void
   onEdit: (item: MeetingDetailModel["agenda"][number]) => void
   model: MeetingDetailModel
   frozen: boolean
@@ -315,6 +319,14 @@ export function ActionSelection({
           />
         </>
       )}
+      {!frozen && !open && selected.size > 0 && (
+        <Link
+          className="open-meeting-list"
+          to={"/actions?overleg=" + id + "&groep=eigenaar"}
+        >
+          Acties per eigenaar bewerken →
+        </Link>
+      )}
       {groups.map((g) => (
         <section key={g.ownerActorId}>
           <h3>{g.owner?.displayName ?? "Onbekende actor"}</h3>
@@ -349,10 +361,20 @@ export function ActionSelection({
                     <small>{model.actionAgenda.get(a.id)?.reason}</small>
                     <small>
                       {contextLabel} · {a.status}
-                      {a.deadline && " · " + formatLocalDate(a.deadline)}
+                      {a.deadline &&
+                        " · Deadline " + formatLocalDate(a.deadline)}
+                      {a.followUpDate && (
+                        <span className="follow-caption">
+                          {" "}
+                          · Opvolgen {formatLocalDate(a.followUpDate)}
+                        </span>
+                      )}
                     </small>
                   </span>
                 </label>
+                {!open && !frozen && (
+                  <FollowUpFields action={a} onSaved={onSaved} />
+                )}
                 {!open && !frozen && model.actionAgenda.has(a.id) && (
                   <button
                     type="button"

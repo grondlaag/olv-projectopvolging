@@ -175,6 +175,7 @@ const actionSchema = z
     description: z.string().optional(),
     ownerActorId: uuidSchema,
     deadline: localDateSchema.optional(),
+    followUpDate: localDateSchema.optional(),
     status: z.enum(actionStatuses),
     priority: z.enum(priorities),
     completedAt: localDateSchema.optional(),

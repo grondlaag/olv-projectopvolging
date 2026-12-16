@@ -854,3 +854,24 @@ details.workflow[open],
   width: 100%;
   margin-top: 0.5rem;
 }
+
+.meeting-open-actions li {
+  align-items: center;
+}
+.meeting-open-actions li > label {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+.meeting-action-progress {
+  min-width: 0;
+  max-width: 100%;
+}
+.meeting-open-actions .open-meeting-list {
+  font-size: 13px;
+  color: inherit;
+}
+@media (min-width: 851px) {
+  .meeting-open-actions li:has(.follow-fields) .follow-caption {
+    display: none;
+  }
+}

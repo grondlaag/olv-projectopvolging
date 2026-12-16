@@ -62,18 +62,24 @@ test("persoonlijke acties, bron, inline wijzigingen en historiek blijven gekoppe
       path: info.outputPath("register-" + width + ".png"),
     })
   }
+  const details = (n: string) => page.getByLabel("Details van Controle " + n)
+  await expect(page.getByLabel("Deadline van Controle 02")).toBeHidden()
+  await details("02").click()
   const date = page.getByLabel("Deadline van Controle 02")
   await date.fill("2027-02-02")
   await date.press("Enter")
   await expect(date).toHaveValue("2027-02-02")
   await page.getByLabel("Prioriteit van Controle 02").selectOption("Hoog")
+  await details("03").click()
   await page
     .getByLabel("Eigenaar van Controle 03")
     .selectOption({ label: "Collega" })
+  await details("04").click()
   await page.getByLabel("Status van Controle 04").selectOption("Afgerond")
   await expect(rows).toHaveCount(11)
   await page.getByPlaceholder("Zoek actie of project…").fill("Controle 0")
   for (const title of ["Controle 01", "Controle 02"]) {
+    await page.getByLabel("Details van " + title).click()
     const source = page.getByRole("link", { name: "Open bron van " + title })
     await source.click()
     await expect(page.locator(".entry-wrap.is-source")).toContainText(title)

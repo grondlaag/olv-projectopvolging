@@ -17,7 +17,7 @@ Deze review verandert geen productieschermen.
 | src/features/portfolio/portfolio-page.tsx | De platte en gegroepeerde weergave bouwen projectrijen apart op. Beide openen al een inspector via de URL-parameter record. | Gebruik één rijcomponent voor beide. Een klik op een celbediening mag niet tegelijk de rij openen. Bewaar filters en scrollpositie. |
 | src/app/preferences/workspace-preferences.ts | Andere tabellen kennen al compacte en ruime weergave. Portfolio bewaart benoemde weergaven in de gegevensset volgens ADR-021. | Gebruik lokale voorkeuren voor dichtheid en ingeklapte navigatie. Wijzig bij het in- of uitklappen geen projectgegevens. |
 | src/application/queries en src/application/services | Queries leveren de rijen. Services bewaken relaties en historiek. | Laat inline wijzigingen via dezelfde services lopen als het formulier. Bewaak ook bij toetsenbordbediening de selectie en valideer vóór opslaan. |
-| src/infrastructure/json en sessieherstel | De appversie is 1.2.0. Het bestandsformaat is 1.3.0. Oudere schema’s 1.0 tot en met 1.2 worden genormaliseerd. | Behoud beide versies afzonderlijk. Houd eigen velden, onbekende metadata en UUID’s intact. Een herstelpunt is geen bevestiging van een download. |
+| src/infrastructure/json en sessieherstel | De appversie is 1.2.0. Het bestandsformaat is 1.4.0. Oudere schema’s 1.0 tot en met 1.3 worden genormaliseerd. | Behoud beide versies afzonderlijk. Houd eigen velden, onbekende metadata en UUID’s intact. Een herstelpunt is geen bevestiging van een download. |
 
 ## Eerste gebruikstest voor het ontwerp
 

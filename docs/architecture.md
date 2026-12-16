@@ -384,7 +384,7 @@ Zie [ADR 026](decisions/ADR-026-compacte-werkruimte.md) voor de gedeelde kop, he
 
 ## Gedeelde actiebewerking · fase 5A
 
-Acties, het projectregister en Mijn werk gebruiken ActionField. Bij opslaan leest het veld de actuele sessie. De functie changeAction in de actiedienst accepteert een beperkte wijziging, behoudt de overige velden en de bron en slaat ongewijzigde waarden over. Een lege datum verwijdert de deadline. Validatie, historiek en afronddatum lopen via updateAction. Planning blijft een projectie.
+Acties, het projectregister en Mijn werk gebruiken ActionField. Bij opslaan leest het veld de actuele sessie. De functie changeAction in de actiedienst accepteert een beperkte wijziging, behoudt de overige velden en de bron en slaat ongewijzigde waarden over. Een lege datum verwijdert het gekozen datumveld. Validatie, historiek en afronddatum lopen via updateAction. Planning blijft een projectie.
 
 De hashroute voor Acties gebruikt scope=mine voor de persoonlijke lijst, groep=eigenaar, groep=project of groep=deadline voor groepering en pagina voor de positie. De parameter bron in het projectjournaal wijst naar de actie-ID. De terugkeer gebruikt de navigatiegeschiedenis en de laatste aangeklikte rij binnen dezelfde gegevensset en tab. De rijfocus wordt niet bewaard bij een volledige herlaadbeurt. Geen van deze navigatiegegevens vereist een wijziging aan het JSON-schema.
 
@@ -393,3 +393,18 @@ De hashroute voor Acties gebruikt scope=mine voor de persoonlijke lijst, groep=e
 Dashboard en register gebruiken de persoonlijke periodes uit `action-query.ts`. De parameter `timing` in de hashroute bewaart de selectie bij navigatie. De lokale datum wordt vernieuwd na middernacht en bij terugkeer naar de pagina. Later deze week loopt van morgen tot en met zondag. Wacht op beslissing is onafhankelijk van de deadline.
 
 Zie [ADR-027](decisions/ADR-027-actie-op-agenda.md) voor de relatie tussen actie, agendapunt en definitief verslag.
+
+## Van overleg naar Mijn werk
+
+`actionsForAgenda` gebruikt de indexen voor bronobjecten en bronoverleggen
+en bundelt de gevonden acties op ID. De agenda, de bespreking en
+`upcomingActionMeetings` gebruiken dezelfde selectie. Die laatste query
+bewaart de eerstvolgende vergadering per actie en de open actie-ID’s per
+conceptoverleg. De persoonlijke lijst filtert op de huidige eigenaar.
+`timing=discussion` en `timing=followUp` werken op beide schermen.
+Het register accepteert ook `overleg` met een overleg-ID. Zo blijft de
+groepsselectie van het register bruikbaar vanuit de agenda.
+
+De router laadt Mijn werk bij het openen van de werkruimte. De dagkeuze wordt
+opnieuw gelezen bij een andere lokale datum, actor of gegevensset.
+Zie [ADR 036](decisions/ADR-036-actieopvolging.md).

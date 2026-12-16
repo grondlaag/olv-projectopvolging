@@ -152,7 +152,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   const exported = resolve("test-results/custom-fields-portfolio.json")
   await (await downloadPromise).saveAs(exported)
   const envelope = JSON.parse(await readFile(exported, "utf8"))
-  expect(envelope.schemaVersion).toBe("1.3.0")
+  expect(envelope.schemaVersion).toBe("1.4.0")
   const settings = envelope.records.config[0].customization
   expect(settings.fields).toHaveLength(2)
   expect(envelope.records.topics[0].customFields[settings.fields[1].id]).toBe(

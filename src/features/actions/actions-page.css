@@ -102,7 +102,7 @@
 }
 .actions-table {
   width: 100%;
-  min-width: 970px;
+  min-width: 1130px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -137,7 +137,7 @@
 .actions-table tr.is-overdue td:first-child {
   box-shadow: inset 3px 0 #c23e2d;
 }
-.actions-table .is-overdue .daily-date {
+.actions-table .is-overdue .action-deadline .daily-date {
   color: #ad3024;
   font-weight: 600;
 }
@@ -216,8 +216,9 @@
   width: 36px;
 }
 .actions-table th:nth-child(2) {
-  width: 23%;
+  width: 21%;
 }
+.actions-table th[data-field="followUpDate"],
 .actions-table th[data-field="deadline"] {
   width: 148px;
 }
@@ -235,7 +236,44 @@
   height: 16px;
   accent-color: #725700;
 }
+.actions-table :is(.action-expand, .action-brief) {
+  display: none;
+}
 @media (max-width: 1050px) {
+  .actions-table .action-title .action-expand {
+    display: block;
+    flex: none;
+    white-space: nowrap;
+    width: auto;
+    padding: 6px;
+    color: var(--color-ink-muted);
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .actions-table
+    [data-details="false"]
+    td:not(.actions-table__selection, .action-title) {
+    display: none;
+  }
+  .actions-table [data-details="false"] .action-brief {
+    display: block;
+    color: var(--color-ink-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .actions-table [data-details="true"] .action-title strong {
+    display: block;
+  }
+  .actions-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--color-ink-muted);
+    display: block;
+  }
+  .actions-table .action-owner {
+    grid-column: 1/-1;
+  }
+
   .actions-table-wrap {
     overflow: visible;
     max-height: none;

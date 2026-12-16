@@ -1,3 +1,4 @@
+import { MeetingReportHierarchy } from "./meeting-report-hierarchy"
 import { useState, useMemo, type FormEvent } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
@@ -276,7 +277,7 @@ export function CalendarControls({
 }
 
 export function History({
-  items,
+  items: available,
   archive,
 }: {
   items: readonly MeetingListItem[]
@@ -288,16 +289,6 @@ export function History({
   const [error, warn] = useState("")
   const [busy, working] = useState(false)
   const today = todayAsLocalDate()
-  const available = items
-    .filter(
-      (x) =>
-        archive ||
-        x.reportCount ||
-        x.meeting.endedAt ||
-        x.meeting.date <= today ||
-        x.meeting.status === "Definitief",
-    )
-    .sort((a, b) => b.meeting.date.localeCompare(a.meeting.date))
   const m = (available.find((x) => x.meeting.id === picked) ?? available[0])
     ?.meeting
   const model = m
@@ -434,15 +425,7 @@ export function History({
         {warning}
         {error && <p role="alert">{error}</p>}
         {report ? (
-          model.selectedReportItems.map((item) => (
-            <section key={item.id}>
-              <small>
-                {item.contentType === "Hoofdstuk" ? "Groep" : item.contentType}
-              </small>
-              <h3>{item.titleSnapshot}</h3>
-              <p>{item.textSnapshot}</p>
-            </section>
-          ))
+          <MeetingReportHierarchy model={model} editable={false} />
         ) : (
           <>
             <h3>

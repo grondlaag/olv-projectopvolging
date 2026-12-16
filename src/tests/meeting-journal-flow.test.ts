@@ -439,6 +439,9 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
       meeting.date,
     )!
     const document = buildMeetingDocument(model, "report")
+    expect(
+      document.lines.filter((line) => line.text === "Deelnemers"),
+    ).toHaveLength(1)
     expect(document.plainText.match(/Nieuwe overlegactie/g)).toHaveLength(1)
     expect(document.html).toContain("<strong>Nieuwe overlegupdate</strong>")
     expect(document.plainText).not.toContain("Latere wijziging")

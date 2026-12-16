@@ -128,9 +128,12 @@ function reportLines(model: MeetingDetailModel) {
     }
     const previous = model.selectedReportItems[index - 1]
     if (!(
-      item.contentType === "Topic" &&
-      previous?.contentType === "Agendapunt" &&
-      previous.objectId === item.objectId
+      (item.section === "Deelnemers" &&
+        item.titleSnapshot === item.section &&
+        previous?.section !== item.section) ||
+      (item.contentType === "Topic" &&
+        previous?.contentType === "Agendapunt" &&
+        previous.objectId === item.objectId)
     ))
       lines.push({
         text: item.titleSnapshot,

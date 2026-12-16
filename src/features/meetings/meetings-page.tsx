@@ -92,6 +92,20 @@ export function MeetingsPage() {
       ),
     [filters, items, sort, today],
   )
+  const history = useMemo(
+    () =>
+      filtered
+        .filter(
+          (x) =>
+            archived ||
+            x.reportCount ||
+            x.meeting.endedAt ||
+            x.meeting.date <= today ||
+            x.meeting.status === "Definitief",
+        )
+        .sort((a, b) => b.meeting.date.localeCompare(a.meeting.date)),
+    [filtered, archived, today],
+  )
   const [picked, pick] = useState<string>()
   const selection = items.find((item) => item.meeting.id === picked)
   const openMeeting = (meeting: (typeof items)[number]["meeting"]) =>
@@ -211,7 +225,9 @@ export function MeetingsPage() {
   return (
     <div className="meetings-page workspace-page">
       <ModuleHeading className="meeting-line" title="Overleg">
-        <small>{filtered.length}</small>
+        <small>
+          {view === "Overleggen" ? filtered.length : history.length}
+        </small>
       </ModuleHeading>
       <div className="calendar-top">
         <div className="point-tabs" role="group" aria-label="Overlegweergave">
@@ -337,7 +353,7 @@ export function MeetingsPage() {
       </FilterPanel>
 
       {view === "Verslagen" || archived ? (
-        <History key={view} items={filtered} archive={archived} />
+        <History key={view} items={history} archive={archived} />
       ) : filtered.length ? (
         <div className="meeting-table-wrap">
           <table

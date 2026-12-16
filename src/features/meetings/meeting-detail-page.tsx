@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { ChoiceIcons, RemovePoint } from "./point-controls"
 import { inboxPoint } from "../../application/services/meeting-points"
 import { AgendaSuggestions, MeetingChecks } from "./agenda-tools"
@@ -108,7 +110,8 @@ interface AgendaPanelProps {
 }
 
 function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const session = useAppStore((state) => state.session)!
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
@@ -174,6 +177,7 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
         item?.id,
       )
       replaceDomainState(result.state)
+      draft.saved()
       onSaved(
         `${item ? "Agendapunt bijgewerkt" : "Agendapunt toegevoegd"} in de lokale sessie · back-up nodig`,
       )
@@ -202,11 +206,9 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
             {item ? "Agendapunt bewerken" : "Agendapunt toevoegen"}
           </h2>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
-      <form onSubmit={(event) => void submit(event)} noValidate>
+      <form {...draft.form} onSubmit={(event) => void submit(event)} noValidate>
         <label>
           <span>Titel</span>
           <input autoFocus {...register("title")} />
@@ -306,7 +308,7 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
           <Button type="submit" disabled={isSubmitting}>
             Agendapunt opslaan
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>
@@ -323,7 +325,8 @@ interface RevisionPanelProps {
 }
 
 function RevisionPanel({ meetingId, onClose, onSaved }: RevisionPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -337,6 +340,7 @@ function RevisionPanel({ meetingId, onClose, onSaved }: RevisionPanelProps) {
     try {
       const result = meetingService.createRevision(latest, meetingId, reason)
       replaceDomainState(result.state)
+      draft.saved()
       onSaved(
         `Verslagrevisie ${result.record.version} definitief opgeslagen · back-up nodig`,
       )
@@ -357,11 +361,9 @@ function RevisionPanel({ meetingId, onClose, onSaved }: RevisionPanelProps) {
           <span>Historische correctie</span>
           <h2 id="meeting-panel-title">Nieuwe verslagrevisie</h2>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
-      <form onSubmit={(event) => void submit(event)}>
+      <form {...draft.form} onSubmit={(event) => void submit(event)}>
         <p className="meeting-panel__warning">
           De vorige versie blijft intact. Gebruik dit alleen om het oude verslag
           te corrigeren, niet voor nieuwe overlegfeiten.
@@ -374,7 +376,7 @@ function RevisionPanel({ meetingId, onClose, onSaved }: RevisionPanelProps) {
           <Button type="submit" disabled={isSubmitting}>
             Revisie definitief opslaan
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>

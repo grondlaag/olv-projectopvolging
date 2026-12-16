@@ -168,7 +168,7 @@ test("opslaan, bestandsversies en directe topiclinks behouden context", async ({
     name: "Topiceigenschappen",
   })
   await expect(properties).toBeVisible()
-  await properties.getByRole("button", { name: "Sluiten", exact: true }).click()
+  await page.keyboard.press("Escape")
   await expect(properties).toHaveCount(0)
   await page.evaluate((hash) => {
     window.location.hash = hash

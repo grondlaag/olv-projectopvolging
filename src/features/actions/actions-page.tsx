@@ -1,3 +1,4 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { OptionalField } from "../custom-fields/native-fields"
 import {
   SelectionPanel,
@@ -734,7 +735,16 @@ export function ActionsPage() {
   ]
 
   function openAction(actionId: UUID) {
+    if (editingId === actionId) {
+      revealInspector(
+        document.querySelector(
+          ".app-shell__main .action-panel.record-inspector",
+        ),
+      )
+      return
+    }
     const next = new URLSearchParams(searchParameters)
+    next.delete("record")
     next.set("actie", actionId)
     setSearchParameters(next)
   }
@@ -1177,6 +1187,7 @@ export function ActionsPage() {
 
       {editingId || (newActionContext && newActionContextLabel) ? (
         <ActionPanel
+          key={editingId ?? "new"}
           {...(editingId ? { actionId: editingId } : {})}
           {...(newActionContext
             ? {

@@ -1,3 +1,4 @@
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { OptionalField } from "../custom-fields/native-fields"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
@@ -20,7 +21,7 @@ import {
 } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
 import { Button, SearchableSelect } from "../../design-system/components"
-import { useEscapeKey } from "../../design-system/patterns"
+import { useEscapeKey, useUnsavedFormGuard } from "../../design-system/patterns"
 import {
   actionStatuses,
   actorTypes,
@@ -305,9 +306,10 @@ function ActionEditor({
   const status = useWatch({ control, name: "status" })
   useEscapeKey(actorMode ? () => setActorMode(false) : onClose)
 
-  if (!session || (actionId && !action)) return null
   const customDirty =
     JSON.stringify(customValues) !== JSON.stringify(action?.customFields ?? {})
+  const { allowNextNavigation } = useUnsavedFormGuard(isDirty || customDirty)
+  if (!session || (actionId && !action)) return null
   const canUndo =
     !!action && undo?.after === session.state && !isDirty && !customDirty
   function restore() {
@@ -366,7 +368,10 @@ function ActionEditor({
       if (action) setUndo({ before: state, after: nextState })
       reset(actionValues(result.record), { keepDirtyValues: false })
       onSaved?.(result.record)
-      if (!action) onClose()
+      if (!action) {
+        allowNextNavigation()
+        onClose()
+      }
     } catch (error) {
       setCustomError(
         error instanceof Error ? error.message : "Opslaan mislukt.",
@@ -447,13 +452,10 @@ function ActionEditor({
                 </div>
               )}
             </div>
-            <Button
-              variant="tertiary"
+            <InspectorDismiss
               onClick={onClose}
               aria-label="Actiepaneel sluiten"
-            >
-              Sluiten
-            </Button>
+            />
           </header>
           <form
             className="action-panel__form"

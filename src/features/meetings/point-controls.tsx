@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useState, type FormEvent } from "react"
 import { createPortal } from "react-dom"
 import { useAppStore } from "../../app/state/app-store"
@@ -169,6 +171,7 @@ function PointEditor({
   link?: AgendaItem
   close: () => void
 }) {
+  const draft = useInspectorDraft(close)
   const state = useAppStore((s) => s.session!.state)
   const [mode, setMode] = useState("Topic")
   const [project, setProject] = useState("")
@@ -227,6 +230,7 @@ function PointEditor({
             after?.id,
           ),
         )
+      draft.saved()
       close()
     } catch (cause) {
       warn((cause as Error).message)
@@ -246,14 +250,9 @@ function PointEditor({
               (after ? "Na " + after.title : "Onderaan de agenda")}
           </small>
         </div>
-        <Button variant="tertiary" onClick={close}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
-      <form
-        onSubmit={save}
-        onChange={(e) => (e.currentTarget.dataset.draft = "true")}
-      >
+      <form {...draft.form} onSubmit={save}>
         {!link && (
           <>
             <div className="point-tabs">

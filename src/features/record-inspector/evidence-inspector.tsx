@@ -1,3 +1,4 @@
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useAppStore } from "../../app/state/app-store"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
@@ -28,9 +29,10 @@ export function EvidenceInspector({
   useEscapeKey(onClose)
   if (!evidence && !projectId) return null
   function saved(id: UUID) {
+    setEditing(false)
     const next = new URLSearchParams(parameters)
     next.set("record", `evidence:${id}`)
-    setParameters(next, { replace: true })
+    if (id !== evidenceId) setParameters(next, { replace: true })
   }
   if (!evidence && projectId)
     return (
@@ -42,9 +44,7 @@ export function EvidenceInspector({
       >
         <header className="project-inspector__header">
           <h2>Bestandsverwijzing toevoegen</h2>
-          <Button variant="tertiary" onClick={onClose}>
-            Sluiten
-          </Button>
+          <InspectorDismiss onClick={onClose} />
         </header>
         <EvidenceForm
           objectType="Project"
@@ -68,9 +68,7 @@ export function EvidenceInspector({
           <span>Bewijs en bestanden</span>
           <h2 id="evidence-inspector-title">{evidence.title}</h2>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={onClose} />
       </header>
       {editing ? (
         <EvidenceForm

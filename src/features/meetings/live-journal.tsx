@@ -44,7 +44,6 @@ export function LiveEntries({
   onMessage: (message: string) => void
 }) {
   const [expanded, setExpanded] = useState(false)
-  const [detail, setDetail] = useState<UUID>()
   const previous = useAppStore((s) =>
     meeting.sourceMeetingId
       ? s.session?.state.indices.meetingById.get(meeting.sourceMeetingId)
@@ -52,7 +51,6 @@ export function LiveEntries({
   )
   const compact = compactMeetingEntries(entries, meeting.id, previous)
   const hidden = entries.length - compact.length
-  const general = topic.id === project
   const frozen = meeting.status === "Definitief"
   return (
     <>
@@ -92,17 +90,9 @@ export function LiveEntries({
                 meetingId={meeting.id}
                 topicId={topic.id}
                 selected={
-                  general
-                    ? detail === entry.id
-                    : selection?.kind === "entry" &&
-                      selection.entryId === entry.id
+                  selection?.kind === "entry" && selection.entryId === entry.id
                 }
-                onSelect={
-                  general
-                    ? () =>
-                        setDetail(detail === entry.id ? undefined : entry.id)
-                    : onSelect
-                }
+                onSelect={onSelect}
                 onMutation={onMessage}
               />
             )}
@@ -114,17 +104,6 @@ export function LiveEntries({
                 {resolution.kind === "answer" ? "Beantwoord" : "Beslist"}
                 {resolution.actionId ? " · vervolgactie aangemaakt" : ""}
               </small>
-            )}
-            {general && detail === entry.id && (
-              <div className="general-detail">
-                {formatLocalDate(entry.date)} · {entry.createdBy?.displayName}{" "}
-                {entry.status}{" "}
-                {entry.type === "action" && (
-                  <RecordInspectorTrigger type="action" id={entry.id}>
-                    Actie bewerken
-                  </RecordInspectorTrigger>
-                )}
-              </div>
             )}
           </div>
         )
@@ -172,7 +151,7 @@ export function MeetingNavigator({
   }, [active, focus, agenda])
   const hasAgenda = agenda.length > 0
   const [dirty, setDirty] = useState<"draft" | "edit" | undefined>()
-  const { blocker } = useUnsavedFormGuard(!!dirty)
+  const { blocker } = useUnsavedFormGuard(!!dirty, dirty === "draft")
   const jump = (index: number) => {
     const item = agenda[index]
     if (!item) return
@@ -249,7 +228,7 @@ export function MeetingNavigator({
   if (!agenda.length) return null
   return (
     <>
-      <UnsavedFormDialog blocker={blocker} journalDraft={dirty === "draft"} />
+      <UnsavedFormDialog blocker={blocker} />
       <div className="live-navigation" ref={nav}>
         <button
           type="button"

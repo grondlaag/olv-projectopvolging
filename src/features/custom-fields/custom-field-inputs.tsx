@@ -1,4 +1,5 @@
 import { FieldGroup } from "./field-group"
+import { useUnsavedFormGuard } from "../../design-system/patterns/use-unsaved-form-guard"
 import { useState } from "react"
 import type {
   CustomFieldDefinition,
@@ -137,6 +138,8 @@ export function CustomFieldRecordEditor({
   const [values, setValues] = useState<CustomFieldValues>(
     record?.customFields ?? {},
   )
+  const [changed, change] = useState(false)
+  useUnsavedFormGuard(changed)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const fields = fieldsFor(state.records, entity)
@@ -149,6 +152,7 @@ export function CustomFieldRecordEditor({
     >
       <form
         className="custom-fields"
+        data-dirty={changed}
         onSubmit={(e) => {
           e.preventDefault()
           try {
@@ -159,6 +163,7 @@ export function CustomFieldRecordEditor({
                 saveCustomValues(current, entity, recordId, values),
               )
             setError("")
+            change(false)
             setMessage(
               "Eigen velden opgeslagen in de sessie. Download het bestand om ze mee te nemen.",
             )
@@ -172,6 +177,7 @@ export function CustomFieldRecordEditor({
           fields={fields}
           values={values}
           onChange={(next) => {
+            change(true)
             setValues(next)
             setMessage("")
           }}

@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useMemo, useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import {
@@ -34,7 +36,8 @@ export function AgendaSchedulePanel({
   onClose,
   onSaved,
 }: AgendaSchedulePanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const session = useAppStore((state) => state.session)!
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const [meetingId, setMeetingId] = useState("")
@@ -73,6 +76,7 @@ export function AgendaSchedulePanel({
         replaceDomainState(
           meetingService.queueNext(latest, meetingId.slice(5) as UUID, input),
         )
+        draft.saved()
         onSaved("Klaargezet voor het volgende overleg")
         return
       }
@@ -93,6 +97,7 @@ export function AgendaSchedulePanel({
       replaceDomainState(
         meetingService.saveAgendaItem(latest, meetingId as UUID, input).state,
       )
+      draft.saved()
       onSaved(
         objectType === "Action"
           ? "Actie op de agenda van " +
@@ -121,16 +126,13 @@ export function AgendaSchedulePanel({
           <span>In context plannen</span>
           <h2 id="agenda-schedule-title">Bespreken op overleg</h2>
         </div>
-        <Button
-          variant="tertiary"
-          onClick={onClose}
+        <InspectorDismiss
+          onClick={draft.close}
           aria-label="Overlegpaneel sluiten"
-        >
-          Sluiten
-        </Button>
+        />
       </header>
 
-      <form onSubmit={submit} noValidate>
+      <form {...draft.form} onSubmit={submit} noValidate>
         <div className="meeting-panel__fixed">
           <span>{objectType === "Action" ? "Actie" : objectType}</span>
           <strong>{sourceLabel}</strong>
@@ -236,7 +238,7 @@ export function AgendaSchedulePanel({
         ) : null}
 
         <footer>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
           {canSchedule ? (

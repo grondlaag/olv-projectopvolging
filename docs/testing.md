@@ -384,11 +384,14 @@ Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven 
 
 ## Eigenschappenpaneel
 
-- Controleer met een leeg en een geopend bestand of de knop rechtsboven alleen in de werkruimte verschijnt. Zet het paneel vast en wissel tussen Mijn werk, Portfolio, Acties, Planning, Overleg en Instellingen. Controleer Nieuw, zoeken en Escape.
+- Controleer met een leeg en een geopend bestand of de rechterstrook alleen in de werkruimte verschijnt en de knop op telefoonbreedte in de navigatie staat. Zet het paneel vast en wissel tussen Mijn werk, Portfolio, Acties, Planning, Overleg en Instellingen. Controleer Nieuw, zoeken en Escape.
 - Controleer op desktop ook met de scheiding versleept, op 960 px en op telefoonbreedte. De pagina mag niet horizontaal verschuiven. Tabellen en tijdslijnen mogen binnen hun eigen vak scrollen.
 - Klap een gedeeltelijk ingevuld formulier in en open het opnieuw. Open een actor vanuit het project en keer terug. Controleer de invoer en dat alleen het voorste formulier tabfocus krijgt.
 - Open een overleg via de datum, vervolg via de titel en voeg een agendapunt toe. Controleer dat de agenda haar plaats behoudt. Bewerk een bestaande actie met Tab en draai de wijziging terug.
-- De geautomatiseerde controles staan onder meer in `e2e/inspector-dock.spec.ts` en `e2e/meeting-cycle.spec.ts`.
+- Selecteer in een lang journaal de onderste bijdrage, klap in en selecteer dezelfde rij. Kies een andere rij met de spatiebalk. Controleer de inhoud en de vaste positie van het paneel. Vul een vraag in en probeer naar T-000 te gaan. Controleer zowel verder bewerken als verwerpen.
+- Vul een bestandsverwijzing met lange notities in bij een paneel van 310 px en op schermen van 390 en 320 px. Controleer de vijf afzonderlijke veldrijen. Open de correctie en vergelijk datum en tekst.
+- Wissel in de projectplanning van een onbewaard timingitem naar een fase. Annuleer en controleer de titel. Sla daarna op en controleer de volgende selectie.
+- De geautomatiseerde controles staan onder meer in `e2e/inspector-dock.spec.ts`, `e2e/phase6-planning.spec.ts`, `e2e/meeting-cycle.spec.ts` en `src/tests/meeting-workspace.test.tsx`.
 
 ## Reeksen, losse punten en historiek
 

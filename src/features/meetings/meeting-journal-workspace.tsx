@@ -1,4 +1,6 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { PointControl, ConnectPoint, AddPoint } from "./point-controls"
+import { ActionPanel } from "../actions/action-panel"
 import { FollowUpFields } from "../actions/follow-up-fields"
 import { Link } from "react-router-dom"
 import { QuickSubject, ActionFollow } from "./workflow"
@@ -73,9 +75,40 @@ export function MeetingProcessingWorkspace({
     type: "Project" | "Cluster"
     id: UUID
   }>()
-  const selectedWorkspace = journal.blocks.find((block) =>
-    block.topics.some((topic) => topic.topic.id === selection?.topicId),
-  )?.workspace
+  const selectedBlock = journal.blocks.find(
+    (block) =>
+      block.topics.some((topic) => topic.topic.id === selection?.topicId) ||
+      (selection?.kind === "entry" &&
+        block.context.project?.id === selection.topicId &&
+        block.projectEntries.some((entry) => entry.id === selection.entryId)),
+  )
+  const selectedWorkspace = selectedBlock?.workspace
+  const generalAction =
+    selection?.kind === "entry" &&
+    selectedBlock?.projectEntries.find(
+      (entry) => entry.type === "action" && entry.id === selection.entryId,
+    )
+  function selectRow(next?: JournalSelection) {
+    const panel = document.querySelector<HTMLElement>(
+      ".meeting-continuous-workspace :is(.journal-properties,.action-panel).record-inspector",
+    )
+    if (
+      next &&
+      selection?.topicId === next.topicId &&
+      selection.kind === next.kind &&
+      (selection.kind === "topic" ||
+        (next.kind === "entry" && selection.entryId === next.entryId))
+    ) {
+      revealInspector(panel)
+      return
+    }
+    if (
+      panel?.querySelector('[data-dirty="true"]') &&
+      !window.confirm("Niet-bewaarde invoer in het paneel verwerpen?")
+    )
+      return
+    setSelection(next)
+  }
   function mutate(action: () => { state: typeof state }) {
     try {
       useAppStore.getState().replaceDomainState(action().state)
@@ -194,7 +227,7 @@ export function MeetingProcessingWorkspace({
                       aria-label={`${topicDisplayId(context.topic)} ${context.topic.title}`}
                       disabled={frozen}
                       onClick={() =>
-                        setSelection({
+                        selectRow({
                           kind: "topic",
                           topicId: context.topic!.id,
                         })
@@ -257,7 +290,7 @@ export function MeetingProcessingWorkspace({
                     entries={projectEntries}
                     files={files.get(context.project.id) ?? []}
                     selection={selection}
-                    onSelect={setSelection}
+                    onSelect={selectRow}
                     onMessage={onMessage}
                   />
                 </section>
@@ -278,7 +311,7 @@ export function MeetingProcessingWorkspace({
                         className="journal-topic__header"
                         disabled={frozen}
                         onClick={() =>
-                          setSelection({
+                          selectRow({
                             kind: "topic",
                             topicId: topic.topic.id,
                           })
@@ -312,7 +345,7 @@ export function MeetingProcessingWorkspace({
                     entries={topic.entries}
                     files={files.get(topic.topic.id) ?? []}
                     selection={selection}
-                    onSelect={setSelection}
+                    onSelect={selectRow}
                     onMessage={onMessage}
                   />
                 </section>
@@ -463,16 +496,27 @@ export function MeetingProcessingWorkspace({
           <Button onClick={onBuildReport}>Conceptverslag opbouwen</Button>
         </div>
       )}
-      {selection && selectedWorkspace && !frozen && (
-        <JournalPropertiesPanel
-          key={`${selection.kind}:${selection.kind === "entry" ? selection.entryId : selection.topicId}`}
-          selection={selection}
-          workspace={selectedWorkspace}
-          meetingId={model.meeting.id}
-          floating
-          onClose={() => setSelection(undefined)}
-          onStatus={onMessage}
+      {generalAction && !frozen ? (
+        <ActionPanel
+          key={generalAction.id}
+          actionId={generalAction.id}
+          contextLabel="T-000 · Algemeen"
+          onClose={() => selectRow(undefined)}
         />
+      ) : (
+        selection &&
+        selectedWorkspace &&
+        !frozen && (
+          <JournalPropertiesPanel
+            key={`${selection.kind}:${selection.kind === "entry" ? selection.entryId : selection.topicId}`}
+            selection={selection}
+            workspace={selectedWorkspace}
+            meetingId={model.meeting.id}
+            floating
+            onClose={() => selectRow(undefined)}
+            onStatus={onMessage}
+          />
+        )
       )}
       {newTopicParent && (
         <NewTopicPanel

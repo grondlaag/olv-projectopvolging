@@ -1,3 +1,4 @@
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { lazy, Suspense, useState } from "react"
 import { Link } from "react-router-dom"
@@ -64,9 +65,7 @@ export function ActorInspector({
           <span>Actor · {actor.active ? "Actief" : "Inactief"}</span>
           <h2 id="actor-inspector-title">{actor.displayName}</h2>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={onClose} />
       </header>
       <div className="project-inspector__form">
         {editing ? (

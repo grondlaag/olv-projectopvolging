@@ -182,6 +182,7 @@ export function JournalEntryRow({
     <article
       id={`journal-entry-${entry.id}`}
       role="button"
+      aria-pressed={selected}
       aria-label={entry.content}
       className={`journal-entry journal-entry--${entry.type}${selected ? " is-selected" : ""}${entry.status === "Afgerond" || entry.completed ? " is-completed" : ""}`}
       tabIndex={0}
@@ -195,8 +196,13 @@ export function JournalEntryRow({
         select()
       }}
       onKeyDown={(event) => {
-        if (event.key === "Enter" && event.target === event.currentTarget)
+        if (
+          (event.key === "Enter" || event.key === " ") &&
+          event.target === event.currentTarget
+        ) {
+          event.preventDefault()
           select()
+        }
       }}
     >
       <time

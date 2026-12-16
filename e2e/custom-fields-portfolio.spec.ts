@@ -90,7 +90,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .getByRole("button", { name: "Eigen velden opslaan", exact: true })
     .click()
   await expect(properties.getByText("TOP-009", { exact: true })).toBeVisible()
-  await properties.getByRole("button", { name: "Sluiten", exact: true }).click()
+  await page.keyboard.press("Escape")
 
   await page
     .getByRole("navigation", { name: "Hoofdnavigatie" })

@@ -58,6 +58,20 @@ test("fase-6-hoofdflow beheert planning, Gantt en JSON-roundtrip lokaal", async 
     name: "Timingitem toevoegen",
   })
   await propertiesPanel.getByLabel("Titel").fill("E2E planningsmoment")
+  await page.getByLabel("Eigenschappen inklappen").click()
+  await page.getByRole("button", { name: "+ Timingitem" }).click()
+  await expect(propertiesPanel.getByLabel("Titel")).toHaveValue(
+    "E2E planningsmoment",
+  )
+  const warning = page.waitForEvent("dialog").then(async (dialog) => {
+    await dialog.dismiss()
+    return dialog.message()
+  })
+  await page.getByRole("button", { name: "+ Fase" }).click()
+  expect(await warning).toContain("verwerpen")
+  await expect(propertiesPanel.getByLabel("Titel")).toHaveValue(
+    "E2E planningsmoment",
+  )
   await propertiesPanel.getByLabel("Startdatum").fill("2026-10-01")
   await propertiesPanel.getByLabel("Einddatum").fill("2026-10-20")
   await propertiesPanel.getByRole("button", { name: "Opslaan" }).click()

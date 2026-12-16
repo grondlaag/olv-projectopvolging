@@ -1,6 +1,6 @@
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import type { PlanningRow } from "../../application/queries"
 import { useAppStore } from "../../app/state/app-store"
-import { Button } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
 import { formatLocalDate } from "../../utils"
 
@@ -34,9 +34,7 @@ export function PlanningSelectionPanel({
           <h2 id="planning-selection-title">{row.title}</h2>
           <p>{row.subtitle}</p>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={onClose} />
       </header>
       <div className="planning-selection">
         <dl>

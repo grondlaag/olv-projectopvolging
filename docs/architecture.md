@@ -408,3 +408,9 @@ groepsselectie van het register bruikbaar vanuit de agenda.
 De router laadt Mijn werk bij het openen van de werkruimte. De dagkeuze wordt
 opnieuw gelezen bij een andere lokale datum, actor of gegevensset.
 Zie [ADR 036](decisions/ADR-036-actieopvolging.md).
+
+## Eigenschappen en navigatie
+
+De werkruimte beheert de selectie. De applicatieshell beheert de zichtbaarheid
+en de beschikbare ruimte. Formulieren melden niet-bewaarde invoer bij één
+navigatiecontrole. Zie [ADR 038](decisions/ADR-038-eigenschappen.md).

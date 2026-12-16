@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { MeetingReportHierarchy } from "./meeting-report-hierarchy"
 import { useState, useMemo, type FormEvent } from "react"
 import { useNavigate, Link } from "react-router-dom"
@@ -46,6 +48,7 @@ function useCalendar() {
 export function AdHoc({ close }: { close: () => void }) {
   const { commit, warning } = useCalendar()
   const navigate = useNavigate()
+  const draft = useInspectorDraft(close)
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const title = String(
@@ -65,8 +68,10 @@ export function AdHoc({ close }: { close: () => void }) {
         id = r.record.id
         return r.state
       })
-    )
+    ) {
+      draft.saved()
       navigate("/meetings/" + id)
+    }
   }
   return (
     <aside
@@ -76,11 +81,9 @@ export function AdHoc({ close }: { close: () => void }) {
     >
       <header>
         <h2>Ad-hocoverleg</h2>
-        <Button variant="tertiary" onClick={close}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
-      <form onSubmit={save}>
+      <form {...draft.form} onSubmit={save}>
         <label>
           Titel
           <input

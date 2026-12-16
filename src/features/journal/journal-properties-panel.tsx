@@ -1,3 +1,4 @@
+import { useUnsavedFormGuard } from "../../design-system/patterns"
 import { OptionalField } from "../custom-fields/native-fields"
 import { FieldGroup } from "../custom-fields/field-group"
 import { ActionField, actionFieldLabels } from "../actions/action-field"
@@ -51,7 +52,7 @@ export function JournalPropertiesPanel({
 }: {
   selection: JournalSelection
   workspace: Pick<ProjectJournalWorkspace, "activeTopics" | "closedTopics"> &
-    Partial<Pick<ProjectJournalWorkspace, "project">>
+    Partial<Pick<ProjectJournalWorkspace, "project" | "projectEntries">>
   onClose: () => void
   onStatus: (message: string, error?: boolean) => void
   floating?: boolean
@@ -75,21 +76,25 @@ export function JournalPropertiesPanel({
   ].find((item) => item.topic.id === selection.topicId)
   const entry =
     selection.kind === "entry"
-      ? topicModel?.entries.find((item) => item.id === selection.entryId)
+      ? (
+          topicModel?.entries ??
+          (selection.topicId === workspace.project?.id
+            ? workspace.projectEntries
+            : undefined)
+        )?.find((item) => item.id === selection.entryId)
       : undefined
   const request = entry
     ? topicModel?.decisionRequests.find((item) => item.evidence.id === entry.id)
     : undefined
   const [convert, setConvert] = useState(false)
-  const [topicTitle, setTopicTitle] = useState(topicModel?.topic.title ?? "")
-  const [entryContent, setEntryContent] = useState(entry?.content ?? "")
+  const [titleDraft, setTopicTitle] = useState<string>()
+  const [contentDraft, setEntryContent] = useState<string>()
+  const topicTitle = titleDraft ?? topicModel?.topic.title ?? ""
+  const entryContent = contentDraft ?? entry?.content ?? ""
   const [question, setQuestion] = useState("")
   const [decisionText, setDecisionText] = useState("")
   const [requestedActorId, setRequestedActorId] = useState("")
-  const [targetTopicId, setTargetTopicId] = useState(
-    workspace.activeTopics.find((item) => item.topic.id !== selection.topicId)
-      ?.topic.id ?? "",
-  )
+  const [targetTopicId, setTargetTopicId] = useState(selection.topicId)
   const [meetingId, setMeetingId] = useState("")
   const [timingStartDate, setTimingStartDate] = useState(
     topicModel?.planning?.startDate ?? "",
@@ -119,7 +124,18 @@ export function JournalPropertiesPanel({
     [state, workspace.project],
   )
 
-  if (!topicModel) return null
+  const dirty = Boolean(
+    question.trim() ||
+    (request?.status === "pending" && decisionText.trim()) ||
+    (entry
+      ? entryContent !== entry.content
+      : topicModel &&
+        (topicTitle !== topicModel.topic.title ||
+          timingStartDate !== (topicModel.planning?.startDate ?? "") ||
+          timingEndDate !== (topicModel.planning?.plannedEndDate ?? ""))),
+  )
+  useUnsavedFormGuard(dirty)
+  if (selection.kind === "entry" && !entry) return null
 
   const run = (
     operation: () => ReturnType<ProjectJournalService["editEntry"]>,
@@ -140,32 +156,12 @@ export function JournalPropertiesPanel({
         result.message === "Geen wijzigingen" ? "Opgeslagen" : result.message,
       )
       if (close) onClose()
+      return true
     } catch (error) {
       onStatus(error instanceof Error ? error.message : "Opslaan mislukt", true)
+      return false
     }
   }
-
-  const saveTopic = (
-    overrides: Partial<{
-      title: string
-      status: TopicStatus
-      ownerActorId: UUID
-      priority: Priority
-    }> = {},
-  ) =>
-    run(() =>
-      journalService.editTopic(state, topicModel.topic.id, {
-        title: overrides.title ?? topicTitle,
-        status: overrides.status ?? topicModel.topic.status,
-        ...(overrides.ownerActorId || topicModel.topic.ownerActorId
-          ? {
-              ownerActorId:
-                overrides.ownerActorId ?? topicModel.topic.ownerActorId,
-            }
-          : {}),
-        priority: overrides.priority ?? topicModel.topic.priority,
-      }),
-    )
 
   const saveEntry = (
     overrides: Partial<{
@@ -178,33 +174,113 @@ export function JournalPropertiesPanel({
     }> = {},
   ) => {
     if (!entry) return
-    run(() =>
-      journalService.editEntry(state, entry.id, {
-        content: overrides.content ?? entryContent,
-        ...((overrides.status ?? entry.status)
-          ? { status: overrides.status ?? entry.status }
-          : {}),
-        ...((overrides.ownerActorId ?? entry.owner?.id)
-          ? { ownerActorId: overrides.ownerActorId ?? entry.owner!.id }
-          : {}),
-        ...((overrides.dueDate ?? entry.dueDate)
-          ? { dueDate: overrides.dueDate ?? entry.dueDate }
-          : {}),
-        ...((overrides.priority ?? entry.priority)
-          ? { priority: overrides.priority ?? entry.priority }
-          : {}),
-        ...(request
-          ? {
-              requestedFromIds: overrides.ownerActorId
-                ? [overrides.ownerActorId]
-                : request.requestedFrom.map((actor) => actor.id),
-            }
-          : {}),
-        ...(overrides.decisionRequestStatus
-          ? { decisionRequestStatus: overrides.decisionRequestStatus }
-          : {}),
-      }),
+    if (
+      Object.keys(overrides).length === 1 &&
+      overrides.content === entry.content
     )
+      return
+    if (
+      run(() =>
+        journalService.editEntry(state, entry.id, {
+          content: overrides.content ?? entryContent,
+          ...((overrides.status ?? entry.status)
+            ? { status: overrides.status ?? entry.status }
+            : {}),
+          ...((overrides.ownerActorId ?? entry.owner?.id)
+            ? { ownerActorId: overrides.ownerActorId ?? entry.owner!.id }
+            : {}),
+          ...((overrides.dueDate ?? entry.dueDate)
+            ? { dueDate: overrides.dueDate ?? entry.dueDate }
+            : {}),
+          ...((overrides.priority ?? entry.priority)
+            ? { priority: overrides.priority ?? entry.priority }
+            : {}),
+          ...(request
+            ? {
+                requestedFromIds: overrides.ownerActorId
+                  ? [overrides.ownerActorId]
+                  : request.requestedFrom.map((actor) => actor.id),
+              }
+            : {}),
+          ...(overrides.decisionRequestStatus
+            ? { decisionRequestStatus: overrides.decisionRequestStatus }
+            : {}),
+        }),
+      )
+    )
+      setEntryContent(undefined)
+  }
+
+  const content = entry && (
+    <label className="properties-form__content">
+      {entry.type === "decision_request" ? "Vraag" : "Inhoud"}
+      <textarea
+        rows={Math.min(10, Math.max(4, entryContent.split("\n").length + 1))}
+        value={entryContent}
+        onChange={(event) => setEntryContent(event.target.value)}
+        onBlur={() => saveEntry({ content: entryContent })}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault()
+            saveEntry({ content: entryContent })
+          }
+          if (event.key === "Escape") {
+            event.preventDefault()
+            event.stopPropagation()
+            setEntryContent(undefined)
+          }
+        }}
+      />
+    </label>
+  )
+  // Project-level contributions (T-000) have no topic or topic planning.
+  if (!topicModel) {
+    if (!entry) return null
+    return (
+      <SidePanel
+        compact={floating}
+        title="Algemeen"
+        ariaLabel="Entry-eigenschappen"
+        className="journal-properties journal-properties--floating record-inspector"
+        summary={`T-000 · ${journalTypeLabels[entry.type]} · ${formatLocalDate(entry.date)}`}
+        onOpenChange={(open) => {
+          if (!open) onClose()
+        }}
+      >
+        <div className="properties-form" data-dirty={dirty}>
+          <FieldGroup scope="entry" title="Kernvelden">
+            {content}
+            {entry.createdBy && <p>Door {entry.createdBy.displayName}</p>}
+          </FieldGroup>
+        </div>
+      </SidePanel>
+    )
+  }
+
+  const saveTopic = (
+    overrides: Partial<{
+      title: string
+      status: TopicStatus
+      ownerActorId: UUID
+      priority: Priority
+    }> = {},
+  ) => {
+    if (
+      run(() =>
+        journalService.editTopic(state, topicModel.topic.id, {
+          title: overrides.title ?? topicTitle,
+          status: overrides.status ?? topicModel.topic.status,
+          ...(overrides.ownerActorId || topicModel.topic.ownerActorId
+            ? {
+                ownerActorId:
+                  overrides.ownerActorId ?? topicModel.topic.ownerActorId,
+              }
+            : {}),
+          priority: overrides.priority ?? topicModel.topic.priority,
+        }),
+      )
+    )
+      setTopicTitle(undefined)
   }
 
   const saveTiming = () => {
@@ -256,6 +332,7 @@ export function JournalPropertiesPanel({
 
   return (
     <SidePanel
+      compact={floating}
       open
       className={`journal-properties${floating ? " journal-properties--floating record-inspector" : ""}`}
       ariaLabel={entry ? "Entry-eigenschappen" : "Topiceigenschappen"}
@@ -266,7 +343,7 @@ export function JournalPropertiesPanel({
       }
       summary={
         entry
-          ? `${formatLocalDate(entry.date)} · ID: ${entry.id.slice(0, 8)}`
+          ? `${journalTypeLabels[entry.type]} · ${formatLocalDate(entry.date)} · ${topicDisplayId(topicModel.topic)}`
           : `${topicDisplayId(topicModel.topic)} · ${topicModel.topic.title}`
       }
       onOpenChange={(open) => {
@@ -274,38 +351,27 @@ export function JournalPropertiesPanel({
       }}
       closeLabel="Sluiten"
     >
-      <div className="properties-form">
+      <div className="properties-form" data-dirty={dirty}>
         <FieldGroup scope={entry ? "entry" : "topic"} title="Kernvelden">
           {entry ? (
-            <label className="properties-form__content">
-              {entry.type === "decision_request" ? "Vraag" : "Inhoud"}
-              <textarea
-                rows={Math.max(5, entryContent.split("\n").length + 1)}
-                value={entryContent}
-                onChange={(event) => setEntryContent(event.target.value)}
-                onBlur={() => saveEntry({ content: entryContent })}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    (event.metaKey || event.ctrlKey)
-                  ) {
-                    event.preventDefault()
-                    saveEntry({ content: entryContent })
-                  }
-                  if (event.key === "Escape") {
-                    setEntryContent(entry.content)
-                    event.currentTarget.blur()
-                  }
-                }}
-              />
-            </label>
+            content
           ) : (
             <label>
               Titel
               <input
                 value={topicTitle}
                 onChange={(event) => setTopicTitle(event.target.value)}
-                onBlur={() => saveTopic({ title: topicTitle })}
+                onBlur={() => {
+                  if (topicTitle !== topicModel.topic.title)
+                    saveTopic({ title: topicTitle })
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setTopicTitle(undefined)
+                  }
+                }}
               />
             </label>
           )}
@@ -712,17 +778,19 @@ export function JournalPropertiesPanel({
             className="properties-section"
             onSubmit={(event: FormEvent) => {
               event.preventDefault()
-              run(() =>
-                journalService.addDecisionRequest(
-                  state,
-                  workspace.project?.id,
-                  "Topic",
-                  topicModel.topic.id,
-                  question,
-                  requestedActorId ? [requestedActorId as UUID] : [],
-                ),
+              if (
+                run(() =>
+                  journalService.addDecisionRequest(
+                    state,
+                    workspace.project?.id,
+                    "Topic",
+                    topicModel.topic.id,
+                    question,
+                    requestedActorId ? [requestedActorId as UUID] : [],
+                  ),
+                )
               )
-              setQuestion("")
+                setQuestion("")
             }}
           >
             <h3>Beslissing nodig</h3>

@@ -17,7 +17,7 @@ import { recordRecentWorkspaceLink } from "../../app/preferences/workspace-prefe
 import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
 import { DataFilePanel } from "../../features/workbook/workbook-import-panel"
 import { RecordInspectorController } from "../../features/record-inspector/record-inspector-controller"
-import { useDialogFocusManagement } from "../patterns"
+import { FormGuardProvider, useDialogFocusManagement } from "../patterns"
 import { Button } from "./button"
 import { AppHeader } from "./app-header"
 import { MainNavigation } from "./main-navigation"
@@ -135,148 +135,156 @@ export function AppShell() {
   }
 
   return (
-    <div className="app-shell">
-      {session ? (
-        <>
-          <button className="skip-link" type="button" onClick={skipToContent}>
-            Ga naar inhoud
-          </button>
-          <AppHeader onSlot={setSlot} onDockSlot={setToggleSlot} />
-          {persistenceError && (
-            <p className="session-recovery" role="alert">
-              {persistenceError}
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  useAppStore.setState({ session: { ...session } })
-                }
-              >
-                Opnieuw proberen
-              </Button>
-            </p>
-          )}
-          <div className="app-shell__body">
-            <MainNavigation />
-            <main className="app-shell__main" id="main-content" tabIndex={-1}>
-              <WorkspaceSlot value={slot}>
-                <Suspense fallback={<LoadingState label="Werkruimte laden…" />}>
-                  <Outlet />
-                </Suspense>
-              </WorkspaceSlot>
-            </main>
-          </div>
-          <RecordInspectorController />
-          <InspectorDock
-            slot={toggleSlot}
-            key={session.state.records.config[0]?.dataSetId}
-          />
-        </>
-      ) : (
-        <main className="start-screen" id="main-content" tabIndex={-1}>
-          <div className="start-screen__panel">
+    <FormGuardProvider>
+      <div className="app-shell">
+        {session ? (
+          <>
+            <button className="skip-link" type="button" onClick={skipToContent}>
+              Ga naar inhoud
+            </button>
+            <AppHeader onSlot={setSlot} />
             {persistenceError && (
-              <div role="alert">
-                <p>
-                  {persistenceError} Bewaar de ruwe herstelkopie vóór je
-                  verdergaat.
-                </p>
+              <p className="session-recovery" role="alert">
+                {persistenceError}
                 <Button
                   variant="secondary"
                   onClick={() =>
-                    void downloadRecoveryCopy().catch(() =>
-                      useAppStore.setState({
-                        persistenceError:
-                          "De herstelkopie is niet toegankelijk.",
-                      }),
-                    )
+                    useAppStore.setState({ session: { ...session } })
                   }
                 >
-                  Herstelkopie downloaden
+                  Opnieuw proberen
                 </Button>
-              </div>
+              </p>
             )}
-            {preview && recoveryCandidate ? (
-              <div className="start-screen__recovery">
-                <h1>Sessie herstellen</h1>
-                {copies.length > 1 ? (
-                  <select
-                    aria-label="Lokaal bestand"
-                    disabled={busy}
-                    value={selected}
-                    onChange={(e) => void recover("select", e.target.value)}
+            <div className="app-shell__body">
+              <MainNavigation onDockSlot={setToggleSlot} />
+              <main className="app-shell__main" id="main-content" tabIndex={-1}>
+                <WorkspaceSlot value={slot}>
+                  <Suspense
+                    fallback={<LoadingState label="Werkruimte laden…" />}
                   >
-                    {copies.map((copy) => (
-                      <option key={copy.id} value={copy.id}>
-                        {copy.label} · {copy.fileName} ·{" "}
-                        {new Date(copy.savedAt).toLocaleString("nl-BE")}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <strong>{recoveryCandidate.fileName}</strong>
-                )}
-                <p>
-                  Lokaal bewaard ·{" "}
-                  {new Date(recoveryCandidate.savedAt).toLocaleString("nl-BE")}
-                </p>
-                {recoveryActor && <p>Verder als {recoveryActor.displayName}</p>}
-                {recoveryCandidate.dirty && (
-                  <p>Bevat wijzigingen sinds de laatste download.</p>
-                )}
-                {problem && <p role="alert">{problem.message}</p>}
-                <div className="start-screen__actions">
+                    <Outlet />
+                  </Suspense>
+                </WorkspaceSlot>
+              </main>
+            </div>
+            <RecordInspectorController />
+            <InspectorDock
+              slot={toggleSlot}
+              key={session.state.records.config[0]?.dataSetId}
+            />
+          </>
+        ) : (
+          <main className="start-screen" id="main-content" tabIndex={-1}>
+            <div className="start-screen__panel">
+              {persistenceError && (
+                <div role="alert">
+                  <p>
+                    {persistenceError} Bewaar de ruwe herstelkopie vóór je
+                    verdergaat.
+                  </p>
                   <Button
                     variant="secondary"
-                    disabled={busy}
-                    onClick={() => setPreview(false)}
+                    onClick={() =>
+                      void downloadRecoveryCopy().catch(() =>
+                        useAppStore.setState({
+                          persistenceError:
+                            "De herstelkopie is niet toegankelijk.",
+                        }),
+                      )
+                    }
                   >
-                    Terug
-                  </Button>
-                  <Button
-                    disabled={busy}
-                    onClick={() => void recover("restore")}
-                  >
-                    {problem instanceof WriterConflict
-                      ? "Bewerking overnemen"
-                      : "Sessie herstellen"}
+                    Herstelkopie downloaden
                   </Button>
                 </div>
-                <Button
-                  variant="tertiary"
-                  disabled={busy}
-                  onClick={() => void recover("remove")}
-                >
-                  Lokale kopie verwijderen
-                </Button>
-              </div>
-            ) : (
-              <div className="start-screen__actions">
-                <Button
-                  variant={recoveryCandidate ? "secondary" : "primary"}
-                  onClick={() => openDataFile(true)}
-                >
-                  Nieuw
-                </Button>
-                <Button
-                  disabled={!recoveryCandidate}
-                  variant={recoveryCandidate ? "primary" : "secondary"}
-                  onClick={() => void recover("list")}
-                >
-                  Herstellen
-                </Button>
-                <Button
-                  aria-label="JSON openen"
-                  variant="secondary"
-                  onClick={() => openDataFile(false)}
-                >
-                  Openen
-                </Button>
-              </div>
-            )}
-          </div>
-        </main>
-      )}
-      <DataFilePanel />
-    </div>
+              )}
+              {preview && recoveryCandidate ? (
+                <div className="start-screen__recovery">
+                  <h1>Sessie herstellen</h1>
+                  {copies.length > 1 ? (
+                    <select
+                      aria-label="Lokaal bestand"
+                      disabled={busy}
+                      value={selected}
+                      onChange={(e) => void recover("select", e.target.value)}
+                    >
+                      {copies.map((copy) => (
+                        <option key={copy.id} value={copy.id}>
+                          {copy.label} · {copy.fileName} ·{" "}
+                          {new Date(copy.savedAt).toLocaleString("nl-BE")}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <strong>{recoveryCandidate.fileName}</strong>
+                  )}
+                  <p>
+                    Lokaal bewaard ·{" "}
+                    {new Date(recoveryCandidate.savedAt).toLocaleString(
+                      "nl-BE",
+                    )}
+                  </p>
+                  {recoveryActor && (
+                    <p>Verder als {recoveryActor.displayName}</p>
+                  )}
+                  {recoveryCandidate.dirty && (
+                    <p>Bevat wijzigingen sinds de laatste download.</p>
+                  )}
+                  {problem && <p role="alert">{problem.message}</p>}
+                  <div className="start-screen__actions">
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => setPreview(false)}
+                    >
+                      Terug
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      onClick={() => void recover("restore")}
+                    >
+                      {problem instanceof WriterConflict
+                        ? "Bewerking overnemen"
+                        : "Sessie herstellen"}
+                    </Button>
+                  </div>
+                  <Button
+                    variant="tertiary"
+                    disabled={busy}
+                    onClick={() => void recover("remove")}
+                  >
+                    Lokale kopie verwijderen
+                  </Button>
+                </div>
+              ) : (
+                <div className="start-screen__actions">
+                  <Button
+                    variant={recoveryCandidate ? "secondary" : "primary"}
+                    onClick={() => openDataFile(true)}
+                  >
+                    Nieuw
+                  </Button>
+                  <Button
+                    disabled={!recoveryCandidate}
+                    variant={recoveryCandidate ? "primary" : "secondary"}
+                    onClick={() => void recover("list")}
+                  >
+                    Herstellen
+                  </Button>
+                  <Button
+                    aria-label="JSON openen"
+                    variant="secondary"
+                    onClick={() => openDataFile(false)}
+                  >
+                    Openen
+                  </Button>
+                </div>
+              )}
+            </div>
+          </main>
+        )}
+        <DataFilePanel />
+      </div>
+    </FormGuardProvider>
   )
 }

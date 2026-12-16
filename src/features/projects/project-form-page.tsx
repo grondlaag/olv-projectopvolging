@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { createPortal } from "react-dom"
 import { FieldGroup } from "../custom-fields/field-group"
 import { ConversionDialog } from "./conversion-dialog"
@@ -127,7 +129,8 @@ function InlineGroupPanel({
   onClose: () => void
   onSaved: (id: UUID) => void
 }) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const [error, setError] = useState("")
   return createPortal(
     <aside
@@ -141,11 +144,10 @@ function InlineGroupPanel({
           <span>{parent ? "Onder " + label : "Hoogste niveau"}</span>
           <h2 id="new-group-title">Nieuwe groep</h2>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
       <form
+        {...draft.form}
         onSubmit={(event) => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
@@ -160,6 +162,7 @@ function InlineGroupPanel({
               String(data.get("description") ?? ""),
             )
             flushSync(() => store.replaceDomainState(result.state))
+            draft.saved()
             onSaved(result.record.id)
           } catch (e) {
             setError(
@@ -185,7 +188,7 @@ function InlineGroupPanel({
         {error && <small role="alert">{error}</small>}
         <div className="project-inline-panel__actions">
           <Button type="submit">Groep opslaan</Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </div>
@@ -289,10 +292,7 @@ export function ProjectEditor({
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
     isDirty || customDirty,
   )
-  useEscapeKey(
-    () => onClose?.(),
-    isPanel && !convert && !inlinePanel && blocker.state !== "blocked",
-  )
+  useEscapeKey(() => onClose?.(), isPanel && !convert && !inlinePanel)
 
   const chapterId = useWatch({ control, name: "chapterId" })
   const clusterId = useWatch({ control, name: "clusterId" })
@@ -606,7 +606,9 @@ export function ProjectEditor({
         <header className="project-inspector__header">
           <div>
             <span>Project · {project?.code}</span>
-            <h2 id="project-inspector-title">Projecteigenschappen</h2>
+            <h2 className="sr-only" id="project-inspector-title">
+              Projecteigenschappen
+            </h2>
             <p>{project?.title}</p>
             {canRestore && (
               <Button type="button" variant="tertiary" onClick={restoreEdit}>
@@ -622,13 +624,7 @@ export function ProjectEditor({
               </Link>
             )}
           </div>
-          <Button
-            variant="tertiary"
-            onClick={onClose}
-            aria-label="Paneel sluiten"
-          >
-            Sluiten
-          </Button>
+          <InspectorDismiss onClick={onClose} aria-label="Paneel sluiten" />
         </header>
       ) : (
         <>

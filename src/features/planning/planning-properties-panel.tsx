@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { resourceHours } from "../../application/queries"
 import { useState, type FormEvent } from "react"
 import {
@@ -185,7 +187,8 @@ export function PlanningPropertiesPanel({
   onClose,
   onSaved,
 }: PlanningPropertiesPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const session = useAppStore((state) => state.session!)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const project = projectId
@@ -251,6 +254,7 @@ export function PlanningPropertiesPanel({
           ? planningService.updatePhase(state, phase.id, input)
           : planningService.createPhase(state, input)
         replaceDomainState(result.state)
+        draft.saved()
         onSaved(phase ? "Fase bijgewerkt" : "Fase toegevoegd")
       } else if (kind === "milestone") {
         if (!projectId) throw new Error("Project niet gevonden.")
@@ -270,6 +274,7 @@ export function PlanningPropertiesPanel({
           ? planningService.updateMilestone(state, milestone.id, input)
           : planningService.createMilestone(state, input)
         replaceDomainState(result.state)
+        draft.saved()
         onSaved(milestone ? "Mijlpaal bijgewerkt" : "Mijlpaal toegevoegd")
       } else if (kind === "resource") {
         const type = String(data.get("type")) as ResourceType
@@ -292,6 +297,7 @@ export function PlanningPropertiesPanel({
           ? planningService.updateResource(state, liveResource.id, input)
           : planningService.createResource(state, input)
         replaceDomainState(result.state)
+        draft.saved()
         onSaved(liveResource ? "Asset bijgewerkt" : "Asset toegevoegd")
       } else if (kind === "assignment") {
         if (!projectId) throw new Error("Project niet gevonden.")
@@ -317,6 +323,7 @@ export function PlanningPropertiesPanel({
           ? planningService.updateAssignment(state, assignment.id, input)
           : planningService.createAssignment(state, input)
         replaceDomainState(result.state)
+        draft.saved()
         onSaved(assignment ? "Assettoewijzing bijgewerkt" : "Asset toegewezen")
       } else {
         if (!projectId) throw new Error("Project niet gevonden.")
@@ -336,6 +343,7 @@ export function PlanningPropertiesPanel({
           },
         )
         replaceDomainState(timed.state)
+        draft.saved()
         onSaved("Timingitem als topic toegevoegd")
       }
     } catch (caught) {
@@ -362,6 +370,7 @@ export function PlanningPropertiesPanel({
               : undefined
       if (!result) return
       replaceDomainState(result.state)
+      draft.saved()
       onSaved("Planningrecord gearchiveerd")
     } catch (caught) {
       setError(
@@ -393,11 +402,9 @@ export function PlanningPropertiesPanel({
           <h2 id="planning-properties-title">{title}</h2>
           <p>De tijdslijn blijft achter dit eigenschappenpaneel beschikbaar.</p>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
-      <form className="planning-form" onSubmit={mutate}>
+      <form {...draft.form} className="planning-form" onSubmit={mutate}>
         {kind === "timing" ? (
           <section>
             <h3>Topic en timing</h3>
@@ -819,7 +826,7 @@ export function PlanningPropertiesPanel({
               Archiveren
             </Button>
           ) : null}
-          <Button type="button" variant="tertiary" onClick={onClose}>
+          <Button type="button" variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>

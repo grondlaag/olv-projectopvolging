@@ -1,3 +1,6 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
+import { useUnsavedFormGuard } from "../../design-system/patterns/use-unsaved-form-guard"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { OptionalField } from "../custom-fields/native-fields"
 import { personalPeriods, personalPeriod } from "../../application/queries"
 import { workPeriod, rememberPeriod } from "../../app/state/local-actor"
@@ -8,7 +11,7 @@ import { ActorGrid, ChoiceGrid } from "./settings-grid"
 import { StructureExplorer } from "../structure/explorer"
 import { buildPortfolioRows } from "../../application/queries"
 import { todayAsLocalDate } from "../../utils"
-import { useRef } from "react"
+import { useRef, useEffect } from "react"
 import { ActorDetails } from "./actor-details"
 import { loadSessionBeforeReplacement } from "../../app/providers/session-persistence"
 import { restoreDataSession } from "../../application/services"
@@ -97,6 +100,15 @@ const workspaces = [
 type SettingsTab = (typeof workspaces)[number]["pages"][number][0]
 type Editor =
   { kind: "actor"; id?: UUID } | { kind: "choice"; id?: UUID; listKey?: string }
+function editorKey(editor: Editor) {
+  return (
+    editor.kind +
+    ":" +
+    (editor.id ??
+      (editor.kind === "choice" ? editor.listKey : undefined) ??
+      "new")
+  )
+}
 const fieldPages = {
   fields: [
     "projects",
@@ -152,13 +164,7 @@ function SettingsDrawer({
           <span>{eyebrow}</span>
           <h2 id="settings-drawer-title">{title}</h2>
         </div>
-        <Button
-          variant="tertiary"
-          onClick={onClose}
-          aria-label="Beheerpaneel sluiten"
-        >
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={onClose} aria-label="Beheerpaneel sluiten" />
       </header>
       {children}
     </aside>
@@ -199,7 +205,7 @@ export function ActorForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ActorSettingsValues>({
     defaultValues: record
       ? {
@@ -221,6 +227,10 @@ export function ActorForm({
           active: true,
         },
   })
+  const dirty =
+    isDirty ||
+    JSON.stringify(customValues) !== JSON.stringify(record?.customFields ?? {})
+  const { allowNextNavigation } = useUnsavedFormGuard(dirty)
   const submit = handleSubmit((values) => {
     const parsed = actorSettingsSchema.safeParse(values)
     if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
@@ -240,6 +250,7 @@ export function ActorForm({
             )
           : result.state,
       )
+      allowNextNavigation()
       onClose()
     } catch (error) {
       mutationError(error, setError)
@@ -253,6 +264,7 @@ export function ActorForm({
     <form
       autoComplete="off"
       className="settings-form"
+      data-dirty={dirty}
       onSubmit={(event) => void submit(event)}
       noValidate
     >
@@ -353,7 +365,7 @@ function ChoiceForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ChoiceSettingsValues>({
     defaultValues: record
       ? {
@@ -370,6 +382,7 @@ function ChoiceForm({
           active: true,
         },
   })
+  useUnsavedFormGuard(isDirty)
   const submit = handleSubmit((values) => {
     const parsed = choiceSettingsSchema.safeParse(values)
     if (!parsed.success) return applyZodErrors(parsed.error.issues, setError)
@@ -393,6 +406,7 @@ function ChoiceForm({
     <form
       autoComplete="off"
       className="settings-form"
+      data-dirty={isDirty}
       onSubmit={(event) => void submit(event)}
       noValidate
     >
@@ -745,19 +759,39 @@ export function SettingsPage() {
   const [editor, setEditor] = useState<Editor>()
   const [saveFeedback, setSaveFeedback] = useState("")
   const localEditor = useRef<HTMLDivElement>(null)
+  // Only release the editor after the router accepted the tab change.
+  if (editor && tab !== (editor.kind === "actor" ? "actors" : "choices"))
+    setEditor(undefined)
+  useEffect(() => {
+    pending.current.clear()
+  }, [tab])
+  function openEditor(next?: Editor) {
+    const panel =
+      localEditor.current?.querySelector<HTMLElement>(".settings-drawer")
+    if (editor && next && editorKey(editor) === editorKey(next)) {
+      revealInspector(panel ?? null)
+      return
+    }
+    if (
+      panel?.querySelector('[data-dirty="true"]') &&
+      !window.confirm("Niet-bewaarde invoer in het paneel verwerpen?")
+    )
+      return
+    setEditor(next)
+  }
   function selectTab(nextTab: SettingsTab) {
     if (nextTab === tab) return
     if (
       (pending.current.size ||
-        localEditor.current?.querySelector('[data-dirty="true"]')) &&
+        localEditor.current?.querySelector(
+          '.org-panel [data-dirty="true"],.shared-projects[data-dirty="true"]',
+        )) &&
       !window.confirm("Niet-bewaarde invoer verwerpen?")
     )
       return
-    pending.current.clear()
     const parameters = new URLSearchParams(searchParameters)
     parameters.set("tab", nextTab)
     setSearchParameters(parameters, { replace: true })
-    setEditor(undefined)
     localEditor.current?.closest("main")?.scrollTo?.(0, 0)
     document.scrollingElement?.scrollTo?.(0, 0)
   }
@@ -913,7 +947,7 @@ export function SettingsPage() {
                   <div>
                     <h2 id="actors-title">Actoren en teams</h2>
                   </div>
-                  <Button onClick={() => setEditor({ kind: "actor" })}>
+                  <Button onClick={() => openEditor({ kind: "actor" })}>
                     + Actor
                   </Button>
                 </div>
@@ -976,7 +1010,7 @@ export function SettingsPage() {
                     setFilter({ ...filter, descending: !filter.descending })
                   }
                   selected={editor?.id}
-                  open={(id) => setEditor({ kind: "actor", id })}
+                  open={(id) => openEditor({ kind: "actor", id })}
                   onAdded={() =>
                     setFilter({
                       ...filter,
@@ -1018,7 +1052,7 @@ export function SettingsPage() {
                           <Button
                             variant="tertiary"
                             onClick={() =>
-                              setEditor({
+                              openEditor({
                                 kind: "choice",
                                 listKey: definition.key,
                               })
@@ -1031,7 +1065,7 @@ export function SettingsPage() {
                           title={definition.label}
                           listKey={definition.key}
                           values={values}
-                          open={(id) => setEditor({ kind: "choice", id })}
+                          open={(id) => openEditor({ kind: "choice", id })}
                         />
                       </section>
                     )
@@ -1146,6 +1180,7 @@ export function SettingsPage() {
         </div>
         {editor ? (
           <SettingsDrawer
+            key={editorKey(editor)}
             eyebrow={
               editor.id
                 ? editor.kind === "actor"
@@ -1162,7 +1197,7 @@ export function SettingsPage() {
                   ? "Keuzewaarde bewerken"
                   : "Nieuwe keuzewaarde"
             }
-            onClose={() => setEditor(undefined)}
+            onClose={() => openEditor()}
           >
             {editor.kind === "actor" && editor.id && resolvedEditor && (
               <ActorDetails

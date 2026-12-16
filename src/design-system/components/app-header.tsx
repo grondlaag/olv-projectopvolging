@@ -43,9 +43,7 @@ function actionCreateRoute(
 
 export function AppHeader({
   onSlot,
-  onDockSlot,
 }: {
-  onDockSlot: (node: HTMLSpanElement | null) => void
   onSlot: (node: HTMLDivElement | null) => void
 }) {
   const navigate = useNavigate()
@@ -702,7 +700,6 @@ export function AppHeader({
             </Button>
           </>
         )}
-        <span ref={onDockSlot} className="dock-slot" />
         <ActorSwitcher key={config?.dataSetId} />
       </div>
       {saveFeedback ? (

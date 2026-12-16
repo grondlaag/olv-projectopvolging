@@ -1,3 +1,4 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { projectGroups } from "../../application/queries/project-groups"
 import {
   projectFields,
@@ -310,6 +311,10 @@ function PortfolioWorkspace() {
 
   function inspectProject(projectId: UUID, portfolio: PortfolioReturn) {
     const next = new URLSearchParams(searchParameters)
+    if (next.get("record") === `project:${projectId}`) {
+      revealInspector(document.querySelector(".app-shell > .project-inspector"))
+      return
+    }
     next.set("record", `project:${projectId}`)
     setSearchParameters(next, { state: { portfolio } })
   }

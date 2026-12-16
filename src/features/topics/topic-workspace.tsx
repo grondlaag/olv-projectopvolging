@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { OptionalField } from "../custom-fields/native-fields"
 import { FieldGroup } from "../custom-fields/field-group"
 import { budgetEnabled } from "../../config/features"
@@ -131,13 +133,7 @@ function TopicPanel({
           <h2 id="topic-panel-title">{title}</h2>
           <p>{description}</p>
         </div>
-        <Button
-          variant="tertiary"
-          onClick={onClose}
-          aria-label="Paneel sluiten"
-        >
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={onClose} aria-label="Paneel sluiten" />
       </header>
       {children}
     </aside>
@@ -159,6 +155,7 @@ export function NewTopicPanel({
   onClose,
   onSaved,
 }: NewTopicPanelProps) {
+  const draft = useInspectorDraft(onClose)
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const [actorMode, setActorMode] = useState(false)
@@ -228,6 +225,7 @@ export function NewTopicPanel({
           )
         : result.state
       replaceDomainState(nextState)
+      draft.saved()
       onSaved(nextState.indices.topicById.get(result.record.id)!)
     } catch (error) {
       if (!(error instanceof TopicManagementError)) {
@@ -269,9 +267,10 @@ export function NewTopicPanel({
           ? "De broncontext en bestaande historiek blijven behouden."
           : `De ${parentType === "Project" ? "project" : "cluster"}context blijft geselecteerd.`
       }
-      onClose={onClose}
+      onClose={draft.close}
     >
       <form
+        {...draft.form}
         className="topic-panel__form"
         onSubmit={(event) => void submit(event)}
         noValidate
@@ -360,7 +359,7 @@ export function NewTopicPanel({
           <Button type="submit" disabled={isSubmitting}>
             {topic ? "Wijzigingen opslaan" : "Topic opslaan"}
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>

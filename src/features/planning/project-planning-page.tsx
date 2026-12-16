@@ -1,3 +1,6 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useWbs } from "./use-wbs"
 import { useMemo, useState } from "react"
 import { useForm, type FieldPath } from "react-hook-form"
@@ -71,7 +74,8 @@ export function EntryPanel({
   onClose,
   onSaved,
 }: EntryPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const kind: "Milestone" | "Custom" =
     mode === "milestone" ? "Milestone" : "Custom"
@@ -117,6 +121,7 @@ export function EntryPanel({
         ? planningService.updateEntry(state, entry.id, input)
         : planningService.createEntry(state, input)
       replaceDomainState(result.state)
+      draft.saved()
       onSaved()
     } catch (error) {
       if (!(error instanceof PlanningManagementError)) return
@@ -148,11 +153,10 @@ export function EntryPanel({
           </h2>
           <p>De wijziging wordt pas bij opslaan in de sessie gezet.</p>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
       <form
+        {...draft.form}
         className="planning-form"
         onSubmit={(event) => void submit(event)}
         noValidate
@@ -228,7 +232,7 @@ export function EntryPanel({
           <Button type="submit" disabled={isSubmitting}>
             Planningitem opslaan
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>
@@ -244,7 +248,8 @@ interface DependencyPanelProps {
 }
 
 function DependencyPanel({ entries, onClose, onSaved }: DependencyPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const [domainError, setDomainError] = useState("")
   const {
@@ -270,6 +275,7 @@ function DependencyPanel({ entries, onClose, onSaved }: DependencyPanelProps) {
         dependencyValuesToInput(parsed.data),
       )
       replaceDomainState(result.state)
+      draft.saved()
       onSaved()
     } catch (error) {
       if (error instanceof PlanningManagementError)
@@ -289,11 +295,10 @@ function DependencyPanel({ entries, onClose, onSaved }: DependencyPanelProps) {
           <h2 id="dependency-panel-title">Afhankelijkheid toevoegen</h2>
           <p>De opvolger kan starten nadat de voorganger is geëindigd.</p>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
       <form
+        {...draft.form}
         className="planning-form"
         onSubmit={(event) => void submit(event)}
         noValidate
@@ -343,7 +348,7 @@ function DependencyPanel({ entries, onClose, onSaved }: DependencyPanelProps) {
           <Button type="submit" disabled={entries.length < 2}>
             Afhankelijkheid opslaan
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>
@@ -358,13 +363,34 @@ export function ProjectPlanningPage() {
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const wbs = useWbs(projectId)
   const [zoom, setZoom] = useState<PlanningZoom>("month")
-  const [panel, setPanel] = useState<EntryPanelMode | "dependency">()
-  const [selectedEntryId, setSelectedEntryId] = useState<UUID>()
-  const [selectedRow, setSelectedRow] = useState<PlanningRow>()
-  const [propertiesPanel, setPropertiesPanel] = useState<{
-    kind: PlanningPanelKind
+  type Selection = {
+    kind: PlanningPanelKind | "dependency" | "row"
     row?: PlanningRow
-  }>()
+  }
+  const [selection, select] = useState<Selection>()
+  const propertiesPanel =
+    selection && selection.kind !== "row" && selection.kind !== "dependency"
+      ? { kind: selection.kind, row: selection.row }
+      : undefined
+  const selectedEntryId =
+    selection?.kind === "row" ? selection.row?.entry?.id : undefined
+  const selectedRow =
+    selection?.kind === "row" && !selectedEntryId ? selection.row : undefined
+  function selectPanel(kind: Selection["kind"], row?: PlanningRow) {
+    const panel = document.querySelector<HTMLElement>(
+      ".planning-page--project .record-inspector",
+    )
+    if (kind === selection?.kind && row?.id === selection.row?.id) {
+      revealInspector(panel)
+      return
+    }
+    if (
+      panel?.querySelector('[data-dirty="true"]') &&
+      !window.confirm("Niet-bewaarde invoer in het paneel verwerpen?")
+    )
+      return
+    select({ kind, ...(row ? { row } : {}) })
+  }
   const [template, setTemplate] =
     useState<PlanningTemplateKey>("renovatie-klein")
   const [statusMessage, setStatusMessage] = useState("")
@@ -407,13 +433,17 @@ export function ProjectPlanningPage() {
 
   function saved(message: string) {
     setStatusMessage(`${message} in de lokale sessie · back-up nodig`)
-    setPanel(undefined)
-    setSelectedEntryId(undefined)
-    setSelectedRow(undefined)
-    setPropertiesPanel(undefined)
+    select(undefined)
   }
 
   function applyPlanningTemplate() {
+    if (
+      document.querySelector(
+        '.planning-page--project .record-inspector [data-dirty="true"]',
+      ) &&
+      !window.confirm("Niet-bewaarde invoer in het paneel verwerpen?")
+    )
+      return
     const state = useAppStore.getState().session?.state
     if (!state || !projectId) return
     try {
@@ -437,38 +467,23 @@ export function ProjectPlanningPage() {
     <article className="planning-page planning-page--project">
       <ProjectDossierHeader project={model.project} activeTab="planning" />
       <section className="planning-command-bar" aria-label="Planning toevoegen">
-        <Button
-          variant="secondary"
-          onClick={() => setPropertiesPanel({ kind: "timing" })}
-        >
+        <Button variant="secondary" onClick={() => selectPanel("timing")}>
           + Timingitem
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => setPropertiesPanel({ kind: "phase" })}
-        >
+        <Button variant="secondary" onClick={() => selectPanel("phase")}>
           + Fase
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => setPropertiesPanel({ kind: "milestone" })}
-        >
+        <Button variant="secondary" onClick={() => selectPanel("milestone")}>
           + Mijlpaal
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => setPropertiesPanel({ kind: "assignment" })}
-        >
+        <Button variant="secondary" onClick={() => selectPanel("assignment")}>
           + Toewijzing
         </Button>
-        <Button
-          variant="tertiary"
-          onClick={() => setPropertiesPanel({ kind: "resource" })}
-        >
+        <Button variant="tertiary" onClick={() => selectPanel("resource")}>
           + Asset
         </Button>
         {model.entries.length >= 2 && (
-          <Button variant="tertiary" onClick={() => setPanel("dependency")}>
+          <Button variant="tertiary" onClick={() => selectPanel("dependency")}>
             + Afhankelijkheid
           </Button>
         )}
@@ -576,23 +591,25 @@ export function ProjectPlanningPage() {
         <PlanningGantt
           key={model.project.id}
           wbs={wbs}
-          onAssign={(row) => setPropertiesPanel({ kind: "assignment", row })}
+          onAssign={(row) => selectPanel("assignment", row)}
           rows={model.rows}
           dependencies={model.dependencies}
           zoom={zoom}
           today={today}
-          onSelectRow={(row) => {
-            setSelectedRow(undefined)
-            setPropertiesPanel(undefined)
-            setSelectedEntryId(row.entry?.id)
-            if (row.phase) setPropertiesPanel({ kind: "phase", row })
-            else if (row.milestone)
-              setPropertiesPanel({ kind: "milestone", row })
-            else if (row.assignment)
-              setPropertiesPanel({ kind: "assignment", row })
-            else if (row.resource) setPropertiesPanel({ kind: "resource", row })
-            else if (!row.entry) setSelectedRow(row)
-          }}
+          onSelectRow={(row) =>
+            selectPanel(
+              row.phase
+                ? "phase"
+                : row.milestone
+                  ? "milestone"
+                  : row.assignment
+                    ? "assignment"
+                    : row.resource
+                      ? "resource"
+                      : "row",
+              row,
+            )
+          }
         />
       </section>
       {(model.dependencies.length > 0 || phaseLinks.length > 0) && (
@@ -636,52 +653,42 @@ export function ProjectPlanningPage() {
           </ul>
         </section>
       )}
-      {panel === "milestone" || panel === "custom" ? (
-        <EntryPanel
-          projectId={model.project.id}
-          mode={panel}
-          onClose={() => setPanel(undefined)}
-          onSaved={() =>
-            saved(
-              panel === "milestone"
-                ? "Mijlpaal opgeslagen"
-                : "Planningitem opgeslagen",
-            )
-          }
-        />
-      ) : null}
-      {panel === "dependency" ? (
+      {selection?.kind === "dependency" ? (
         <DependencyPanel
           entries={model.entries}
-          onClose={() => setPanel(undefined)}
+          onClose={() => select(undefined)}
           onSaved={() => saved("Afhankelijkheid opgeslagen")}
         />
       ) : null}
       {selectedEntry && selectedTopic ? (
         <TopicTimingPanel
+          key={selectedEntry.id}
           topic={selectedTopic}
           planning={selectedEntry}
-          onClose={() => setSelectedEntryId(undefined)}
+          onClose={() => select(undefined)}
           onSaved={() => saved("Timing opgeslagen")}
         />
       ) : null}
       {selectedEntry && !selectedTopic ? (
         <EntryPanel
+          key={selectedEntry.id}
           projectId={model.project.id}
           mode={selectedEntry.kind === "Milestone" ? "milestone" : "custom"}
           entry={selectedEntry}
-          onClose={() => setSelectedEntryId(undefined)}
+          onClose={() => select(undefined)}
           onSaved={() => saved("Planningitem opgeslagen")}
         />
       ) : null}
       {selectedRow ? (
         <PlanningSelectionPanel
+          key={selectedRow.id}
           row={selectedRow}
-          onClose={() => setSelectedRow(undefined)}
+          onClose={() => select(undefined)}
         />
       ) : null}
       {propertiesPanel ? (
         <PlanningPropertiesPanel
+          key={propertiesPanel.kind + ":" + (propertiesPanel.row?.id ?? "new")}
           projectId={model.project.id}
           kind={propertiesPanel.kind}
           {...(propertiesPanel.row?.phase
@@ -698,7 +705,7 @@ export function ProjectPlanningPage() {
           {...(propertiesPanel.row?.assignment
             ? { assignment: propertiesPanel.row.assignment }
             : {})}
-          onClose={() => setPropertiesPanel(undefined)}
+          onClose={() => select(undefined)}
           onSaved={saved}
         />
       ) : null}

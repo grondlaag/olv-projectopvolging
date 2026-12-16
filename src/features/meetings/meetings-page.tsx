@@ -1,3 +1,5 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { AdHoc, History, CalendarControls } from "./calendar-controls"
 import { useMemo, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -404,7 +406,11 @@ export function MeetingsPage() {
                   aria-selected={picked === item.meeting.id}
                   onClick={() => {
                     showQuick(false)
-                    pick(item.meeting.id)
+                    if (picked === item.meeting.id)
+                      revealInspector(
+                        document.querySelector(".meeting-preview"),
+                      )
+                    else pick(item.meeting.id)
                   }}
                   onDoubleClick={() => openMeeting(item.meeting)}
                 >
@@ -499,9 +505,7 @@ export function MeetingsPage() {
               <small>Overleg · {selection.meeting.status}</small>
               <h2>{selection.meeting.title}</h2>
             </div>
-            <Button variant="tertiary" onClick={() => pick(undefined)}>
-              Sluiten
-            </Button>
+            <InspectorDismiss onClick={() => pick(undefined)} />
           </header>
           <dl>
             <dt>Datum</dt>

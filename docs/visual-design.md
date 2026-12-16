@@ -862,8 +862,11 @@ Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. 
 
 ## Eigenschappen en selectie
 
-Zodra er een gegevensbestand actief is, opent de knop rechtsboven het paneel
-ook zonder selectie. Vanaf 960 px reserveert de werkruimte ruimte rechts.
+Vanaf 960 px staat **Eigenschappen** aan de rechterrand van de werkruimte.
+Ingeklapt blijft een strook van 34 px met de knop bovenaan. Een geel vlak achter
+het pictogram betekent dat er een selectie bewaard is. Op het startscherm
+ontbreekt deze bediening. Bij een geopend paneel staat de knop in de paneelkop.
+Het paneel heeft een eigen schuifbalk. De werkruimte past zich aan de breedte aan.
 Sleep de rand of gebruik de pijltjestoetsen op de scheiding. Dubbelklik herstelt
 340 px. De browser onthoudt de breedte. Vastzetten houdt de ruimte in dit
 browsertabblad vrij als de selectie verdwijnt. Inklappen behoudt het formulier.
@@ -872,7 +875,18 @@ Kleiner toont het onderaan. Meervoudige selecties starten daar compact.
 Op telefoonbreedte maak je een overleg via **Nieuw → Nieuw overlegmoment**.
 Op de smalste schermen staat + Asset onder de titel Planning. De bestandsknoppen blijven rechts bereikbaar.
 Bij de overgang van desktop naar een smal scherm klapt een geopende fiche
-in. De knop rechtsboven toont de invoer opnieuw.
+in. De knop in de navigatie toont de invoer opnieuw.
+
+In het journaal identificeert de kop de geselecteerde bijdrage met soort,
+datum en topiccode. Voor een topic volstaan code en titel. De pijl klapt in
+met behoud van de selectie. Klik nogmaals op dezelfde rij om terug te keren.
+Escape sluit de selectie als er geen menu of dialoog openstaat. Bij een
+titel of tekst in bewerking herstelt Escape eerst de vorige inhoud.
+Een kruisje in een apart formulier beëindigt die bewerking.
+
+De labels staan boven de invoervelden. Bij **Bewijs en bestanden** staan titel,
+type, pad of link, datum en notities onder elkaar. Een nieuwe versie vertrekt
+van de datum van de vorige versie. Controleer die datum bij een nieuwe uitgave.
 
 In Overleg opent een klik op de datum of de rij de samenvatting. Via de titel
 of een dubbelklik ga je naar het overleg. Agendapunten en revisies delen de

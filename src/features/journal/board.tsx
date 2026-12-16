@@ -35,7 +35,6 @@ export function JournalBoard({
   w,
   selection,
   onSelect,
-  onAction,
   query,
   mode,
   onStatus,
@@ -43,7 +42,6 @@ export function JournalBoard({
   w: ProjectJournalWorkspace
   selection: JournalSelection | undefined
   onSelect: (s: JournalSelection | undefined) => void
-  onAction: (id: UUID) => void
   query: string
   mode: string
   onStatus: (msg: string, error?: boolean) => void
@@ -604,13 +602,7 @@ export function JournalBoard({
                   selected={
                     selection?.kind === "entry" && selection.entryId === e.id
                   }
-                  onSelect={(s) =>
-                    system
-                      ? e.type === "action"
-                        ? onAction(e.id)
-                        : setMenu(e.id)
-                      : onSelect(s)
-                  }
+                  onSelect={onSelect}
                   onMutation={onStatus}
                 />,
               ),

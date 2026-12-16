@@ -30,16 +30,24 @@ export function useDialogFocusManagement(): void {
         const opener = document.activeElement
         if (opener instanceof HTMLElement) returnFocus.set(dialog, opener)
         window.requestAnimationFrame(() => {
+          if (!dialog.isConnected || dialog.closest("[inert]")) return
           const preferred = dialog.querySelector<HTMLElement>("[autofocus]")
           const first =
             preferred ?? dialog.querySelector<HTMLElement>(focusableSelector)
-          ;(first ?? dialog).focus()
+          ;(first ?? dialog).focus({
+            preventScroll: dialog.matches(".record-inspector"),
+          })
         })
       }
       for (const dialog of known) {
         if (currentSet.has(dialog)) continue
         const opener = returnFocus.get(dialog)
-        if (opener?.isConnected) opener.focus()
+        if (
+          opener?.isConnected &&
+          !opener.closest("[inert]") &&
+          document.activeElement === document.body
+        )
+          opener.focus({ preventScroll: dialog.matches(".record-inspector") })
       }
       known = currentSet
     }

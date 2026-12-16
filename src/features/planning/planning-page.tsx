@@ -1,3 +1,4 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import {
@@ -201,8 +202,16 @@ export function PlanningPage() {
 
   function selectRow(row?: PlanningRow) {
     const parameters = new URLSearchParams(searchParameters)
-    if (row) parameters.set("inspect", row.id)
-    else parameters.delete("inspect")
+    if (row && inspectedRowId === row.id) {
+      revealInspector(
+        document.querySelector(".planning-page .record-inspector"),
+      )
+      return
+    }
+    if (row) {
+      parameters.delete("record")
+      parameters.set("inspect", row.id)
+    } else parameters.delete("inspect")
     setSearchParameters(parameters, { replace: !row })
   }
 
@@ -837,7 +846,11 @@ export function PlanningPage() {
           onSaved={() => selectRow()}
         />
       ) : selectedRow ? (
-        <PlanningSelectionPanel row={selectedRow} onClose={() => selectRow()} />
+        <PlanningSelectionPanel
+          key={selectedRow.id}
+          row={selectedRow}
+          onClose={() => selectRow()}
+        />
       ) : null}
       {selectedCapacity ? (
         <CapacityDetailPanel
@@ -849,6 +862,7 @@ export function PlanningPage() {
       {selectedResource ? (
         <PlanningPropertiesPanel
           kind="resource"
+          key={selectedResource.id}
           resource={selectedResource}
           onClose={() => setSelectedResource(undefined)}
           onSaved={() => setSelectedResource(undefined)}

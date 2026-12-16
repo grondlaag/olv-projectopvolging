@@ -1,3 +1,5 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useLocation, useNavigationType } from "react-router-dom"
 import { ProjectSelection } from "./project-selection"
 import { projectInGroup } from "../../application/services/project-start"
@@ -266,7 +268,12 @@ export function StructureExplorer({
   }
   function pick(item: Item) {
     lastChecked.current = item.id
-    if (panel && selected === item.id) return
+    if (panel && selected === item.id) {
+      revealInspector(
+        explorer.current?.querySelector(".record-inspector") ?? null,
+      )
+      return
+    }
     if (!mayLeave()) return
     mark(new Set())
     clearTimeout(timer.current)
@@ -834,6 +841,7 @@ export function StructureExplorer({
         active &&
         (active.project ? (
           <ProjectInspector
+            key={active.id}
             projectId={active.id}
             onClose={() => {
               if (!mayLeave()) return
@@ -843,21 +851,20 @@ export function StructureExplorer({
           />
         ) : (
           <aside
+            key={active.id}
             className="project-inspector record-inspector org-panel"
             role="dialog"
             aria-label="Groep bewerken"
           >
             <header className="project-inspector__header">
               <strong>Groep</strong>
-              <button
+              <InspectorDismiss
                 onClick={() => {
                   if (!mayLeave()) return
                   setPanel(false)
                   select(undefined)
                 }}
-              >
-                Sluiten
-              </button>
+              />
             </header>
             <form
               key={active.id}

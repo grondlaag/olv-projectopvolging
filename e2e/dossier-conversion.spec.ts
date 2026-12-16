@@ -41,10 +41,10 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
   await dialog.getByText("Voorstel bekijken").click()
   await dialog.getByText("Omzetten", { exact: true }).click()
   await expect(page.locator(".project-identity")).toContainText("P-420")
-  await page
-    .getByRole("complementary", { name: "Topiceigenschappen" })
-    .getByRole("button", { name: "Sluiten" })
-    .click()
+  await expect(
+    page.getByRole("complementary", { name: "Topiceigenschappen" }),
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByLabel("Projectacties").click()
   await page.getByRole("button", { name: "Project naar topic" }).click()

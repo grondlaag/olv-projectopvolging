@@ -2,11 +2,12 @@
   --dock: min(var(--dock-size), max(310px, 100vw - 600px));
   --dock-top: var(--header-height);
   --dock-bar: 38px;
+  --rail: 34px;
 }
 .dock-controls:not([hidden]) {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   position: fixed;
   top: var(--dock-top);
   right: 0;
@@ -16,7 +17,8 @@
   border-left: 1px solid #ccd1d6;
   border-bottom: 1px solid #e1e4e6;
   background: var(--grid-head);
-  padding: 4px 10px;
+  padding: 3px 7px;
+  box-sizing: border-box;
   font-size: 12px;
 }
 .dock-controls strong,
@@ -72,27 +74,13 @@
   background: white;
   box-shadow: none;
   font-size: 13px;
-  scroll-padding-block: 88px 78px;
+  scroll-padding-block: 12px;
   overflow-wrap: anywhere;
   box-sizing: border-box;
 }
 .dock-empty {
   padding: 18px;
   color: #686e76;
-}
-.app-shell[data-dock]
-  .record-inspector
-  :is(
-    .project-inspector__header,
-    .action-panel__header,
-    .planning-panel__header,
-    .topic-panel__header,
-    .settings-drawer > header
-  ) {
-  background: white;
-  border-bottom: 1px solid #e1e4e6;
-  padding: 10px 12px;
-  gap: 6px;
 }
 .app-shell[data-dock] .record-inspector :is(h2, h3) {
   font-size: 15px;
@@ -106,25 +94,6 @@
     .project-form__footer > div > span
   ) {
   display: none;
-}
-.app-shell[data-dock]
-  .record-inspector
-  :is(
-    .project-form__section-heading,
-    .project-form__footer,
-    .action-panel__footer
-  ) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.app-shell[data-dock]
-  .record-inspector
-  :is(.project-form__footer, .action-panel__footer) {
-  position: static;
-  background: white;
-  padding: 10px;
-  border-top: 1px solid #e1e4e6;
 }
 .app-shell[data-dock]
   .record-inspector
@@ -150,12 +119,6 @@
 .app-shell[data-dock] .record-inspector :is(input, select, textarea) {
   font-size: 13px;
   scroll-margin-block: 14px;
-}
-.app-shell[data-dock]
-  .record-inspector
-  :is(.project-form__grid, .action-panel__form)
-  textarea {
-  min-height: 66px;
 }
 .app-shell[data-dock] .settings-workspace--drawer {
   grid-template-columns: minmax(0, 1fr);
@@ -187,11 +150,6 @@
   display: grid;
   gap: 4px;
 }
-@media (min-width: 960px) {
-  .app-shell:is([data-dock="open"], [data-dock="full"]) > .app-shell__body {
-    margin-right: var(--dock);
-  }
-}
 @media (max-width: 959px) {
   .app-shell[data-dock] {
     --dock: 100%;
@@ -215,15 +173,6 @@
   .app-shell[data-dock="open"] .app-shell__body {
     padding-bottom: 64dvh;
   }
-  .app-shell[data-dock]
-    .record-inspector
-    :is(
-      .project-inspector__header,
-      .action-panel__header,
-      .planning-panel__header
-    ) {
-    position: static;
-  }
 }
 .record-inspector-trigger[aria-pressed="true"],
 .mobile-selection:has(:checked) .mobile-row {
@@ -239,10 +188,6 @@
   width: 18px;
   height: 18px;
 }
-.dock-pin[data-empty="true"] {
-  display: block;
-}
-
 .dock-controls .dock-pin {
   display: inline-flex;
   gap: 3px;
@@ -250,10 +195,6 @@
 }
 .dock-controls .dock-pin[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px #cfb34e;
-}
-.dock-controls button[aria-expanded] span:first-child {
-  font-size: 15px;
-  line-height: 1;
 }
 .app-shell[data-dock]
   .project-inspector
@@ -306,41 +247,95 @@
   ) {
   z-index: 45;
 }
+/* Keep the collapsed affordance outside of the work surface. */
+.dock-slot:empty {
+  display: none;
+}
 .dock-slot {
   display: flex;
   align-items: center;
 }
-.app-header .dock-toggle {
+.app-shell .dock-toggle {
   display: grid;
   place-items: center;
-  min-height: 32px;
   width: 32px;
+  height: 32px;
   padding: 0;
-  background: transparent;
   border: 0;
   border-radius: 4px;
-  color: inherit;
+  color: #47505a;
   cursor: pointer;
+  background: transparent;
 }
-.app-header .dock-toggle:hover {
-  background: var(--grid-head);
-}
-.app-header .dock-toggle[aria-expanded="true"] {
+.app-shell .dock-toggle:hover,
+.app-shell .dock-toggle:focus-visible {
   background: var(--grid-select);
+  color: var(--color-ink);
 }
-.app-shell[data-dock] .dock-controls {
-  gap: 3px;
-  padding: 3px 7px;
-  box-sizing: border-box;
+.dock-rail {
+  position: fixed;
+  right: 0;
+  top: var(--header-height);
+  bottom: 0;
+  background: var(--grid-head);
+  border-left: 1px solid #dfe3e7;
+  width: var(--rail);
+  z-index: 32;
 }
-.dock-controls .dock-caption {
-  display: none;
+.dock-rail .dock-toggle {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  padding-top: 10px;
+  font: 500 12px/1.3 var(--font-family-sans);
+}
+.dock-rail span {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.025em;
+}
+.dock-rail[data-selection="true"] svg {
+  background: var(--grid-select);
+  outline: 4px solid var(--grid-select);
+  border-radius: 1px;
+}
+@media (min-width: 960px) {
+  .app-shell[data-dock] > .app-shell__body {
+    margin-right: var(--reserved);
+  }
+  .app-shell[data-dock] {
+    --reserved: var(--rail);
+  }
+  .app-shell:is([data-dock="open"], [data-dock="full"]) {
+    --reserved: var(--dock);
+  }
+}
+@media (min-width: 960px) and (max-width: 1024px) {
+  .app-shell[data-dock]:has(.sheet, .project-workspace-page) .main-navigation {
+    width: calc(100% - var(--reserved));
+  }
+}
+@media (max-width: 959px) {
+  .app-shell[data-dock] .main-navigation {
+    top: var(--header-height);
+  }
+  .app-shell[data-dock]:has(.sheet, .project-workspace-page) .main-navigation {
+    top: auto;
+  }
+  .app-shell .dock-slot .dock-toggle {
+    width: 36px;
+    min-height: 38px;
+    border-left: 1px solid #dfe3e7;
+    border-radius: 0;
+  }
+  .app-shell[data-dock="closed"] .dock-slot .dock-toggle {
+    background: var(--grid-select);
+  }
 }
 .dock-controls button[aria-expanded] {
   min-width: 28px;
-}
-.dock-controls button[aria-expanded] span:first-child {
-  font-size: 20px;
 }
 .dock-controls .dock-pin {
   white-space: nowrap;
@@ -348,20 +343,6 @@
 .app-shell[data-dock] .dock-empty {
   line-height: 1.55;
   padding: 14px;
-}
-.app-shell[data-dock] .record-inspector[data-current="true"] {
-  font-size: 13px;
-  line-height: 1.4;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
-  scroll-padding-block: 12px;
-}
-.app-shell[data-dock]
-  .record-inspector
-  :is(header, .project-inspector__header, .side-panel__header) {
-  position: static;
-  gap: 6px;
-  padding: 9px 10px;
-  min-width: 0;
 }
 .app-shell[data-dock]
   .record-inspector
@@ -375,20 +356,6 @@
   flex-wrap: wrap;
   gap: 6px;
   box-shadow: none;
-}
-.app-shell[data-dock]
-  .record-inspector
-  :is(
-    .settings-form,
-    .planning-form,
-    .topic-panel__form,
-    .properties-form,
-    .action-panel__form,
-    .project-form__grid,
-    .properties-section,
-    .field-group-body
-  ) {
-  gap: 7px;
 }
 .app-shell[data-dock]
   :is(.meeting-panel, .project-inline-panel).record-inspector
@@ -428,17 +395,6 @@
   :is(.field-group-body, .project-form__grid) {
   padding-block: 7px;
 }
-.app-shell[data-dock] .record-inspector label {
-  font-size: 13px;
-  gap: 3px;
-  line-height: 1.35;
-}
-.app-shell[data-dock] .record-inspector textarea {
-  resize: vertical;
-  min-height: 64px;
-  padding: 6px 8px;
-  line-height: 1.45;
-}
 .app-shell[data-dock] .record-inspector :is(h2, h3, p) {
   margin-block: 2px;
 }
@@ -450,50 +406,9 @@
   .app-shell[data-dock="full"] {
     --dock: min(760px, 100vw - 480px);
   }
-  .app-shell[data-dock]
-    .record-inspector
-    :is(
-      input:not(
-        [type="checkbox"],
-        [type="radio"],
-        [type="range"],
-        [type="file"],
-        [type="color"]
-      ),
-      select
-    ) {
-    padding: 4px 7px;
-    font-size: 13px;
-    line-height: 1.35;
-    min-height: 30px;
-    height: 30px;
-  }
-  .app-shell[data-dock] .record-inspector .button {
-    font-size: 12px;
-    min-height: 30px;
-    padding: 5px 8px;
-  }
   .app-shell[data-dock] .record-inspector .field-group > summary {
     min-height: 30px;
     padding: 5px 10px;
-  }
-  .app-shell[data-dock]
-    .record-inspector
-    :is(
-      .project-form__grid,
-      .properties-section,
-      .field-group-body,
-      .settings-form,
-      .planning-form
-    )
-    > label:has(> span:first-child):has(
-      > input:not([type="checkbox"]),
-      > select
-    ):not(:has(textarea, button)) {
-    display: grid;
-    grid-template-columns: minmax(88px, 35%) minmax(0, 1fr);
-    align-items: center;
-    gap: 4px 8px;
   }
   .app-shell[data-dock] .record-inspector label > small {
     grid-column: 1/-1;
@@ -504,14 +419,8 @@
     display: none;
   }
   .app-shell[data-dock] .dock-controls button,
-  .app-header .dock-toggle {
+  .dock-slot .dock-toggle {
     min-height: 36px;
-  }
-  .app-shell[data-dock]
-    .record-inspector
-    :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
-    font-size: 16px;
-    min-height: 38px;
   }
   .app-shell[data-dock] .record-inspector.meeting-panel .workflow {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -523,7 +432,8 @@
 @media print {
   .dock-controls,
   .record-inspector,
-  .dock-slot {
+  .dock-slot,
+  .dock-rail {
     display: none !important;
   }
   .app-shell[data-dock] > .app-shell__body {
@@ -553,4 +463,322 @@
 }
 .app-shell[data-dock] .topic-metadata.record-inspector .side-panel__content {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Common surface for all record types. Controls no longer depend on which
+   workspace stylesheet the router happened to load last. */
+.app-shell[data-dock] .record-inspector[data-current="true"] {
+  --inspector-pad: 12px;
+  --inspector-gap: 9px;
+  --inspector-height: 32px;
+  --inspector-font: 13px;
+  --inspector-line: #dfe3e7;
+  --inspector-text: #25292e;
+  color: var(--inspector-text);
+  font: 400 13px/1.45 var(--font-family-sans);
+  text-align: left;
+  white-space: normal;
+  display: block;
+  padding: 0 0 max(16px, env(safe-area-inset-bottom));
+}
+.app-shell[data-dock] .record-inspector[data-current="true"].selection-panel {
+  display: flex;
+  padding: var(--inspector-pad);
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(header, .project-inspector__header, .side-panel__header) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid var(--inspector-line);
+  position: static;
+  min-height: 0;
+  background: #fff;
+  color: inherit;
+  gap: 8px;
+  padding: 10px var(--inspector-pad);
+}
+.app-shell[data-dock] .record-inspector header > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  header
+  :is(h2, h3, strong, p, small, span) {
+  font: inherit;
+  letter-spacing: normal;
+  color: inherit;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.app-shell[data-dock]
+  .record-inspector
+  header
+  :is(h2, h3, strong, .side-panel__header span) {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.app-shell[data-dock]
+  .record-inspector
+  header
+  :is(small, div > span:first-child) {
+  font-size: 12px;
+  color: #535d68;
+}
+.app-shell[data-dock] .record-inspector header p {
+  line-height: 1.4;
+  color: #49525c;
+}
+.app-shell[data-dock]
+  .record-inspector
+  .project-inspector__header
+  :is(h2.sr-only + p, .sr-only + p) {
+  color: var(--inspector-text);
+  font-weight: 600;
+  font-size: 14px;
+}
+.app-shell[data-dock] .record-inspector header a {
+  margin: 3px 0 0;
+  font-size: 12px;
+  justify-self: start;
+}
+.app-shell[data-dock] .record-inspector header .inspector-dismiss {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #5f6872;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  cursor: pointer;
+  width: var(--inspector-height);
+  height: var(--inspector-height);
+  min-height: 0;
+  padding: 0;
+}
+.app-shell[data-dock] .record-inspector header .inspector-dismiss:hover {
+  background: #f0f2f4;
+  color: #17191c;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(
+    .project-inspector__form,
+    .properties-form,
+    .org-panel > form,
+    .project-inline-panel > form,
+    .settings-form,
+    .planning-form,
+    .topic-panel__form,
+    .meeting-panel > form,
+    .action-panel__form
+  ) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  margin: 0;
+  gap: var(--inspector-gap);
+  padding: var(--inspector-pad);
+}
+.app-shell[data-dock]
+  .record-inspector
+  .project-inspector__form
+  .settings-form {
+  padding: 0;
+}
+.app-shell[data-dock]
+  .record-inspector
+  .project-inspector__form
+  :is(p, dl, ul, h3) {
+  margin: 0;
+  line-height: 1.5;
+}
+.app-shell[data-dock] .record-inspector .project-inspector__form dl {
+  display: grid;
+  grid-template-columns: minmax(80px, 32%) minmax(0, 1fr);
+  gap: 6px;
+}
+.app-shell[data-dock] .record-inspector .project-inspector__form dd {
+  margin: 0;
+}
+.app-shell[data-dock] .record-inspector .project-inspector__form dt {
+  color: #596674;
+}
+.app-shell[data-dock]
+  .record-inspector
+  .project-inspector__form
+  .custom-field-details
+  dl {
+  display: block;
+}
+.app-shell[data-dock] .record-inspector .evidence-form p {
+  color: #555f69;
+  font-size: 12px;
+}
+.app-shell[data-dock] .record-inspector .evidence-form [role="alert"] {
+  color: var(--color-danger, #972c18);
+}
+.app-shell[data-dock] .record-inspector[data-current="true"] label {
+  font: 500 13px/1.4 var(--font-family-sans);
+  color: inherit;
+  min-width: 0;
+  white-space: normal;
+  gap: 4px;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  label:has(
+    > input:not([type="checkbox"], [type="radio"]),
+    > textarea,
+    > select
+  ) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(
+    input:where(
+      :not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="hidden"]
+      )
+    ),
+    select,
+    textarea
+  ) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #cdd3da;
+  background: #fff;
+  color: var(--inspector-text);
+  border-radius: 4px;
+  margin: 0;
+  padding: 5px 8px;
+  box-sizing: border-box;
+  font: 400 var(--inspector-font)/1.35 var(--font-family-sans);
+  min-height: var(--inspector-height);
+  height: var(--inspector-height);
+  text-overflow: ellipsis;
+}
+.app-shell[data-dock] .record-inspector[data-current="true"] select[size] {
+  height: auto;
+}
+.app-shell[data-dock] .record-inspector[data-current="true"] textarea[rows],
+.app-shell[data-dock] .record-inspector[data-current="true"] textarea {
+  min-height: 4.8rem;
+  height: auto;
+  resize: vertical;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(input, textarea, select):disabled {
+  background: #f4f5f6;
+  color: #67707c;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: #b24122;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(input, textarea, select):focus {
+  outline: 2px solid #efcc4d;
+  outline-offset: 1px;
+  border-color: #96730a;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(input[type="checkbox"], input[type="radio"]) {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.app-shell[data-dock] .record-inspector .properties-form .field-group-body {
+  padding: 8px 0;
+  gap: var(--inspector-gap);
+}
+.app-shell[data-dock] .record-inspector .properties-section {
+  gap: var(--inspector-gap);
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 10px;
+}
+.app-shell[data-dock] .record-inspector .properties-inline-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  .properties-inline-action
+  > :is(select, label) {
+  flex: 1 1 165px;
+}
+.app-shell[data-dock]
+  .record-inspector[data-current="true"]
+  :is(
+    .settings-form__actions,
+    .project-inline-panel__actions,
+    .planning-panel__footer,
+    .action-panel__footer,
+    .project-form__footer,
+    form > footer
+  ) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 10px 0 0;
+  position: static;
+  background: white;
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid var(--inspector-line);
+}
+.app-shell[data-dock] .record-inspector .button {
+  min-height: var(--inspector-height);
+  height: auto;
+  white-space: normal;
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.app-shell[data-dock] .record-inspector .project-inline-panel > p {
+  padding-inline: var(--inspector-pad);
+}
+.app-shell[data-dock] .record-inspector .field-group-body,
+.app-shell[data-dock] .record-inspector .field-group {
+  min-width: 0;
+}
+.app-shell[data-dock] .record-inspector .side-panel__content {
+  padding: 0;
+  overflow: visible;
+}
+@media (max-width: 959px) {
+  .app-shell[data-dock] .record-inspector[data-current="true"] {
+    --inspector-height: 40px;
+    --inspector-font: 16px;
+    --inspector-gap: 11px;
+  }
 }

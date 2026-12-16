@@ -67,13 +67,14 @@ export function EvidenceForm({
   return (
     <>
       <form
-        className="project-inspector__form"
+        className="project-inspector__form evidence-form"
+        data-dirty={dirty}
         onSubmit={submit}
         onChange={() => setDirty(true)}
       >
         <p>
-          Bewaar een verwijzing naar SharePoint, Teams of je bestandsbeheer. Het
-          bestand zelf wordt niet geüpload of in de JSON opgeslagen.
+          Alleen de verwijzing en de gegevens hieronder komen in je JSON. Het
+          bestand blijft op zijn huidige locatie.
         </p>
         <label>
           Titel of bestandsnaam
@@ -91,6 +92,7 @@ export function EvidenceForm({
           Externe link of bestandspad
           <input
             name="reference"
+            placeholder="https://… of een lokaal pad"
             defaultValue={previous?.urlOrReference ?? ""}
           />
         </label>
@@ -99,7 +101,7 @@ export function EvidenceForm({
           <input
             name="date"
             type="date"
-            defaultValue={todayAsLocalDate()}
+            defaultValue={previous?.date ?? todayAsLocalDate()}
             required
           />
         </label>

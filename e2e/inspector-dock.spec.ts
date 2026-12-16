@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+import { randomUUID } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import { chooseJson } from "./choose-json"
 
@@ -106,7 +108,7 @@ test("vastgezet paneel op elke werkruimte, Nieuw blijft bereikbaar en Escape slu
   await expect(bar).toBeHidden()
   await expect(page.locator(".app-shell__body")).toHaveCSS(
     "margin-right",
-    "0px",
+    "34px",
   )
 })
 test("mobiel paneel bewaart invoer bij inklappen en wisselt terug na nieuwe actor", async ({
@@ -145,4 +147,136 @@ test("mobiel paneel bewaart invoer bij inklappen en wisselt terug na nieuwe acto
   )
   await page.locator(".dock-toggle").click()
   await expect(title).toHaveValue("Lopende invoer")
+})
+
+test("lang journaal volgt rij, herselectie en T-000 zonder een open vraag te verliezen", async ({
+  page,
+}) => {
+  const data = JSON.parse(
+    await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
+  )
+  const r = data.records
+  const topic = r.topics[0]
+  for (let n = 0; n <= 60; n++)
+    r.updates.push({
+      audit: topic.audit,
+      id: randomUUID(),
+      type: "Update",
+      date: "2026-01-15",
+      authorActorId: r.actors[0].id,
+      objectType: n ? "Topic" : "Project",
+      objectId: n ? topic.id : topic.projectId,
+      text: "Bijdrage nummer " + n,
+    })
+  await page.setViewportSize({ width: 1320, height: 660 })
+  await page.goto("/#/dashboard")
+  const chooser = await chooseJson(page)
+  await chooser.setFiles({
+    name: "journaal.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  })
+  await page.getByLabel("Werken als").selectOption({ label: "Testcoördinator" })
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  await page.evaluate((id) => {
+    location.hash = "#/projects/" + id + "/journal"
+  }, topic.projectId)
+  const panel = page.locator(".journal-properties")
+  const entries = page.locator(".journal-entry")
+  await expect(entries).toHaveCount(61)
+  const last = entries.last()
+  const next = entries.nth(57)
+  const text = panel.getByRole("textbox", { name: "Inhoud", exact: true })
+  await last.click()
+  await expect(last).toBeInViewport()
+  await expect(text).toHaveValue((await last.getAttribute("aria-label"))!)
+  await expect(
+    panel.locator(".side-panel__header strong, .side-panel__header button"),
+  ).toHaveCount(0)
+  const top = (await panel.boundingBox())!.y
+  await page.getByLabel("Eigenschappen inklappen").click()
+  await expect(page.locator(".dock-rail")).toBeVisible()
+  await expect(page.locator(".app-header .dock-toggle")).toHaveCount(0)
+  await expect(panel).toBeHidden()
+  await last.click()
+  await expect(text).toBeVisible()
+  await next.press("Space")
+  await expect(text).toHaveValue((await next.getAttribute("aria-label"))!)
+  await expect(next).toHaveAttribute("aria-pressed", "true")
+  expect((await panel.boundingBox())!.y).toBe(top)
+  const header = page
+    .locator(".journal-topic__header")
+    .filter({ hasText: topic.title })
+  await header.click()
+  const question = panel.getByLabel("Nieuwe beslissingsvraag")
+  await question.fill("Akkoord met dit voorstel?")
+  await page.getByLabel("Eigenschappen inklappen").click()
+  await last.click()
+  const warning = page.getByRole("alertdialog")
+  await expect(warning).toHaveCount(1)
+  await warning.getByText("Verder bewerken").click()
+  await header.click()
+  await expect(question).toHaveValue("Akkoord met dit voorstel?")
+  const general = page.getByRole("button", {
+    name: "Bijdrage nummer 0",
+    exact: true,
+  })
+  await general.click()
+  await warning.getByText("Invoer verwerpen").click()
+  await expect(panel).toContainText("T-000")
+  await expect(text).toHaveValue("Bijdrage nummer 0")
+  await text.fill("Algemene bijdrage")
+  await text.press("Control+Enter")
+  await expect(
+    page.getByRole("button", { name: "Algemene bijdrage", exact: true }),
+  ).toBeVisible()
+  await last.click()
+  await expect(text).toHaveValue((await last.getAttribute("aria-label"))!)
+})
+
+test("bestandsvelden blijven onder elkaar bij een smalle fiche en op telefoon", async ({
+  page,
+}) => {
+  await page.goto("/#/portfolio")
+  const chooser = await chooseJson(page)
+  await chooser.setFiles("src/tests/fixtures/json/small-valid.json")
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  await page.evaluate(() => {
+    location.hash =
+      "#/portfolio?record=file:50000000-0000-4000-8000-000000000001"
+  })
+  const form = page.locator(".evidence-form")
+  await expect(form).toBeVisible()
+  await page.getByRole("separator", { name: "Paneelbreedte" }).press("Home")
+  await form.getByLabel("Titel of bestandsnaam").fill("Conceptschets")
+  await form
+    .getByLabel("Externe link of bestandspad")
+    .fill("https://example.invalid/tekening.pdf")
+  await form.getByLabel("Datum").fill("2026-01-19")
+  const notes = "Een zeer lange toelichting. ".repeat(45)
+  await form.getByLabel("Notities").fill(notes)
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 710 })
+    if (width === 390) await page.getByLabel("Eigenschappen tonen").click()
+    await expect(form).toBeVisible()
+    const fields = await form
+      .locator("label > input,label > textarea")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const { x, right, top, bottom } = el.getBoundingClientRect()
+          return { x, right, top, bottom }
+        }),
+      )
+    expect(fields).toHaveLength(5)
+    fields.forEach((f, i) => {
+      expect(f.x).toBeGreaterThanOrEqual(0)
+      expect(f.right).toBeLessThanOrEqual(width)
+      if (i) expect(f.top).toBeGreaterThan(fields[i - 1]!.bottom)
+    })
+    expect(fields[4]!.bottom - fields[4]!.top).toBeGreaterThan(65)
+  }
+  await form.getByText("Verwijzing opslaan").click()
+  await page.getByText("Nieuwe versie of correctie").click()
+  await expect(form.getByLabel("Datum")).toHaveValue("2026-01-19")
+  await expect(form.getByLabel("Notities")).toHaveValue(notes)
 })

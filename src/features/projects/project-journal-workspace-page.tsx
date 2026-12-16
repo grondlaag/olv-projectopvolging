@@ -1,3 +1,4 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { ProjectInspector } from "./project-inspector"
 import { projectFields } from "../../application/services/project-fields"
 import { budgetEnabled } from "../../config/features"
@@ -97,7 +98,7 @@ function Dashboard({
         id: item.id,
         label: item.content,
         context: item.topic?.title ?? "Projectniveau",
-        route: `/projects/${workspace.project.id}/journal?topicId=${item.topic?.id ?? ""}&entryId=${item.id}`,
+        route: `/projects/${workspace.project.id}/journal?topicId=${item.topic?.id ?? projectId}&entryId=${item.id}`,
       })),
     },
   ]
@@ -375,8 +376,11 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
   const [keepInspector, setKeepInspector] = useState(
     () => location.state?.inspectProject === projectId && !!projectId,
   )
-  const selectedTopicId = parameters.get("topicId") ?? topicId
   const selectedEntryId = parameters.get("entryId")
+  const selectedTopicId =
+    parameters.get("topicId") ||
+    topicId ||
+    (selectedEntryId ? projectId : undefined)
   const selection: JournalSelection | undefined = selectedTopicId
     ? selectedEntryId
       ? {
@@ -391,6 +395,17 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
     updated.delete("topicId")
     updated.delete("entryId")
     if (next) {
+      if (
+        !parameters.has("record") &&
+        selectedTopicId === next.topicId &&
+        (next.kind === "entry" ? next.entryId : null) === selectedEntryId
+      ) {
+        revealInspector(
+          document.querySelector(".journal-workspace .record-inspector"),
+        )
+        return
+      }
+      updated.delete("record")
       updated.set("topicId", next.topicId)
       if (next.kind === "entry") updated.set("entryId", next.entryId)
     }
@@ -402,9 +417,6 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
     }
     setParameters(updated, { replace: true, state: location.state })
   }
-  const [selectedProjectActionId, setSelectedProjectActionId] = useState<
-    UUID | undefined
-  >()
   const [message, setMessage] = useState<{ text: string; error?: boolean }>()
   useEffect(() => {
     if (!message || message.error) return
@@ -440,7 +452,7 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
       document
         .getElementById(`journal-entry-${selectedEntryId}`)
         ?.scrollIntoView({ block: "nearest" })
-  }, [selectedEntryId, workspace])
+  }, [selectedEntryId])
   if (!session) {
     return (
       <EmptyState
@@ -483,17 +495,18 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
   }
   const setStatus = (text: string, error = false) =>
     setMessage({ text, ...(error ? { error } : {}) })
-  const selectedEntry =
-    selection?.kind === "entry"
-      ? [...workspace.activeTopics, ...workspace.closedTopics]
-          .flatMap((topic) => topic.entries)
-          .find((entry) => entry.id === selection.entryId)
-      : undefined
   const selectedTopic = selection
     ? [...workspace.activeTopics, ...workspace.closedTopics].find(
         (topic) => topic.topic.id === selection.topicId,
       )
     : undefined
+  const selectedEntry =
+    selection?.kind === "entry"
+      ? (selection.topicId === projectId
+          ? workspace.projectEntries
+          : selectedTopic?.entries
+        )?.find((entry) => entry.id === selection.entryId)
+      : undefined
   return (
     <WorkspacePage className="project-workspace-page">
       <ProjectDossierHeader
@@ -598,18 +611,11 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
           <WorkspaceGrid
             className={`journal-workspace journal-workspace--${density}`}
             inspector={
-              selectedProjectActionId ? (
-                <ActionPanel
-                  key={selectedProjectActionId}
-                  actionId={selectedProjectActionId}
-                  contextLabel={`${workspace.project.code} · Projectniveau`}
-                  onClose={() => setSelectedProjectActionId(undefined)}
-                />
-              ) : selectedEntry?.type === "action" ? (
+              selectedEntry?.type === "action" ? (
                 <ActionPanel
                   key={selectedEntry.id}
                   actionId={selectedEntry.id}
-                  contextLabel={`${selectedTopic?.topic.code ?? "Topic"} · ${selectedTopic?.topic.title ?? workspace.project.title}`}
+                  contextLabel={`${selectedTopic?.topic.code ?? "T-000"} · ${selectedTopic?.topic.title ?? workspace.project.title}`}
                   onClose={() => setSelection(undefined)}
                 />
               ) : selection ? (
@@ -648,14 +654,7 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               query={query}
               mode={mode}
               onStatus={setStatus}
-              onSelect={(s) => {
-                setSelectedProjectActionId(undefined)
-                setSelection(s)
-              }}
-              onAction={(id) => {
-                setSelection(undefined)
-                setSelectedProjectActionId(id)
-              }}
+              onSelect={setSelection}
             />
           </WorkspaceGrid>
           {planningJournal.length ? (

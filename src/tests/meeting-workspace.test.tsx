@@ -243,9 +243,11 @@ describe("overlegwerkruimte", () => {
         .getState()
         .session?.state.indices.topicById.get(testIds.topicCritical)?.status,
     ).toBe("Afgesloten")
-    fireEvent.click(
-      within(topicProperties).getByRole("button", { name: "Sluiten" }),
+    await waitFor(() =>
+      expect(topicProperties).toHaveAttribute("data-current", "true"),
     )
+    fireEvent.keyDown(document, { key: "Escape" })
+    await waitFor(() => expect(topicProperties).not.toBeInTheDocument())
     const composer = screen.getByLabelText("Nieuwe bijdrage aan Toegang spoed")
     fireEvent.change(composer, {
       target: { value: "Toegang is technisch gevalideerd." },

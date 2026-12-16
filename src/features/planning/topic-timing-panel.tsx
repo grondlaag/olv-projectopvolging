@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import {
   PlanningManagementError,
@@ -29,7 +31,8 @@ export function TopicTimingPanel({
   onClose,
   onSaved,
 }: TopicTimingPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -70,6 +73,7 @@ export function TopicTimingPanel({
         timingValuesToInput(parsed.data),
       )
       replaceDomainState(result.state)
+      draft.saved()
       onSaved(result.record)
     } catch (error) {
       if (!(error instanceof PlanningManagementError)) return
@@ -99,11 +103,10 @@ export function TopicTimingPanel({
             {topic.code} · {topic.title}
           </p>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={draft.close} />
       </header>
       <form
+        {...draft.form}
         className="planning-form"
         onSubmit={(event) => void submit(event)}
         noValidate
@@ -176,7 +179,7 @@ export function TopicTimingPanel({
           <Button type="submit" disabled={isSubmitting}>
             Timing opslaan
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </footer>

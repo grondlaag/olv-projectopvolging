@@ -64,6 +64,7 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       /* Memory only */
     }
   }, [pinned])
+  const toggleButton = useRef<HTMLButtonElement>(null)
   const [panels, setPanels] = useState<HTMLElement[]>([])
   const [active, select] = useState<HTMLElement>()
   useEffect(() => {
@@ -94,14 +95,29 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       }
       if (!list.length) expand(false)
     }
+    // A selected record may already be mounted behind another editor.
+    function reveal(event: Event) {
+      const current = (event as CustomEvent<HTMLElement>).detail
+      if (!previous.includes(current)) return
+      select(current)
+      collapse(false)
+      if (window.innerWidth < 960) expand(true)
+    }
+    shell.addEventListener("inspector-reveal", reveal)
     const observer = new MutationObserver(sync)
     observer.observe(shell, { childList: true, subtree: true })
     sync()
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      shell.removeEventListener("inspector-reveal", reveal)
+    }
   }, [])
   const visible = !!active || manual || (pinned && !small)
   const open = visible && !collapsed
   function toggle() {
+    requestAnimationFrame(() =>
+      toggleButton.current?.focus({ preventScroll: true }),
+    )
     if (!active) show(!open)
     collapse(open)
     if (!open && small) expand(true)
@@ -127,8 +143,13 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       )
         return
       if (active?.classList.contains("selection-panel")) return
+      if (active?.matches(".journal-properties")) {
+        event.preventDefault()
+        active.dispatchEvent(new Event("inspector-dismiss"))
+        return
+      }
       const close = active?.querySelector<HTMLButtonElement>(
-        "header button[aria-label*='sluiten' i],header > button:last-child",
+        "header .inspector-dismiss,header button[aria-label*='sluiten' i],header > button:last-child",
       )
       if (
         close &&
@@ -141,12 +162,14 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
         event.preventDefault()
         show(false)
         collapse(true)
-        slot?.querySelector("button")?.focus()
+        requestAnimationFrame(() =>
+          toggleButton.current?.focus({ preventScroll: true }),
+        )
       }
     }
     document.addEventListener("keydown", escape)
     return () => document.removeEventListener("keydown", escape)
-  }, [active, open, slot, collapsed])
+  }, [active, open, collapsed])
   useLayoutEffect(() => {
     const shell = bar.current?.closest<HTMLElement>(".app-shell")
     if (!shell) return
@@ -177,39 +200,45 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       /* Session only */
     }
   }, [size])
+  const control = (
+    <button
+      ref={toggleButton}
+      type="button"
+      className="dock-toggle"
+      aria-label={open ? "Eigenschappen inklappen" : "Eigenschappen tonen"}
+      aria-controls="inspector-controls"
+      aria-expanded={open}
+      title={open ? "Inklappen met behoud van selectie" : "Eigenschappen tonen"}
+      onClick={toggle}
+    >
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="2" y="3" width="16" height="14" rx="2" />
+        <path d="M12.5 3v14" />
+        <path d={open ? "m6 7 3 3-3 3" : "m9 7-3 3 3 3"} />
+      </svg>
+      {!open && !small && <span aria-hidden="true">Eigenschappen</span>}
+    </button>
+  )
   return (
     <>
-      {slot &&
-        createPortal(
-          <button
-            type="button"
-            className="dock-toggle"
-            aria-label={
-              open ? "Eigenschappen verbergen" : "Eigenschappen tonen"
-            }
-            aria-expanded={open}
-            aria-controls="inspector-controls"
-            title={open ? "Eigenschappen inklappen" : "Eigenschappen tonen"}
-            onClick={toggle}
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-            >
-              <rect x="2" y="3" width="16" height="14" rx="2" />
-              <path d="M12 3v14" />
-              {open && (
-                <path d="M13 4h4v12h-4z" fill="currentColor" stroke="none" />
-              )}
-            </svg>
-          </button>,
-          slot,
-        )}
+      {!open &&
+        (small && slot ? (
+          createPortal(control, slot)
+        ) : (
+          <div className="dock-rail" data-selection={!!active}>
+            {control}
+          </div>
+        ))}
       <div
         ref={bar}
         id="inspector-controls"
@@ -235,7 +264,10 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
             }}
             onDoubleClick={() => resize(340)}
             onKeyDown={(e) => {
-              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              if (e.key === "Home" || e.key === "End") {
+                e.preventDefault()
+                resize(e.key === "Home" ? 310 : 620)
+              } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                 e.preventDefault()
                 resize(width(size + (e.key === "ArrowLeft" ? 20 : -20)))
               }
@@ -298,15 +330,7 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
             </button>
           </>
         )}
-        <button
-          title="Inklappen met behoud van selectie"
-          aria-expanded={open}
-          aria-label="Eigenschappen inklappen"
-          onClick={toggle}
-        >
-          <span aria-hidden="true">›</span>{" "}
-          <span className="dock-caption">Inklappen</span>
-        </button>
+        {open && control}
         {!active && open && (
           <div className="dock-empty">
             Selecteer een item om de eigenschappen te bekijken.

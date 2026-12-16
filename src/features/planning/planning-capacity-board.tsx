@@ -1,10 +1,11 @@
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { resourceHours } from "../../application/queries"
 import { useState, type CSSProperties } from "react"
 import type {
   CapacityGranularity,
   ResourceCapacityPeriod,
 } from "../../application/queries"
-import { Button, EmptyState } from "../../design-system/components"
+import { EmptyState } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
 import { formatLocalDate } from "../../utils"
 
@@ -198,9 +199,7 @@ export function CapacityDetailPanel({
             {formatLocalDate(period.endDate)}
           </p>
         </div>
-        <Button variant="tertiary" onClick={onClose}>
-          Sluiten
-        </Button>
+        <InspectorDismiss onClick={onClose} />
       </header>
       <div className="planning-selection">
         <div

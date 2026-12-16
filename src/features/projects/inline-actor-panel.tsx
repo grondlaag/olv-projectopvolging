@@ -1,3 +1,5 @@
+import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
+import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { createPortal } from "react-dom"
 import { OptionalField } from "../custom-fields/native-fields"
 import { useForm, type FieldPath } from "react-hook-form"
@@ -31,7 +33,8 @@ export function InlineActorPanel({
   contextLabel = "In projectcontext",
   selectionDescription = "De nieuwe actor wordt meteen als projectcoördinator geselecteerd.",
 }: InlineActorPanelProps) {
-  useEscapeKey(onClose)
+  const draft = useInspectorDraft(onClose)
+  useEscapeKey(draft.close)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -63,6 +66,7 @@ export function InlineActorPanel({
         actorValuesToInput(parsed.data),
       )
       flushSync(() => replaceDomainState(result.state))
+      draft.saved()
       onSaved(result.record)
     } catch (error) {
       if (error instanceof ProjectManagementError) {
@@ -87,16 +91,13 @@ export function InlineActorPanel({
           <span>{contextLabel}</span>
           <h2 id="new-actor-title">Nieuwe actor</h2>
         </div>
-        <Button
-          variant="tertiary"
-          onClick={onClose}
+        <InspectorDismiss
+          onClick={draft.close}
           aria-label="Actorpaneel sluiten"
-        >
-          Sluiten
-        </Button>
+        />
       </header>
       <p>{selectionDescription}</p>
-      <form onSubmit={(event) => void submit(event)} noValidate>
+      <form {...draft.form} onSubmit={(event) => void submit(event)} noValidate>
         <label>
           <span>Naam</span>
           <input
@@ -156,7 +157,7 @@ export function InlineActorPanel({
           <Button type="submit" disabled={isSubmitting}>
             Actor opslaan
           </Button>
-          <Button variant="tertiary" onClick={onClose}>
+          <Button variant="tertiary" onClick={draft.close}>
             Annuleren
           </Button>
         </div>

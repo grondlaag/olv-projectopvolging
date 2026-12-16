@@ -20,7 +20,11 @@ const navigationItems = [
   { to: "/meetings", label: "Overleg", icon: "meetings" },
 ] as const
 
-export function MainNavigation() {
+export function MainNavigation({
+  onDockSlot,
+}: {
+  onDockSlot?: (node: HTMLSpanElement | null) => void
+}) {
   const quickLinksRef = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     function closeLinks(event: Event) {
@@ -194,6 +198,7 @@ export function MainNavigation() {
           <span>Instellingen</span>
         </NavLink>
       </nav>
+      <span className="dock-slot" ref={onDockSlot} />
     </div>
   )
 }

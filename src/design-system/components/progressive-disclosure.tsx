@@ -133,6 +133,7 @@ export interface SidePanelProps {
   onOpenChange?: (open: boolean) => void
   className?: string
   ariaLabel?: string
+  compact?: boolean
   closeLabel?: string
 }
 
@@ -144,20 +145,30 @@ export function SidePanel({
   onOpenChange,
   className = "",
   ariaLabel,
+  compact = false,
   closeLabel = "Inklappen",
 }: SidePanelProps) {
   const contentId = useId()
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const panel = ref.current
+    if (!panel || !compact) return
+    const dismiss = () => onOpenChange?.(false)
+    panel.addEventListener("inspector-dismiss", dismiss)
+    return () => panel.removeEventListener("inspector-dismiss", dismiss)
+  }, [compact, onOpenChange])
   return (
     <aside
+      ref={ref}
       className={`side-panel${open ? " is-open" : ""} ${className}`.trim()}
       aria-label={ariaLabel}
     >
       <header className="side-panel__header">
         <div>
-          <strong>{title}</strong>
+          {!compact && <strong>{title}</strong>}
           {summary ? <span>{summary}</span> : null}
         </div>
-        {onOpenChange ? (
+        {onOpenChange && !compact ? (
           <Button
             variant="tertiary"
             aria-expanded={open}

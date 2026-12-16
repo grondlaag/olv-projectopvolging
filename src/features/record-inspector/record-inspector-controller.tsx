@@ -1,3 +1,4 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import type { ReactNode } from "react"
 import { useSearchParams, useLocation } from "react-router-dom"
 import { useAppStore } from "../../app/state/app-store"
@@ -46,6 +47,12 @@ export function RecordInspectorTrigger({
       aria-label={ariaLabel}
       aria-pressed={parameters.get("record") === `${type}:${id}`}
       onClick={() => {
+        if (parameters.get("record") === `${type}:${id}`) {
+          revealInspector(
+            document.querySelector(".app-shell > .record-inspector"),
+          )
+          return
+        }
         const next = new URLSearchParams(parameters)
         next.set("record", `${type}:${id}`)
         setParameters(next, { state: location.state })

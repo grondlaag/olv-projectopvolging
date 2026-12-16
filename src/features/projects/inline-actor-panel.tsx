@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom"
 import { OptionalField } from "../custom-fields/native-fields"
 import { useForm, type FieldPath } from "react-hook-form"
 import { flushSync } from "react-dom"
@@ -74,9 +75,9 @@ export function InlineActorPanel({
     }
   })
 
-  return (
+  return createPortal(
     <aside
-      className="project-inline-panel"
+      className="project-inline-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="new-actor-title"
@@ -160,6 +161,7 @@ export function InlineActorPanel({
           </Button>
         </div>
       </form>
-    </aside>
+    </aside>,
+    document.querySelector(".app-shell") ?? document.body,
   )
 }

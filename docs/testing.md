@@ -381,3 +381,11 @@ De herlaadproef in e2e/session-reliability.spec.ts controleert na iedere heropen
 - Controleer de samenvoeging van twee projecten op losse bijdragen, dubbele topiccodes en eigen velden. Controleer de weigering bij een niet-overdraagbare planning of bij het verwijderen van een gekoppeld project.
 
 Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven staan onder meer in `e2e/settings-practice.spec.ts` en `e2e/ux-optimization.spec.ts`.
+
+## Eigenschappenpaneel
+
+- Controleer met een leeg en een geopend bestand of de knop rechtsboven alleen in de werkruimte verschijnt. Zet het paneel vast en wissel tussen Mijn werk, Portfolio, Acties, Planning, Overleg en Instellingen. Controleer Nieuw, zoeken en Escape.
+- Controleer op desktop ook met de scheiding versleept, op 960 px en op telefoonbreedte. De pagina mag niet horizontaal verschuiven. Tabellen en tijdslijnen mogen binnen hun eigen vak scrollen.
+- Klap een gedeeltelijk ingevuld formulier in en open het opnieuw. Open een actor vanuit het project en keer terug. Controleer de invoer en dat alleen het voorste formulier tabfocus krijgt.
+- Open een overleg via de datum, vervolg via de titel en voeg een agendapunt toe. Controleer dat de agenda haar plaats behoudt. Bewerk een bestaande actie met Tab en draai de wijziging terug.
+- De geautomatiseerde controles staan onder meer in `e2e/inspector-dock.spec.ts` en `e2e/meeting-cycle.spec.ts`.

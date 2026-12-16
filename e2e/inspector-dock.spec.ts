@@ -40,7 +40,86 @@ test("Eigenschappen volgen de selectie met behoud van werkruimte", async ({
   await bar.getByText("Groter").click()
   await bar.getByLabel("Eigenschappen inklappen").click()
   await expect(selected).toBeHidden()
-  await bar.getByLabel("Eigenschappen tonen").click()
+  await page.getByLabel("Eigenschappen tonen").click()
   await selected.getByText("Selectie opheffen").click()
   await expect(bar).toBeHidden()
+})
+
+test("vastgezet paneel op elke werkruimte, Nieuw blijft bereikbaar en Escape sluit alleen het menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 740 })
+  await page.goto("/#/dashboard")
+  const chooser = await chooseJson(page)
+  await chooser.setFiles("src/tests/fixtures/json/small-valid.json")
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  const toggle = page.locator(".dock-toggle")
+  await toggle.click()
+  const bar = page.locator(".dock-controls")
+  await bar.getByText("Vastzetten").click()
+  for (const path of [
+    "portfolio",
+    "actions",
+    "planning",
+    "settings",
+    "dashboard",
+    "meetings",
+  ]) {
+    await page.evaluate((path) => {
+      location.hash = "#/" + path
+    }, path)
+    await expect(page).toHaveURL(new RegExp("#/" + path))
+    await expect(page.locator(".dock-empty")).toBeVisible()
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+  }
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click()
+  const menu = page.getByRole("menuitem", { name: /Nieuw overlegmoment/ })
+  await expect(menu).toBeVisible()
+  expect(
+    await menu.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      return el.contains(
+        document.elementFromPoint(box.right - 6, box.y + box.height / 2),
+      )
+    }),
+  ).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(bar).toBeVisible()
+  await bar.getByText("Groter").click()
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-dock", "full")
+  await bar.getByText("Kleiner").click()
+  await toggle.click()
+  await expect(bar).toBeHidden()
+  await expect(page.locator(".app-shell__body")).toHaveCSS(
+    "margin-right",
+    "0px",
+  )
+})
+test("mobiel paneel bewaart invoer bij inklappen en wisselt terug na nieuwe actor", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 775 })
+  await page.goto("/#/portfolio")
+  const chooser = await chooseJson(page)
+  await chooser.setFiles("src/tests/fixtures/json/small-valid.json")
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  await page.evaluate(() => {
+    location.hash =
+      "#/portfolio?record=project:50000000-0000-4000-8000-000000000001"
+  })
+  const project = page.locator(".project-inspector")
+  await expect(project).toBeVisible()
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-dock", "full")
+  const title = project.locator("input[name=title]")
+  await title.fill("Lopende invoer")
+  await page.locator(".dock-toggle").click()
+  await expect(project).toBeHidden()
+  await page.locator(".dock-toggle").click()
+  await expect(title).toHaveValue("Lopende invoer")
+  await project.getByRole("button", { name: /Nieuwe actor/ }).click()
+  await expect(page.locator(".project-inline-panel")).toBeVisible()
+  await expect(project).toBeHidden()
+  await page.getByLabel("Actorpaneel sluiten").click()
+  await expect(title).toHaveValue("Lopende invoer")
 })

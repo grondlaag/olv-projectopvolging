@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { useLayoutEffect, useEffect, useRef, useState } from "react"
 import "./inspector-dock.css"
 
 const key = "olv.inspector.width"
@@ -12,12 +13,48 @@ function readWidth() {
     return 340
   }
 }
-export function InspectorDock() {
+function readPin() {
+  try {
+    return sessionStorage.getItem("olv.inspector.pin") === "true"
+  } catch {
+    return false
+  }
+}
+export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
   const bar = useRef<HTMLDivElement>(null)
   const [size, resize] = useState(readWidth)
-  const [pinned, pin] = useState(false)
+  const [pinned, pin] = useState(readPin)
+  const [manual, show] = useState(false)
   const [collapsed, collapse] = useState(false)
   const [full, expand] = useState(false)
+  const [small, setSmall] = useState(() => window.innerWidth < 960)
+  useEffect(() => {
+    if (!window.matchMedia) return
+    const media = window.matchMedia("(max-width: 959px)")
+    const update = () => {
+      setSmall(media.matches)
+      expand(false)
+      // Keep the underlying page usable on rotation without discarding the form.
+      if (
+        media.matches &&
+        bar.current
+          ?.closest(".app-shell")
+          ?.querySelector(
+            '.record-inspector[data-current="true"]:not(.selection-panel)',
+          )
+      )
+        collapse(true)
+    }
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("olv.inspector.pin", String(pinned))
+    } catch {
+      /* Memory only */
+    }
+  }, [pinned])
   const [panels, setPanels] = useState<HTMLElement[]>([])
   const [active, select] = useState<HTMLElement>()
   useEffect(() => {
@@ -40,16 +77,68 @@ export function InspectorDock() {
         (old) =>
           added.at(-1) ?? (old && list.includes(old) ? old : list.at(-1)),
       )
-      if (!list.length && !pinned) collapse(false)
+      if (added.length) {
+        show(false)
+        collapse(false)
+        if (window.innerWidth < 960)
+          expand(!added.at(-1)?.classList.contains("selection-panel"))
+      }
       if (!list.length) expand(false)
     }
     const observer = new MutationObserver(sync)
     observer.observe(shell, { childList: true, subtree: true })
     sync()
     return () => observer.disconnect()
-  }, [pinned])
-  const visible = !!active || pinned
+  }, [])
+  const visible = !!active || manual || (pinned && !small)
+  const open = visible && !collapsed
+  function toggle() {
+    if (!active) show(!open)
+    collapse(open)
+    if (!open && small) expand(true)
+  }
   useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing)
+        return
+      if (
+        document.querySelector(
+          'dialog[open],[aria-modal="true"],:popover-open,.app-header__quick-menu,.app-header__search.searching,[role=menu]',
+        )
+      )
+        return
+      if (!open) {
+        if (active && collapsed) event.stopPropagation()
+        return
+      }
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest("input,textarea,select,[contenteditable=true]") &&
+        !active?.contains(event.target)
+      )
+        return
+      if (active?.classList.contains("selection-panel")) return
+      const close = active?.querySelector<HTMLButtonElement>(
+        "header button[aria-label*='sluiten' i],header > button:last-child",
+      )
+      if (
+        close &&
+        (close.textContent?.trim() === "Sluiten" ||
+          close.getAttribute("aria-label")?.toLowerCase().includes("sluiten"))
+      ) {
+        event.preventDefault()
+        close.click()
+      } else if (!active) {
+        event.preventDefault()
+        show(false)
+        collapse(true)
+        slot?.querySelector("button")?.focus()
+      }
+    }
+    document.addEventListener("keydown", escape)
+    return () => document.removeEventListener("keydown", escape)
+  }, [active, open, slot, collapsed])
+  useLayoutEffect(() => {
     const shell = bar.current?.closest<HTMLElement>(".app-shell")
     if (!shell) return
     shell.style.setProperty("--dock-size", size + "px")
@@ -80,99 +169,141 @@ export function InspectorDock() {
     }
   }, [size])
   return (
-    <div ref={bar} className="dock-controls" hidden={!visible}>
-      {!collapsed && (
-        <div
-          className="dock-grip"
-          role="separator"
-          aria-label="Paneelbreedte"
-          aria-orientation="vertical"
-          aria-valuenow={size}
-          aria-valuemin={310}
-          aria-valuemax={620}
-          tabIndex={0}
-          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-          onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId))
-              resize(width(Math.round(window.innerWidth - e.clientX)))
-          }}
-          onDoubleClick={() => resize(340)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-              e.preventDefault()
-              resize(width(size + (e.key === "ArrowLeft" ? 20 : -20)))
-            }
-          }}
-        />
-      )}
-      {panels.length > 1 && !collapsed ? (
-        <select
-          aria-label="Open panelen"
-          value={active ? panels.indexOf(active) : 0}
-          onChange={(e) => select(panels[Number(e.target.value)])}
-        >
-          {panels.map((p, i) => (
-            <option key={i} value={i}>
-              {p.getAttribute("aria-label") ||
-                p.querySelector("h2,strong")?.textContent ||
-                "Paneel " + (i + 1)}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <strong>Eigenschappen</strong>
-      )}
-      {!collapsed && (
-        <>
+    <>
+      {slot &&
+        createPortal(
           <button
-            className="dock-pin"
-            data-empty={!active}
-            title={
-              pinned
-                ? "Paneel losmaken"
-                : "Ruimte voor eigenschappen vrijhouden"
+            type="button"
+            className="dock-toggle"
+            aria-label={
+              open ? "Eigenschappen verbergen" : "Eigenschappen tonen"
             }
-            aria-pressed={pinned}
-            onClick={() => pin(!pinned)}
+            aria-expanded={open}
+            aria-controls="inspector-controls"
+            title={open ? "Eigenschappen inklappen" : "Eigenschappen tonen"}
+            onClick={toggle}
           >
             <svg
               aria-hidden="true"
-              width="13"
-              height="13"
-              viewBox="0 0 16 16"
-              fill={pinned ? "currentColor" : "none"}
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
               stroke="currentColor"
               strokeWidth="1.4"
             >
-              <path d="M5 1h6l-1 5 3 3H3l3-3zM8 9v6" />
-            </svg>{" "}
-            {pinned ? "Losmaken" : "Vastzetten"}
-          </button>
-          <button className="dock-expand" onClick={() => expand(!full)}>
-            {full ? "Kleiner" : "Groter"}
-          </button>
-        </>
-      )}
-      <button
-        title={
-          collapsed
-            ? "Eigenschappen tonen"
-            : "Inklappen met behoud van selectie"
-        }
-        aria-expanded={!collapsed}
-        aria-label={
-          collapsed ? "Eigenschappen tonen" : "Eigenschappen inklappen"
-        }
-        onClick={() => collapse(!collapsed)}
+              <rect x="2" y="3" width="16" height="14" rx="2" />
+              <path d="M12 3v14" />
+              {open && (
+                <path d="M13 4h4v12h-4z" fill="currentColor" stroke="none" />
+              )}
+            </svg>
+          </button>,
+          slot,
+        )}
+      <div
+        ref={bar}
+        id="inspector-controls"
+        className="dock-controls"
+        hidden={!open}
       >
-        <span aria-hidden="true">{collapsed ? "‹" : "›"}</span>{" "}
-        {collapsed ? "Open" : "Inklappen"}
-      </button>
-      {!active && pinned && !collapsed && (
-        <div className="dock-empty">
-          Selecteer een item om de eigenschappen te bekijken.
-        </div>
-      )}
-    </div>
+        {!full && (
+          <div
+            className="dock-grip"
+            role="separator"
+            aria-label="Paneelbreedte"
+            aria-orientation="vertical"
+            aria-valuenow={size}
+            aria-valuemin={310}
+            aria-valuemax={620}
+            tabIndex={0}
+            onPointerDown={(e) =>
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId))
+                resize(width(Math.round(window.innerWidth - e.clientX)))
+            }}
+            onDoubleClick={() => resize(340)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault()
+                resize(width(size + (e.key === "ArrowLeft" ? 20 : -20)))
+              }
+            }}
+          />
+        )}
+        {panels.length > 1 && !collapsed ? (
+          <select
+            aria-label="Open panelen"
+            value={active ? panels.indexOf(active) : 0}
+            onChange={(e) => select(panels[Number(e.target.value)])}
+          >
+            {panels.map((p, i) => (
+              <option key={i} value={i}>
+                {p.getAttribute("aria-label") ||
+                  p.querySelector("h2,strong")?.textContent ||
+                  "Paneel " + (i + 1)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <strong>Eigenschappen</strong>
+        )}
+        {!collapsed && (
+          <>
+            <button
+              className="dock-pin"
+              data-empty={!active}
+              title={
+                pinned
+                  ? "Paneel losmaken"
+                  : "Ruimte voor eigenschappen vrijhouden"
+              }
+              aria-pressed={pinned}
+              onClick={() => {
+                show(false)
+                pin(!pinned)
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                width="13"
+                height="13"
+                viewBox="0 0 16 16"
+                fill={pinned ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="1.4"
+              >
+                <path d="M5 1h6l-1 5 3 3H3l3-3zM8 9v6" />
+              </svg>{" "}
+              {pinned ? "Losmaken" : "Vastzetten"}
+            </button>
+            <button
+              className="dock-expand"
+              title={full ? "Normale breedte" : "Paneel vergroten"}
+              aria-pressed={full}
+              onClick={() => expand(!full)}
+            >
+              {full ? "Kleiner" : "Groter"}
+            </button>
+          </>
+        )}
+        <button
+          title="Inklappen met behoud van selectie"
+          aria-expanded={open}
+          aria-label="Eigenschappen inklappen"
+          onClick={toggle}
+        >
+          <span aria-hidden="true">›</span>{" "}
+          <span className="dock-caption">Inklappen</span>
+        </button>
+        {!active && open && (
+          <div className="dock-empty">
+            Selecteer een item om de eigenschappen te bekijken.
+          </div>
+        )}
+      </div>
+    </>
   )
 }

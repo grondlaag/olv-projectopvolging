@@ -62,10 +62,6 @@
   margin-top: var(--space-8);
 }
 
-.project-form-page__workspace--panel {
-  grid-template-columns: minmax(0, 1fr) 22rem;
-}
-
 .project-form {
   display: grid;
   gap: var(--space-12);
@@ -302,10 +298,6 @@
 }
 
 @media (max-width: 72rem) {
-  .project-form-page__workspace--panel {
-    grid-template-columns: 1fr;
-  }
-
   .project-inline-panel {
     position: static;
     grid-row: 1;

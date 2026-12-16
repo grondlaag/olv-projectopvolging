@@ -5,7 +5,7 @@ import { chooseJson } from "./choose-json"
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
-async function open(page: Page) {
+async function open(page: Page, secondAction = false) {
   const file = JSON.parse(
     await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
   )
@@ -59,6 +59,13 @@ async function open(page: Page) {
     status: "Open",
     audit,
   })
+  if (secondAction)
+    r.actions.push({
+      ...r.actions.at(-1),
+      id: randomUUID(),
+      title: "Plan bijwerken",
+      code: "AC-02",
+    })
   await page.goto("/#/dashboard")
   await (
     await chooseJson(page)
@@ -284,4 +291,59 @@ test("overlegactie zonder deadline via Mijn werk afronden en opnieuw openen", as
   await go("actions")
   await expect(register).toHaveCount(1)
   await expect(register).not.toContainText(title)
+})
+
+test("overlegeigenschappen en agendapunt delen het paneel", async ({
+  page,
+}) => {
+  const { meetingId } = await open(page)
+  await page.evaluate(() => {
+    location.hash = "#/meetings"
+  })
+  await page
+    .getByRole("button", { name: /Eigenschappen van Afstemming/ })
+    .click()
+  const preview = page.getByRole("dialog", { name: "Overlegeigenschappen" })
+  await expect(preview).toContainText("Agendapunten")
+  await preview.getByText("Agenda openen").click()
+  await expect(page).toHaveURL(new RegExp(meetingId))
+  await button(page, "+ Project of topic").click()
+  const panel = page.getByRole("dialog", { name: "Agendapunt toevoegen" })
+  await panel.getByLabel("Titel").fill("Planning nakijken")
+  await page.getByLabel("Eigenschappen inklappen").click()
+  await expect(panel).toBeHidden()
+  await page.locator(".dock-toggle").click()
+  await expect(panel.getByLabel("Titel")).toHaveValue("Planning nakijken")
+  await expect(
+    page.locator(".record-inspector[data-current=true]"),
+  ).toHaveCount(1)
+})
+
+test("bestaande actie in het paneel bijwerken en ongedaan maken", async ({
+  page,
+}) => {
+  await open(page, true)
+  await page.evaluate(() => {
+    location.hash = "#/actions"
+  })
+  await button(page, "Terrein opmeten AC-01").click()
+  const panel = page.locator(".action-panel")
+  const title = panel.locator('[name="title"]')
+  await title.fill("Terrein opnieuw opmeten")
+  await title.press("Tab")
+  await expect(button(page, "Terrein opnieuw opmeten AC-01")).toBeVisible()
+  await panel
+    .getByRole("button", { name: "Ongedaan maken", exact: true })
+    .click()
+  await expect(title).toHaveValue("Terrein opmeten")
+  await expect(button(page, "Terrein opmeten AC-01")).toBeVisible()
+  await page
+    .getByLabel("Prioriteit van Terrein opmeten")
+    .selectOption("Normaal")
+  await expect(panel.locator("[name=priority]")).toHaveValue("Normaal")
+  await page.locator(".dock-toggle").click()
+  await button(page, "Plan bijwerken AC-02").click()
+  await expect(title).toBeVisible()
+  await expect(title).toHaveValue("Plan bijwerken")
+  await expect(panel.locator("[name=priority]")).toHaveValue("Hoog")
 })

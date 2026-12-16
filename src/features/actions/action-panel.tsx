@@ -16,6 +16,7 @@ import {
   ProjectManagementService,
   ProjectJournalService,
   type ActionContextType,
+  type NormalizedDomainState,
 } from "../../application/services"
 import { useAppStore } from "../../app/state/app-store"
 import { Button, SearchableSelect } from "../../design-system/components"
@@ -192,7 +193,11 @@ export interface ActionPanelProps {
   onSaved?: (action: Action) => void
 }
 
-export function ActionPanel({
+export function ActionPanel(props: ActionPanelProps) {
+  return <ActionEditor key={props.actionId ?? props.objectId} {...props} />
+}
+
+function ActionEditor({
   objectType,
   objectId,
   actionId,
@@ -203,6 +208,10 @@ export function ActionPanel({
 }: ActionPanelProps) {
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
+  const [undo, setUndo] = useState<{
+    before: NormalizedDomainState
+    after: NormalizedDomainState
+  }>()
   const [actorMode, setActorMode] = useState(false)
   const [meetingId, setMeetingId] = useState("")
   const [journalFeedback, setJournalFeedback] = useState("")
@@ -288,12 +297,35 @@ export function ActionPanel({
     setValue,
     reset,
     control,
-    formState: { errors, isSubmitting },
-  } = useForm<ActionFormValues>({ defaultValues: actionValues(action) })
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
+  } = useForm<ActionFormValues>({
+    values: actionValues(action),
+    resetOptions: { keepDirtyValues: true },
+  })
   const status = useWatch({ control, name: "status" })
   useEscapeKey(actorMode ? () => setActorMode(false) : onClose)
 
   if (!session || (actionId && !action)) return null
+  const customDirty =
+    JSON.stringify(customValues) !== JSON.stringify(action?.customFields ?? {})
+  const canUndo =
+    !!action && undo?.after === session.state && !isDirty && !customDirty
+  function restore() {
+    if (
+      !action ||
+      !undo ||
+      !canUndo ||
+      useAppStore.getState().session?.state !== undo.after
+    )
+      return
+    const original = undo.before.indices.actionById.get(action.id)
+    if (!original) return
+    replaceDomainState(undo.before)
+    reset(actionValues(original), { keepDirtyValues: false })
+    setCustomValues(original.customFields ?? {})
+    setUndo(undefined)
+    setCustomError("")
+  }
 
   const submit = handleSubmit((values) => {
     const parsed = actionFormSchema.safeParse(values)
@@ -330,7 +362,9 @@ export function ActionPanel({
           )
         : result.state
       flushSync(() => replaceDomainState(nextState))
-      reset(actionValues(result.record))
+      setCustomError("")
+      if (action) setUndo({ before: state, after: nextState })
+      reset(actionValues(result.record), { keepDirtyValues: false })
       onSaved?.(result.record)
       if (!action) onClose()
     } catch (error) {
@@ -404,6 +438,14 @@ export function ActionPanel({
                 {action ? "Actie bewerken" : "Actie toevoegen"}
               </h2>
               <p>{contextLabel}</p>
+              {canUndo && (
+                <div role="status">
+                  Opgeslagen ·{" "}
+                  <Button variant="tertiary" onClick={restore}>
+                    Ongedaan maken
+                  </Button>
+                </div>
+              )}
             </div>
             <Button
               variant="tertiary"
@@ -415,6 +457,27 @@ export function ActionPanel({
           </header>
           <form
             className="action-panel__form"
+            data-dirty={isDirty || customDirty}
+            onBlur={(e) => {
+              if (
+                !action ||
+                !isDirty ||
+                isSubmitting ||
+                customDirty ||
+                dirtyFields.status ||
+                dirtyFields.completedAt ||
+                actorMode
+              )
+                return
+              if (
+                e.relatedTarget instanceof HTMLElement &&
+                e.relatedTarget.closest("button,a,summary") &&
+                !e.relatedTarget.closest(".action-panel__primary")
+              )
+                return
+              if (e.target.matches("input[name],textarea[name],select[name]"))
+                void submit()
+            }}
             onSubmit={(event) => void submit(event)}
             onKeyDown={shortcutSubmit}
             noValidate

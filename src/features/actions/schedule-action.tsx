@@ -44,7 +44,7 @@ export function ScheduleAction({
               }}
             />
           </Suspense>,
-          document.body,
+          document.querySelector(".app-shell") ?? document.body,
         )}
     </>
   )

@@ -1,6 +1,6 @@
 .app-shell[data-dock] {
-  --dock: min(var(--dock-size), 42vw);
-  --dock-top: var(--workspace-top);
+  --dock: min(var(--dock-size), max(310px, 100vw - 600px));
+  --dock-top: var(--header-height);
   --dock-bar: 38px;
 }
 .dock-controls:not([hidden]) {
@@ -49,17 +49,6 @@
 }
 .dock-grip:is(:focus-visible, :hover, :active) {
   background: #dbb83388;
-}
-.dock-expand {
-  display: none;
-}
-.app-shell[data-dock="closed"] .dock-controls {
-  width: auto;
-  top: auto;
-  bottom: 8px;
-  right: 10px;
-  border: 1px solid #aeb4bb;
-  border-radius: 5px;
 }
 .app-shell[data-dock="closed"] .record-inspector,
 .app-shell .record-inspector[data-current="false"] {
@@ -210,7 +199,7 @@
     --dock-bar: 42px;
   }
   .app-shell[data-dock="full"] {
-    --dock-top: calc(var(--workspace-top) + var(--header-height));
+    --dock-top: var(--header-height);
   }
   .dock-controls:not([hidden]) {
     border-top: 1px solid #aaa;
@@ -262,7 +251,7 @@
 .dock-controls .dock-pin[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px #cfb34e;
 }
-.dock-controls button[aria-expanded] span {
+.dock-controls button[aria-expanded] span:first-child {
   font-size: 15px;
   line-height: 1;
 }
@@ -307,7 +296,261 @@
     display: none;
   }
 }
-/* A workspace menu must open above the inspector even when the dossier stays selected. */
-.app-shell[data-dock] .app-header:has(.overflow-menu__content) {
-  z-index: 36;
+/* The header establishes its own stacking context, including Nieuw and search. */
+.app-shell[data-dock]
+  .app-header:has(
+    .overflow-menu__content,
+    .app-header__quick-menu,
+    .app-header__search.searching,
+    .global-search-results
+  ) {
+  z-index: 45;
+}
+.dock-slot {
+  display: flex;
+  align-items: center;
+}
+.app-header .dock-toggle {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+}
+.app-header .dock-toggle:hover {
+  background: var(--grid-head);
+}
+.app-header .dock-toggle[aria-expanded="true"] {
+  background: var(--grid-select);
+}
+.app-shell[data-dock] .dock-controls {
+  gap: 3px;
+  padding: 3px 7px;
+  box-sizing: border-box;
+}
+.dock-controls .dock-caption {
+  display: none;
+}
+.dock-controls button[aria-expanded] {
+  min-width: 28px;
+}
+.dock-controls button[aria-expanded] span:first-child {
+  font-size: 20px;
+}
+.dock-controls .dock-pin {
+  white-space: nowrap;
+}
+.app-shell[data-dock] .dock-empty {
+  line-height: 1.55;
+  padding: 14px;
+}
+.app-shell[data-dock] .record-inspector[data-current="true"] {
+  font-size: 13px;
+  line-height: 1.4;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  scroll-padding-block: 12px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(header, .project-inspector__header, .side-panel__header) {
+  position: static;
+  gap: 6px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(header > div, form, section, fieldset, label) {
+  min-width: 0;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(footer, .settings-form__actions, .project-inline-panel__actions) {
+  position: static;
+  flex-wrap: wrap;
+  gap: 6px;
+  box-shadow: none;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(
+    .settings-form,
+    .planning-form,
+    .topic-panel__form,
+    .properties-form,
+    .action-panel__form,
+    .project-form__grid,
+    .properties-section,
+    .field-group-body
+  ) {
+  gap: 7px;
+}
+.app-shell[data-dock]
+  :is(.meeting-panel, .project-inline-panel).record-inspector
+  > form,
+.app-shell[data-dock]
+  .record-inspector
+  :is(.settings-form, .planning-form, .action-panel__actor form) {
+  padding: 10px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-shell[data-dock] .record-inspector.meeting-panel :is(fieldset, .workflow) {
+  min-width: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.app-shell[data-dock] .record-inspector.meeting-panel .workflow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(58px, 0.6fr);
+}
+.app-shell[data-dock]
+  .meeting-panel
+  .workflow
+  label:has(input[type="checkbox"]) {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.app-shell[data-dock] .meeting-panel .workflow input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  height: 16px;
+}
+.app-shell[data-dock]
+  .record-inspector
+  :is(.field-group-body, .project-form__grid) {
+  padding-block: 7px;
+}
+.app-shell[data-dock] .record-inspector label {
+  font-size: 13px;
+  gap: 3px;
+  line-height: 1.35;
+}
+.app-shell[data-dock] .record-inspector textarea {
+  resize: vertical;
+  min-height: 64px;
+  padding: 6px 8px;
+  line-height: 1.45;
+}
+.app-shell[data-dock] .record-inspector :is(h2, h3, p) {
+  margin-block: 2px;
+}
+.app-shell[data-dock] .record-inspector button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .app-shell[data-dock="full"] {
+    --dock: min(760px, 100vw - 480px);
+  }
+  .app-shell[data-dock]
+    .record-inspector
+    :is(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"]
+      ),
+      select
+    ) {
+    padding: 4px 7px;
+    font-size: 13px;
+    line-height: 1.35;
+    min-height: 30px;
+    height: 30px;
+  }
+  .app-shell[data-dock] .record-inspector .button {
+    font-size: 12px;
+    min-height: 30px;
+    padding: 5px 8px;
+  }
+  .app-shell[data-dock] .record-inspector .field-group > summary {
+    min-height: 30px;
+    padding: 5px 10px;
+  }
+  .app-shell[data-dock]
+    .record-inspector
+    :is(
+      .project-form__grid,
+      .properties-section,
+      .field-group-body,
+      .settings-form,
+      .planning-form
+    )
+    > label:has(> span:first-child):has(
+      > input:not([type="checkbox"]),
+      > select
+    ):not(:has(textarea, button)) {
+    display: grid;
+    grid-template-columns: minmax(88px, 35%) minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .app-shell[data-dock] .record-inspector label > small {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 959px) {
+  .app-shell[data-dock] .dock-controls .dock-pin {
+    display: none;
+  }
+  .app-shell[data-dock] .dock-controls button,
+  .app-header .dock-toggle {
+    min-height: 36px;
+  }
+  .app-shell[data-dock]
+    .record-inspector
+    :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 16px;
+    min-height: 38px;
+  }
+  .app-shell[data-dock] .record-inspector.meeting-panel .workflow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .app-shell[data-dock="full"] .record-inspector[data-current="true"] {
+    overscroll-behavior: contain;
+  }
+}
+@media print {
+  .dock-controls,
+  .record-inspector,
+  .dock-slot {
+    display: none !important;
+  }
+  .app-shell[data-dock] > .app-shell__body {
+    margin-right: 0 !important;
+  }
+}
+/* The dock already reserves the right column, including when a second record is opened. */
+.app-shell[data-dock] .journal-workspace.workspace-grid--inspector {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-shell[data-dock] .journal-workspace .workspace-grid__inspector {
+  display: contents;
+}
+.app-shell[data-dock] .topic-workspace {
+  container-type: inline-size;
+}
+.app-shell[data-dock] .topic-workspace__body {
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+}
+@container (max-width: 700px) {
+  .app-shell[data-dock] .topic-workspace__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topic-workspace .topic-list__records {
+    max-height: 14rem;
+  }
+}
+.app-shell[data-dock] .topic-metadata.record-inspector .side-panel__content {
+  grid-template-columns: minmax(0, 1fr);
 }

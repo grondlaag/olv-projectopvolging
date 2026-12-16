@@ -111,7 +111,7 @@ export function AgendaSchedulePanel({
 
   return (
     <aside
-      className="meeting-panel agenda-schedule-panel"
+      className="meeting-panel record-inspector agenda-schedule-panel"
       role="dialog"
       aria-modal="false"
       aria-labelledby="agenda-schedule-title"

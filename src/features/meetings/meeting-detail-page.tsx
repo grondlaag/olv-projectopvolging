@@ -245,7 +245,7 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
 
   return (
     <aside
-      className="meeting-panel"
+      className="meeting-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="meeting-panel-title"
@@ -409,7 +409,7 @@ function RevisionPanel({ meetingId, onClose, onSaved }: RevisionPanelProps) {
   })
   return (
     <aside
-      className="meeting-panel"
+      className="meeting-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="meeting-panel-title"
@@ -1148,6 +1148,7 @@ export function MeetingDetailPage() {
       )}
       {panel?.type === "agenda" ? (
         <AgendaPanel
+          key={panel.item?.id ?? meeting.id}
           meetingId={meeting.id}
           {...(panel.item ? { item: panel.item } : {})}
           onClose={() => setPanel(undefined)}

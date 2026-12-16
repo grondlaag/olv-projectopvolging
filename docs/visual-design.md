@@ -862,11 +862,23 @@ Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. 
 
 ## Eigenschappen en selectie
 
-De werkruimte reserveert vanaf 960 px ruimte voor één eigenschappenpaneel.
+Zodra er een gegevensbestand actief is, opent de knop rechtsboven het paneel
+ook zonder selectie. Vanaf 960 px reserveert de werkruimte ruimte rechts.
 Sleep de rand of gebruik de pijltjestoetsen op de scheiding. Dubbelklik herstelt
-340 px. De browser onthoudt de breedte. Vastzetten houdt de ruimte vrij als
-de selectie verdwijnt. Inklappen behoudt het formulier. Op smalle schermen
-verschijnt het paneel onderaan met Groter en Kleiner.
+340 px. De browser onthoudt de breedte. Vastzetten houdt de ruimte in dit
+browsertabblad vrij als de selectie verdwijnt. Inklappen behoudt het formulier.
+Op smallere schermen vult een nieuw formulier de ruimte onder de bovenbalk.
+Kleiner toont het onderaan. Meervoudige selecties starten daar compact.
+Bij de overgang van desktop naar een smal scherm klapt een geopende fiche
+in. De knop rechtsboven toont de invoer opnieuw.
+
+In Overleg opent een klik op de datum of de rij de samenvatting. Via de titel
+of een dubbelklik ga je naar het overleg. Agendapunten en revisies delen de
+bediening met de andere formulieren. In de topicwerkruimte toont Context de
+gegevens van het topic. Bij een bestaande actie worden eenvoudige wijzigingen
+na validatie bij het verlaten van het veld opgeslagen in de sessie. Ongedaan
+maken is beschikbaar tot de volgende wijziging. Gebruik Opslaan voor nieuwe
+acties, statuswijzigingen, de afwerkingsdatum en eigen velden.
 
 De gedeelde bediening volgt de geopende formulieren met de klasse
 `record-inspector`. Bij meerdere formulieren wisselt de keuzelijst tussen

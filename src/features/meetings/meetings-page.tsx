@@ -88,6 +88,14 @@ export function MeetingsPage() {
       ),
     [filters, items, sort, today],
   )
+  const [picked, pick] = useState<string>()
+  const selection = filtered.find((item) => item.meeting.id === picked)
+  const openMeeting = (meeting: (typeof items)[number]["meeting"]) =>
+    navigate(
+      "/meetings/" +
+        meeting.id +
+        (meeting.status === "Definitief" ? "?modus=report" : ""),
+    )
   const types = useMemo(
     () => [...new Set(items.map((item) => item.meeting.type))].sort(),
     [items],
@@ -339,23 +347,28 @@ export function MeetingsPage() {
               {filtered.map((item) => (
                 <tr
                   key={item.meeting.id}
-                  onClick={() =>
-                    navigate(
-                      "/meetings/" +
-                        item.meeting.id +
-                        (item.meeting.status === "Definitief"
-                          ? "?modus=report"
-                          : ""),
-                    )
-                  }
+                  aria-selected={picked === item.meeting.id}
+                  onClick={() => pick(item.meeting.id)}
+                  onDoubleClick={() => openMeeting(item.meeting)}
                 >
                   <td>
-                    <time>{formatLocalDate(item.meeting.date)}</time>
+                    <button
+                      type="button"
+                      aria-label={"Eigenschappen van " + item.meeting.title}
+                      aria-pressed={picked === item.meeting.id}
+                      onClick={() => pick(item.meeting.id)}
+                    >
+                      <time>{formatLocalDate(item.meeting.date)}</time>
+                    </button>
                   </td>
                   <td>
                     <button
                       type="button"
 
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openMeeting(item.meeting)
+                      }}
                       aria-label={`${item.meeting.title} openen`}
                     >
                       <strong>{item.meeting.title}</strong>
@@ -417,6 +430,61 @@ export function MeetingsPage() {
               : "Maak het eerste overleg aan en bouw daarna de agenda op."
           }
         />
+      )}
+      {selection && (
+        <aside
+          key={selection.meeting.id}
+          role="dialog"
+          aria-label="Overlegeigenschappen"
+          className="record-inspector meeting-preview"
+        >
+          <header>
+            <div>
+              <small>Overleg · {selection.meeting.status}</small>
+              <h2>{selection.meeting.title}</h2>
+            </div>
+            <Button variant="tertiary" onClick={() => pick(undefined)}>
+              Sluiten
+            </Button>
+          </header>
+          <dl>
+            <dt>Datum</dt>
+            <dd>{formatLocalDate(selection.meeting.date)}</dd>
+            <dt>Type</dt>
+            <dd>{selection.meeting.type}</dd>
+            <dt>Scope</dt>
+            <dd>{selection.scopeLabel}</dd>
+            {selection.chair && (
+              <>
+                <dt>Voorzitter</dt>
+                <dd>{selection.chair.displayName}</dd>
+              </>
+            )}
+            <dt>Deelnemers</dt>
+            <dd>{selection.participantCount}</dd>
+            <dt>Agendapunten</dt>
+            <dd>{selection.agendaCount}</dd>
+            <dt>Verslagversies</dt>
+            <dd>{selection.reportCount}</dd>
+          </dl>
+          <footer>
+            <Button onClick={() => openMeeting(selection.meeting)}>
+              {selection.meeting.status === "Definitief"
+                ? "Verslag openen"
+                : "Agenda openen"}
+            </Button>
+            {selection.meeting.status === "Concept" && (
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  navigate("/meetings/" + selection.meeting.id + "/edit")
+                }
+              >
+                Bewerken
+              </Button>
+            )}
+          </footer>
+        </aside>
       )}
     </div>
   )

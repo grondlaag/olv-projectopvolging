@@ -28,6 +28,7 @@ import "./module.css"
 export function AppShell() {
   const navigate = useNavigate()
   const [preview, setPreview] = useState(false)
+  const [toggleSlot, setToggleSlot] = useState<HTMLSpanElement | null>(null)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   useDialogFocusManagement()
   const location = useLocation()
@@ -140,7 +141,7 @@ export function AppShell() {
           <button className="skip-link" type="button" onClick={skipToContent}>
             Ga naar inhoud
           </button>
-          <AppHeader onSlot={setSlot} />
+          <AppHeader onSlot={setSlot} onDockSlot={setToggleSlot} />
           {persistenceError && (
             <p className="session-recovery" role="alert">
               {persistenceError}
@@ -165,7 +166,10 @@ export function AppShell() {
             </main>
           </div>
           <RecordInspectorController />
-          <InspectorDock key={session.state.records.config[0]?.dataSetId} />
+          <InspectorDock
+            slot={toggleSlot}
+            key={session.state.records.config[0]?.dataSetId}
+          />
         </>
       ) : (
         <main className="start-screen" id="main-content" tabIndex={-1}>

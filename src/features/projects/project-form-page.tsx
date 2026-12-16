@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom"
 import { FieldGroup } from "../custom-fields/field-group"
 import { ConversionDialog } from "./conversion-dialog"
 import {
@@ -128,9 +129,9 @@ function InlineGroupPanel({
 }) {
   useEscapeKey(onClose)
   const [error, setError] = useState("")
-  return (
+  return createPortal(
     <aside
-      className="project-inline-panel"
+      className="project-inline-panel record-inspector"
       role="dialog"
       aria-modal="false"
       aria-labelledby="new-group-title"
@@ -189,7 +190,8 @@ function InlineGroupPanel({
           </Button>
         </div>
       </form>
-    </aside>
+    </aside>,
+    document.querySelector(".app-shell") ?? document.body,
   )
 }
 
@@ -661,9 +663,7 @@ export function ProjectEditor({
         </>
       )}
 
-      <div
-        className={`project-form-page__workspace ${inlinePanel ? "project-form-page__workspace--panel" : ""}`}
-      >
+      <div className="project-form-page__workspace">
         <form
           className="project-form"
           data-dirty={isDirty || customDirty}

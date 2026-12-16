@@ -385,6 +385,7 @@ export function TopicWorkspace({
   >()
   const panel = searchParameters.get("nieuw") === "1" ? "new" : selectedPanel
   const [statusMessage, setStatusMessage] = useState("")
+  const [contextOpen, showContext] = useState(false)
   const [composerOpen, setComposerOpen] = useState(false)
   const deferredSearch = useDeferredValue(filters.search)
 
@@ -462,6 +463,7 @@ export function TopicWorkspace({
   }
 
   function selectTopic(topic: Topic) {
+    showContext(window.innerWidth >= 960)
     setPanel(undefined)
     setComposerOpen(false)
     navigate(`${basePath}/topics/${topic.id}`)
@@ -720,6 +722,13 @@ export function TopicWorkspace({
                 <Button onClick={() => setComposerOpen(true)}>
                   + Bijdrage
                 </Button>
+                <Button
+                  variant="tertiary"
+                  onClick={() => showContext(!contextOpen)}
+                  aria-pressed={contextOpen}
+                >
+                  Context
+                </Button>
                 <OverflowMenu label="Topicacties">
                   <Button variant="tertiary" onClick={() => setPanel("edit")}>
                     Topic bewerken
@@ -863,9 +872,11 @@ export function TopicWorkspace({
           </main>
         )}
 
-        {selected ? (
+        {selected && contextOpen ? (
           <SidePanel
-            className="topic-metadata"
+            className="topic-metadata record-inspector"
+            closeLabel="Sluiten"
+            onOpenChange={showContext}
             title="Context"
             summary={selected.topic.code}
             ariaLabel="Topiccontext"

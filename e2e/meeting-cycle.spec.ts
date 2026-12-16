@@ -312,11 +312,25 @@ test("overlegeigenschappen en agendapunt delen het paneel", async ({
   await panel.getByLabel("Titel").fill("Planning nakijken")
   await page.getByLabel("Eigenschappen inklappen").click()
   await expect(panel).toBeHidden()
-  await page.locator(".dock-toggle").click()
+  await button(page, "+ Project of topic").click()
   await expect(panel.getByLabel("Titel")).toHaveValue("Planning nakijken")
   await expect(
     page.locator(".record-inspector[data-current=true]"),
   ).toHaveCount(1)
+  const process = page.getByRole("button", { name: /^Overleg \d/ })
+  await process.click()
+  const warning = page.getByRole("alertdialog")
+  await warning.getByText("Verder bewerken").click()
+  await expect(panel.getByLabel("Titel")).toHaveValue("Planning nakijken")
+  await process.click()
+  await warning.getByText("Invoer verwerpen").click()
+  await expect(
+    page.getByRole("region", { name: "Overlegjournaal" }),
+  ).toBeVisible()
+  await expect(panel).toHaveCount(0)
+  await page.getByRole("button", { name: /^Agenda \d/ }).click()
+  await button(page, "+ Project of topic").click()
+  await expect(panel.getByLabel("Titel")).toHaveValue("")
 })
 
 test("bestaande actie in het paneel bijwerken en ongedaan maken", async ({

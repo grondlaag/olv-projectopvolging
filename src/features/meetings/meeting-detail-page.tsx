@@ -1,3 +1,4 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { ChoiceIcons, RemovePoint } from "./point-controls"
@@ -227,7 +228,10 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
           <ChoiceIcons
             label="Doel"
             value={purpose ?? ""}
-            onChange={(v) => setValue("purpose", v, { shouldDirty: true })}
+            onChange={(v) => {
+              draft.form.onChangeCapture()
+              setValue("purpose", v, { shouldDirty: true })
+            }}
           />
         </div>
         {free ? (
@@ -398,7 +402,35 @@ export function MeetingDetailPage() {
     requestedMode === "process" || requestedMode === "report"
       ? requestedMode
       : "prepare"
-  const [panel, setPanel] = useState<DetailPanel>()
+  // A blocked mode switch must keep the original form intact. Release it
+  // only when the new meeting or mode is actually rendered.
+  const scope = meetingId + ":" + mode
+  const [editor, setEditor] = useState<{ scope: string; panel: DetailPanel }>()
+  if (editor && editor.scope !== scope) setEditor(undefined)
+  const panel = editor?.scope === scope ? editor.panel : undefined
+  function setPanel(next?: DetailPanel) {
+    if (next && panel) {
+      const current = document.querySelector<HTMLElement>(
+        ".meeting-detail > .record-inspector",
+      )
+      if (
+        next.type === panel.type &&
+        (next.type !== "agenda" ||
+          (panel.type === "agenda" && next.item?.id === panel.item?.id)) &&
+        (next.type !== "edit-action" ||
+          (panel.type === "edit-action" && next.actionId === panel.actionId))
+      ) {
+        revealInspector(current)
+        return
+      }
+      if (
+        current?.querySelector('[data-dirty="true"]') &&
+        !window.confirm("Niet-bewaarde invoer in het paneel verwerpen?")
+      )
+        return
+    }
+    setEditor(next ? { scope, panel: next } : undefined)
+  }
   const [statusMessage, setStatusMessage] = useState("")
   const [startAt, setStartAt] = useState<"focus" | "attendance" | undefined>()
   const [confirmFinalize, setConfirmFinalize] = useState(false)
@@ -472,7 +504,9 @@ export function MeetingDetailPage() {
       !frozen &&
       !model.selectedReport &&
       model.agenda.length &&
-      !document.querySelector('[data-draft="true"],.journal-entry textarea')
+      !document.querySelector(
+        '[data-draft="true"],.journal-entry textarea,.record-inspector [data-dirty="true"]',
+      )
     ) {
       saveDraft()
       return
@@ -542,6 +576,14 @@ export function MeetingDetailPage() {
   }
 
   function saveDraft() {
+    const unfinished = document.querySelector<HTMLElement>(
+      '.record-inspector:has([data-dirty="true"])',
+    )
+    if (unfinished) {
+      revealInspector(unfinished)
+      setStatusMessage("Bewaar of annuleer eerst de invoer in Eigenschappen.")
+      return
+    }
     setConfirmFinalize(false)
     try {
       const latest = useAppStore.getState().session!.state
@@ -778,7 +820,7 @@ export function MeetingDetailPage() {
       </div>{" "}
       {!frozen && (
         <MeetingChecks
-          key={meeting.id}
+          key={"checks:" + meeting.id}
           model={model}
           participantsLink={
             withReturnTo(
@@ -922,7 +964,7 @@ export function MeetingDetailPage() {
         </div>
       ) : mode === "process" ? (
         <MeetingProcessingWorkspace
-          key={meeting.id}
+          key={"process:" + meeting.id}
           startAt={startAt}
           model={model}
           frozen={frozen}
@@ -1095,7 +1137,7 @@ export function MeetingDetailPage() {
       )}
       {panel?.type === "agenda" ? (
         <AgendaPanel
-          key={panel.item?.id ?? meeting.id}
+          key={"agenda:" + (panel.item?.id ?? meeting.id)}
           meetingId={meeting.id}
           {...(panel.item ? { item: panel.item } : {})}
           onClose={() => setPanel(undefined)}

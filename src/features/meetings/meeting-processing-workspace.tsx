@@ -1,3 +1,4 @@
+import { AddPoint, PointControl, ConnectPoint } from "./point-controls"
 import { useState } from "react"
 import type { MeetingDetailModel } from "../../application/queries"
 import { MeetingManagementService } from "../../application/services"
@@ -66,6 +67,7 @@ export function MeetingAgendaPreparation({
         </div>
         {!frozen ? (
           <div>
+            <AddPoint meetingId={model.meeting.id} />
             <Button variant="secondary" onClick={onAdd}>
               + Project of topic
             </Button>
@@ -82,27 +84,13 @@ export function MeetingAgendaPreparation({
         <div className="meeting-agenda-groups">
           {buildMeetingAgendaHierarchy(model.agendaGroups).map((chapter) => (
             <details className="portfolio-chapter" key={chapter.id} open>
-              <summary>
-                <span className="portfolio-disclosure" aria-hidden="true" />
-                <span>{chapter.chapter?.code}</span>
-                <h2>{chapter.chapter?.title ?? "Zonder hoofdstuk"}</h2>
-                <small>
-                  {pointCount(
-                    chapter.clusters
-                      .flatMap((cluster) => cluster.groups)
-                      .reduce((total, group) => total + group.items.length, 0),
-                  )}
-                </small>
+              <summary className="sr-only">
+                {chapter.chapter?.title ?? "Algemeen"}
               </summary>
               {chapter.clusters.map((cluster) => (
                 <details className="portfolio-cluster" key={cluster.id} open>
-                  <summary className="portfolio-cluster__heading">
-                    <span className="portfolio-disclosure" aria-hidden="true" />
-                    <h3>
-                      {cluster.cluster
-                        ? `${cluster.cluster.code} \u00b7 ${cluster.cluster.title}`
-                        : "Zonder cluster"}
-                    </h3>
+                  <summary className="sr-only">
+                    {cluster.cluster?.title ?? "Groep"}
                   </summary>
                   {cluster.groups.map((group) => (
                     <details
@@ -111,11 +99,18 @@ export function MeetingAgendaPreparation({
                       className={`meeting-agenda-project-group${group.legacy ? " is-legacy" : ""}`}
                     >
                       <summary className="meeting-agenda-project">
-                        <span>{group.label}</span>
-                        <em>
-                          {group.items.length}{" "}
-                          {group.items.length === 1 ? "punt" : "punten"}
-                        </em>
+                        <span>
+                          {[
+                            chapter.chapter?.code === "H-000"
+                              ? undefined
+                              : chapter.chapter?.title,
+                            cluster.cluster?.title,
+                            group.label,
+                          ]
+                            .filter(Boolean)
+                            .join("  /  ")}
+                        </span>
+                        <em>{pointCount(group.items.length)}</em>
                       </summary>
                       <ol>
                         {group.items.map((item) => {
@@ -189,19 +184,33 @@ export function MeetingAgendaPreparation({
                                   <small>
                                     {[
                                       item.section,
-                                      item.purpose,
+                                      frozen ? item.purpose : "",
                                       item.minutes ? item.minutes + " min" : "",
                                       item.recurring ? "Vast" : "",
                                     ]
                                       .filter(Boolean)
                                       .join(" · ")}
                                   </small>
-                                  <Badge
-                                    tone={statusTone(item.discussionStatus)}
-                                  >
-                                    {item.discussionStatus}
-                                  </Badge>
+                                  {(frozen ||
+                                    item.discussionStatus !==
+                                      "Te bespreken") && (
+                                    <Badge
+                                      tone={statusTone(item.discussionStatus)}
+                                    >
+                                      {item.discussionStatus}
+                                    </Badge>
+                                  )}
                                 </header>
+                                {!frozen && (
+                                  <div className="point-tools">
+                                    <PointControl item={item} />
+                                    <ConnectPoint item={item} />
+                                    <AddPoint
+                                      meetingId={item.meetingId}
+                                      after={item}
+                                    />
+                                  </div>
+                                )}
                                 {item.reason ? <p>{item.reason}</p> : null}
                                 {group.legacy ? (
                                   <small>
@@ -232,7 +241,7 @@ export function MeetingAgendaPreparation({
       ) : model.followUpGroups.length ? null : (
         <EmptyState
           title="Agenda is nog leeg"
-          description="Koppel een bestaand project of topic, of maak meteen een nieuw topic."
+          description="Start met een vrij punt of kies een project of topic."
           action={
             !frozen ? (
               <Button onClick={onAdd}>Eerste project of topic toevoegen</Button>

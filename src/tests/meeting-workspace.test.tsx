@@ -222,9 +222,7 @@ describe("overlegwerkruimte", () => {
     expect(
       screen.getByRole("region", { name: "Overlegjournaal" }),
     ).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(/Agendastatus van/), {
-      target: { value: "Besproken" },
-    })
+    fireEvent.click(screen.getByRole("button", { name: "Besproken" }))
     expect(
       useAppStore
         .getState()

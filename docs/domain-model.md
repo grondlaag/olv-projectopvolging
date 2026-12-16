@@ -629,3 +629,11 @@ expliciete invoer, zonder oude dossiers bij import ongeldig te maken. Zie ADR-02
 ## Invoerregels voor projecten
 
 De [projectvelden](objecten-en-velden.md) delen de definities in de projectfiche, het eigenschappenpaneel en Portfolio. Projectnaam, projectcode, groep en status zijn beschermd. Aanvullende invoerregels gelden bij het bewerken en veroorzaken geen verplichte migratie van eerdere projecten. De keuze tussen vrije invoer, suggesties of een vaste lijst geldt voor fase, site, locatie en afdeling. De waarde in een project blijft een tekst. Zie [ADR 032](decisions/ADR-032-projectvelden.md).
+
+## Overlegreeksen en historische verslagen
+
+Een reeks gebruikt de bestaande verwijzing `sourceMeetingId`. De keten heeft hoogstens één actief vervolg per moment. Een uitzondering verplaatst één datum of alle volgende datums met hetzelfde aantal dagen. Een tussengevoegd overleg krijgt een eigen identiteit. Een bestaande volgende agenda blijft behouden. Bij afronden worden terugkerende en doorgeschoven punten ook aan een vooraf gepland vervolg toegevoegd, met controle op dubbele bronnen.
+
+Een vrij topic of een vrije actie hoort bij het systeemproject P-000. Alleen een uitdrukkelijke agendakoppeling mag hiervoor de gewone projectafbakening doorbreken. De latere bestemming hoort binnen de overlegscope. Bij verplaatsen blijft de identiteit van de bron behouden. Een vastgelegde verslagversie behoudt de oorspronkelijke teksten. Het bestandsformaat blijft gelijk.
+
+Een concept zonder historie kan na bevestiging weg. Bij gekoppelde historiek bewaart archivering de bron, agenda, deelnemers en verslagversies. Archiveer een reeks vanaf het laatste moment en herstel in omgekeerde volgorde. Een reconstructie gebruikt de beschikbare agenda en bijdragen en acties uit het overleg. De app slaat deze weergave niet op als verslagversie.

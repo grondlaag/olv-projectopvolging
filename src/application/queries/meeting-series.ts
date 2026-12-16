@@ -9,13 +9,13 @@ export function nextDay(date: string) {
     : undefined
 }
 
-export function followingDate(meeting: Meeting) {
+export function followingDate(meeting: Meeting, preferredDay?: number) {
   if (meeting.nextMeetingDate && meeting.nextMeetingDate > meeting.date)
     return meeting.nextMeetingDate
   if (!meeting.cadence) return ""
   const d = new Date(meeting.date + "T00:00:00Z")
   if (meeting.cadence === "month") {
-    const day = d.getUTCDate()
+    const day = preferredDay ?? d.getUTCDate()
     d.setUTCMonth(d.getUTCMonth() + 1, 1)
     const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0))
     d.setUTCDate(Math.min(day, last.getUTCDate()))

@@ -347,3 +347,53 @@ test("bestaande actie in het paneel bijwerken en ongedaan maken", async ({
   await expect(title).toHaveValue("Plan bijwerken")
   await expect(panel.locator("[name=priority]")).toHaveValue("Hoog")
 })
+
+test("vrij topic invoegen, doel wijzigen, koppelen en historische PDF ophalen", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-17T10:00:00Z"))
+  const { projectId } = await open(page)
+  await button(page, "Vrij agendapunt").click()
+  const panel = page.getByRole("dialog", { name: "Agendapunt invoegen" })
+  await panel.getByLabel("Titel").fill("Vrij onderwerp")
+  await panel.getByRole("button", { name: "Invoegen", exact: true }).click()
+  const row = page
+    .locator(".meeting-agenda-groups li")
+    .filter({ hasText: "Vrij onderwerp" })
+  await row.getByRole("button", { name: "Beslissing", exact: true }).click()
+  await expect(row.locator(".point-choice>span")).toHaveText("Beslissing")
+  await row.getByText("P-000 · Koppelen").click()
+  const link = page.getByRole("dialog", { name: "Punt koppelen" })
+  await link
+    .getByRole("listbox", { name: "Project", exact: true })
+    .selectOption(projectId)
+  await link.getByRole("button", { name: "Koppelen", exact: true }).click()
+  await expect(row).toBeVisible()
+  await expect(row.getByText("P-000 · Koppelen")).toHaveCount(0)
+  await row.getByRole("button", { name: /Invoegen na/ }).click()
+  await panel.getByRole("button", { name: "Actie", exact: true }).click()
+  await panel.getByLabel("Titel").fill("Actie zonder project")
+  await panel.getByRole("button", { name: "Actie toevoegen" }).click()
+  await expect(page.getByText(/Actie zonder project/).first()).toBeVisible()
+  await page.getByRole("link", { name: /Terug naar overleg/i }).click()
+  await button(page, "Verslagen").click()
+  const dl = page.waitForEvent("download")
+  await button(page, "Reconstructie als PDF").click()
+  expect((await dl).suggestedFilename()).toContain("reconstructie")
+})
+test("ad hoc starten en een leeg overleg bevestigd verwijderen", async ({
+  page,
+}) => {
+  await open(page)
+  await page.getByRole("link", { name: /Terug naar overleg/i }).click()
+  await button(page, "+ Ad hoc").click()
+  await page.getByPlaceholder("Waarover gaat het?").fill("Eenmalig testoverleg")
+  await button(page, "Agenda openen").click()
+  await expect(page.getByText("Eenmalig testoverleg").first()).toBeVisible()
+  await page.getByRole("link", { name: /Terug naar overleg/i }).click()
+  const select = button(page, "Eigenschappen van Eenmalig testoverleg")
+  await select.click()
+  await button(page, "Overleg verwijderen").click()
+  await button(page, "Verwijderen bevestigen").click()
+  await expect(select).toHaveCount(0)
+})

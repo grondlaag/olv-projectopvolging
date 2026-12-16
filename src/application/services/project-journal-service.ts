@@ -122,7 +122,10 @@ function activeActorId(state: NormalizedDomainState): UUID {
   return actor.id
 }
 
-function nextTopicCode(state: NormalizedDomainState, projectId: UUID): string {
+export function nextTopicCode(
+  state: NormalizedDomainState,
+  projectId: UUID,
+): string {
   const projectTopics = state.records.topics.filter(
     (topic) => topic.projectId === projectId,
   )

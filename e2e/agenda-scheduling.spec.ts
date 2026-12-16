@@ -27,7 +27,8 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
     .getByRole("navigation", { name: "Hoofdnavigatie" })
     .getByRole("link", { name: "Overleg" })
     .click()
-  await page.getByRole("button", { name: "+ Nieuw overleg" }).first().click()
+  await page.getByRole("button", { name: "Nieuw", exact: true }).click()
+  await page.getByRole("menuitem", { name: /Nieuw overlegmoment/ }).click()
   await page.getByLabel("Titel").fill("Projectoverleg agenda")
   await page.getByLabel("Datum").fill("2099-01-12")
   await page

@@ -1,3 +1,4 @@
+import { AddPoint, ConnectPoint } from "./point-controls"
 import { Link } from "react-router-dom"
 import { FollowUpFields } from "../actions/follow-up-fields"
 import { useState, type FormEvent } from "react"
@@ -101,6 +102,7 @@ export function QuickSubject({
   const total = agenda.reduce((sum, a) => sum + (a.minutes ?? 0), 0)
   return (
     <div className="workflow">
+      {!prepare && <AddPoint meetingId={m.id} />}
       <details onToggle={(e) => show(e.currentTarget.open)}>
         <summary>＋ Snel invoegen</summary>
         {open && (
@@ -374,6 +376,9 @@ export function ActionSelection({
                 </label>
                 {!open && !frozen && (
                   <FollowUpFields action={a} onSaved={onSaved} />
+                )}
+                {!open && !frozen && model.actionAgenda.has(a.id) && (
+                  <ConnectPoint item={model.actionAgenda.get(a.id)!} />
                 )}
                 {!open && !frozen && model.actionAgenda.has(a.id) && (
                   <button
@@ -653,8 +658,10 @@ export function Review({ model }: { model: MeetingDetailModel }) {
           <p>
             {pendingPoints(state, m.id).length} punten met open vragen ·{" "}
             {
-              model.agenda.filter((a) => a.discussionStatus === "Te bespreken")
-                .length
+              journal.blocks.filter(
+                ({ item, automatic }) =>
+                  !automatic && item.discussionStatus === "Te bespreken",
+              ).length
             }{" "}
             nog te bespreken
           </p>
@@ -695,6 +702,12 @@ export function Review({ model }: { model: MeetingDetailModel }) {
                   </small>
                 )}
               </>
+            )}
+            {next && next.status === "Concept" && !next.endedAt && (
+              <label>
+                <input name="carry" type="checkbox" defaultChecked /> Open
+                vragen meenemen naar {formatLocalDate(next.date)}
+              </label>
             )}
             <button>Vergadering afronden</button>
           </form>

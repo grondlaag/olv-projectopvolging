@@ -389,3 +389,9 @@ Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven 
 - Klap een gedeeltelijk ingevuld formulier in en open het opnieuw. Open een actor vanuit het project en keer terug. Controleer de invoer en dat alleen het voorste formulier tabfocus krijgt.
 - Open een overleg via de datum, vervolg via de titel en voeg een agendapunt toe. Controleer dat de agenda haar plaats behoudt. Bewerk een bestaande actie met Tab en draai de wijziging terug.
 - De geautomatiseerde controles staan onder meer in `e2e/inspector-dock.spec.ts` en `e2e/meeting-cycle.spec.ts`.
+
+## Reeksen, losse punten en historiek
+
+- Controleer met `meeting-calendar.test.ts` onder meer de overgang via februari, tussenvoegen, doorschuiven naar een al geplande vergadering, koppelen na afsluiten en behoud van versies na een JSON-rondreis.
+- Controleer met `meeting-cycle.spec.ts` een leeg ad-hocoverleg, bevestiging bij verwijderen, het invoegen en toewijzen van een vrij topic, een vrije actie en de download van een herkenbare reconstructie.
+- Bekijk in een praktijkbestand één oude datum met en één zonder opgeslagen verslagtekst. Controleer bij export de gekozen versie en herkenbare aanduiding van ontbrekende informatie. Wijzig daarna de projectkoppeling en vergelijk een eerder definitief verslag.

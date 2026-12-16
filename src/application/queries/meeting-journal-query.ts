@@ -60,6 +60,7 @@ export function buildMeetingJournal(
         workspace: undefined,
         topics: [],
         projectEntries: [],
+        automatic: undefined,
       }
     const projectId = context.project?.id
     if (projectId && !workspaces.has(projectId))
@@ -121,7 +122,24 @@ export function buildMeetingJournal(
           )
         : []
     projectEntries.forEach((entry) => seenEntries.add(entry.id))
-    return { item, context, workspace, topics, projectEntries }
+    // Only contributions from this meeting count as evidence. Never infer a decision.
+    const all = [...projectEntries, ...topics.flatMap((t) => t.entries)]
+    const current = all.filter((e) => isNewMeetingEntry(e, meetingId))
+    const automatic =
+      meeting.status !== "Concept" ||
+      item.discussionStatus !== "Te bespreken" ||
+      all.some((e) => e.requestStatus === "pending")
+        ? undefined
+        : item.purpose === "Beslissing" || item.purpose === "Beslissen"
+          ? current.some((e) => e.type === "decision")
+            ? "Besproken"
+            : undefined
+          : current.length
+            ? "Besproken"
+            : item.purpose === "Info"
+              ? "Ter info"
+              : undefined
+    return { item, context, workspace, topics, projectEntries, automatic }
   })
   const newTopicIds = new Set(
     state.records.evidence

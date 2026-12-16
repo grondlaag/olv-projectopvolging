@@ -150,8 +150,9 @@ function reportLines(model: MeetingDetailModel) {
 export function buildMeetingDocument(
   model: MeetingDetailModel,
   kind: MeetingDocumentKind,
+  reconstruction?: MeetingDocument["lines"],
 ): MeetingDocument {
-  const title = `${kind === "agenda" ? "Agenda" : "Verslag"} · ${model.meeting.title}`
+  const title = `${reconstruction ? "Reconstructie" : kind === "agenda" ? "Agenda" : "Verslag"} · ${model.meeting.title}`
   const lines: MeetingDocument["lines"] = [
     { text: title, level: 1 as const },
     {
@@ -162,7 +163,8 @@ export function buildMeetingDocument(
       text: `Voorzitter: ${model.chair?.displayName ?? "—"} · Verslaggever: ${model.reporter?.displayName ?? "—"}`,
       level: 0 as const,
     },
-    ...(kind === "agenda" ? agendaLines(model) : reportLines(model)),
+    ...(reconstruction ??
+      (kind === "agenda" ? agendaLines(model) : reportLines(model))),
   ]
   const plainText = lines
     .map((line) => `${line.level === 2 ? "- " : ""}${line.text}`)
@@ -180,7 +182,7 @@ export function buildMeetingDocument(
     .join("")}</main></article>`
   return {
     title,
-    fileName: `${kind === "agenda" ? "agenda" : "verslag"}-${safeFileName(model.meeting.number ?? model.meeting.title)}.pdf`,
+    fileName: `${reconstruction ? "reconstructie" : kind === "agenda" ? "agenda" : "verslag"}-${safeFileName(model.meeting.number ?? model.meeting.title)}.pdf`,
     plainText,
     html,
     lines,

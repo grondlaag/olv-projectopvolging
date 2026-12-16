@@ -539,7 +539,7 @@ function reportSnapshots(
       [
         item.purpose ?? "",
         item.reason ? `Aanleiding: ${item.reason}` : "",
-        `Bespreekstatus: ${item.discussionStatus}`,
+        `Afhandeling: ${block.automatic ?? item.discussionStatus}`,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -1211,6 +1211,19 @@ export class MeetingManagementService {
       (item) => item.id === draft.id,
     )
     records.reports[reportIndex] = report
+    const handled = new Map(
+      buildMeetingJournal(state, meetingId).blocks.map((b) => [
+        b.item.id,
+        b.automatic,
+      ]),
+    )
+    for (const point of records.agendaItems) {
+      const status = handled.get(point.id)
+      if (status === "Besproken" || status === "Ter info") {
+        point.discussionStatus = status
+        point.audit = updateAudit(point.audit, now, actorId)
+      }
+    }
     const meetingIndex = records.meetings.findIndex(
       (item) => item.id === meetingId,
     )

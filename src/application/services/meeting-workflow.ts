@@ -13,7 +13,11 @@ import { inbox } from "./project-inbox"
 import { ProjectJournalService } from "./project-journal-service"
 import { ActionManagementService } from "./action-management-service"
 import { buildMeetingJournal } from "../queries/meeting-journal-query"
-import { followingNumber, followingTitle } from "../queries/meeting-series"
+import {
+  carriedAgenda,
+  followingNumber,
+  followingTitle,
+} from "../queries/meeting-series"
 
 const service = new MeetingManagementService()
 const journal = new ProjectJournalService()
@@ -74,13 +78,11 @@ export function insertSubject(
   source: string,
   after?: UUID,
 ) {
-  const meeting = draft(state, id)
+  draft(state, id)
   const [type, key] = source.split(":")
   let objectId = key as UUID
   if (type === "new") {
     if (!objectId) {
-      if (meeting.scopeType !== "Portfolio")
-        throw Error("Kies een project binnen de overlegscope.")
       const general = inbox(state)
       state = general.state
       objectId = general.project.id
@@ -319,6 +321,38 @@ export function closeMeeting(
         : {},
     )
     next = result.state
+  } else {
+    const child = state.records.meetings.find(
+      (x) => x.audit.active && x.sourceMeetingId === id,
+    )
+    if (child?.status === "Concept" && !child.endedAt) {
+      const ids = new Set(
+        (state.indices.agendaItemsByMeeting.get(child.id) ?? [])
+          .filter((p) => p.audit.active)
+          .map((p) => p.objectId),
+      )
+      for (const row of carriedAgenda(
+        state,
+        m,
+        carry ? new Set(pendingPoints(state, id).map((p) => p.id)) : undefined,
+      )) {
+        if (
+          !row.objectId ||
+          ids.has(row.objectId) ||
+          !row.objectType ||
+          row.objectType === "Cluster"
+        )
+          continue
+        next = service.saveAgendaItem(next, child.id, {
+          ...row,
+          notes: "",
+          objectType: row.objectType,
+          objectId: row.objectId,
+          discussionStatus: "Te bespreken",
+        }).state
+        ids.add(row.objectId)
+      }
+    }
   }
   return service.saveDraftReport(next, id).state
 }

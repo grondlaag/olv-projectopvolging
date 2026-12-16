@@ -153,9 +153,10 @@ export function meetingScopeLabel(
 
 export function buildMeetingListItems(
   state: NormalizedDomainState,
+  archived = false,
 ): readonly MeetingListItem[] {
   return state.records.meetings
-    .filter((meeting) => meeting.audit.active)
+    .filter((meeting) => meeting.audit.active !== archived)
     .map((meeting) => {
       const chair = meeting.chairActorId
         ? state.indices.actorById.get(meeting.chairActorId)

@@ -1,3 +1,4 @@
+import { PointControl, ConnectPoint, AddPoint } from "./point-controls"
 import { FollowUpFields } from "../actions/follow-up-fields"
 import { Link } from "react-router-dom"
 import { QuickSubject, ActionFollow } from "./workflow"
@@ -7,11 +8,7 @@ import { useAppStore } from "../../app/state/app-store"
 import type { MeetingDetailModel } from "../../application/queries"
 import { buildMeetingJournal } from "../../application/queries/meeting-journal-query"
 import { MeetingManagementService } from "../../application/services"
-import {
-  agendaDiscussionStatuses,
-  type AgendaItem,
-  type UUID,
-} from "../../domain"
+import { type AgendaItem, type UUID } from "../../domain"
 import { Button, EmptyState } from "../../design-system/components"
 import {
   topicDisplayId,
@@ -145,7 +142,7 @@ export function MeetingProcessingWorkspace({
       >
         {journal.blocks.map(
           (
-            { item, context, workspace, topics, projectEntries },
+            { item, context, workspace, topics, projectEntries, automatic },
             blockIndex,
           ) => (
             <section
@@ -162,7 +159,7 @@ export function MeetingProcessingWorkspace({
                     journal.blocks[blockIndex - 1]?.context.chapter?.id !==
                       context.chapter?.id) && (
                     <h3 className="meeting-journal-chapter">
-                      {context.chapter?.title ?? "Zonder hoofdstuk"}
+                      {context.chapter?.title ?? "Algemeen"}
                     </h3>
                   )}
                   {(focus ||
@@ -225,41 +222,15 @@ export function MeetingProcessingWorkspace({
                     </small>
                   ) : null}
                 </div>
-                <label>
-                  <span>Agendastatus</span>
-                  <select
-                    aria-label={`Agendastatus van ${item.title}`}
-                    value={item.discussionStatus}
-                    disabled={
-                      frozen ||
-                      !item.objectId ||
-                      !["Project", "Topic", "Action"].includes(
-                        item.objectType ?? "",
-                      )
-                    }
-                    onChange={(event) =>
-                      mutate(() =>
-                        service.saveAgendaItem(
-                          useAppStore.getState().session!.state,
-                          model.meeting.id,
-                          {
-                            ...item,
-                            objectType: item.objectType as
-                              "Project" | "Topic" | "Action",
-                            objectId: item.objectId!,
-                            discussionStatus: event.target
-                              .value as AgendaItem["discussionStatus"],
-                          },
-                          item.id,
-                        ),
-                      )
-                    }
-                  >
-                    {agendaDiscussionStatuses.map((status) => (
-                      <option key={status}>{status}</option>
-                    ))}
-                  </select>
-                </label>
+                {frozen ? (
+                  <small>{item.discussionStatus}</small>
+                ) : (
+                  <div className="point-tools">
+                    <PointControl item={item} process automatic={automatic} />
+                    <ConnectPoint item={item} />
+                    <AddPoint meetingId={item.meetingId} after={item} />
+                  </div>
+                )}
                 {!frozen && (
                   <Button variant="tertiary" onClick={() => onEditAgenda(item)}>
                     Agendapunt bewerken
@@ -434,6 +405,11 @@ export function MeetingProcessingWorkspace({
                         {action.code} · {action.title}
                       </RecordInspectorTrigger>
                       <small>{contextLabel}</small>
+                      {!frozen && model.actionAgenda.has(action.id) && (
+                        <ConnectPoint
+                          item={model.actionAgenda.get(action.id)!}
+                        />
+                      )}
                       {model.actionAgenda.has(action.id) && (
                         <small>
                           {model.actionAgenda.get(action.id)?.reason} ·{" "}

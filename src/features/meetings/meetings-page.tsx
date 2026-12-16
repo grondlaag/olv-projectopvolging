@@ -1,3 +1,4 @@
+import { AdHoc, History, CalendarControls } from "./calendar-controls"
 import { useMemo, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
@@ -66,9 +67,12 @@ export function MeetingsPage() {
     }),
     [requestedScope, requestedStatus, searchParameters],
   )
+  const view = searchParameters.get("weergave") ?? "Overleggen"
+  const archived = view === "Archief"
+  const [quick, showQuick] = useState(false)
   const items = useMemo(
-    () => (session ? buildMeetingListItems(session.state) : []),
-    [session],
+    () => (session ? buildMeetingListItems(session.state, archived) : []),
+    [session, archived],
   )
   const [sort, setSort] = useState<"auto" | "asc" | "desc" | "title">("auto")
   const today = todayAsLocalDate()
@@ -89,7 +93,7 @@ export function MeetingsPage() {
     [filters, items, sort, today],
   )
   const [picked, pick] = useState<string>()
-  const selection = filtered.find((item) => item.meeting.id === picked)
+  const selection = items.find((item) => item.meeting.id === picked)
   const openMeeting = (meeting: (typeof items)[number]["meeting"]) =>
     navigate(
       "/meetings/" +
@@ -208,10 +212,42 @@ export function MeetingsPage() {
     <div className="meetings-page workspace-page">
       <ModuleHeading className="meeting-line" title="Overleg">
         <small>{filtered.length}</small>
-        <Button onClick={() => navigate("/meetings/new")}>
-          + Nieuw overleg
-        </Button>
       </ModuleHeading>
+      <div className="calendar-top">
+        <div className="point-tabs" role="group" aria-label="Overlegweergave">
+          {["Overleggen", "Verslagen", "Archief"].map((v) => (
+            <button
+              type="button"
+              key={v}
+              aria-pressed={view === v}
+              onClick={() => {
+                const params = new URLSearchParams(searchParameters)
+                if (v === "Overleggen") params.delete("weergave")
+                else params.set("weergave", v)
+                pick(undefined)
+                showQuick(false)
+                setSearchParameters(params)
+              }}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        {view === "Overleggen" && (
+          <button
+            type="button"
+            className="point-free"
+            title="Start vandaag met alleen een titel"
+            onClick={() => {
+              pick(undefined)
+              showQuick(true)
+            }}
+          >
+            + Ad hoc
+          </button>
+        )}
+      </div>
+      {quick && <AdHoc close={() => showQuick(false)} />}
       <FilterPanel
         quick={
           <label>
@@ -300,7 +336,9 @@ export function MeetingsPage() {
         </label>
       </FilterPanel>
 
-      {filtered.length ? (
+      {view === "Verslagen" || archived ? (
+        <History key={view} items={filtered} archive={archived} />
+      ) : filtered.length ? (
         <div className="meeting-table-wrap">
           <table
             className="meeting-table"
@@ -348,7 +386,10 @@ export function MeetingsPage() {
                 <tr
                   key={item.meeting.id}
                   aria-selected={picked === item.meeting.id}
-                  onClick={() => pick(item.meeting.id)}
+                  onClick={() => {
+                    showQuick(false)
+                    pick(item.meeting.id)
+                  }}
                   onDoubleClick={() => openMeeting(item.meeting)}
                 >
                   <td>
@@ -356,7 +397,6 @@ export function MeetingsPage() {
                       type="button"
                       aria-label={"Eigenschappen van " + item.meeting.title}
                       aria-pressed={picked === item.meeting.id}
-                      onClick={() => pick(item.meeting.id)}
                     >
                       <time>{formatLocalDate(item.meeting.date)}</time>
                     </button>
@@ -427,11 +467,11 @@ export function MeetingsPage() {
           description={
             items.length
               ? "Verruim de filters om andere overlegmomenten te zien."
-              : "Maak het eerste overleg aan en bouw daarna de agenda op."
+              : "Kies Nieuw voor een eenmalig overleg of een reeks. Met Ad hoc start je vandaag met alleen een titel."
           }
         />
       )}
-      {selection && (
+      {view === "Overleggen" && selection && (
         <aside
           key={selection.meeting.id}
           role="dialog"
@@ -484,6 +524,7 @@ export function MeetingsPage() {
               </Button>
             )}
           </footer>
+          <CalendarControls meeting={selection.meeting} select={pick} />
         </aside>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { planMeeting } from "../../application/services/meeting-calendar"
 import { OptionalField } from "../custom-fields/native-fields"
 import {
   carriedAgenda,
@@ -104,6 +105,7 @@ export function MeetingFormPage() {
   const session = useAppStore((state) => state.session)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
+  const [count, setCount] = useState("1")
   const [actorPanel, setActorPanel] = useState(false)
   const [participantSearch, setParticipantSearch] = useState("")
   const followUpSourceId = !meetingId
@@ -214,6 +216,7 @@ export function MeetingFormPage() {
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
     isDirty || customDirty,
   )
+  const cadence = useWatch({ control, name: "cadence" })
   const date = useWatch({ control, name: "date" })
   const scopeType = useWatch({ control, name: "scopeType" })
   const participantIds = useWatch({
@@ -250,6 +253,16 @@ export function MeetingFormPage() {
       />
     )
   }
+  if (
+    (meeting && !meeting.audit.active) ||
+    (followUpSource && !followUpSource.audit.active)
+  )
+    return (
+      <ErrorState
+        title="Gearchiveerd overleg"
+        description="Bekijk of herstel dit overleg via Overleg → Archief."
+      />
+    )
   if (meeting?.status === "Definitief") {
     return (
       <ErrorState
@@ -331,15 +344,31 @@ export function MeetingFormPage() {
       const result = meeting
         ? meetingService.updateMeeting(latest, meeting.id, preservedInput)
         : meetingService.createMeeting(latest, preservedInput)
+      const current = fieldsFor(result.state.records, "meetings").length
+        ? saveCustomValues(
+            result.state,
+            "meetings",
+            result.record.id,
+            customValues,
+          )
+        : result.state
+      if (
+        !meeting &&
+        result.record.cadence &&
+        (!Number.isInteger(Number(count)) ||
+          Number(count) < 1 ||
+          Number(count) > 53)
+      )
+        throw Error("Kies 1 tot 53 overlegmomenten.")
       replaceDomainState(
-        fieldsFor(result.state.records, "meetings").length
-          ? saveCustomValues(
-              result.state,
-              "meetings",
+        !meeting && result.record.cadence && Number(count) > 1
+          ? planMeeting(
+              current,
               result.record.id,
-              customValues,
+              followingDate(result.record),
+              Number(count) - 1,
             )
-          : result.state,
+          : current,
       )
       allowNextNavigation()
       navigate(
@@ -474,6 +503,21 @@ export function MeetingFormPage() {
                 <option value="month">Maandelijks</option>
               </select>
             </label>
+            {cadence && !meeting && (
+              <label>
+                <span>Aantal momenten</span>
+                <input
+                  type="number"
+                  value={count}
+                  min="1"
+                  max="53"
+                  onChange={(e) => setCount(e.target.value)}
+                />
+                <small>
+                  Inclusief dit overleg. De reeks kan later worden verlengd.
+                </small>
+              </label>
+            )}
             <label>
               <span>Datum</span>
               <input

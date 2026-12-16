@@ -154,6 +154,20 @@ export function validateAgendaObjectScope(
     ]
   }
   if (!objectType || !objectId) return []
+  // Explicit free points can be recorded in P-000 from any meeting.
+  // Keep the scope of automatic suggestions unchanged.
+  const source =
+    objectType === "Action" ? references.actionsById.get(objectId) : undefined
+  const projectId =
+    objectType === "Topic"
+      ? references.topicsById.get(objectId)?.projectId
+      : objectType === "Project"
+        ? objectId
+        : source?.objectType === "Project"
+          ? source.objectId
+          : undefined
+  if (projectId && references.projectsById.get(projectId)?.systemInbox)
+    return []
   return isAgendaObjectInMeetingScope(meeting, objectType, objectId, references)
     ? []
     : [

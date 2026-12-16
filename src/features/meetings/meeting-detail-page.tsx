@@ -1,3 +1,5 @@
+import { ChoiceIcons, RemovePoint } from "./point-controls"
+import { inboxPoint } from "../../application/services/meeting-points"
 import { AgendaSuggestions, MeetingChecks } from "./agenda-tools"
 import { isActionOpen } from "../../application/queries/action-query"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
@@ -32,12 +34,7 @@ import {
   OverflowMenu,
 } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
-import {
-  agendaDiscussionStatuses,
-  type AgendaItem,
-  type AgendaObjectType,
-  type UUID,
-} from "../../domain"
+import { type AgendaItem, type AgendaObjectType, type UUID } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import type { MeetingDocumentKind } from "../../infrastructure/files/meeting-document-service"
 import { ActionPanel } from "../actions/action-panel"
@@ -177,6 +174,8 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
     control,
     formState: { errors, isSubmitting },
   } = useForm<AgendaItemFormValues>({ defaultValues: agendaDefaults(item) })
+  const purpose = useWatch({ control, name: "purpose" })
+  const free = item && inboxPoint(session.state, item)
   const objectType = useWatch({ control, name: "objectType" })
   const candidates = useMemo(() => {
     const records =
@@ -275,81 +274,73 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
           </span>
           <textarea rows={3} {...register("reason")} />
         </label>
-        <label>
-          <span>Bespreekstatus</span>
-          <select {...register("discussionStatus")}>
-            {agendaDiscussionStatuses.map((status) => (
-              <option key={status}>{status}</option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="meeting-panel__source">
-          <legend>Bronkoppeling</legend>
-          <label>
-            <span>Brontype</span>
-            <select
-              {...register("objectType")}
-              onChange={(event) => {
-                register("objectType").onChange(event)
-                setValue("objectId", "")
-              }}
-            >
-              {(["Project", "Topic", "Action"] as const).map((type) => (
-                <option key={type} value={type}>
-                  {type === "Action" ? "Actie" : type}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Bronrecord</span>
-            <select
-              {...objectIdField}
-              onChange={(event) => {
-                objectIdField.onChange(event)
-                if (!item && !getValues("title").trim()) {
-                  const candidate = candidates.find(
-                    (entry) => entry.id === event.target.value,
-                  )
-                  if (candidate)
-                    setValue("title", candidate.label, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                }
-              }}
-            >
-              <option value="">Kies een record</option>
-              {candidates.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {candidate.label}
-                </option>
-              ))}
-            </select>
-            {errors.objectId ? (
-              <small role="alert">{errors.objectId.message}</small>
-            ) : null}
-          </label>
-        </fieldset>
+        <div className="point-purpose">
+          <span>Doel</span>
+          <ChoiceIcons
+            label="Doel"
+            value={purpose ?? ""}
+            onChange={(v) => setValue("purpose", v, { shouldDirty: true })}
+          />
+        </div>
+        {free ? (
+          <small>
+            P-000 · Gebruik Koppelen bij het punt om het naar een project te
+            verplaatsen.
+          </small>
+        ) : (
+          <fieldset className="meeting-panel__source">
+            <legend>Bronkoppeling</legend>
+            <label>
+              <span>Brontype</span>
+              <select
+                {...register("objectType")}
+                onChange={(event) => {
+                  register("objectType").onChange(event)
+                  setValue("objectId", "")
+                }}
+              >
+                {(["Project", "Topic", "Action"] as const).map((type) => (
+                  <option key={type} value={type}>
+                    {type === "Action" ? "Actie" : type}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Bronrecord</span>
+              <select
+                {...objectIdField}
+                onChange={(event) => {
+                  objectIdField.onChange(event)
+                  if (!item && !getValues("title").trim()) {
+                    const candidate = candidates.find(
+                      (entry) => entry.id === event.target.value,
+                    )
+                    if (candidate)
+                      setValue("title", candidate.label, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                  }
+                }}
+              >
+                <option value="">Kies een record</option>
+                {candidates.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.label}
+                  </option>
+                ))}
+              </select>
+              {errors.objectId ? (
+                <small role="alert">{errors.objectId.message}</small>
+              ) : null}
+            </label>
+          </fieldset>
+        )}
         <div className="workflow">
           <label>
             Rubriek
             <input {...register("section")} />
-          </label>
-          <label>
-            Doel
-            <select {...register("purpose")}>
-              <option value="">Kies doel</option>
-              {[
-                "Info",
-                "Bespreking",
-                "Afstemming",
-                "Beslissing",
-                "Opvolging",
-              ].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
           </label>
           <label>
             Minuten
@@ -373,6 +364,7 @@ function AgendaPanel({ meetingId, item, onClose, onSaved }: AgendaPanelProps) {
             Annuleren
           </Button>
         </footer>
+        {item && <RemovePoint item={item} close={onClose} />}
       </form>
     </aside>
   )
@@ -486,6 +478,13 @@ export function MeetingDetailPage() {
             JSON openen of nieuw starten
           </Button>
         }
+      />
+    )
+  if (model && !model.meeting.audit.active)
+    return (
+      <ErrorState
+        title="Gearchiveerd overleg"
+        description="Bekijk of herstel dit overleg via Overleg → Archief."
       />
     )
   if (!model)

@@ -821,7 +821,7 @@ gebruikt de algemene opvang P-000 / T-000. Beide routes openen het journaal.
 Leeg beginnen in Instellingen blijft mogelijk. Openen toont direct de bestandskiezer.
 Bij annuleren blijft de actieve sessie behouden. Een compact venster toont de
 bestandscontrole en biedt bij wijzigingen een download van de vorige sessie aan.
-Het herstelpunt vóór import blijft via Instellingen > Gegevensbestand bereikbaar.
+Het herstelpunt vóór import blijft via Instellingen → Algemeen → Gegevensbestand bereikbaar.
 De toepassing valideert de gekozen JSON. De persoonlijke keuze bij Werken als
 blijft lokaal per gegevensset. Een nieuwe actor of bijdrage komt mee in de
 volgende download. Bij vervanging blijft één herstelpunt vóór import beschikbaar.
@@ -832,7 +832,7 @@ blijven buiten beeld. Persoonlijke tabelvoorkeuren blijven behouden.
 
 ## Projectstructuur
 
-Portfolio opent in de tabel. Kies Grafisch voor de kaart of Boom voor compacte invoer. Instellingen toont de boom bovenaan op één doorlopende pagina. Via de sectienamen spring je naar het gewenste onderdeel.
+Portfolio opent in de tabel. Kies Grafisch voor de kaart of Boom voor compacte invoer. Instellingen opent bij Portfolio → Structuur. Bovenaan kies je de werkruimte en het onderdeel. Op een smal scherm staan beide in één keuzelijst.
 
 Met + Groep begin je op het hoogste niveau. De plus op een groep maakt er een subgroep onder. Enter bevestigt, Escape annuleert. Selecteer een groep om een project toe te voegen, de tak te isoleren of een bestemming te kiezen. Slepen en verplaatsen gebruiken dezelfde controles. De laatste structuurwijziging kan je binnen deze weergave ongedaan maken zolang de gegevens niet opnieuw gewijzigd zijn.
 
@@ -846,7 +846,7 @@ Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de
 
 ## Actoren en keuzelijsten
 
-In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type. Bij een ongeldige rij wordt de volledige invoer geweigerd. Met Ik kies je de huidige actor lokaal per gegevensset. Algemeen laat ook een lege selectie toe.
+In de actorentabel bevestigt Enter of Tab een cel. Escape herstelt de invoer. Plak in de lege naamrij Excel-rijen zonder koptekst in de volgorde naam, organisatie, rol, e-mail, type en eventueel teams. Bij een ongeldige rij wordt de volledige invoer geweigerd. Gebruik een puntkomma tussen teamnamen. Filter op team, activiteit of tekst en sorteer via Naam. De pijl opent de details. Zolang het paneel open is, volgt het de rij die je bewerkt. Alleen Werken als of Mijn werk wijzigt de persoonlijke actor.
 
 Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie uit de keuzelijst en bewaart de eerdere invoer. Een begrotingscode kan als gewoon eigen tekstveld worden toegevoegd.
 
@@ -854,11 +854,11 @@ Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie ui
 
 Sleep naar de bovenste of onderste rand van een rij of kaart om een item op hetzelfde niveau te plaatsen. Het midden van een groep verplaatst het item naar die groep. Een groep verhuist met alle onderliggende items.
 
-In Instellingen → Structuur → Tabel kies je onderaan de soort en de bovenliggende groep. Enter voegt een naam toe. Plak één kolom met namen of twee kolommen met nummer en naam zonder hoofding. De volledige reeks vormt één wijziging. Gebruik de pijlen voor de volgorde binnen een groep.
+In Instellingen → Portfolio → Structuur → Tabel kies je onderaan de soort en de bovenliggende groep. Enter voegt een naam toe. Plak één kolom met namen of twee kolommen met nummer en naam zonder hoofding. De volledige reeks vormt één wijziging. Gebruik de pijlen voor de volgorde binnen een groep.
 
 Gebruik in Instellingen de knoppen Boom, Grafisch en Tabel. Vink een of meer rijen of kaarten aan. Kies een bestemming en Bovenaan of Onderaan, of sleep de selectie. Een onderliggende selectie reist mee met de geselecteerde groep. Bij verplaatsen openen alleen de nodige bovenliggende groepen.
 
-Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. Definitieve overleggegevens en auteurs blijven bewaard via een inactieve actor. De actieve gebruiker wordt bij verwijdering afgemeld als huidige actor. Conflicterende deelnemers en actieve personeelskoppelingen blokkeren de wijziging.
+Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. Definitieve overleggegevens en auteurs blijven bewaard via een inactieve actor. De actieve gebruiker wordt bij verwijdering afgemeld als huidige actor. Dubbele uitnodigingen worden samengenomen. Afwijkende eigen deelnemersvelden of een actieve koppeling met capaciteit vragen eerst een correctie.
 
 ## Eigenschappen en selectie
 
@@ -874,11 +874,10 @@ de panelen. Alleen het zichtbare formulier is bereikbaar met het toetsenbord.
 
 Selectievakjes in de structuur, de projecttabel en het actieregister openen
 een selectie met het aantal en de beschikbare groepsbewerkingen. Shift
-selecteert een bereik. Meerdere waarden betekent dat de selectie verschilt.
+selecteert een bereik. In Structuur toont het paneel voor meerdere projecten de gedeelde velden. Verschillend geeft aan dat de geselecteerde waarden uiteenlopen.
 Een groepswijziging vraagt een expliciete opdracht.
 
-In de projectfiche werkt een overgang tussen benoemde standaardvelden
-na validatie de sessie bij. De laatste wijziging is via de knop of Ctrl+Z
+In het eigenschappenpaneel werkt het verlaten van een standaardveld na validatie de sessie bij. Knoppen en links behouden hun eigen bediening. Het paneel schuift mee naar het journaal via Open volledig dossier. Onder Project beheren staan de opdrachten voor afsluiten, omzetten, samenvoegen en verwijderen. De laatste wijziging is via de knop of Ctrl+Z
 in het formulier terug te draaien zolang de sessie verder ongewijzigd is.
 Gebruik Opslaan voor eigen velden of voor het verlaten van een nog gewijzigd
 veld. Download de JSON om de wijzigingen ook buiten de browser te bewaren.
@@ -887,13 +886,13 @@ veld. Download de JSON om de wijzigingen ook buiten de browser te bewaren.
 
 Het persoonsicoon rechtsboven opent een zoekveld met actieve personen. Na selectie verschijnen de initialen. Pijltjestoetsen navigeren door de resultaten. Bij één resultaat kiest Enter die persoon. Een nieuwe naam toevoegen vraagt een afzonderlijke klik. Zonder naam blijft Mijn werk bereikbaar met een directe knop voor de naamkeuze.
 
-Algemeen onderscheidt persoonlijke identiteit, gedeelde werkruimte en standaardplanning. Bij tekstvelden past Enter of het verlaten van het veld de wijziging toe. In de omschrijving voegt Enter een nieuwe regel in. Escape herstelt de oude invoer. Ctrl+S verwerkt ook het actieve veld vóór de download.
+Mijn werk bevat de persoonlijke voorkeuren. Algemeen bevat de gedeelde werkruimte. De standaardplanning staat onder Planning. Bij tekstvelden past Enter of het verlaten van het veld de wijziging toe. In de omschrijving voegt Enter een nieuwe regel in. Escape herstelt de oude invoer. Ctrl+S verwerkt ook het actieve veld vóór de download.
 
 ## Projectvelden
 
 De projectfiche en het eigenschappenpaneel delen dezelfde invoer. Eerst komen de vaste gegevens, vervolgens de zichtbare aanvullende en eigen velden in de gekozen volgorde. Als er geen aanvullende velden zichtbaar zijn, valt het tweede onderdeel weg. De korte invoer in de structuur blijft behouden.
 
-In Instellingen heeft elk projectveld een rij. Je versleept de greep links van de naam of gebruikt de pijlen. Op een smal scherm staat de tekst naast elk selectievakje. Klikken op een onderstreept type opent een editor. Bij Fase, Site, Locatie en Afdeling accepteert die ook een kolom uit Excel. Overlegtype blijft onder Keuzelijsten. Zie [Objecten en velden](objecten-en-velden.md).
+In Instellingen heeft elk projectveld een rij. Je versleept de greep links van de naam of gebruikt de pijlen. Op een smal scherm staat de tekst naast elk selectievakje. Klikken op een onderstreept type opent een editor. Bij Fase, Site, Locatie en Afdeling accepteert die ook een kolom uit Excel. De overlegtypes staan onder Overleg → Overlegtypes. Zie [Objecten en velden](objecten-en-velden.md).
 
 ## Bestandsmenu en kladversies
 

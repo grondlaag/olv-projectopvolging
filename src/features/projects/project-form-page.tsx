@@ -1,3 +1,6 @@
+import { ConversionDialog } from "./conversion-dialog"
+import { deleteEmptyProject } from "../../application/services/dossier-conversion"
+import { isProjectClosed } from "../../application/queries/portfolio-query"
 import { projectGroups } from "../../application/queries/project-groups"
 import {
   projectInGroup,
@@ -207,6 +210,9 @@ export function ProjectEditor({
   const origin = useLocation()
   const [searchParameters] = useSearchParams()
   const isPanel = Boolean(onClose)
+  const [convert, setConvert] = useState<"combine" | "topic">()
+  const inDossier = origin.pathname.startsWith("/projects/")
+
   const [lastEdit, remember] = useState<{
     before: NormalizedDomainState
     after: NormalizedDomainState
@@ -271,7 +277,7 @@ export function ProjectEditor({
   )
   useEscapeKey(
     () => onClose?.(),
-    isPanel && !inlinePanel && blocker.state !== "blocked",
+    isPanel && !convert && !inlinePanel && blocker.state !== "blocked",
   )
 
   const chapterId = useWatch({ control, name: "chapterId" })
@@ -560,12 +566,14 @@ export function ProjectEditor({
                 Wijziging ongedaan maken
               </Button>
             )}
-            <Link
-              state={origin.pathname === "/portfolio" ? origin.state : null}
-              to={`/projects/${projectId}`}
-            >
-              Open volledig dossier
-            </Link>
+            {!inDossier && (
+              <Link
+                state={{ ...(origin.state ?? {}), inspectProject: projectId }}
+                to={`/projects/${projectId}`}
+              >
+                Open volledig dossier
+              </Link>
+            )}
           </div>
           <Button
             variant="tertiary"
@@ -635,14 +643,10 @@ export function ProjectEditor({
               customDirty ||
               isSubmitting ||
               inlinePanel ||
-              !(next instanceof HTMLElement) ||
-              !e.currentTarget.contains(next)
+              (next instanceof HTMLElement && next.closest("button,a,summary"))
             )
               return
-            if (
-              e.target.matches("input[name],textarea[name],select[name]") &&
-              next.matches("input[name],textarea[name],select[name]")
-            )
+            if (e.target.matches("input[name],textarea[name],select[name]"))
               void submit()
           }}
           onSubmit={(event) => void submit(event)}
@@ -878,6 +882,93 @@ export function ProjectEditor({
           </footer>
         </form>
 
+        {isPanel && !inDossier && project && !project.systemInbox && (
+          <details className="project-maintenance">
+            <summary>Project beheren</summary>
+            <p>
+              {session.state.indices.topicsByProject.get(project.id)?.length ??
+                0}{" "}
+              topics ·{" "}
+              {session.state.indices.actionsByProject.get(project.id)?.length ??
+                0}{" "}
+              acties ·{" "}
+              {
+                session.state.records.planning.filter(
+                  (x) => x.projectId === project.id,
+                ).length
+              }{" "}
+              planningsregels
+            </p>
+            <fieldset disabled={isDirty || customDirty || isSubmitting}>
+              {!isProjectClosed(project.status) && (
+                <>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setConvert("topic")}
+                  >
+                    Project naar topic
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setConvert("combine")}
+                  >
+                    Projecten samenvoegen
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          project.code +
+                            " afsluiten? De inhoud en open acties blijven bewaard. Je kunt de status later opnieuw wijzigen.",
+                        )
+                      )
+                        return
+                      setValue("status", "Afgesloten", { shouldDirty: true })
+                      void submit()
+                    }}
+                  >
+                    Project afsluiten
+                  </Button>
+                </>
+              )}
+              <Button
+                variant="tertiary"
+                onClick={() => {
+                  try {
+                    const next = deleteEmptyProject(session.state, project.id)
+                    if (
+                      window.confirm(
+                        project.code +
+                          " · " +
+                          project.title +
+                          " en alle ingevulde velden definitief verwijderen?",
+                      )
+                    ) {
+                      replaceDomainState(next)
+                      onClose?.()
+                    }
+                  } catch (e) {
+                    setError("root", {
+                      message:
+                        e instanceof Error ? e.message : "Verwijderen mislukt.",
+                    })
+                  }
+                }}
+              >
+                Ongekoppeld project verwijderen
+              </Button>
+            </fieldset>
+            {(isDirty || customDirty) && <p>Bewaar eerst je wijzigingen.</p>}
+            {convert && (
+              <ConversionDialog
+                projectId={project.id}
+                combine={convert === "combine"}
+                close={() => setConvert(undefined)}
+              />
+            )}
+          </details>
+        )}
         {inlinePanel === "group" && (
           <InlineGroupPanel
             parent={(selectedGroup || null) as UUID | null}

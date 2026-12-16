@@ -12,9 +12,13 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
     .getByRole("link", { name: "Instellingen", exact: true })
     .first()
     .click()
-  await page.getByRole("tab", { name: "Objecten en velden" }).click()
+  await page.getByRole("tab", { name: "Velden" }).click()
   const catalog = page.getByRole("region", { name: "Objecten en velden" })
   const core = catalog.getByRole("table", { name: "Kernvelden voor Projecten" })
+  await catalog
+    .locator("summary")
+    .filter({ hasText: "Kernvelden voor Projecten" })
+    .click()
   await expect(core.getByRole("rowheader")).toHaveText([
     "Projectnaam",
     "Projectcode",
@@ -26,9 +30,7 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
       .getByRole("group", { name: "Projectvelden" })
       .getByRole("group", { name: "Site", exact: true }),
   ).toBeVisible()
-  await catalog
-    .getByRole("button", { name: "Bekijk kernvelden van Groepen" })
-    .click()
+  await catalog.getByRole("button", { name: "Groepen", exact: true }).click()
   await catalog.getByRole("button", { name: "+ Eigen veld" }).click()
   await catalog.getByLabel("Veldnaam").fill("Regio")
   await catalog
@@ -52,6 +54,10 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
     catalog.getByRole("button", { name: "+ Eigen veld" }),
   ).toHaveCount(0)
   await picker.selectOption({ label: "Projecten" })
+  await catalog
+    .locator("summary")
+    .filter({ hasText: "Kernvelden voor Projecten" })
+    .click()
   await expect(core).toBeVisible()
   expect(
     await catalog.evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -69,7 +75,7 @@ test("eigen velden in rijen, Excel-plakken, annuleren en herstellen", async ({
     .getByRole("link", { name: "Instellingen", exact: true })
     .first()
     .click()
-  await page.getByRole("tab", { name: "Objecten en velden" }).click()
+  await page.getByRole("tab", { name: "Velden" }).click()
   const catalog = page.getByRole("region", { name: "Objecten en velden" })
   const blank = catalog.getByLabel("Veldnaam", { exact: true })
   await expect(catalog.locator(".catalog-custom select")).toHaveCount(0)

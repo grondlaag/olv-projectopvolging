@@ -295,6 +295,8 @@ Optionele velden binnen de bestaande JSON-versie. Projecten kunnen `systemInbox`
 
 De bestaande evidencecollectie bevat na bevestiging een record van type `TopicToProject` of `ProjectToTopic` op het bronproject. De beschrijving bevat JSON met `topicId`, `destination`, `topics` (oude ID's en codes) en `changedCodes`. De verwijzing volgt de actuele projectouder van het topic. Oudere bestanden zonder deze records blijven bruikbaar. Zie ADR 025.
 
+Bij een rechtstreekse samenvoeging registreert `ProjectMerge` de bestemming, de oorspronkelijke topiccodes en de hernummeringen op de afgesloten bron. Er ontstaat geen extra topic. De twee dossiers behouden hun eigen veldwaarden.
+
 ## Groepsstructuur
 
 Hoofdstukken en clusters ondersteunen een optionele parentGroupId (UUID of null). Null plaatst de groep op het hoogste niveau. Zonder deze eigenschap staat een hoofdstuk bovenaan en volgt een cluster zijn chapterId. Nieuwe vrije groepen worden als hoofdstuk opgeslagen. De bestaande projectverwijzingen chapterId en clusterId blijven behouden.
@@ -303,7 +305,11 @@ Een tak bevat maximaal zes groepen, exclusief het project. Ontbrekende ouders, c
 
 Projecten kunnen een optionele structureOrder hebben (niet-negatief geheel getal). De boom en het diagram sorteren deze samen met de volgorde van de groepen binnen dezelfde tak. Zonder expliciete positie komen projecten na de genummerde items. De sorteervolgorde van de portfoliotabel blijft onafhankelijk.
 
+Bij verplaatsing van een tak volgt de interne `chapterId` van gekoppelde clusters en projecten de dichtstbijzijnde bovenliggende groep van type Chapter. Zonder zo’n groep gebruikt de app H-000. Bij archivering herstelt de app ook verouderde verwijzingen naar de te archiveren groep. Project-ID’s, cluster-ID’s en de bestaande groepshistoriek blijven behouden.
+
 ## Instellingen per gegevensset
+
+Een actor kan een optionele lijst `teams` met namen van 1 tot 80 tekens bevatten. De editor scheidt namen met een puntkomma en verwijdert dubbele namen per actor. Een ontbrekende lijst betekent dat de actor geen team heeft. De persoonlijke periode van Mijn werk blijft lokaal per gebruiker en gegevensset.
 
 Nieuwe bestanden starten zonder actoren en zonder suggesties in choiceLists. Bestaande bestanden behouden hun gegevens. De optionele config-velden planningZoom (week, month, quarter, year) en capacityStep (week, month) bepalen de startweergave. Bij afwezigheid gelden kwartaal en week. Een expliciete tijdschaal in een link heeft voorrang.
 

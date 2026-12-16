@@ -126,6 +126,7 @@ const actorSchema = z
   .object({
     ...audited,
     type: z.enum(actorTypes),
+    teams: z.array(z.string().trim().min(1).max(80)).optional(),
     displayName: z.string(),
     email: z.string().optional(),
     organization: z.string().optional(),

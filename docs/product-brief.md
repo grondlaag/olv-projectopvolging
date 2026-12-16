@@ -76,18 +76,16 @@ overleg; resultaten openen het concrete record rechtstreeks.
 
 ## Instellingen
 
-De instellingenpagina beheert de echte domeinrecords:
+De instellingen volgen de werkruimtes van de app.
 
-- algemeen met persoonlijke actor, gedeelde werkruimte en standaardplanning
-- hoofdstukken en clusters: aanmaken, bewerken en veilig deactiveren;
-- actoren: contact- en rolgegevens, actief/inactief;
-- keuzelijsten: projectfase, site, locatie, afdeling en
-  overlegtype;
-- gegevensbestand: bestandsstatus, recordaantal, openen en opslaan.
+- Algemeen bevat Actoren en teams, Werkruimte, Gegevensbestand en Actorvelden.
+- Mijn werk beheert de persoonlijke actor en de standaardperiode.
+- Portfolio bevat de structuur met groepen en projecten en de velden voor dossiers en journaal.
+- Acties bevat de actievelden.
+- Planning bevat tijdschaal, capaciteitsinterval en de velden van de planning.
+- Overleg bevat overlegtypes en de velden voor overleg, deelnemers, agenda en verslag.
 
-Deactiveren is geblokkeerd wanneer actieve relaties ongeldig zouden worden.
-De uitgebreide fiche laat toe om een groep, subgroep of actor toe te voegen.
-De reeds ingevulde waarden blijven behouden.
+Groepen verplaatsen en archiveren behoudt de relaties van de projecten. De actorfiche toont de gevolgen van een overdracht, samenvoeging of verwijdering voor bevestiging. Zie [ADR 037](decisions/ADR-037-instellingen.md).
 
 ## Een project starten
 
@@ -245,10 +243,7 @@ lopen via de bestaande applicatieservices.
 
 ## Eigen velden en flexibel portfolio
 
-Instellingen → Velden biedt een beschermd overzicht van vaste velden en beheer
-van eigen velden voor projecten, topics, clusters, hoofdstukken, actoren, acties
-en overleg. Begrotingscode kan rechtstreeks als projecttekstveld worden
-toegevoegd. De hoofdformulieren en centraal recordbeheer ondersteunen invoer.
+De veldentabel per werkruimte bevat de instelbare en eigen velden. De kernvelden staan in een uitklapbaar overzicht. Een begrotingscode kan als gewoon eigen tekstveld worden toegevoegd. De hoofdformulieren en centraal recordbeheer ondersteunen invoer.
 Portfolio ondersteunt eigen kolommen, volgorde, filters, sortering en groepering
 in benoemde weergaven. Die weergaven en de laatst gekozen weergave reizen mee
 met JSON; dit vervangt voor portfolio de eerdere apparaatgebonden afspraak.

@@ -11,7 +11,7 @@ test("projectvelden sturen fiche, paneel, keuzelijst en Portfolio na heropenen",
   const link = (name: string) =>
     page.getByRole("link", { name, exact: true }).first()
   await link("Instellingen").click()
-  await page.getByRole("tab", { name: "Objecten en velden" }).click()
+  await page.getByRole("tab", { name: "Velden" }).click()
   const table = page.getByRole("group", { name: "Projectvelden" })
   await table.getByLabel("Keuzes voor Site").click()
   await table.getByLabel("Keuzes Site").fill("Noord\nWest")

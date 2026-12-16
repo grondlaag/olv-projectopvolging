@@ -495,3 +495,31 @@
 .org-graph .org-node button {
   padding-inline: 4px;
 }
+
+.org .shared-projects {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+.org .shared-projects :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.org .shared-projects .mixed select {
+  color: #68707b;
+}
+.org .shared-projects .mixed option {
+  color: var(--color-ink);
+}
+.org .shared-projects button[type="submit"]:enabled {
+  background: var(--grid-select);
+}
+.org tr.chosen td {
+  background: var(--grid-select);
+}
+.org .org-title {
+  user-select: none;
+}

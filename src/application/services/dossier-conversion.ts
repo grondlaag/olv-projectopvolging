@@ -7,11 +7,12 @@ import {
 import { validateDomainIntegrity } from "./domain-integrity"
 import { cloneDomainCollections } from "./semantic-comparison"
 import { ProjectManagementService } from "./project-management-service"
+import { projectFields } from "./project-fields"
 import { ProjectJournalService } from "./project-journal-service"
 
 type Conversion =
   | { kind: "promote"; topicId: UUID; code: string; chapterId: UUID }
-  | { kind: "merge"; projectId: UUID; destination: UUID }
+  | { kind: "merge"; projectId: UUID; destination: UUID; combine?: boolean }
 export function conversionTarget(state: State, id: UUID) {
   const marker = state.records.evidence.find(
     (e) =>
@@ -47,6 +48,7 @@ export function prepareConversion(state: State, input: Conversion) {
   const now = new Date().toISOString() as DateTime
   const audit = { updatedAt: now, updatedByActorId: actor }
   const merge = input.kind === "merge"
+  const combine = merge && input.combine === true
   const promoted = !merge
     ? state.indices.topicById.get(input.topicId)
     : undefined
@@ -92,15 +94,19 @@ export function prepareConversion(state: State, input: Conversion) {
       )
     )
       throw Error("Rond eerst de projectgebonden conceptoverleggen af.")
-    const result = new ProjectJournalService().createTopic(
-      state,
-      destination.id,
-      topics.some((t) => t.title === source.title)
-        ? "Algemeen · " + source.title
-        : source.title,
-    )
-    general = result.record!
-    candidate = result.state
+    if (combine) {
+      candidate = state
+    } else {
+      const result = new ProjectJournalService().createTopic(
+        state,
+        destination.id,
+        topics.some((t) => t.title === source.title)
+          ? "Algemeen · " + source.title
+          : source.title,
+      )
+      general = result.record!
+      candidate = result.state
+    }
   } else {
     if (
       !promoted?.audit.active ||
@@ -166,11 +172,19 @@ export function prepareConversion(state: State, input: Conversion) {
     }
     codes.add(t.code.toLowerCase())
   }
-  if (general) {
-    const topic = records.topics.find((t) => t.id === general.id)!
-    topic.context = source.description || source.title
-    topic.ownerActorId = source.coordinatorActorId ?? actor
-    if (source.currentUpdateId) topic.currentUpdateId = source.currentUpdateId
+  let agendaLinks = 0
+  if (merge) {
+    if (general) {
+      const topic = records.topics.find((t) => t.id === general.id)!
+      topic.context = source.description || source.title
+      topic.ownerActorId = source.coordinatorActorId ?? actor
+      if (source.currentUpdateId) topic.currentUpdateId = source.currentUpdateId
+    } else {
+      const kept = records.projects.find((p) => p.id === destination.id)!
+      if (!kept.currentUpdateId && source.currentUpdateId)
+        kept.currentUpdateId = source.currentUpdateId
+      kept.audit = { ...kept.audit, ...audit }
+    }
     const old = records.projects.find((p) => p.id === source.id)!
     old.status = "Afgesloten"
     old.audit = { ...old.audit, ...audit }
@@ -181,26 +195,42 @@ export function prepareConversion(state: State, input: Conversion) {
         a.objectId === source.id &&
         state.indices.meetingById.get(a.meetingId)?.status === "Concept"
       ) {
-        a.objectType = "Topic"
-        a.objectId = general.id
+        agendaLinks++
+        a.objectType = general ? "Topic" : "Project"
+        a.objectId = general?.id ?? destination.id
         a.audit = { ...a.audit, ...audit }
       }
     for (const meeting of records.meetings)
       for (const a of meeting.nextAgenda ?? [])
         if (a.objectType === "Project" && a.objectId === source.id) {
-          a.objectType = "Topic"
-          a.objectId = general.id
+          agendaLinks++
+          a.objectType = general ? "Topic" : "Project"
+          a.objectId = general?.id ?? destination.id
         }
   }
   let contributions = 0
   for (const x of [...records.updates, ...records.actions]) {
-    if (general && x.objectType === "Project" && x.objectId === source.id) {
-      x.objectType = "Topic"
-      x.objectId = general.id
+    if (merge && x.objectType === "Project" && x.objectId === source.id) {
+      x.objectType = general ? "Topic" : "Project"
+      x.objectId = general?.id ?? destination.id
       x.audit = { ...x.audit, ...audit }
     } else if (x.objectType !== "Topic" || !ids.has(x.objectId)) continue
     moved.add(x.id)
     contributions++
+  }
+  if (combine) {
+    for (const e of records.evidence) {
+      if (e.objectType !== "Project" || e.objectId !== source.id) continue
+      if (
+        e.type === "ProjectToTopic" ||
+        e.type === "TopicToProject" ||
+        e.type === "ProjectMerge"
+      )
+        continue
+      e.objectId = destination.id
+      e.audit = { ...e.audit, ...audit }
+      moved.add(e.id)
+    }
   }
   const links = records.evidence.filter(
     (e) => e.type === "DecisionRequest" || e.type === "MeetingLink",
@@ -216,7 +246,7 @@ export function prepareConversion(state: State, input: Conversion) {
     if (general && e.objectType === "Project" && e.objectId === source.id) {
       e.objectType = "Topic"
       e.objectId = general.id
-    } else if (!moved.has(e.objectId)) continue
+    } else if (!moved.has(e.objectId) && !moved.has(e.id)) continue
     if (e.description) {
       let payload
       try {
@@ -241,15 +271,19 @@ export function prepareConversion(state: State, input: Conversion) {
       if ("kind" in x) planning++
       else budgets++
     }
-  const target = general ?? promoted!
+  const target = general ?? promoted ?? destination
   records.evidence.push({
     id: crypto.randomUUID() as UUID,
     objectType: "Project",
     objectId: source.id,
-    type: merge ? "ProjectToTopic" : "TopicToProject",
+    type: combine
+      ? "ProjectMerge"
+      : merge
+        ? "ProjectToTopic"
+        : "TopicToProject",
     title: source.code + " → " + destination.code + " · " + target.title,
     description: JSON.stringify({
-      topicId: target.id,
+      ...(!combine ? { topicId: target.id } : {}),
       destination: destination.id,
       topics: topics.map((t) => ({ id: t.id, code: t.code })),
       changedCodes,
@@ -273,10 +307,30 @@ export function prepareConversion(state: State, input: Conversion) {
     )
   }
   if (issue) throw Error("Omzetting geblokkeerd. " + issue.message)
+  const differences: string[] = []
+  if (combine) {
+    if (source.status !== destination.status) differences.push("Status")
+    if (
+      (source.clusterId ?? source.chapterId) !==
+      (destination.clusterId ?? destination.chapterId)
+    )
+      differences.push("Groep")
+    if (source.currentUpdateId !== destination.currentUpdateId)
+      differences.push("Actuele stand")
+    for (const field of projectFields(original)) {
+      const read = (project: Project) =>
+        field.native ? project[field.native] : project.customFields?.[field.key]
+      if (JSON.stringify(read(source)) !== JSON.stringify(read(destination)))
+        differences.push(field.name)
+    }
+  }
   return {
     state: normalizeDomainState(records),
+    differences,
+    agendaLinks,
     destination,
     topicId: target.id,
+    combine,
     source,
     contributions,
     changedCodes,
@@ -284,4 +338,20 @@ export function prepareConversion(state: State, input: Conversion) {
     budgets,
     topics: topics.length,
   }
+}
+
+// Permanent deletion is only offered for unreferenced mistakes. Extension
+// data, membership history and report links must also keep a dossier alive.
+export function deleteEmptyProject(state: State, id: UUID) {
+  const p = state.indices.projectById.get(id)
+  if (!p || p.systemInbox) throw Error("Dit dossier is beschermd.")
+  const records = cloneDomainCollections(state.records)
+  records.projects = records.projects.filter((x) => x.id !== id)
+  if (JSON.stringify(records).includes(id))
+    throw Error(
+      "Dit dossier heeft nog koppelingen of historiek. Sluit het af of voeg het samen.",
+    )
+  const issue = validateDomainIntegrity(records)[0]
+  if (issue) throw Error(issue.message)
+  return normalizeDomainState(records)
 }

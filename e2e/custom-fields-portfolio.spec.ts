@@ -18,7 +18,7 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page.getByText("＋ Groep", { exact: true }).click()
   await page.getByLabel("Groepsnaam").fill("Zorg en werking")
   await page.getByLabel("Groepsnaam").press("Enter")
-  await page.getByRole("tab", { name: "Actoren", exact: true }).click()
+  await page.getByRole("tab", { name: "Algemeen", exact: true }).click()
   await page.getByRole("button", { name: "+ Actor", exact: true }).click()
   await page
     .getByRole("dialog", { name: "Nieuwe actor", exact: true })
@@ -27,13 +27,12 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await page
     .getByRole("button", { name: "Actor toevoegen", exact: true })
     .click()
-  await page.getByRole("tab", { name: "Algemeen", exact: true }).click()
+  await page.getByRole("tab", { name: "Mijn werk", exact: true }).click()
   await page
     .getByRole("combobox", { name: "Huidige actor", exact: true })
     .selectOption({ label: "Testcoördinator" })
-  await page
-    .getByRole("tab", { name: "Objecten en velden", exact: true })
-    .click()
+  await page.getByRole("tab", { name: "Portfolio" }).click()
+  await page.getByRole("tab", { name: "Velden", exact: true }).click()
   await page.getByRole("button", { name: "+ Eigen veld", exact: true }).click()
   await page.getByLabel("Veldnaam", { exact: true }).fill("Begrotingscode")
   await page.getByRole("button", { name: "Veld opslaan", exact: true }).click()

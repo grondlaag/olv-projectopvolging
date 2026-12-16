@@ -1,3 +1,5 @@
+import { useLocation, useNavigationType } from "react-router-dom"
+import { ProjectSelection } from "./project-selection"
 import { projectInGroup } from "../../application/services/project-start"
 import {
   SelectionPanel,
@@ -28,6 +30,17 @@ import type { PortfolioProjectRow } from "../../application/queries/portfolio-qu
 import type { UUID } from "../../domain"
 import "./explorer.css"
 
+// A single history entry keeps the selected project on browser Back.
+let lastVisit:
+  | {
+      key: string
+      dataset: UUID
+      id: UUID
+      graph: boolean
+      table: boolean
+      fold: Set<UUID>
+    }
+  | undefined
 type Item = {
   id: UUID
   parent: UUID | null
@@ -132,19 +145,30 @@ export function StructureExplorer({
   const state = useAppStore((s) => s.session!.state)
   const replace = useAppStore((s) => s.replaceDomainState)
 
-  const [localGraph, setGraph] = useState(false)
+  const location = useLocation()
+  const historyType = useNavigationType()
+  const dataset = state.records.config[0]!.dataSetId
+  const [restored] = useState(() =>
+    historyType === "POP" &&
+    lastVisit?.key === location.key &&
+    lastVisit.dataset === dataset &&
+    state.indices.projectById.has(lastVisit.id)
+      ? lastVisit
+      : undefined,
+  )
+  const [localGraph, setGraph] = useState(restored?.graph ?? false)
   const graph = mode ? mode === "grafisch" : localGraph
-  const [panel, setPanel] = useState(false)
+  const [panel, setPanel] = useState(!!restored)
   const [values, setValues] = useState<CustomFieldValues>({})
   const [pending, setPending] = useState<UUID>()
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   const [vertical, setVertical] = useState(false)
   const [zoom, setZoom] = useState(1)
-  const [table, setTable] = useState(false)
-  const [fold, setFold] = useState(new Set<UUID>())
+  const [table, setTable] = useState(restored?.table ?? false)
+  const [fold, setFold] = useState(restored?.fold ?? new Set<UUID>())
   const [query, setQuery] = useState("")
-  const [selected, select] = useState<UUID>()
+  const [selected, select] = useState<UUID | undefined>(restored?.id)
   const [focus, setFocus] = useState<UUID | null>(null)
   const [edit, setEdit] = useState<{
     id?: UUID
@@ -162,6 +186,18 @@ export function StructureExplorer({
   const viewport = useRef<HTMLDivElement>(null)
   const { items, children } = useMemo(() => model(state, rows), [state, rows])
   const active = selected && items.get(selected)
+  useEffect(() => {
+    if (panel && active && active.project)
+      lastVisit = {
+        key: location.key,
+        dataset,
+        id: active.id,
+        graph,
+        table,
+        fold,
+      }
+    else if (lastVisit?.key === location.key) lastVisit = undefined
+  }, [active, panel, location.key, dataset, graph, table, fold])
   const root = focus && items.has(focus) ? focus : null
   const nodes = useMemo(() => {
     if (!edit || edit.id)
@@ -229,6 +265,7 @@ export function StructureExplorer({
     )
   }
   function pick(item: Item) {
+    lastChecked.current = item.id
     if (panel && selected === item.id) return
     if (!mayLeave()) return
     mark(new Set())
@@ -359,6 +396,35 @@ export function StructureExplorer({
   const [marked, mark] = useState(new Set<UUID>())
   const [target, setTarget] = useState<UUID | null>(null)
   const lastChecked = useRef<UUID | undefined>(undefined)
+  function chooseRows(n: Item, shift: boolean) {
+    clearTimeout(timer.current)
+    if (!mayLeave()) return
+    const next = new Set(marked)
+    const range = nodes.filter(
+      (x) =>
+        x.id !== draftId &&
+        (!table ||
+          (x.title + " " + x.code)
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())),
+    )
+    const first = range.findIndex((x) => x.id === lastChecked.current)
+    const last = range.findIndex((x) => x.id === n.id)
+    if (shift && first >= 0 && last >= 0) {
+      for (const row of range.slice(
+        Math.min(first, last),
+        Math.max(first, last) + 1,
+      ))
+        next.add(row.id)
+    } else {
+      lastChecked.current = n.id
+      if (!next.delete(n.id)) next.add(n.id)
+    }
+    setPanel(false)
+    select(undefined)
+    setEdit(undefined)
+    mark(next)
+  }
   function check(n: Item) {
     return (
       <input
@@ -367,37 +433,7 @@ export function StructureExplorer({
         aria-label={"Selecteer " + n.code}
         checked={marked.has(n.id)}
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) => {
-          clearTimeout(timer.current)
-          if (!mayLeave()) return
-          setPanel(false)
-          const next = new Set(marked)
-          const range = nodes.filter(
-            (x) =>
-              !table ||
-              (x.title + " " + x.code)
-                .toLowerCase()
-                .includes(query.trim().toLowerCase()),
-          )
-          const first = range.findIndex((x) => x.id === lastChecked.current),
-            last = range.findIndex((x) => x.id === n.id)
-          if (
-            (e.nativeEvent as MouseEvent).shiftKey &&
-            first >= 0 &&
-            last >= 0
-          ) {
-            for (const x of range.slice(
-              Math.min(first, last),
-              Math.max(first, last) + 1,
-            ))
-              next.add(x.id)
-            mark(next)
-            return
-          }
-          lastChecked.current = n.id
-          if (!next.delete(n.id)) next.add(n.id)
-          mark(next)
-        }}
+        onChange={(e) => chooseRows(n, (e.nativeEvent as MouseEvent).shiftKey)}
       />
     )
   }
@@ -496,7 +532,7 @@ export function StructureExplorer({
         className={
           "org-node" +
           (n.project ? " project" : n.depth ? " subgroup" : "") +
-          (selected === n.id ? " chosen" : "") +
+          (selected === n.id || marked.has(n.id) ? " chosen" : "") +
           (layer === "Acties" && n.late ? " late" : "")
         }
         style={
@@ -517,9 +553,22 @@ export function StructureExplorer({
           delete e.currentTarget.dataset.zone
         }}
         onDrop={(e) => landing(e, n)}
-        onClick={() => {
+        onClick={(e) => {
           if (!editing) {
             clearTimeout(timer.current)
+            if (e.shiftKey || e.ctrlKey || e.metaKey) {
+              if (!e.shiftKey && selected && !marked.size) {
+                if (!mayLeave()) return
+                mark(new Set([selected, n.id]))
+                setPanel(false)
+                select(undefined)
+                lastChecked.current = n.id
+                return
+              }
+              chooseRows(n, e.shiftKey)
+              return
+            }
+            lastChecked.current = n.id
             timer.current = setTimeout(() => pick(n), 280)
           }
         }}
@@ -727,8 +776,17 @@ export function StructureExplorer({
         <SelectionPanel
           label="Structuurselectie"
           count={marked.size}
-          clear={() => mark(new Set())}
+          clear={() => {
+            if (mayLeave()) mark(new Set())
+          }}
         >
+          <button
+            onClick={() => {
+              if (mayLeave()) mark(new Set())
+            }}
+          >
+            Selectie wissen
+          </button>
           <small>
             {sharedValue(
               [...marked].map((id) =>
@@ -762,7 +820,14 @@ export function StructureExplorer({
             Bovenaan
           </button>
           <button onClick={() => relocate(marked, target)}>Onderaan</button>
-          <button onClick={() => mark(new Set())}>Selectie wissen</button>
+          {error && <p role="alert">{error}</p>}
+          {[...marked].every((id) => items.get(id)?.project) && (
+            <ProjectSelection
+              key={[...marked].join()}
+              ids={[...marked]}
+              change={change}
+            />
+          )}
         </SelectionPanel>
       )}
       {panel &&
@@ -1043,7 +1108,14 @@ export function StructureExplorer({
                         <tr
                           key={n.id}
                           data-node={n.id}
-                          className={n.project ? "" : "group"}
+                          className={
+                            (n.project ? "" : "group") +
+                            (marked.has(n.id) ? " chosen" : "")
+                          }
+                          onClick={(e) => {
+                            if (e.shiftKey) chooseRows(n, true)
+                            else lastChecked.current = n.id
+                          }}
                         >
                           <td>
                             {check(n)}

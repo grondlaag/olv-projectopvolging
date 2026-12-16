@@ -1,3 +1,4 @@
+import { workPeriod } from "../../app/state/local-actor"
 import { FollowUpFields } from "../actions/follow-up-fields"
 import type { Actor, UUID } from "../../domain"
 import { ScheduleAction } from "../actions/schedule-action"
@@ -38,10 +39,15 @@ export function DashboardPage() {
   const currentActorId = session?.state.records.config[0]?.currentActorId
   const today = useLocalDay()
   const [params, setParams] = useSearchParams()
-  const period = personalPeriod(params.get("timing"))
+  const preference = workPeriod(
+    session?.state.records.config[0]?.dataSetId,
+    currentActorId,
+  )
+  const period = personalPeriod(params.get("timing") ?? preference)
   function selectPeriod(value: PersonalPeriod | "") {
     const next = new URLSearchParams(params)
     if (value) next.set("timing", value)
+    else if (preference) next.set("timing", "all")
     else next.delete("timing")
     setParams(next, { replace: true })
   }

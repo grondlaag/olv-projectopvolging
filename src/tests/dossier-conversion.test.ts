@@ -197,3 +197,34 @@ describe("dossiers omzetten", () => {
     ).toThrow(/P-000/)
   })
 })
+
+it("voegt twee dossiers samen zonder een extra topic te maken en behoudt de oorspronkelijke stand", async () => {
+  const state = base()
+  const source = state.indices.projectById.get(ids.projectThree)!
+  const update = {
+    ...state.records.updates[0]!,
+    id: uuid(),
+    objectType: "Project" as const,
+    objectId: source.id,
+  }
+  state.records.updates.push(update)
+  source.currentUpdateId = update.id
+  source.site = "Testcampus"
+  const result = prepareConversion(state, { ...merge, combine: true })
+  expect(result.differences).toContain("Site")
+  const r = result.state.records
+  expect(r.topics).toHaveLength(state.records.topics.length)
+  expect(r.topics.some((t) => t.projectId === source.id)).toBe(false)
+  expect(result.state.indices.updateById.get(update.id)?.objectId).toBe(
+    ids.projectOne,
+  )
+  expect(source.status).not.toBe("Afgesloten")
+  expect(result.state.indices.projectById.get(source.id)?.status).toBe(
+    "Afgesloten",
+  )
+  const gateway = new JsonDataFileGateway()
+  const file = gateway.export(result.state)
+  expect(
+    (await gateway.importText(file.text, file.fileName)).hasBlockingIssues,
+  ).toBe(false)
+})

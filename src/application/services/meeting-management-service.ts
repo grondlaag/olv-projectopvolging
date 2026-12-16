@@ -33,6 +33,14 @@ import {
 } from "../queries/meeting-journal-query"
 import type { JournalEntryView } from "../queries/project-journal-query"
 
+export function assignableMeetingActor(
+  state: NormalizedDomainState,
+  id?: UUID,
+) {
+  const actor = id && state.indices.actorById.get(id)
+  return actor?.active && actor.audit.active ? actor.id : undefined
+}
+
 export interface MeetingParticipantInput {
   actorId: UUID
   role?: string
@@ -357,7 +365,10 @@ function replaceParticipants(
   for (const input of participants) {
     const previous = existing.get(input.actorId)
     const role = optionalText(input.role)
+    const prior = previous && { ...previous }
+    if (prior) delete prior.role
     records.meetingParticipants.push({
+      ...prior,
       id: previous?.id ?? createUuid(),
       meetingId,
       actorId: input.actorId,
@@ -872,6 +883,20 @@ export class MeetingManagementService {
     }
     const records = cloneDomainCollections(state.records)
     const index = records.meetings.findIndex((item) => item.id === meetingId)
+    // Archived participants are historical. The active-only picker cannot edit them.
+    const historical = records.meetingParticipants.filter(
+      (p) =>
+        p.meetingId === meetingId &&
+        (p.attended || existing.endedAt) &&
+        !assignableMeetingActor(state, p.actorId),
+    )
+    if (existing.endedAt) {
+      for (const field of ["chairActorId", "reporterActorId"] as const) {
+        const person = existing[field]
+        if (person && !assignableMeetingActor(state, person) && !input[field])
+          record[field] = person
+      }
+    }
     records.meetings[index] = record
     replaceParticipants(
       records,
@@ -881,6 +906,7 @@ export class MeetingManagementService {
       actorId,
       createUuid,
     )
+    records.meetingParticipants.push(...historical)
     return { state: normalizeDomainState(records), record }
   }
 
@@ -1048,6 +1074,13 @@ export class MeetingManagementService {
       ])
     }
     ensureConceptMeeting(state, participant.meetingId)
+    if (!assignableMeetingActor(state, participant.actorId))
+      throw new MeetingManagementError([
+        {
+          field: "participantId",
+          message: "De aanwezigheid van een inactieve actor blijft bewaard.",
+        },
+      ])
     const now = options.now ?? new Date()
     const actorId = state.records.config[0]?.currentActorId
     const record: MeetingParticipant = {

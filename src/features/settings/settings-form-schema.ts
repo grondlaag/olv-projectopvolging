@@ -43,6 +43,7 @@ export const clusterSettingsSchema = z.object({
 })
 
 export const actorSettingsSchema = z.object({
+  teamNames: z.string().optional(),
   displayName: z.string().trim().min(1, "Naam is verplicht."),
   type: z.enum(actorTypes),
   email: z
@@ -104,7 +105,11 @@ export function clusterSettingsInput(
 export function actorSettingsInput(
   values: ActorSettingsValues,
 ): ActorSettingsInput {
-  return values
+  const { teamNames, ...fields } = values
+  return {
+    ...fields,
+    ...(teamNames != null ? { teams: teamNames.split(";") } : {}),
+  }
 }
 
 export function choiceSettingsInput(

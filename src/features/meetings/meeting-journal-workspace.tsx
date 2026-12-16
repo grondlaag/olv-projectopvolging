@@ -110,7 +110,7 @@ export function MeetingProcessingWorkspace({
                 <input
                   type="checkbox"
                   checked={participant.attended}
-                  disabled={frozen}
+                  disabled={frozen || !actor?.active || !actor.audit.active}
                   onChange={(event) =>
                     mutate(() =>
                       service.setParticipantAttendance(

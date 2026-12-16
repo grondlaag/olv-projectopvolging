@@ -372,3 +372,12 @@ De test in `session-persistence-errors.test.tsx` laat twee schrijfacties apart a
 - De browsertests in e2e/meeting-cycle.spec.ts, e2e/my-day.spec.ts en e2e/action-register.spec.ts doorlopen de eigenaarswissel, opvolgdatum, dagkeuze, mobiele details, bronroute, afvinken en teruglezen in het projectjournaal.
 
 De herlaadproef in e2e/session-reliability.spec.ts controleert na iedere heropening de bevestigde journaalregel en het lege invoerveld. De laatste export moet alle twintig bijdragen elk precies één keer bevatten. Een tweede proef reconstrueert de vroegere opslag met één herstelkopie en controleert het behoud ervan bij de eerste opslag van een ander bestand.
+
+## Praktijkproeven voor Instellingen
+
+- Verplaats geneste groepen naar een andere tak en naar het hoogste niveau. Archiveer de lege ouder en heropen een export. Vergelijk ook de projecthistoriek.
+- Selecteer met Shift twee projecten met een verschillende status. Wijzig één gedeeld veld, open het dossier en keer terug. Controleer selectie, paneel, beide statussen en het menu Projectacties.
+- Voeg een actor met meerdere teams toe. Filter, kies een opvolger, annuleer en bevestig daarna. Test met een gedeeld conceptoverleg en met geregistreerde aanwezigheid. Bewerk het overleg en maak een vervolg. Controleer de oorspronkelijke aanwezigheid en de nieuwe deelnemerslijst na heropenen.
+- Controleer de samenvoeging van twee projecten op losse bijdragen, dubbele topiccodes en eigen velden. Controleer de weigering bij een niet-overdraagbare planning of bij het verwijderen van een gekoppeld project.
+
+Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven staan onder meer in `e2e/settings-practice.spec.ts` en `e2e/ux-optimization.spec.ts`.

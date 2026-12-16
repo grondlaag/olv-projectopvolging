@@ -29,6 +29,9 @@ describe("volwaardige instellingenpagina", () => {
     expect(records().actors).toHaveLength(0)
     expect(records().choiceLists).toHaveLength(0)
     render(<RouterProvider router={createAppRouter()} />)
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "Algemeen" }, { timeout: 5000 }),
+    )
     const entry = await screen.findByLabelText(
       "Nieuwe actornaam",
       {},
@@ -41,10 +44,17 @@ describe("volwaardige instellingenpagina", () => {
     expect(records().actors).toHaveLength(0)
     paste("Test A\tTeam A\nTest B\tTeam B")
     expect(records().actors).toHaveLength(2)
-    fireEvent.click(screen.getByLabelText("Werken als Test B"))
+    expect(screen.queryByRole("columnheader", { name: "Ik" })).toBeNull()
+    fireEvent.click(screen.getByRole("tab", { name: "Mijn werk" }))
+    fireEvent.change(screen.getByLabelText("Huidige actor"), {
+      target: { value: records().actors[1]!.id },
+    })
+    fireEvent.click(screen.getByRole("tab", { name: "Planning" }))
     fireEvent.change(screen.getByLabelText("Planning openen per"), {
       target: { value: "year" },
     })
+    fireEvent.click(screen.getByRole("tab", { name: "Portfolio" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Velden" }))
     fireEvent.click(screen.getByLabelText("Keuzes voor Site"))
     const site = screen.getByLabelText("Keuzes Site")
     fireEvent.change(site, { target: { value: "Campus" } })
@@ -69,7 +79,10 @@ describe("volwaardige instellingenpagina", () => {
       ),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole("tab", { name: "Structuur" }))
-    expect(window.location.hash).toContain("tab=structure")
+    expect(screen.getByRole("tab", { name: "Structuur" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
     fireEvent.click(screen.getByText("＋ Groep"))
     const add = (name: string) => {
       const input = screen.getByLabelText("Groepsnaam")
@@ -83,7 +96,7 @@ describe("volwaardige instellingenpagina", () => {
     add("Digitale werkplek")
     let dialog: HTMLElement
 
-    fireEvent.click(screen.getByRole("tab", { name: "Actoren" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Algemeen" }))
     expect(window.location.hash).toContain("tab=actors")
     fireEvent.click(screen.getByRole("button", { name: "+ Actor" }))
     dialog = screen.getByRole("dialog", { name: "Nieuwe actor" })
@@ -97,7 +110,7 @@ describe("volwaardige instellingenpagina", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     )
 
-    fireEvent.click(screen.getByRole("tab", { name: "Keuzelijsten" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Overleg" }))
     expect(window.location.hash).toContain("tab=choices")
     fireEvent.click(screen.getAllByRole("button", { name: "+ Waarde" })[0]!)
     dialog = screen.getByRole("dialog", { name: "Nieuwe keuzewaarde" })

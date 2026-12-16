@@ -11,10 +11,12 @@ import "./conversion-dialog.css"
 
 export function ConversionDialog({
   projectId,
+  combine = false,
   topicId,
   close,
 }: {
   projectId: UUID
+  combine?: boolean
   topicId?: UUID
   close: () => void
 }) {
@@ -65,8 +67,7 @@ export function ConversionDialog({
               navigate(
                 "/projects/" +
                   review.plan.destination.id +
-                  "/journal?topicId=" +
-                  review.plan.topicId,
+                  (combine ? "" : "/journal?topicId=" + review.plan.topicId),
               )
               return
             }
@@ -81,6 +82,7 @@ export function ConversionDialog({
                   }
                 : {
                     kind: "merge",
+                    combine,
                     projectId,
                     destination: data.get("project") as UUID,
                   },
@@ -97,7 +99,11 @@ export function ConversionDialog({
             {source.code} · {source.title}
           </small>
           <h2 id="convert-heading">
-            {topicId ? "Topic naar project" : "Project naar topic"}
+            {topicId
+              ? "Topic naar project"
+              : combine
+                ? "Projecten samenvoegen"
+                : "Project naar topic"}
           </h2>
         </header>
         <fieldset disabled={!!plan} hidden={!!plan}>
@@ -156,9 +162,9 @@ export function ConversionDialog({
                 </select>
               </label>
               <p>
-                Het algemene journaal wordt een nieuw topic. Bestaande topics
-                verhuizen afzonderlijk. Het oorspronkelijke dossier wordt
-                afgesloten.
+                {combine
+                  ? "De topics, bijdragen en acties gaan naar het doelproject. Dat behoudt zijn eigen velden. De bron blijft raadpleegbaar als afgesloten dossier."
+                  : "Het algemene journaal wordt een nieuw topic. Bestaande topics verhuizen afzonderlijk. Het oorspronkelijke dossier wordt afgesloten."}
               </p>
             </>
           )}
@@ -177,6 +183,22 @@ export function ConversionDialog({
                   ? " · gekoppelde historische gegevens verhuizen mee"
                   : ""}
             </p>
+            {combine && (
+              <>
+                <p>
+                  {source.code} · {source.title} wordt afgesloten. Het doel
+                  behoudt zijn huidige projectgegevens en eventuele actuele
+                  stand.
+                </p>
+                <p>
+                  Verschillende velden · {plan.differences.join(", ") || "geen"}
+                </p>
+                <p>
+                  {plan.agendaLinks} rechtstreekse verwijzingen op
+                  conceptagenda’s of volgende agenda’s volgen het doelproject.
+                </p>
+              </>
+            )}
             {plan.changedCodes.length > 0 && (
               <p>
                 Nieuwe topiccodes bij dubbele nummers ·{" "}
@@ -186,7 +208,9 @@ export function ConversionDialog({
             <p>
               {topicId
                 ? "Het topic behoudt zijn eigen historiek."
-                : "Projectvelden en dossierdocumenten blijven bij het afgesloten project."}{" "}
+                : combine
+                  ? "Projectvelden blijven bewaard op het afgesloten dossier. Rechtstreeks gekoppelde documenten verhuizen mee."
+                  : "Projectvelden en dossierdocumenten blijven bij het afgesloten project."}{" "}
               Definitieve verslagen blijven bewaard.
             </p>
             <p>Bewaar vooraf een JSON-kopie als je wilt kunnen terugkeren.</p>
@@ -228,7 +252,11 @@ export function ConversionDialog({
             </Button>
           )}
           <Button type="submit">
-            {plan ? "Omzetten" : "Voorstel bekijken"}
+            {plan
+              ? combine
+                ? "Samenvoegen"
+                : "Omzetten"
+              : "Voorstel bekijken"}
           </Button>
         </footer>
       </form>

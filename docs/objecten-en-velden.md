@@ -1,6 +1,6 @@
 # Objecten en velden
 
-Ga naar **Instellingen → Objecten en velden** en kies links een object. Op een telefoon kies je het object bovenaan. Via **Gerelateerd** spring je naar een andere veldlijst zonder het dossier te openen.
+In **Instellingen** kies je de werkruimte waar je het object gebruikt. Bij **Portfolio**, **Planning** en **Overleg** kies je **Velden**. Voor actoren ga je naar **Algemeen → Actorvelden** en voor acties naar **Acties**. Klik op een object om de instelbare velden te bewerken. Onderaan kun je de kernvelden openklappen.
 
 ## Welke gegevens zijn echt nodig?
 
@@ -49,7 +49,7 @@ Onder **Waarden** staat één rij per object en één kolom per actief eigen vel
 
 ## Projecten configureren
 
-Kies **Instellingen → Objecten en velden → Projecten**. De tabel onder de vier kernvelden bevat twaalf ingebouwde projectvelden en je eigen velden. Je kunt meerdere instellingen achter elkaar wijzigen. Vinkjes en verplaatsingen werken meteen in de sessie. Gebruik **JSON opslaan** om ze mee te nemen naar een ander toestel.
+Kies **Instellingen → Portfolio → Velden → Projecten**. De tabel bevat twaalf ingebouwde projectvelden en je eigen velden. Je kunt meerdere instellingen achter elkaar wijzigen. Vinkjes en verplaatsingen werken meteen in de sessie. Gebruik **JSON opslaan** om ze mee te nemen naar een ander toestel.
 
 | Instelling | Effect |
 | --- | --- |

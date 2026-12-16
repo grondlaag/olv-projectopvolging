@@ -253,3 +253,61 @@
 .dock-pin[data-empty="true"] {
   display: block;
 }
+
+.dock-controls .dock-pin {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.dock-controls .dock-pin[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #cfb34e;
+}
+.dock-controls button[aria-expanded] span {
+  font-size: 15px;
+  line-height: 1;
+}
+.app-shell[data-dock]
+  .project-inspector
+  .project-form-page--inspector
+  .project-form__footer {
+  position: static;
+  box-shadow: none;
+  bottom: auto;
+  margin: 0;
+}
+.app-shell[data-dock] .project-inspector .project-form-page--inspector {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+.app-shell[data-dock] .project-inspector .project-form-page__workspace {
+  min-width: 0;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom));
+}
+.project-maintenance {
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-border);
+}
+.project-maintenance summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.project-maintenance fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  border: 0;
+  padding: 0;
+  margin: 6px 0;
+}
+@media (max-width: 959px) {
+  .dock-controls .dock-pin[data-empty="false"] {
+    display: none;
+  }
+}
+/* A workspace menu must open above the inspector even when the dossier stays selected. */
+.app-shell[data-dock] .app-header:has(.overflow-menu__content) {
+  z-index: 36;
+}

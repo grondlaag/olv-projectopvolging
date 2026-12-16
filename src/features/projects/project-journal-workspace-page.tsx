@@ -1,3 +1,4 @@
+import { ProjectInspector } from "./project-inspector"
 import { projectFields } from "../../application/services/project-fields"
 import { budgetEnabled } from "../../config/features"
 import { ProjectEntry } from "./project-entry"
@@ -371,6 +372,9 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const location = useLocation()
+  const [keepInspector, setKeepInspector] = useState(
+    () => location.state?.inspectProject === projectId && !!projectId,
+  )
   const selectedTopicId = parameters.get("topicId") ?? topicId
   const selectedEntryId = parameters.get("entryId")
   const selection: JournalSelection | undefined = selectedTopicId
@@ -616,6 +620,24 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
                   onClose={() => setSelection(undefined)}
                   onStatus={setStatus}
                   floating
+                />
+              ) : keepInspector && !parameters.has("record") ? (
+                <ProjectInspector
+                  projectId={workspace.project.id}
+                  onClose={() => {
+                    if (
+                      document.querySelector(
+                        '.project-inspector form[data-dirty="true"]',
+                      ) &&
+                      !window.confirm("Niet-bewaarde invoer verwerpen?")
+                    )
+                      return
+                    setKeepInspector(false)
+                    setParameters(parameters, {
+                      replace: true,
+                      state: { ...location.state, inspectProject: undefined },
+                    })
+                  }}
                 />
               ) : undefined
             }

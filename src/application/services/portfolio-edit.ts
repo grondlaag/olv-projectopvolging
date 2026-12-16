@@ -98,7 +98,9 @@ export function editPortfolio(
     if (column.startsWith("custom:")) {
       const field = fields.find(
         (f) =>
-          f.id === column.slice(7) && !f.archived && f.availableInPortfolio,
+          f.id === column.slice(7) &&
+          !f.archived &&
+          (context === "fiche" ? f.showInDetail : f.availableInPortfolio),
       )
       if (!field) throw Error("Dit veld is niet meer beschikbaar.")
       const values = { ...row.customFields }

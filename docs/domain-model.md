@@ -121,6 +121,9 @@ Mutatieregels in fase 3:
 
 ## Actor
 
+Een persoon kan lid zijn van meerdere teams. De optionele lijst `teams` bevat namen die binnen het gegevensbestand worden gebruikt voor zoeken en filteren. Actor-ID’s blijven de basis van alle koppelingen. Bij overdracht blijven auteurs, feitelijke aanwezigheden en afgesloten of definitieve overleggen aan de oorspronkelijke actor gekoppeld. De inactieve fiche blijft bestaan zolang er nog verwijzingen zijn.
+
+- teams? als lijst van namen
 - id;
 - type;
 - displayName;

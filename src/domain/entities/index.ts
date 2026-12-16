@@ -92,6 +92,7 @@ export interface ProjectClusterHistory extends AuditedEntity {
 }
 
 export interface Actor extends AuditedEntity {
+  teams?: string[]
   type: ActorType
   displayName: string
   email?: string

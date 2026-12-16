@@ -40,14 +40,14 @@ export function InspectorDock() {
         (old) =>
           added.at(-1) ?? (old && list.includes(old) ? old : list.at(-1)),
       )
-      if (added.length || !list.length) collapse(false)
+      if (!list.length && !pinned) collapse(false)
       if (!list.length) expand(false)
     }
     const observer = new MutationObserver(sync)
     observer.observe(shell, { childList: true, subtree: true })
     sync()
     return () => observer.disconnect()
-  }, [])
+  }, [pinned])
   const visible = !!active || pinned
   useEffect(() => {
     const shell = bar.current?.closest<HTMLElement>(".app-shell")
@@ -127,9 +127,25 @@ export function InspectorDock() {
           <button
             className="dock-pin"
             data-empty={!active}
+            title={
+              pinned
+                ? "Paneel losmaken"
+                : "Ruimte voor eigenschappen vrijhouden"
+            }
             aria-pressed={pinned}
             onClick={() => pin(!pinned)}
           >
+            <svg
+              aria-hidden="true"
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill={pinned ? "currentColor" : "none"}
+              stroke="currentColor"
+              strokeWidth="1.4"
+            >
+              <path d="M5 1h6l-1 5 3 3H3l3-3zM8 9v6" />
+            </svg>{" "}
             {pinned ? "Losmaken" : "Vastzetten"}
           </button>
           <button className="dock-expand" onClick={() => expand(!full)}>
@@ -138,12 +154,18 @@ export function InspectorDock() {
         </>
       )}
       <button
+        title={
+          collapsed
+            ? "Eigenschappen tonen"
+            : "Inklappen met behoud van selectie"
+        }
         aria-expanded={!collapsed}
         aria-label={
           collapsed ? "Eigenschappen tonen" : "Eigenschappen inklappen"
         }
         onClick={() => collapse(!collapsed)}
       >
+        <span aria-hidden="true">{collapsed ? "‹" : "›"}</span>{" "}
         {collapsed ? "Open" : "Inklappen"}
       </button>
       {!active && pinned && !collapsed && (

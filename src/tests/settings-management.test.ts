@@ -167,3 +167,108 @@ it("verwijdert ongebruikte actoren en draagt rollen over zonder historische aute
     (await gateway.importText(file.text, file.fileName)).hasBlockingIssues,
   ).toBe(false)
 })
+
+it("ontdubbelt uitnodigingen zonder bestaande aanwezigheid te veranderen en bewaart teams", async () => {
+  const { MeetingManagementService } = await import("../application/services")
+  const { removeActor } = await import("../application/services/actor-removal")
+  const gateway = new JsonDataFileGateway()
+  const source = createPortfolioTestSession().state
+  const a = testIds.actorOne,
+    b = testIds.actorTwo
+  const settings = new SettingsManagementService()
+  let state = settings.updateActor(source, b, {
+    ...source.indices.actorById.get(b)!,
+    teams: ["Bouw", "Bouw", "Controle"],
+  }).state
+  for (const attended of [true, false]) {
+    const result = new MeetingManagementService().createMeeting(state, {
+      title: "Overleg " + String(attended),
+      date: "2027-01-21" as import("../domain").LocalDate,
+      scopeId: testIds.projectOne,
+      scopeType: "Project",
+      status: "Concept",
+      type: "Projectoverleg",
+      chairActorId: a,
+      reporterActorId: b,
+      participants: [
+        { actorId: a, role: "Voorzitter", attended },
+        { actorId: b, role: "Verslaggever", attended: false },
+      ],
+    })
+    state = result.state
+  }
+  const next = removeActor(state, a, b, "transfer")
+  expect(state.records.meetingParticipants).toHaveLength(4)
+  expect(next.state.records.meetingParticipants).toHaveLength(3)
+  expect(
+    next.state.records.meetingParticipants.filter((p) => p.actorId === b),
+  ).toHaveLength(2)
+  expect(
+    next.state.records.meetingParticipants.find((p) => p.actorId === a)
+      ?.attended,
+  ).toBe(true)
+  expect(next.state.indices.actorById.get(a)?.active).toBe(false)
+  const service = new MeetingManagementService()
+  const held = next.state.records.meetings.find(
+    (m) => m.title === "Overleg true",
+  )!
+  const edited = service.updateMeeting(next.state, held.id, {
+    ...held,
+    title: "Bevestigd",
+    participants: [{ actorId: b, attended: false }],
+  })
+  expect(
+    edited.state.indices.meetingParticipantsByMeeting
+      .get(held.id)
+      ?.find((p) => p.actorId === a)?.attended,
+  ).toBe(true)
+  const { closeMeeting } =
+    await import("../application/services/meeting-workflow")
+  const following = closeMeeting(edited.state, held.id, "2027-01-28", false)
+  const newId = following.records.meetings.at(-1)!.id
+  expect(
+    following.indices.meetingParticipantsByMeeting
+      .get(newId)
+      ?.map((p) => p.actorId),
+  ).toEqual([b])
+  const file = gateway.export(following)
+  const imported = await gateway.importText(file.text, file.fileName)
+  expect(imported.hasBlockingIssues).toBe(false)
+  expect(imported.state.indices.actorById.get(b)?.teams).toEqual([
+    "Bouw",
+    "Controle",
+  ])
+})
+it("voegt een foutieve fiche met teams samen zonder een inactief dubbel achter te laten", async () => {
+  const { removeActor } = await import("../application/services/actor-removal")
+  const service = new SettingsManagementService()
+  const first = service.createActor(
+    new JsonDataFileGateway().createNewSession().state,
+    {
+      displayName: "A",
+      type: "Intern",
+      active: true,
+      teams: ["A"],
+      email: "test@example.invalid",
+    },
+  )
+  const second = service.createActor(first.state, {
+    displayName: "B",
+    type: "Intern",
+    active: true,
+    teams: ["B"],
+  })
+  const result = removeActor(
+    second.state,
+    first.record.id,
+    second.record.id,
+    "merge",
+  )
+  expect(result.archive).toBe(false)
+  expect(result.state.records.actors).toHaveLength(1)
+  expect(result.state.records.actors[0]).toMatchObject({
+    displayName: "B",
+    teams: ["B", "A"],
+    email: first.record.email,
+  })
+})

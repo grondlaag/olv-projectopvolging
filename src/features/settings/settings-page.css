@@ -479,3 +479,204 @@
   color: inherit;
   padding: 0;
 }
+
+.settings-page.workspace-page .settings-nav {
+  position: sticky;
+  top: var(--workspace-top);
+  background: white;
+  z-index: 10;
+  min-width: 0;
+}
+.settings-page .settings-nav :is(.settings-tabs, .settings-picker) {
+  position: static;
+  box-shadow: none;
+}
+.settings-nav .settings-subnav,
+.actor-filters,
+.actor-detail .team-chips,
+.actor-detail .actor-operations {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.settings-nav .settings-subnav {
+  padding: 7px 0 0;
+}
+.settings-subnav button,
+.actor-detail button:not(.button) {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  padding: 5px 9px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.settings-subnav button:hover,
+.actor-detail button:not(.button):hover,
+.settings-page .settings-grid tbody tr {
+  background: white;
+}
+.settings-page .settings-grid tbody tr:hover {
+  background: var(--grid-head);
+}
+.settings-page .settings-grid tr[data-selected="true"] {
+  background: var(--grid-hover);
+}
+.settings-subnav button[aria-selected="true"],
+.actor-detail button[aria-pressed="true"],
+.actor-detail .team-chips button {
+  background: var(--grid-select);
+  border-color: #e4cf7e;
+}
+.actor-filters {
+  padding: 8px 10px;
+}
+.actor-filters input {
+  flex: 1 1 270px;
+}
+.actor-filters select {
+  max-width: min(100%, 200px);
+}
+.actor-filters small {
+  color: #60676f;
+  font-size: 12px;
+}
+.actor-filters :is(input, select),
+.actor-detail input {
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid #d6dade;
+  border-radius: 4px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  background: white;
+}
+.settings-page .settings-grid table {
+  min-width: 800px;
+}
+.settings-page .settings-grid td:nth-child(5) {
+  width: 92px;
+}
+.settings-page .settings-grid td:nth-child(6) {
+  width: 126px;
+}
+.settings-page .settings-grid td:last-child {
+  min-width: 32px;
+  width: 32px;
+  position: sticky;
+  right: 0;
+  background: inherit;
+  box-shadow: -1px 0 #e6e9ed;
+}
+.settings-page .settings-grid .actor-open {
+  width: 100%;
+  font-size: 18px;
+  padding: 2px;
+  min-height: 32px;
+}
+.settings-page .settings-grid th button {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+}
+.actor-detail {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.actor-detail section {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+.actor-detail h3 {
+  margin: 0 0 8px;
+}
+.actor-detail dl {
+  margin: 0 0 10px;
+}
+.actor-detail dl > div {
+  display: flex;
+  justify-content: space-between;
+}
+.actor-detail dd {
+  margin: 0;
+  font-weight: 600;
+}
+.actor-detail label {
+  display: grid;
+  gap: 4px;
+}
+.actor-detail section form {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.actor-detail section form input {
+  flex: 1;
+}
+.actor-detail .actor-operations button {
+  border-color: var(--color-border);
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.actor-detail .actor-results {
+  display: grid;
+  max-height: 160px;
+  overflow: auto;
+  margin-block: 6px 12px;
+}
+.actor-detail .actor-results button {
+  display: grid;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.actor-detail small {
+  color: #595e64;
+}
+.actor-detail ul {
+  padding-left: 16px;
+}
+.actor-detail [role="alert"] {
+  color: #a53614;
+}
+.settings-page .settings-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 20px;
+}
+.settings-drawer > header {
+  margin-inline: -14px;
+}
+.settings-page .settings-section:has(.actor-filters) {
+  gap: 0;
+  min-width: 0;
+}
+.settings-page .settings-grid {
+  max-height: max(220px, calc(100dvh - 315px));
+}
+.settings-page .catalog-list button {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .settings-page .settings-nav .settings-subnav {
+    display: none;
+  }
+  .settings-page .settings-grid td:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    z-index: 1;
+    box-shadow: 1px 0 #d9dce1;
+  }
+  .settings-page .settings-grid th:first-child {
+    left: 0;
+    z-index: 2;
+  }
+}

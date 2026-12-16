@@ -1,3 +1,5 @@
+import { personalPeriods, personalPeriod } from "../../application/queries"
+import { workPeriod, rememberPeriod } from "../../app/state/local-actor"
 import { useLocalStatus } from "../../design-system/components/local-status"
 import type { WorkspaceDetails } from "../../domain"
 import { personalSession } from "../../app/state/local-actor"
@@ -5,7 +7,8 @@ import { ActorGrid, ChoiceGrid } from "./settings-grid"
 import { StructureExplorer } from "../structure/explorer"
 import { buildPortfolioRows } from "../../application/queries"
 import { todayAsLocalDate } from "../../utils"
-import { useEffect } from "react"
+import { useRef } from "react"
+import { ActorDetails } from "./actor-details"
 import { loadSessionBeforeReplacement } from "../../app/providers/session-persistence"
 import { restoreDataSession } from "../../application/services"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
@@ -56,19 +59,64 @@ import { FieldSettings } from "../custom-fields/field-settings"
 
 const service = new SettingsManagementService()
 
-type SettingsTab =
-  "general" | "structure" | "actors" | "choices" | "fields" | "data"
+const workspaces = [
+  {
+    label: "Algemeen",
+    pages: [
+      ["actors", "Actoren en teams"],
+      ["general", "Werkruimte"],
+      ["data", "Gegevensbestand"],
+      ["actor-fields", "Actorvelden"],
+    ],
+  },
+  { label: "Mijn werk", pages: [["personal", "Mijn voorkeuren"]] },
+  {
+    label: "Portfolio",
+    pages: [
+      ["structure", "Structuur"],
+      ["fields", "Velden"],
+    ],
+  },
+  { label: "Acties", pages: [["actions", "Actievelden"]] },
+  {
+    label: "Planning",
+    pages: [
+      ["planning", "Standaardplanning"],
+      ["planning-fields", "Velden"],
+    ],
+  },
+  {
+    label: "Overleg",
+    pages: [
+      ["choices", "Overlegtypes"],
+      ["meeting-fields", "Velden"],
+    ],
+  },
+] as const
+type SettingsTab = (typeof workspaces)[number]["pages"][number][0]
 type Editor =
   { kind: "actor"; id?: UUID } | { kind: "choice"; id?: UUID; listKey?: string }
-
-const tabs: readonly { key: SettingsTab; label: string }[] = [
-  { key: "structure", label: "Structuur" },
-  { key: "actors", label: "Actoren" },
-  { key: "general", label: "Algemeen" },
-  { key: "choices", label: "Keuzelijsten" },
-  { key: "fields", label: "Objecten en velden" },
-  { key: "data", label: "Gegevensbestand" },
-]
+const fieldPages = {
+  fields: [
+    "projects",
+    "groups",
+    "topics",
+    "updates",
+    "decisions",
+    "questions",
+    "documents",
+  ],
+  actions: ["actions"],
+  "actor-fields": ["actors"],
+  "planning-fields": [
+    "phases",
+    "planning",
+    "milestones",
+    "resources",
+    "assignments",
+  ],
+  "meeting-fields": ["meetings", "participants", "agenda", "reports"],
+} as const
 
 function mutationError<T extends FieldValues>(
   error: unknown,
@@ -159,6 +207,7 @@ export function ActorForm({
           email: record.email ?? "",
           organization: record.organization ?? "",
           role: record.role ?? "",
+          teamNames: record.teams?.join("; ") ?? "",
           active: record.active,
         }
       : {
@@ -167,6 +216,7 @@ export function ActorForm({
           email: "",
           organization: "",
           role: "",
+          teamNames: "",
           active: true,
         },
   })
@@ -249,6 +299,17 @@ export function ActorForm({
           Rol <em>optioneel</em>
         </span>
         <input {...register("role")} />
+      </label>
+      <label>
+        <span>
+          Teams <em>optioneel</em>
+        </span>
+        <input
+          autoComplete="off"
+          list="team-options"
+          placeholder="Scheid teams met een puntkomma"
+          {...register("teamNames")}
+        />
       </label>
       <label className="settings-form__checkbox">
         <input type="checkbox" {...register("active")} />
@@ -381,7 +442,7 @@ function ChoiceForm({
   )
 }
 
-function GeneralSettings() {
+function GeneralSettings({ part }: { part: SettingsTab }) {
   const session = useAppStore((state) => state.session)!
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const config = session.state.records.config[0]
@@ -468,141 +529,187 @@ function GeneralSettings() {
   }
   return (
     <section className="settings-section general-settings">
-      <div className="settings-section__heading">
-        <h2>Algemene instellingen</h2>
-      </div>
       <div className="general-content">
-        <h3>
-          Persoonlijk <small>Deze browser</small>
-        </h3>
-        <div className="general-fields">
-          <label>
-            Huidige actor
-            <select
-              value={config.currentActorId ?? ""}
-              onChange={(e) =>
-                useAppStore
-                  .getState()
-                  .chooseActor(
-                    (e.target.value || undefined) as UUID | undefined,
-                  )
-              }
-            >
-              <option value="">Geen huidige actor</option>
-              {session.state.records.actors
-                .filter((a) => a.active && a.audit.active)
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.displayName}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <p>
-            {!session.state.records.actors.some(
-              (a) => a.active && a.audit.active,
-            ) ? (
-              <button
-                type="button"
-                className="general-new-actor"
-                popoverTarget="actor-switcher"
-              >
-                Je naam toevoegen
-              </button>
-            ) : localOnly ? (
-              "Lokale opslag is geblokkeerd. Je keuze geldt alleen voor deze sessie."
-            ) : (
-              "Deze keuze bepaalt Mijn werk en de standaardnaam bij nieuwe bijdragen."
-            )}
-          </p>
-        </div>
-        <h3>
-          Werkruimte <small>In het JSON-bestand</small>
-        </h3>
-        <div className="general-fields">
-          <label>
-            Naam werkruimte
-            <input
-              key={workspace.name}
-              {...field("name")}
-              maxLength={100}
-              placeholder="Projectopvolging"
-            />
-          </label>
-          <label>
-            Organisatie
-            <input
-              key={workspace.organization}
-              {...field("organization")}
-              maxLength={120}
-              placeholder="Naam van de organisatie"
-            />
-          </label>
-          <label className="general-full">
-            Omschrijving
-            <textarea
-              key={workspace.description}
-              {...field("description")}
-              maxLength={500}
-              rows={2}
-            />
-          </label>
-          <label>
-            Basisnaam voor downloads
-            <input
-              key={workspace.filePrefix}
-              {...field("filePrefix")}
-              maxLength={80}
-              placeholder="OLV_Projectopvolging"
-            />
-          </label>
-          <p>
-            Voorbeeld
-            <br />
-            {workspace.filePrefix || "OLV_Projectopvolging"}_
-            {todayAsLocalDate()}_09-30.json
-          </p>
-        </div>
+        {part === "personal" && (
+          <>
+            {" "}
+            <h3>
+              Persoonlijk <small>Deze browser</small>
+            </h3>
+            <div className="general-fields">
+              <label>
+                Huidige actor
+                <select
+                  value={config.currentActorId ?? ""}
+                  onChange={(e) =>
+                    useAppStore
+                      .getState()
+                      .chooseActor(
+                        (e.target.value || undefined) as UUID | undefined,
+                      )
+                  }
+                >
+                  <option value="">Geen huidige actor</option>
+                  {session.state.records.actors
+                    .filter((a) => a.active && a.audit.active)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.displayName}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {config.currentActorId && (
+                <label>
+                  Mijn werk openen met
+                  <select
+                    key={config.currentActorId}
+                    defaultValue={personalPeriod(
+                      workPeriod(config.dataSetId, config.currentActorId),
+                    )}
+                    onChange={(e) => {
+                      if (
+                        !rememberPeriod(
+                          config.dataSetId,
+                          config.currentActorId!,
+                          e.target.value,
+                        )
+                      ) {
+                        e.target.value = personalPeriod(
+                          workPeriod(config.dataSetId, config.currentActorId),
+                        )
+                        setError("De browser kon deze voorkeur niet bewaren.")
+                      } else {
+                        setError("")
+                        feedback("Voorkeur bewaard in deze browser.")
+                      }
+                    }}
+                  >
+                    <option value="">Alle open acties</option>
+                    {Object.entries(personalPeriods).map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <p>
+                {!session.state.records.actors.some(
+                  (a) => a.active && a.audit.active,
+                ) ? (
+                  <button
+                    type="button"
+                    className="general-new-actor"
+                    popoverTarget="actor-switcher"
+                  >
+                    Je naam toevoegen
+                  </button>
+                ) : localOnly ? (
+                  "Lokale opslag is geblokkeerd. Je keuze geldt alleen voor deze sessie."
+                ) : (
+                  "Deze keuze bepaalt Mijn werk en de standaardnaam bij nieuwe bijdragen."
+                )}
+              </p>
+            </div>
+          </>
+        )}
+        {part === "general" && (
+          <>
+            <h3>
+              Werkruimte <small>In het JSON-bestand</small>
+            </h3>
+            <div className="general-fields">
+              <label>
+                Naam werkruimte
+                <input
+                  key={workspace.name}
+                  {...field("name")}
+                  maxLength={100}
+                  placeholder="Projectopvolging"
+                />
+              </label>
+              <label>
+                Organisatie
+                <input
+                  key={workspace.organization}
+                  {...field("organization")}
+                  maxLength={120}
+                  placeholder="Naam van de organisatie"
+                />
+              </label>
+              <label className="general-full">
+                Omschrijving
+                <textarea
+                  key={workspace.description}
+                  {...field("description")}
+                  maxLength={500}
+                  rows={2}
+                />
+              </label>
+              <label>
+                Basisnaam voor downloads
+                <input
+                  key={workspace.filePrefix}
+                  {...field("filePrefix")}
+                  maxLength={80}
+                  placeholder="OLV_Projectopvolging"
+                />
+              </label>
+              <p>
+                Voorbeeld
+                <br />
+                {workspace.filePrefix || "OLV_Projectopvolging"}_
+                {todayAsLocalDate()}_09-30.json
+              </p>
+            </div>
+          </>
+        )}
+        {part === "planning" && (
+          <>
+            {" "}
+            <h3>
+              Standaardplanning <small>In het JSON-bestand</small>
+            </h3>
+            <div className="general-fields">
+              <label>
+                Planning openen per
+                <select
+                  value={config.planningZoom ?? "quarter"}
+                  onChange={(e) =>
+                    update({
+                      planningZoom: e.target.value as NonNullable<
+                        typeof config.planningZoom
+                      >,
+                    })
+                  }
+                >
+                  <option value="week">Week</option>
+                  <option value="month">Maand</option>
+                  <option value="quarter">Kwartaal</option>
+                  <option value="year">Jaar</option>
+                </select>
+              </label>
+              <label>
+                Teamcapaciteit per
+                <select
+                  value={config.capacityStep ?? "week"}
+                  onChange={(e) =>
+                    update({ capacityStep: e.target.value as "week" | "month" })
+                  }
+                >
+                  <option value="week">Week</option>
+                  <option value="month">Maand</option>
+                </select>
+              </label>
+            </div>
+          </>
+        )}
         {error ? (
           <p role="alert">{error}</p>
         ) : (
           message && <p role="status">{message}</p>
         )}
-        <h3>
-          Standaardplanning <small>In het JSON-bestand</small>
-        </h3>
-        <div className="general-fields">
-          <label>
-            Planning openen per
-            <select
-              value={config.planningZoom ?? "quarter"}
-              onChange={(e) =>
-                update({
-                  planningZoom: e.target.value as NonNullable<
-                    typeof config.planningZoom
-                  >,
-                })
-              }
-            >
-              <option value="week">Week</option>
-              <option value="month">Maand</option>
-              <option value="quarter">Kwartaal</option>
-              <option value="year">Jaar</option>
-            </select>
-          </label>
-          <label>
-            Teamcapaciteit per
-            <select
-              value={config.capacityStep ?? "week"}
-              onChange={(e) =>
-                update({ capacityStep: e.target.value as "week" | "month" })
-              }
-            >
-              <option value="week">Week</option>
-              <option value="month">Maand</option>
-            </select>
-          </label>
-        </div>
       </div>
     </section>
   )
@@ -612,32 +719,49 @@ export function SettingsPage() {
   const session = useAppStore((state) => state.session)
   const local = useLocalStatus()
   const dirty = useAppStore((state) => state.dirty)
-  const [actorSearch, setActorSearch] = useState("")
+  const pending = useRef(new Set<string>())
+  const [filter, setFilter] = useState({
+    query: "",
+    status: "active",
+    team: "",
+    descending: false,
+  })
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const markSaved = useAppStore((state) => state.markSaved)
-  const requestedTab = searchParameters.get("tab")
-  const tab: SettingsTab = tabs.some((item) => item.key === requestedTab)
-    ? (requestedTab as SettingsTab)
-    : "structure"
+  const requested = searchParameters.get("tab")
+  const workspace =
+    workspaces.find((w) => w.pages.some(([key]) => key === requested)) ??
+    workspaces[2]
+  const tab =
+    workspace.pages.find(([key]) => key === requested)?.[0] ??
+    workspace.pages[0][0]
   const [editor, setEditor] = useState<Editor>()
   const [saveFeedback, setSaveFeedback] = useState("")
-
-  useEffect(() => {
-    if (requestedTab)
-      requestAnimationFrame(() =>
-        document.getElementById("settings-" + requestedTab)?.scrollIntoView(),
-      )
-  }, [requestedTab])
+  const localEditor = useRef<HTMLDivElement>(null)
   function selectTab(nextTab: SettingsTab) {
+    if (nextTab === tab) return
+    if (
+      (pending.current.size ||
+        localEditor.current?.querySelector('[data-dirty="true"]')) &&
+      !window.confirm("Niet-bewaarde invoer verwerpen?")
+    )
+      return
+    pending.current.clear()
     const parameters = new URLSearchParams(searchParameters)
     parameters.set("tab", nextTab)
-    requestAnimationFrame(() =>
-      document.getElementById("settings-" + nextTab)?.scrollIntoView(),
-    )
     setSearchParameters(parameters, { replace: true })
     setEditor(undefined)
+    localEditor.current?.closest("main")?.scrollTo?.(0, 0)
+    document.scrollingElement?.scrollTo?.(0, 0)
   }
-
+  const showStructure = tab === "structure"
+  const portfolioRows = useMemo(
+    () =>
+      session && showStructure
+        ? buildPortfolioRows(session.state, todayAsLocalDate())
+        : [],
+    [session, showStructure],
+  )
   const resolvedEditor = useMemo(() => {
     if (!session || !editor?.id) return undefined
 
@@ -669,10 +793,10 @@ export function SettingsPage() {
     )
   }
 
-  const actors = [...session.state.records.actors].sort((a, b) =>
-    a.displayName.localeCompare(b.displayName, "nl"),
+  const actors = session.state.records.actors
+  const teams = Array.from(new Set(actors.flatMap((a) => a.teams ?? []))).sort(
+    (a, b) => a.localeCompare(b, "nl"),
   )
-
   function saveJson() {
     try {
       const exported = jsonDataFileService.exportAndDownload(
@@ -688,243 +812,344 @@ export function SettingsPage() {
     }
   }
 
-  const visibleActors = actors.filter((a) =>
-    [a.displayName, a.email, a.organization, a.role]
-      .join(" ")
-      .toLowerCase()
-      .includes(actorSearch.trim().toLowerCase()),
-  )
+  const visibleActors = actors
+    .filter(
+      (a) =>
+        (filter.status === "all" ||
+          a.active === (filter.status === "active")) &&
+        (!filter.team ||
+          (filter.team === "-"
+            ? !a.teams?.length
+            : a.teams?.includes(filter.team.slice(1)))) &&
+        [a.displayName, a.email, a.organization, a.role, ...(a.teams ?? [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(filter.query.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        a.displayName.localeCompare(b.displayName, "nl", { numeric: true }) *
+        (filter.descending ? -1 : 1),
+    )
   return (
-    <div className="settings-page workspace-page">
+    <div className="settings-page workspace-page" ref={localEditor}>
       <ModuleHeading title="Instellingen" />
-      <select
-        aria-label="Instellingencategorie"
-        className="settings-picker"
-        value={tab}
-        onChange={(e) => selectTab(e.target.value as SettingsTab)}
-      >
-        {tabs.map((item) => (
-          <option key={item.key} value={item.key}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-      <div
-        className="settings-tabs"
-        role="tablist"
-        aria-label="Instellingencategorieën"
-      >
-        {tabs.map((item) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            key={item.key}
-            onClick={() => selectTab(item.key)}
+      <div className="settings-nav">
+        <select
+          aria-label="Instellingencategorie"
+          className="settings-picker"
+          value={tab}
+          onChange={(e) => selectTab(e.target.value as SettingsTab)}
+        >
+          {workspaces.map((w) => (
+            <optgroup key={w.label} label={w.label}>
+              {w.pages.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {w.label} · {label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <div
+          className="settings-tabs"
+          role="tablist"
+          aria-label="Instellingencategorieën"
+        >
+          {workspaces.map((w) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={workspace === w}
+              key={w.label}
+              onClick={() => selectTab(w.pages[0][0])}
+            >
+              {w.label}
+            </button>
+          ))}
+        </div>
+        {workspace.pages.length > 1 && (
+          <div
+            className="settings-subnav"
+            role="tablist"
+            aria-label={workspace.label}
           >
-            {item.label}
-          </button>
-        ))}
+            {workspace.pages.map(([key, label]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={key === tab}
+                onClick={() => selectTab(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div
         className={`settings-workspace${editor ? " settings-workspace--drawer" : ""}`}
       >
         <div className="settings-content">
-          <div id="settings-structure">
-            <StructureExplorer
-              rows={buildPortfolioRows(session.state, todayAsLocalDate())}
-            />
-          </div>
-          <div id="settings-actors">
-            <section
-              className="settings-section"
-              aria-labelledby="actors-title"
-            >
-              <div className="settings-section__heading">
-                <div>
-                  <p>Personen en organisaties</p>
-                  <h2 id="actors-title">Actoren</h2>
+          {tab === "structure" && (
+            <div id="settings-structure">
+              <StructureExplorer rows={portfolioRows} />
+            </div>
+          )}
+          {tab === "actors" && (
+            <div id="settings-actors">
+              <section
+                className="settings-section"
+                aria-labelledby="actors-title"
+              >
+                <div className="settings-section__heading">
+                  <div>
+                    <h2 id="actors-title">Actoren en teams</h2>
+                  </div>
+                  <Button onClick={() => setEditor({ kind: "actor" })}>
+                    + Actor
+                  </Button>
                 </div>
-                <Button onClick={() => setEditor({ kind: "actor" })}>
-                  + Actor
-                </Button>
-              </div>
-              <input
-                autoComplete="off"
-                className="actor-search"
-                type="search"
-                aria-label="Actoren zoeken"
-                value={actorSearch}
-                onChange={(e) => setActorSearch(e.target.value)}
-                placeholder="Zoek naam, organisatie, rol of e-mail…"
-              />
-              {!visibleActors.length && !!actors.length && (
-                <p role="status">Geen overeenkomende actoren.</p>
-              )}
-              <ActorGrid
-                actors={visibleActors}
-                open={(id) => setEditor({ kind: "actor", id })}
-              />
-            </section>
-          </div>
-          <div id="settings-general">
-            <GeneralSettings key={session.state.records.config[0]?.dataSetId} />
-          </div>
-          <div id="settings-choices">
-            <section
-              className="settings-section"
-              aria-labelledby="choices-title"
-            >
-              <div className="settings-section__heading">
-                <div>
-                  <h2 id="choices-title">Keuzelijsten</h2>
-                </div>
-                <Button onClick={() => setEditor({ kind: "choice" })}>
-                  + Waarde
-                </Button>
-              </div>
-              <p className="settings-hint">
-                De keuzelijsten van projecten beheer je bij Objecten en velden →
-                Projecten.
-              </p>
-              <div className="settings-choice-groups">
-                {configurableChoiceLists.map((definition) => {
-                  const values = session.state.records.choiceLists
-                    .filter((item) => item.listKey === definition.key)
-                    .sort((a, b) => a.order - b.order)
-                  return (
-                    <section key={definition.key}>
-                      <header>
-                        <h3>
-                          {definition.key === "meeting-type"
-                            ? "Overleg"
-                            : "Budget"}{" "}
-                          · {definition.label}
-                        </h3>
-                        <Button
-                          variant="tertiary"
-                          onClick={() =>
-                            setEditor({
-                              kind: "choice",
-                              listKey: definition.key,
-                            })
-                          }
-                        >
-                          + Waarde
-                        </Button>
-                      </header>
-                      <ChoiceGrid
-                        title={definition.label}
-                        listKey={definition.key}
-                        values={values}
-                        open={(id) => setEditor({ kind: "choice", id })}
-                      />
-                    </section>
-                  )
-                })}
-              </div>
-            </section>
-          </div>
-          <div id="settings-fields">
-            <FieldSettings key={session.state.records.config[0]?.dataSetId} />
-          </div>
-          <div id="settings-data">
-            <section className="settings-section" aria-labelledby="data-title">
-              <div className="settings-section__heading">
-                <div>
-                  <p>Lokale opslag</p>
-                  <h2 id="data-title">Gegevensbestand</h2>
-                </div>
-              </div>
-              <dl className="settings-data">
-                <div>
-                  <dt>Bestand</dt>
-                  <dd>{session.fileName}</dd>
-                </div>
-                <div>
-                  <dt>Formaat</dt>
-                  <dd>JSON · schema {session.schemaVersion}</dd>
-                </div>
-                <div>
-                  <dt>In deze browser</dt>
-                  <dd>
-                    {local.label}
-                    {local.drafts && <div>{local.drafts}</div>}
-                  </dd>
-                </div>
-                <div>
-                  <dt>JSON-bestand</dt>
-                  <dd>{local.download}</dd>
-                  <dd>
-                    {dirty
-                      ? "Wijzigingen nog niet gedownload"
-                      : "Geen open wijzigingen"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Records</dt>
-                  <dd>
-                    {Object.values(session.state.records).reduce(
-                      (total, collection) => total + collection.length,
-                      0,
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              <div className="settings-data__actions">
-                <Button onClick={saveJson}>JSON opslaan</Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setImportPanelOpen(true)}
-                >
-                  Ander JSON-bestand openen
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={async () => {
-                    try {
-                      const snapshot = await loadSessionBeforeReplacement()
-                      if (!snapshot) {
-                        setSaveFeedback(
-                          "Er is geen herstelpunt van vóór de laatste bestandswissel.",
-                        )
-                        return
-                      }
-                      useAppStore
-                        .getState()
-                        .setPendingSession(
-                          personalSession(restoreDataSession(snapshot)),
-                        )
-                      setImportPanelOpen(true)
-                    } catch {
-                      setSaveFeedback(
-                        "Het herstelpunt kon niet worden gelezen.",
-                      )
+                <div className="actor-filters">
+                  <input
+                    autoComplete="off"
+                    className="actor-search"
+                    type="search"
+                    aria-label="Actoren zoeken"
+                    value={filter.query}
+                    onChange={(e) =>
+                      setFilter({ ...filter, query: e.target.value })
                     }
-                  }}
-                >
-                  Herstelpunt vóór import
-                </Button>
-              </div>
-              {saveFeedback ? (
-                <p role="status" className="settings-data__feedback">
-                  {saveFeedback}
+                    placeholder="Zoek naam, team, organisatie, rol of e-mail…"
+                  />
+                  <select
+                    aria-label="Filter op team"
+                    value={filter.team}
+                    onChange={(e) =>
+                      setFilter({ ...filter, team: e.target.value })
+                    }
+                  >
+                    <option value="">Alle teams</option>
+                    <option value="-">Zonder team</option>
+                    {teams.map((t) => (
+                      <option key={t} value={"+" + t}>
+                        {t}
+                      </option>
+                    ))}
+                    {filter.team.startsWith("+") &&
+                      !teams.includes(filter.team.slice(1)) && (
+                        <option value={filter.team}>
+                          {filter.team.slice(1)}
+                        </option>
+                      )}
+                  </select>
+                  <select
+                    aria-label="Filter op activiteit"
+                    value={filter.status}
+                    onChange={(e) =>
+                      setFilter({ ...filter, status: e.target.value })
+                    }
+                  >
+                    <option value="active">Actief</option>
+                    <option value="inactive">Inactief</option>
+                    <option value="all">Alle actoren</option>
+                  </select>
+                  <small>
+                    {visibleActors.length} van {actors.length}
+                  </small>
+                </div>
+                {!visibleActors.length && !!actors.length && (
+                  <p role="status">Geen overeenkomende actoren.</p>
+                )}
+                <ActorGrid
+                  actors={visibleActors}
+                  teams={teams}
+                  descending={filter.descending}
+                  sort={() =>
+                    setFilter({ ...filter, descending: !filter.descending })
+                  }
+                  selected={editor?.id}
+                  open={(id) => setEditor({ kind: "actor", id })}
+                  onAdded={() =>
+                    setFilter({
+                      ...filter,
+                      query: "",
+                      team: "",
+                      status: "active",
+                    })
+                  }
+                />
+              </section>
+            </div>
+          )}
+          {["general", "planning", "personal"].includes(tab) && (
+            <GeneralSettings part={tab} key={tab} />
+          )}
+          {tab === "choices" && (
+            <div id="settings-choices">
+              <section
+                className="settings-section"
+                aria-labelledby="choices-title"
+              >
+                <div className="settings-section__heading">
+                  <h2 id="choices-title">Overlegtypes</h2>
+                </div>
+                <div className="settings-choice-groups">
+                  {configurableChoiceLists.map((definition) => {
+                    const values = session.state.records.choiceLists
+                      .filter((item) => item.listKey === definition.key)
+                      .sort((a, b) => a.order - b.order)
+                    return (
+                      <section key={definition.key}>
+                        <header>
+                          <h3>
+                            {definition.key === "meeting-type"
+                              ? "Overleg"
+                              : "Budget"}{" "}
+                            · {definition.label}
+                          </h3>
+                          <Button
+                            variant="tertiary"
+                            onClick={() =>
+                              setEditor({
+                                kind: "choice",
+                                listKey: definition.key,
+                              })
+                            }
+                          >
+                            + Waarde
+                          </Button>
+                        </header>
+                        <ChoiceGrid
+                          title={definition.label}
+                          listKey={definition.key}
+                          values={values}
+                          open={(id) => setEditor({ kind: "choice", id })}
+                        />
+                      </section>
+                    )
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
+          {tab in fieldPages && (
+            <div id="settings-fields">
+              <FieldSettings
+                key={tab}
+                keys={fieldPages[tab as keyof typeof fieldPages]}
+                pending={pending}
+              />
+            </div>
+          )}
+          {tab === "data" && (
+            <div id="settings-data">
+              <section
+                className="settings-section"
+                aria-labelledby="data-title"
+              >
+                <div className="settings-section__heading">
+                  <div>
+                    <p>Lokale opslag</p>
+                    <h2 id="data-title">Gegevensbestand</h2>
+                  </div>
+                </div>
+                <dl className="settings-data">
+                  <div>
+                    <dt>Bestand</dt>
+                    <dd>{session.fileName}</dd>
+                  </div>
+                  <div>
+                    <dt>Formaat</dt>
+                    <dd>JSON · schema {session.schemaVersion}</dd>
+                  </div>
+                  <div>
+                    <dt>In deze browser</dt>
+                    <dd>
+                      {local.label}
+                      {local.drafts && <div>{local.drafts}</div>}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>JSON-bestand</dt>
+                    <dd>{local.download}</dd>
+                    <dd>
+                      {dirty
+                        ? "Wijzigingen nog niet gedownload"
+                        : "Geen open wijzigingen"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Records</dt>
+                    <dd>
+                      {Object.values(session.state.records).reduce(
+                        (total, collection) => total + collection.length,
+                        0,
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="settings-data__actions">
+                  <Button onClick={saveJson}>JSON opslaan</Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setImportPanelOpen(true)}
+                  >
+                    Ander JSON-bestand openen
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      try {
+                        const snapshot = await loadSessionBeforeReplacement()
+                        if (!snapshot) {
+                          setSaveFeedback(
+                            "Er is geen herstelpunt van vóór de laatste bestandswissel.",
+                          )
+                          return
+                        }
+                        useAppStore
+                          .getState()
+                          .setPendingSession(
+                            personalSession(restoreDataSession(snapshot)),
+                          )
+                        setImportPanelOpen(true)
+                      } catch {
+                        setSaveFeedback(
+                          "Het herstelpunt kon niet worden gelezen.",
+                        )
+                      }
+                    }}
+                  >
+                    Herstelpunt vóór import
+                  </Button>
+                </div>
+                {saveFeedback ? (
+                  <p role="status" className="settings-data__feedback">
+                    {saveFeedback}
+                  </p>
+                ) : null}
+                <p className="settings-data__privacy">
+                  Het bestand wordt lokaal opgebouwd en gedownload. Er wordt
+                  geen projectdata naar een server verzonden.
                 </p>
-              ) : null}
-              <p className="settings-data__privacy">
-                Het bestand wordt lokaal opgebouwd en gedownload. Er wordt geen
-                projectdata naar een server verzonden.
-              </p>
-            </section>
-          </div>
+              </section>
+            </div>
+          )}
         </div>
         {editor ? (
           <SettingsDrawer
-            eyebrow={editor.id ? "Record bewerken" : "Nieuw record"}
+            eyebrow={
+              editor.id
+                ? editor.kind === "actor"
+                  ? "Actor"
+                  : "Keuzewaarde"
+                : "Nieuw record"
+            }
             title={
               editor.kind === "actor"
                 ? editor.id
-                  ? "Actor bewerken"
+                  ? ((resolvedEditor as Actor)?.displayName ?? "Actor")
                   : "Nieuwe actor"
                 : editor.id
                   ? "Keuzewaarde bewerken"
@@ -932,11 +1157,15 @@ export function SettingsPage() {
             }
             onClose={() => setEditor(undefined)}
           >
-            {editor.kind === "actor" ? (
-              <ActorForm
-                record={resolvedEditor as Actor | undefined}
+            {editor.kind === "actor" && editor.id && resolvedEditor && (
+              <ActorDetails
+                key={editor.id}
+                actor={resolvedEditor as Actor}
                 onClose={() => setEditor(undefined)}
               />
+            )}
+            {editor.kind === "actor" && !editor.id ? (
+              <ActorForm onClose={() => setEditor(undefined)} />
             ) : null}
             {editor.kind === "choice" ? (
               <ChoiceForm

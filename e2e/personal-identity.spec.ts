@@ -28,6 +28,7 @@ test("Persoonlijke keuze blijft lokaal, werkruimte reist mee", async ({
   )
   await page.getByRole("link", { name: "Instellingen", exact: true }).click()
   await page.getByRole("tab", { name: "Algemeen" }).click()
+  await page.getByRole("tab", { name: "Werkruimte" }).click()
   await page.getByLabel("Naam werkruimte").fill("Testomgeving")
   await page.getByLabel("Naam werkruimte").press("Tab")
   await page.getByLabel("Basisnaam voor downloads").fill("Team_bouw")

@@ -105,3 +105,55 @@ it("kiest een vrije code en maakt geen zichtbare groep aan voor losse projecten"
   records.projects[1]!.code = "P-003"
   expect(nextProjectCode(records)).toBe("P-002")
 })
+
+it("herstelt ook een eerder verplaatste tak bij archiveren en behoudt de groepshistoriek", async () => {
+  const gateway = new JsonDataFileGateway()
+  const source = createPortfolioTestSession().state
+  const root = source.records.chapters[0]!.id
+  const sub = source.records.clusters[0]!.id
+  const target = editGroup(source, "Nieuwe tak", null)
+  const id = target.records.chapters.at(-1)!.id
+  const nested = addProjectGroup(target, sub, "Details", "DT", "")
+  const base = projectInGroup(
+    nested.state,
+    nested.record.id,
+    "Onderdelen",
+  ).state
+  for (const destination of [id, null]) {
+    const moved = moveNode(base, sub, destination)
+    const expected =
+      destination ?? moved.records.chapters.find((c) => c.code === "H-000")!.id
+    expect(moved.records.clusters.every((c) => c.chapterId === expected)).toBe(
+      true,
+    )
+    expect(
+      moved.records.projects
+        .filter((p) => p.clusterId)
+        .every((p) => p.chapterId === expected),
+    ).toBe(true)
+  }
+  // Simulate a file saved before storage chapters followed visible moves.
+  base.records.clusters[0]!.parentGroupId = id
+  const result = retireGroup(base, root, id)
+  expect(result.indices.chapterById.get(root)?.audit.active).toBe(false)
+  expect(result.records.projects.every((p) => p.chapterId === id)).toBe(true)
+  expect(result.records.projectClusterHistory).toEqual(
+    base.records.projectClusterHistory,
+  )
+  expect(result.records.topics).toEqual(base.records.topics)
+  const file = gateway.export(result)
+  expect(
+    (await gateway.importText(file.text, file.fileName)).hasBlockingIssues,
+  ).toBe(false)
+})
+it("laat alleen een project zonder verwijzingen definitief verwijderen", async () => {
+  const { deleteEmptyProject } =
+    await import("../application/services/dossier-conversion")
+  const base = createPortfolioTestSession().state
+  expect(() => deleteEmptyProject(base, base.records.projects[0]!.id)).toThrow()
+  const newItem = projectInGroup(base, null, "Leeg")
+  const id = newItem.state.records.projects.at(-1)!.id
+  expect(
+    deleteEmptyProject(newItem.state, id).indices.projectById.has(id),
+  ).toBe(false)
+})

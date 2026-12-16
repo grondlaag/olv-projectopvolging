@@ -1,4 +1,5 @@
 import { workspaceDetailsSchema } from "../../validation/customization"
+import { actorTeams } from "./actor-removal"
 import { validateGroups } from "./group-validation"
 import type {
   Actor,
@@ -33,6 +34,7 @@ export interface ClusterSettingsInput {
 }
 
 export interface ActorSettingsInput {
+  teams?: string[]
   displayName: string
   type: ActorType
   email?: string
@@ -200,7 +202,7 @@ export class SettingsManagementService {
     ) {
       throw new SettingsManagementError(
         "active",
-        "Dit hoofdstuk kan niet worden gedeactiveerd zolang actieve projecten of clusters ernaar verwijzen.",
+        "Verplaats eerst de actieve projecten en subgroepen van deze groep.",
       )
     }
     const now = options.now ?? new Date()
@@ -350,6 +352,7 @@ export class SettingsManagementService {
     const organization = optional(input.organization)
     const role = optional(input.role)
     const record: Actor = {
+      ...(input.teams?.length ? { teams: actorTeams(input.teams) } : {}),
       id: (options.createUuid ?? uuid)(),
       displayName,
       type: input.type,
@@ -377,21 +380,29 @@ export class SettingsManagementService {
       const inUse =
         state.records.config.some((item) => item.currentActorId === actorId) ||
         state.records.projects.some(
-          (item) => item.audit.active && item.coordinatorActorId === actorId,
+          (item) => item.coordinatorActorId === actorId,
         ) ||
-        state.records.topics.some(
-          (item) => item.audit.active && item.ownerActorId === actorId,
+        state.records.topics.some((item) => item.ownerActorId === actorId) ||
+        state.records.actions.some((item) => item.ownerActorId === actorId) ||
+        [...state.records.projectPhases, ...state.records.milestones].some(
+          (x) => x.ownerActorId === actorId,
         ) ||
-        state.records.actions.some(
-          (item) => item.audit.active && item.ownerActorId === actorId,
+        state.records.resources.some(
+          (x) => x.audit.active && x.actorId === actorId,
         ) ||
         state.records.meetings.some(
           (item) =>
-            item.audit.active &&
+            item.status === "Concept" &&
+            !item.endedAt &&
             (item.chairActorId === actorId || item.reporterActorId === actorId),
         ) ||
         state.records.meetingParticipants.some(
-          (item) => item.audit.active && item.actorId === actorId,
+          (item) =>
+            item.actorId === actorId &&
+            !item.attended &&
+            state.indices.meetingById.get(item.meetingId)?.status ===
+              "Concept" &&
+            !state.indices.meetingById.get(item.meetingId)?.endedAt,
         )
       if (inUse) {
         throw new SettingsManagementError(
@@ -415,6 +426,10 @@ export class SettingsManagementService {
         currentActorId(state),
         input.active,
       ),
+    }
+    if (input.teams) {
+      record.teams = actorTeams(input.teams)
+      if (!record.teams.length) delete record.teams
     }
     if (email) record.email = email
     else delete record.email

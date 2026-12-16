@@ -59,6 +59,45 @@ export function editGroup(
   validateGroups(result.state.records)
   return result.state
 }
+// A legacy subgroup has both a visible parent and a storage chapter. Keep
+// its identity (including open membership history) when the branch moves.
+function alignMembership(state: State, affected: UUID, retiring = false) {
+  const groups = groupsOf(state.records)
+  const changes = new Map<UUID, UUID | null>()
+  for (const cluster of state.records.clusters) {
+    let parent = groupParent(cluster)
+    let anchor: UUID | null = null
+    let moved = cluster.id === affected
+    while (parent) {
+      if (parent === affected) moved = true
+      const next = groups.get(parent)!
+      if (!isCluster(next)) {
+        anchor = next.id
+        break
+      }
+      parent = groupParent(next)
+    }
+    if (
+      (retiring ? cluster.chapterId === affected : moved) &&
+      cluster.chapterId !== anchor
+    )
+      changes.set(cluster.id, anchor)
+  }
+  if (!changes.size) return state
+  const inbox = [...changes.values()].includes(null)
+    ? ensureInboxChapter(state)
+    : undefined
+  const r = cloneDomainCollections((inbox?.state ?? state).records)
+  for (const item of r.clusters) {
+    if (changes.has(item.id))
+      item.chapterId = changes.get(item.id) ?? inbox!.chapter.id
+  }
+  for (const project of r.projects) {
+    if (project.clusterId && changes.has(project.clusterId))
+      project.chapterId = changes.get(project.clusterId) ?? inbox!.chapter.id
+  }
+  return finish(r)
+}
 export function moveNode(
   state: State,
   id: UUID,
@@ -85,7 +124,7 @@ export function moveNode(
   const group = groups.get(id)
   if (!group || group.code === "H-000") throw Error("Deze groep is beschermd.")
   group.parentGroupId = parent
-  return orderBefore(finish(records), id, parent, before)
+  return orderBefore(alignMembership(finish(records), id), id, parent, before)
 }
 export function retireGroup(state: State, id: UUID, target: UUID | null) {
   const groups = groupsOf(state.records)
@@ -103,20 +142,28 @@ export function retireGroup(state: State, id: UUID, target: UUID | null) {
   }
   let next = state
   for (const child of groups.values())
-    if (groupParent(child) === id) next = moveNode(next, child.id, target)
+    if (child.audit.active && groupParent(child) === id)
+      next = moveNode(next, child.id, target)
   for (const p of state.records.projects)
     if (p.audit.active && (p.clusterId ?? p.chapterId) === id)
       next = moveNode(next, p.id, target)
   const input = { code: group.code, title: group.title, active: false }
   if (isCluster(group)) {
     if (next.records.topics.some((t) => t.audit.active && t.clusterId === id))
-      throw Error("Verplaats eerst de eigen clustertopics.")
+      throw Error(
+        "Verplaats eerst de topics die rechtstreeks bij deze groep horen.",
+      )
     next = service.updateCluster(next, id, {
       ...input,
       chapterId: group.chapterId,
       description: group.description,
     }).state
-  } else next = service.updateChapter(next, id, input).state
+  } else
+    next = service.updateChapter(
+      alignMembership(next, id, true),
+      id,
+      input,
+    ).state
   validateGroups(next.records)
   return next
 }

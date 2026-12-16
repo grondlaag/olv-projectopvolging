@@ -5,6 +5,7 @@ import {
   followingTitle,
   followingNumber,
 } from "../../application/queries/meeting-series"
+import { assignableMeetingActor } from "../../application/services/meeting-management-service"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
 import {
   fieldsFor,
@@ -153,10 +154,20 @@ export function MeetingFormPage() {
             )
           : initialScopeType === "Portfolio"
   const template = meeting ?? followUpSource
-  const participants = template
+  const allParticipants = template
     ? (session?.state.indices.meetingParticipantsByMeeting.get(template.id) ??
       [])
     : []
+  const activeId = (id?: UUID) =>
+    session ? assignableMeetingActor(session.state, id) : undefined
+  const participants = allParticipants.filter((p) => activeId(p.actorId))
+  const archived = meeting
+    ? allParticipants.filter((p) => !activeId(p.actorId))
+    : []
+  const templateRoles = {
+    chairActorId: activeId(template?.chairActorId) ?? "",
+    reporterActorId: activeId(template?.reporterActorId) ?? "",
+  }
   const {
     register,
     getValues,
@@ -167,16 +178,20 @@ export function MeetingFormPage() {
     formState: { errors, isDirty, isSubmitting },
   } = useForm<MeetingFormValues>({
     defaultValues: meeting
-      ? meetingValues(
-          meeting,
-          participants.map((item) => item.actorId),
-        )
+      ? {
+          ...meetingValues(
+            meeting,
+            participants.map((item) => item.actorId),
+          ),
+          ...templateRoles,
+        }
       : followUpSource
         ? {
             ...meetingValues(
               followUpSource,
               participants.map((item) => item.actorId),
             ),
+            ...templateRoles,
             number: followingNumber(
               followUpSource.number,
               followUpSource.date,
@@ -616,6 +631,18 @@ export function MeetingFormPage() {
                 onChange={(event) => setParticipantSearch(event.target.value)}
               />
             </label>
+            {!!archived.length && (
+              <p>
+                Historische deelnemers blijven bewaard ·{" "}
+                {archived
+                  .map(
+                    (p) =>
+                      session.state.indices.actorById.get(p.actorId)
+                        ?.displayName,
+                  )
+                  .join(", ")}
+              </p>
+            )}
             {activeActors.length ? (
               <div className="meeting-participant-picker__options">
                 {visibleActors.map((actor) => (

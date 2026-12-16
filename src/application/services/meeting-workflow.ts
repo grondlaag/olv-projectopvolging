@@ -4,7 +4,10 @@ import {
   type NormalizedDomainState as State,
 } from "./domain-state"
 import { cloneDomainCollections } from "./semantic-comparison"
-import { MeetingManagementService } from "./meeting-management-service"
+import {
+  MeetingManagementService,
+  assignableMeetingActor,
+} from "./meeting-management-service"
 import { UpdateManagementService } from "./update-management-service"
 import { inbox } from "./project-inbox"
 import { ProjectJournalService } from "./project-journal-service"
@@ -290,10 +293,17 @@ export function closeMeeting(
         date: date as LocalDate,
         status: "Concept",
         cadence: m.cadence,
-        ...(m.chairActorId ? { chairActorId: m.chairActorId } : {}),
-        ...(m.reporterActorId ? { reporterActorId: m.reporterActorId } : {}),
+        ...(m.chairActorId && assignableMeetingActor(state, m.chairActorId)
+          ? { chairActorId: m.chairActorId }
+          : {}),
+        ...(m.reporterActorId &&
+        assignableMeetingActor(state, m.reporterActorId)
+          ? { reporterActorId: m.reporterActorId }
+          : {}),
         participants: (state.indices.meetingParticipantsByMeeting.get(id) ?? [])
-          .filter((p) => p.audit.active)
+          .filter(
+            (p) => p.audit.active && assignableMeetingActor(state, p.actorId),
+          )
           .map((p) => ({
             actorId: p.actorId,
             attended: false,

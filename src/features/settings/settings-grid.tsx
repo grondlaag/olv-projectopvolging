@@ -1,4 +1,3 @@
-import { removeActor } from "../../application/services/actor-removal"
 import { useState, type KeyboardEvent } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import { SettingsManagementService } from "../../application/services"
@@ -8,7 +7,7 @@ import {
   type UUID,
   type ChoiceList,
 } from "../../domain"
-import { actorSettingsSchema } from "./settings-form-schema"
+import { actorSettingsSchema, actorSettingsInput } from "./settings-form-schema"
 const service = new SettingsManagementService()
 const fields = ["displayName", "organization", "role", "email"] as const
 const labels = ["Naam", "Organisatie", "Rol", "E-mail"]
@@ -30,19 +29,22 @@ function keys(e: KeyboardEvent<HTMLInputElement>) {
 }
 export function ActorGrid({
   actors,
+  teams,
   open,
+  selected,
+  descending,
+  sort,
+  onAdded,
 }: {
   actors: Actor[]
+  teams: string[]
   open: (id: UUID) => void
+  selected: UUID | undefined
+  descending: boolean
+  sort: () => void
+  onAdded: () => void
 }) {
   const [error, setError] = useState("")
-  const [removing, setRemoving] = useState<UUID>()
-  const [to, setTo] = useState("")
-  const all = useAppStore((s) => s.session!.state.records.actors)
-  const source = all.find((a) => a.id === removing)
-  const current = useAppStore(
-    (s) => s.session!.state.records.config[0]?.currentActorId,
-  )
   function update(id: UUID | undefined, patch: Partial<Actor>) {
     try {
       const state = latest()
@@ -60,10 +62,14 @@ export function ActorGrid({
       if (!parsed.success) throw Error(parsed.error.issues[0]?.message)
       commit(
         (id
-          ? service.updateActor(state, id, parsed.data)
-          : service.createActor(state, parsed.data)
+          ? service.updateActor(state, id, {
+              ...actorSettingsInput(parsed.data),
+              ...(patch.teams ? { teams: patch.teams } : {}),
+            })
+          : service.createActor(state, actorSettingsInput(parsed.data))
         ).state,
       )
+      if (!id) onAdded()
       setError("")
       return true
     } catch (e) {
@@ -74,81 +80,35 @@ export function ActorGrid({
   return (
     <div className="settings-grid">
       {error && <p role="alert">{error}</p>}
-      {source && (
-        <div className="actor-removal">
-          <strong>{source.displayName} verwijderen</strong>
-          <select
-            aria-label="Opvolger"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          >
-            <option value="">Geen opvolger</option>
-            {all
-              .filter((a) => a.active && a.id !== source.id)
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.displayName} · {a.organization || a.email || a.type}
-                </option>
-              ))}
-          </select>
-          <button
-            onClick={() => {
-              try {
-                const result = removeActor(
-                  latest(),
-                  source.id,
-                  (to || undefined) as UUID | undefined,
-                )
-                if (
-                  !window.confirm(
-                    source.displayName +
-                      (result.archive
-                        ? " archiveren om historische verwijzingen te bewaren"
-                        : " definitief verwijderen") +
-                      "? " +
-                      result.count +
-                      " koppelingen overdragen" +
-                      (to
-                        ? " aan " + all.find((a) => a.id === to)?.displayName
-                        : "") +
-                      ". " +
-                      (source.id === current
-                        ? "Huidige actor wordt gewist."
-                        : ""),
-                  )
-                )
-                  return
-                commit(result.state)
-                setRemoving(undefined)
-                setError("")
-              } catch (e) {
-                setError(message(e))
-              }
-            }}
-          >
-            Controleren en verwijderen
-          </button>
-          <button
-            onClick={() => {
-              setRemoving(undefined)
-              setError("")
-            }}
-          >
-            Annuleren
-          </button>
-        </div>
-      )}
-      <table>
+      <datalist id="team-options">
+        {teams.map((t) => (
+          <option key={t} value={t} />
+        ))}
+      </datalist>
+      <table aria-label="Actoren">
         <thead>
           <tr>
-            {[...labels, "Type", "Actief", "Ik", ""].map((v) => (
+            <th aria-sort={descending ? "descending" : "ascending"}>
+              <button onClick={sort}>Naam {descending ? "↓" : "↑"}</button>
+            </th>
+            {[...labels.slice(1), "Type", "Teams", "Actief", ""].map((v) => (
               <th key={v}>{v}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {actors.map((a) => (
-            <tr key={a.id}>
+            <tr
+              key={a.id}
+              data-selected={selected === a.id}
+              onClick={(event) => {
+                if (selected || event.target instanceof HTMLTableCellElement)
+                  open(a.id)
+              }}
+              onFocus={() => {
+                if (selected && selected !== a.id) open(a.id)
+              }}
+            >
               {fields.map((f, i) => (
                 <td key={f}>
                   <input
@@ -183,6 +143,25 @@ export function ActorGrid({
               </td>
               <td>
                 <input
+                  list="team-options"
+                  autoComplete="off"
+                  key={a.teams?.join("; ") ?? ""}
+                  defaultValue={a.teams?.join("; ") ?? ""}
+                  aria-label={"Teams · " + a.displayName}
+                  title="Scheid meerdere teams met een puntkomma"
+                  onKeyDown={keys}
+                  onBlur={(e) => {
+                    const el = e.currentTarget
+                    if (
+                      el.value !== el.defaultValue &&
+                      !update(a.id, { teams: el.value.split(";") })
+                    )
+                      el.value = el.defaultValue
+                  }}
+                />
+              </td>
+              <td>
+                <input
                   type="checkbox"
                   aria-label={"Actief · " + a.displayName}
                   checked={a.active}
@@ -190,36 +169,13 @@ export function ActorGrid({
                 />
               </td>
               <td>
-                <input
-                  type="radio"
-                  name="current"
-                  aria-label={"Werken als " + a.displayName}
-                  checked={current === a.id}
-                  disabled={!a.active}
-                  onChange={() => {
-                    useAppStore.getState().chooseActor(a.id)
-                    setError("")
-                  }}
-                />
-              </td>
-              <td>
                 <button
+                  className="actor-open"
+                  title="Teams, eigenschappen en overdracht"
                   aria-label={"Details van " + a.displayName}
                   onClick={() => open(a.id)}
                 >
-                  •••
-                </button>
-                <button
-                  title="Verwijderen of overdragen"
-                  aria-label={"Verwijder " + a.displayName}
-                  onClick={(e) => {
-                    setRemoving(a.id)
-                    setTo("")
-                    setError("")
-                    e.currentTarget.closest(".settings-grid")?.scrollTo(0, 0)
-                  }}
-                >
-                  ×
+                  {selected === a.id ? "✓" : "›"}
                 </button>
               </td>
             </tr>
@@ -231,7 +187,7 @@ export function ActorGrid({
         autoComplete="off"
         aria-label="Nieuwe actornaam"
         placeholder="＋ Naam en Enter of plak rijen uit Excel"
-        title="Naam, organisatie, rol, e-mail en type, zonder kolomkoppen"
+        title="Naam, organisatie, rol, e-mail, type en teams, zonder kolomkoppen"
         onPaste={(e) => {
           const raw = e.clipboardData.getData("text/plain")
           if (!/[\t\n]/.test(raw)) return
@@ -248,9 +204,10 @@ export function ActorGrid({
                 role = "",
                 email = "",
                 type = "Intern",
+                teamList = "",
                 ...extra
               ] = row.split("\t").map((x) => x.trim())
-              if (extra.length) throw Error("Maximaal vijf kolommen per rij.")
+              if (extra.length) throw Error("Maximaal zes kolommen per rij.")
               const parsed = actorSettingsSchema.safeParse({
                 displayName,
                 organization,
@@ -260,9 +217,13 @@ export function ActorGrid({
                 active: true,
               })
               if (!parsed.success) throw Error(parsed.error.issues[0]?.message)
-              state = service.createActor(state, parsed.data).state
+              state = service.createActor(state, {
+                ...actorSettingsInput(parsed.data),
+                teams: teamList.split(";"),
+              }).state
             }
             commit(state)
+            onAdded()
             setError("")
             e.currentTarget.value = ""
           } catch (err) {

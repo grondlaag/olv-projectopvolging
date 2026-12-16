@@ -812,12 +812,16 @@ export function validateDomainIntegrity(
       add("meetings", problem.code, problem.message, meeting.id)
     }
     if (
-      !(meeting.status === "Definitief" ? knownActor : activeActor)(
-        meeting.chairActorId,
-      ) ||
-      !(meeting.status === "Definitief" ? knownActor : activeActor)(
-        meeting.reporterActorId,
-      )
+      !(
+        meeting.status === "Definitief" || meeting.endedAt
+          ? knownActor
+          : activeActor
+      )(meeting.chairActorId) ||
+      !(
+        meeting.status === "Definitief" || meeting.endedAt
+          ? knownActor
+          : activeActor
+      )(meeting.reporterActorId)
     ) {
       add(
         "meetings",
@@ -870,7 +874,9 @@ export function validateDomainIntegrity(
     if (
       !meetings.has(participant.meetingId) ||
       !(
-        meetings.get(participant.meetingId)?.status === "Definitief"
+        participant.attended ||
+          meetings.get(participant.meetingId)?.endedAt ||
+          meetings.get(participant.meetingId)?.status === "Definitief"
           ? knownActor
           : activeActor
       )(participant.actorId)

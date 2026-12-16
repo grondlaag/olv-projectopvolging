@@ -33,3 +33,22 @@ export function personalSession(session: DataFileSession): DataFileSession {
   )
   return { ...session, state }
 }
+
+export function workPeriod(dataset?: UUID, actor?: UUID) {
+  if (!dataset || !actor) return null
+  try {
+    return localStorage.getItem("olv.period." + dataset + "." + actor)
+  } catch {
+    return null
+  }
+}
+export function rememberPeriod(dataset: UUID, actor: UUID, value: string) {
+  const key = "olv.period." + dataset + "." + actor
+  try {
+    if (value) localStorage.setItem(key, value)
+    else localStorage.removeItem(key)
+    return true
+  } catch {
+    return false
+  }
+}

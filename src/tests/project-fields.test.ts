@@ -15,6 +15,9 @@ import {
 } from "../application/services/project-fields"
 import {
   customization,
+  deleteCustomField,
+  fieldUsage,
+  savePortfolioView,
   saveCustomValues,
   saveField,
 } from "../application/services/customization-service"
@@ -194,4 +197,43 @@ describe("Instelbare projectvelden", () => {
       ),
     ).toBe(true)
   })
+})
+
+it("verwijdert alleen het bedoelde veld, inclusief volgorde, filters, sortering en de laatste kolom", () => {
+  const initial = createPortfolioTestSession().state
+  const field = own("Referentie")
+  const id = field.id
+  const project = initial.records.projects[0]!
+  let state = moveProjectField(saveField(initial, field), id, "description")
+  state = saveCustomValues(state, "projects", project.id, { [id]: "001" })
+  state = savePortfolioView(state, {
+    id: crypto.randomUUID() as UUID,
+    name: "Test",
+    columns: ["custom:" + id],
+    sortBy: "custom:" + id,
+    sortDirection: "asc",
+    filters: {},
+    customFilters: { [id]: "001" },
+    grouping: "none",
+  })
+  expect(fieldUsage(state.records, field)).toBe(1)
+  const next = deleteCustomField(state, id)
+  const settings = customization(next.records)
+  expect(settings.fields).not.toContainEqual(field)
+  expect(settings.projectFields?.order).not.toContain(id)
+  expect(settings.portfolioViews[0]).toMatchObject({
+    columns: ["project"],
+    sortBy: "project",
+    customFilters: {},
+  })
+  expect(
+    next.indices.projectById.get(project.id)?.customFields?.[id],
+  ).toBeUndefined()
+  expect(state.indices.projectById.get(project.id)?.customFields?.[id]).toBe(
+    "001",
+  )
+  expect(validateDomainIntegrity(next.records)).toEqual(
+    validateDomainIntegrity(initial.records),
+  )
+  expect(() => deleteCustomField(next, id)).toThrow()
 })

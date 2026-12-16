@@ -524,3 +524,71 @@ export function validateView(
   }
   return errors
 }
+
+function fieldCollections(field: CustomFieldDefinition): CustomFieldEntity[] {
+  return field.entity === "groups" ? ["chapters", "clusters"] : [field.entity]
+}
+
+export function fieldUsage(
+  records: DomainCollections,
+  field: CustomFieldDefinition,
+) {
+  return fieldCollections(field).reduce(
+    (count, entity) =>
+      count +
+      records[entity].filter((record) => {
+        const value = record.customFields?.[field.id]
+        return value !== undefined && value !== ""
+      }).length,
+    0,
+  )
+}
+
+export function deleteCustomField(state: NormalizedDomainState, id: UUID) {
+  const data = customization(state.records)
+  const field = data.fields.find((f) => f.id === id)
+  if (!field) throw new Error("Dit eigen veld bestaat niet meer.")
+  const column = "custom:" + id
+  const next = commitCustomization(state, {
+    ...data,
+    fields: data.fields.filter((f) => f.id !== id),
+    ...(data.projectFields && {
+      projectFields: {
+        ...data.projectFields,
+        order: data.projectFields.order.filter((key) => key !== id),
+      },
+    }),
+    portfolioViews: data.portfolioViews.map((view) => {
+      const columns = view.columns.filter((key) => key !== column)
+      const customFilters = { ...view.customFilters }
+      delete customFilters[id]
+      return {
+        ...view,
+        customFilters,
+        columns: columns.length ? columns : ["project"],
+        sortBy: view.sortBy === column ? "project" : view.sortBy,
+      }
+    }),
+  })
+  const { records } = next
+  const actorId = records.config[0]?.currentActorId
+  const updatedAt = new Date().toISOString() as DateTime
+  for (const entity of fieldCollections(field)) {
+    const rows = records[entity].map((row) => {
+      if (row.customFields?.[id] === undefined) return row
+      const customFields = { ...row.customFields }
+      delete customFields[id]
+      return {
+        ...row,
+        customFields,
+        audit: {
+          ...row.audit,
+          updatedAt,
+          ...(actorId ? { updatedByActorId: actorId } : {}),
+        },
+      }
+    })
+    Object.assign(records, { [entity]: rows })
+  }
+  return normalizeDomainState(records)
+}

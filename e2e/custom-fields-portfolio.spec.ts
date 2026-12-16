@@ -33,7 +33,6 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .selectOption({ label: "Testcoördinator" })
   await page.getByRole("tab", { name: "Portfolio" }).click()
   await page.getByRole("tab", { name: "Velden", exact: true }).click()
-  await page.getByRole("button", { name: "+ Eigen veld", exact: true }).click()
   await page.getByLabel("Veldnaam", { exact: true }).fill("Begrotingscode")
   await page.getByRole("button", { name: "Veld opslaan", exact: true }).click()
   await expect(
@@ -43,7 +42,6 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .getByRole("navigation", { name: "Objecten" })
     .getByRole("button", { name: "Topics", exact: true })
     .click()
-  await page.getByRole("button", { name: "+ Eigen veld", exact: true }).click()
   await page.getByLabel("Veldnaam", { exact: true }).fill("Externe referentie")
   await page.getByRole("button", { name: "Veld opslaan", exact: true }).click()
 

@@ -1,5 +1,7 @@
 import { FieldGroup } from "./field-group"
 import {
+  deleteCustomField,
+  fieldUsage,
   fieldsFor,
   saveField,
 } from "../../application/services/customization-service"
@@ -9,10 +11,14 @@ import {
 } from "../../application/services/custom-field-table"
 import { CustomRow } from "./custom-row"
 import { FieldValuesTable } from "./field-values-table"
-import { Fragment, useMemo, useState, useRef } from "react"
+import { Fragment, useLayoutEffect, useMemo, useState, useRef } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import { Button } from "../../design-system/components"
-import type { CustomFieldTarget, projectChoiceKeys } from "../../domain"
+import type {
+  CustomFieldDefinition,
+  CustomFieldTarget,
+  projectChoiceKeys,
+} from "../../domain"
 import {
   archivedProjectChoices,
   customFieldRow,
@@ -47,7 +53,12 @@ export function FieldTable({
   const records = useAppStore((s) => s.session!.state.records)
   const project = entity === "projects"
   const title = project ? "Projectvelden" : "Eigen velden"
-  const blank = useRef<HTMLInputElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [target, setTarget] = useState<CustomFieldDefinition>()
+  const count = target ? fieldUsage(records, target) : 0
+  useLayoutEffect(() => {
+    if (target) dialog.current?.showModal()
+  }, [target])
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
   function feedback(text: string, isError = false) {
@@ -89,6 +100,51 @@ export function FieldTable({
   }
   return (
     <div className="catalog-custom">
+      <dialog
+        className="pf-confirm"
+        ref={dialog}
+        aria-labelledby="delete-field-title"
+        aria-describedby="delete-field-impact"
+        onClose={() => setTarget(undefined)}
+      >
+        <h3 id="delete-field-title">Veld ‘{target?.name}’ verwijderen?</h3>
+        <p id="delete-field-impact">
+          Weet je zeker dat je dit veld wilt verwijderen? Alle ingevulde waarden
+          voor dit veld worden definitief verwijderd uit deze gegevensset.
+        </p>
+        <p>
+          <strong>
+            {count} {count === 1 ? "ingevulde waarde" : "ingevulde waarden"}
+          </strong>
+          {target?.entity === "projects" &&
+            " · Het veld verdwijnt ook uit opgeslagen portfolioweergaven."}
+        </p>
+        <div>
+          <Button variant="tertiary" onClick={() => dialog.current?.close()}>
+            Annuleren
+          </Button>
+          <button
+            type="button"
+            disabled={!target}
+            onClick={() => {
+              if (!target) return
+              try {
+                apply((s) => deleteCustomField(s, target.id))
+                mark(target.id, false)
+                feedback("Veld ‘" + target.name + "’ verwijderd.")
+              } catch (e) {
+                feedback(
+                  e instanceof Error ? e.message : "Verwijderen mislukt.",
+                  true,
+                )
+              }
+              dialog.current?.close()
+            }}
+          >
+            Definitief verwijderen
+          </button>
+        </div>
+      </dialog>
       <FieldGroup
         scope={"settings." + entity}
         title={project ? "Aanvullende velden" : "Eigen velden"}
@@ -108,15 +164,6 @@ export function FieldTable({
           <span className="pf-saved" role="status">
             {message}
           </span>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              blank.current?.focus()
-              blank.current?.scrollIntoView({ block: "center" })
-            }}
-          >
-            + Eigen veld
-          </Button>
         </div>
         {error && <p role="alert">{error}</p>}
         <div
@@ -202,6 +249,7 @@ export function FieldTable({
                   entity={entity}
                   order={order}
                   field={custom}
+                  onDelete={() => setTarget(custom)}
                   placement={placement}
                   handle={handle}
                   arrows={arrows}
@@ -292,7 +340,6 @@ export function FieldTable({
           <CustomRow
             entity={entity}
             order={order}
-            inputRef={blank}
             disabled={busy}
             apply={apply}
             mark={mark}
@@ -313,6 +360,14 @@ export function FieldTable({
                 >
                   Herstellen
                 </Button>
+                <button
+                  className="pf-delete"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setTarget(f)}
+                >
+                  Verwijderen
+                </button>
               </div>
             ))}
           </details>

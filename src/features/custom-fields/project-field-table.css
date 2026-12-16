@@ -302,8 +302,11 @@
   resize: vertical;
   margin-top: 3px;
 }
-.pf-extra button {
+.pf-extra button,
+.pf-delete {
   padding: 6px;
+}
+.pf-delete {
   color: #8e342b;
 }
 .pf-values {
@@ -458,4 +461,38 @@
 .pf-scroll {
   min-width: 0;
   max-width: 100%;
+}
+
+.pf-confirm {
+  width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: white;
+}
+.pf-confirm::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+.pf-confirm h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.pf-confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.pf-confirm > div button:last-child {
+  color: white;
+  background: #992d23;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 0;
+  cursor: pointer;
 }

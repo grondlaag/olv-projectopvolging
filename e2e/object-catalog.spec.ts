@@ -31,7 +31,9 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
       .getByRole("group", { name: "Site", exact: true }),
   ).toBeVisible()
   await catalog.getByRole("button", { name: "Groepen", exact: true }).click()
-  await catalog.getByRole("button", { name: "+ Eigen veld" }).click()
+  await expect(
+    catalog.getByRole("button", { name: "+ Eigen veld" }),
+  ).toHaveCount(0)
   await catalog.getByLabel("Veldnaam").fill("Regio")
   await catalog
     .getByRole("button", { name: "Veld opslaan", exact: true })
@@ -126,9 +128,24 @@ test("eigen velden in rijen, Excel-plakken, annuleren en herstellen", async ({
   await catalog.getByRole("button", { name: "Archiveren", exact: true }).click()
   await expect(values.getByLabel(/^Kenmerk · /)).toHaveCount(0)
   await catalog.getByText(/Gearchiveerde velden/).click()
+  await catalog
+    .getByRole("button", { name: "Verwijderen", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog", { name: /Kenmerk/ })
+  await expect(dialog).toContainText("2 ingevulde waarden")
+  await dialog.getByRole("button", { name: "Annuleren" }).click()
   await catalog.getByRole("button", { name: "Herstellen", exact: true }).click()
   await expect(values.getByLabel(/^Kenmerk · /).first()).toHaveValue("004")
   await page.setViewportSize({ width: 320, height: 680 })
+  await catalog.getByLabel("Details · Kenmerk").click()
+  await catalog
+    .getByRole("button", { name: "Verwijderen", exact: true })
+    .click()
+  await expect(dialog).toContainText("Alle ingevulde waarden")
+  await dialog.getByRole("button", { name: "Definitief verwijderen" }).click()
+  await expect(catalog.getByLabel("Veldnaam · Kenmerk")).toHaveCount(0)
+  await expect(values.getByLabel(/^Kenmerk · /)).toHaveCount(0)
+  await expect(values.getByLabel(/^Oppervlakte · /).first()).toHaveValue("20.5")
   await expect(blank).toBeVisible()
   expect(
     await catalog.evaluate((el) => el.scrollWidth - el.clientWidth),

@@ -41,7 +41,7 @@ Kernvelden liggen vast. Bij **Groepen, Projecten, Topics, Acties, Actoren en Ove
 
 ## Eigen velden in tabelvorm
 
-Typ een naam in de lege rij. **+ Eigen veld** brengt je rechtstreeks naar die rij. Tekst is standaard. Klik voor een ander type op de gewenste knop. Voor een keuzelijst vul je één keuze per regel in. Met **Enter** in de naam of met **✓** bewaar je de rij. Ook bij het verlaten van de rij wordt een geldige wijziging toegepast. Met **Esc** annuleer je de lopende bewerking.
+Typ een naam in de lege rij. Tekst is standaard. Klik voor een ander type op de gewenste knop. Voor een keuzelijst vul je één keuze per regel in. Met **Enter** in de naam of met **✓** bewaar je de rij. Ook bij het verlaten van de rij wordt een geldige wijziging toegepast. Met **Esc** annuleer je de lopende bewerking.
 
 Plak eventueel meerdere rijen uit Excel in de lege naamcel, zonder kolomkoppen. De kolommen zijn in deze volgorde **naam**, **type**, **keuzes** en **toelichting**. Alleen de naam is altijd nodig. Bij een keuzelijst scheid je de opties in de derde kolom met een puntkomma. Een ongeldige rij houdt het hele blok tegen.
 
@@ -64,7 +64,7 @@ Kies **Instellingen → Portfolio → Velden → Projecten**. De tabel bevat twa
 | --- | --- |
 | Fase, Site, Locatie en Afdeling | Tekst, suggesties of een vaste keuzelijst. Keuzes zijn per veld instelbaar. |
 | Beschrijving, Coördinator, Startdatum, Geplande einddatum, Werkelijke einddatum, Voortgang, Omvang en Documenten | Het type blijft gekoppeld aan de functie in de app. Je kunt zichtbaarheid, verplichting, volgorde en beschikbaarheid in Portfolio wijzigen. |
-| Eigen velden | Tekst, getal, datum, ja/nee of keuzelijst. Bewerk de naam en het type in de rij. Onder **···** staan de toelichting en de archieffunctie. Gebruikte types en gebruikte eigen keuzewaarden blijven beschermd. |
+| Eigen velden | Tekst, getal, datum, ja/nee of keuzelijst. Bewerk de naam en het type in de rij. Onder **···** staan de toelichting, **Archiveren** en **Verwijderen**. Archiveren bewaart waarden. Definitief verwijderen wist na bevestiging het veld en alle bijbehorende waarden uit de fiches en past opgeslagen weergaven aan. Historische registraties en eerdere exports blijven bestaan. Gebruikte types en gebruikte eigen keuzewaarden blijven beschermd. |
 | Planningsstatus en actuele stand | Worden beheerd via de planning en het journaal. |
 
 Bij snelle aanmaak in de structuur volstaat de projectnaam. Een volledig formulier controleert ook verplichte projectvelden. Portfolio controleert bij bewerken en plakken alleen de gewijzigde velden op verplichting. Als één wijziging in een geplakt bereik ongeldig is, wordt het hele bereik geweigerd.

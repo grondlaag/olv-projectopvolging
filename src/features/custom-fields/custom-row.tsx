@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type HTMLAttributes, type Ref } from "react"
+import { useState, type ReactNode, type HTMLAttributes } from "react"
 import { saveField } from "../../application/services/customization-service"
 import {
   emptyField,
@@ -19,7 +19,7 @@ type Props = {
   placement?: HTMLAttributes<HTMLDivElement>
   handle?: HTMLAttributes<HTMLSpanElement>
   arrows?: ReactNode
-  inputRef?: Ref<HTMLInputElement>
+  onDelete?: () => void
   disabled: boolean
   apply: (fn: (s: State) => State) => void
   mark: (key: string, dirty: boolean) => void
@@ -31,7 +31,7 @@ export function CustomRow({
   placement,
   handle,
   arrows,
-  inputRef,
+  onDelete,
   disabled,
   apply,
   mark,
@@ -126,7 +126,6 @@ export function CustomRow({
         </span>
         <input
           className="pf-input"
-          ref={inputRef}
           aria-label={field ? "Veldnaam · " + name : "Veldnaam"}
           placeholder="Veldnaam…"
           value={value.name}
@@ -274,6 +273,16 @@ export function CustomRow({
               onClick={() => commit(true)}
             >
               Archiveren
+            </button>
+          )}
+          {field && onDelete && (
+            <button
+              className="pf-delete"
+              type="button"
+              disabled={disabled || !!draft}
+              onClick={onDelete}
+            >
+              Verwijderen
             </button>
           )}
         </div>

@@ -1,6 +1,4 @@
-import { useAppStore } from "../../app/state/app-store"
-import { ExtraList, InactiveList } from "./native-fields"
-import { FieldGroup } from "./field-group"
+import { SystemFields } from "./system-fields"
 import { FieldTable, type ChoiceKey } from "./project-field-table"
 import {
   objectCatalog,
@@ -16,9 +14,10 @@ export function FieldSettings({
   pending: React.RefObject<Set<string>>
 }) {
   const [selected, select] = useState<ObjectKey>(keys[0]!)
-  const inactive = useAppStore(
-    (s) => s.session?.state.records.config[0]?.customization?.inactiveFields,
-  )
+  function mark(key: string, dirty: boolean) {
+    if (dirty) pending.current.add(key)
+    else pending.current.delete(key)
+  }
   const item = objectCatalog[selected]
   const [choiceKey, choose] = useState<ChoiceKey>()
   function selectChoice(key: ChoiceKey | undefined) {
@@ -78,79 +77,21 @@ export function FieldSettings({
           </nav>
         )}
         <div className="catalog-main" key={selected}>
-          <FieldGroup
-            scope={"settings." + selected}
-            title={"Kernvelden voor " + item.label}
-            count={item.core.length}
-            initial={!item.target}
-          >
-            <p>{item.hint}</p>
-            <table
-              className="catalog-table"
-              aria-label={"Kernvelden voor " + item.label}
-            >
-              <thead>
-                <tr>
-                  <th>Kernveld</th>
-                  <th>Bij aanmaak</th>
-                  <th>Gebruik</th>
-                </tr>
-              </thead>
-              <tbody>
-                {item.core.map(([key, name, source, note]) => (
-                  <tr key={key}>
-                    <th scope="row">{name}</th>
-                    <td
-                      data-input={source === "Invullen" || source === "Kiezen"}
-                    >
-                      {source}
-                    </td>
-                    <td>{note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </FieldGroup>
-          {selected !== "projects" && Object.keys(item.extra).length > 0 && (
-            <FieldGroup
-              scope={"settings." + selected}
-              title="Aanvullende velden"
-              count={
-                Object.keys(item.extra).filter(
-                  (k) =>
-                    !inactive?.some(
-                      (f) => f.entity === selected && f.key === k,
-                    ),
-                ).length
-              }
-            >
-              <ExtraList entity={selected} />
-            </FieldGroup>
-          )}
+          <SystemFields entity={selected} mark={mark} />
           {item.target && (
             <FieldTable
               choiceKey={choiceKey}
               selectChoice={selectChoice}
               entity={item.target}
-              mark={(key, dirty) => {
-                if (dirty) pending.current.add(key)
-                else pending.current.delete(key)
-              }}
+              mark={mark}
             />
           )}
 
-          <InactiveList entity={selected} />
-          <FieldGroup
-            scope={"settings." + selected}
-            title="Systeemgegevens"
-            initial={false}
-          >
-            <p>
-              De app bewaart automatisch een uniek ID, de aanmaakdatum, de
-              laatste wijziging en de archiefstatus. Waar bekend bewaart de app
-              ook wie de wijziging deed.
-            </p>
-          </FieldGroup>
+          <p className="field-note">
+            De app bewaart automatisch het unieke ID, de aanmaakdatum, de
+            laatste wijziging en de archiefstatus. Waar bekend bewaart de app
+            ook wie de wijziging deed.
+          </p>
         </div>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { actorTypeLabel } from "../../application/services/actor-types"
 import { planMeeting } from "../../application/services/meeting-calendar"
 import { OptionalField } from "../custom-fields/native-fields"
 import {
@@ -53,9 +54,9 @@ import "./meetings.css"
 
 const meetingService = new MeetingManagementService()
 
-function emptyValues(): MeetingFormValues {
+function emptyValues(type = "Projectoverleg"): MeetingFormValues {
   return {
-    type: "Projectoverleg",
+    type,
     scopeType: "Project",
     scopeId: "",
     number: "",
@@ -167,6 +168,20 @@ export function MeetingFormPage() {
   const archived = meeting
     ? allParticipants.filter((p) => !activeId(p.actorId))
     : []
+  const meetingTypes = (session?.state.records.choiceLists ?? [])
+    .filter(
+      (choice) =>
+        choice.listKey === "meeting-type" &&
+        choice.active &&
+        choice.audit.active,
+    )
+    .sort((left, right) => left.order - right.order)
+  const defaultType =
+    meetingTypes.find(
+      (choice) =>
+        choice.valueKey === "projectoverleg" ||
+        choice.label === "Projectoverleg",
+    )?.label ?? meetingTypes[0]?.label
   const templateRoles = {
     chairActorId: activeId(template?.chairActorId) ?? "",
     reporterActorId: activeId(template?.reporterActorId) ?? "",
@@ -206,12 +221,12 @@ export function MeetingFormPage() {
           }
         : initialScopeType && initialScopeExists
           ? {
-              ...emptyValues(),
+              ...emptyValues(defaultType),
               scopeType: initialScopeType,
               scopeId:
                 initialScopeType === "Portfolio" ? "" : (initialScopeId ?? ""),
             }
-          : emptyValues(),
+          : emptyValues(defaultType),
   })
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
     isDirty || customDirty,
@@ -278,18 +293,10 @@ export function MeetingFormPage() {
       left.displayName.localeCompare(right.displayName, "nl"),
     )
   const visibleActors = activeActors.filter((actor) =>
-    `${actor.displayName} ${actor.organization ?? ""} ${actor.type}`
+    `${actor.displayName} ${actor.organization ?? ""} ${actorTypeLabel(session.state.records, actor.type)}`
       .toLocaleLowerCase("nl")
       .includes(participantSearch.trim().toLocaleLowerCase("nl")),
   )
-  const meetingTypes = session.state.records.choiceLists
-    .filter(
-      (choice) =>
-        choice.listKey === "meeting-type" &&
-        choice.active &&
-        choice.audit.active,
-    )
-    .sort((left, right) => left.order - right.order)
   const scopeOptions =
     scopeType === "Hoofdstuk"
       ? session.state.records.chapters.map((item) => ({
@@ -705,7 +712,10 @@ export function MeetingFormPage() {
                     />
                     <span>
                       <strong>{actor.displayName}</strong>
-                      <small>{actor.organization ?? actor.type}</small>
+                      <small>
+                        {actor.organization ??
+                          actorTypeLabel(session.state.records, actor.type)}
+                      </small>
                     </span>
                   </label>
                 ))}

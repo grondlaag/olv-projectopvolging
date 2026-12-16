@@ -357,3 +357,12 @@ De optionele lijst `customization.inactiveFields` bevat per object en veld één
 Het optionele object `config[0].customization.journalLabels` bevat de vier presentatienamen voor `update`, `action`, `decision_request` en `decision`. Elke naam bevat één regel van 1 tot 28 tekens. Ze zijn uniek zonder onderscheid tussen hoofdletters en kleine letters. Document, Topics en Alle soorten blijven voorbehouden. Bij herstel van de standaardnamen vervalt het object. Bestaande bestanden zonder dit veld blijven leesbaar.
 
 De bestaande MeetingLink bevat bij het rechtstreeks agenderen van een bijdrage de overleg-ID, de agendapunt-ID en status `scheduled`. Bijdragen die tijdens het overleg gemaakt worden behouden `discussed`. De JSON-versie blijft gelijk.
+
+## Veldgroepen en actortypes
+
+Binnen `records.config[0].customization` zijn twee lijsten optioneel.
+
+- `fieldGroups` bevat per groep `id` (UUID), `entity` en `name`. De lijstvolgorde bepaalt de weergave. Een eigen veld kan met `groupId` naar een groep van hetzelfde objecttype verwijzen. Een groep voor `groups` mag ook oudere velden van `chapters` en `clusters` bevatten.
+- `actorTypes` bevat paren `key` en `label`. De zeven oorspronkelijke sleutels blijven aanwezig. Toevoegingen krijgen een UUID. Elke waarde van `records.actors[].type` moet als sleutel voorkomen. Bij afwezigheid van de lijst gelden de zeven oorspronkelijke sleutels en namen.
+
+Namen zijn 1 tot 80 tekens lang en mogen binnen hun lijst of objecttype niet dubbel voorkomen, ook niet met andere hoofdletters. Bestaande bestanden kunnen de nieuwe instellingen weglaten. De gebruikelijke download neemt ze mee. Oudere versies van de app kunnen bestanden met deze uitbreidingen weigeren.

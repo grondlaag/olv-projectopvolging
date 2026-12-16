@@ -422,3 +422,7 @@ Het journaal en het liveoverleg delen de soortkeuze. Het eigenschappenpaneel voo
 ## Actoren en overdracht
 
 De regels in `actor-responsibilities.ts` bepalen welke verantwoordelijkheden openstaan en wanneer een historische eigenaar geldig blijft. De instellingen, de invoercontroles en de importcontrole delen die regels. De overdracht in `actor-removal.ts` bouwt één gevalideerd voorstel met de betrokken records, de behouden verwijzingen en het effect op de fiches. Het eigenschappenpaneel past alleen het getoonde voorstel toe. Zie [ADR 040](decisions/ADR-040-actoren-en-overdracht.md).
+
+## Veldbeheer
+
+De objectcatalogus bepaalt welke systeemvelden en instelbare standaardvelden bij een object horen. Het veldbeheer deelt de volgorde uit `fieldsFor` en de indeling uit `fieldSections` met de formulieren. De service `actor-types` scheidt de sleutel van de zichtbare naam. Voor de gevolgen van het hernoemen van tekstkeuzes en het opheffen van groepen, zie [ADR 041](decisions/ADR-041-veldgroepen.md).

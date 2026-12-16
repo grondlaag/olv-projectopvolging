@@ -1,4 +1,4 @@
-import type { UUID } from "../value-objects"
+import type { ActorType, UUID } from "../value-objects"
 
 export const customFieldEntities = [
   "projects",
@@ -23,7 +23,17 @@ export const customFieldTypes = [
 export type CustomFieldType = (typeof customFieldTypes)[number]
 export type CustomFieldValues = Record<string, string | number | boolean>
 
+export interface ActorTypeOption {
+  key: ActorType
+  label: string
+}
+export interface CustomFieldGroup {
+  id: UUID
+  entity: CustomFieldTarget
+  name: string
+}
 export interface CustomFieldDefinition {
+  groupId?: UUID | undefined
   id: UUID
   entity: CustomFieldTarget
   name: string
@@ -95,6 +105,8 @@ export const defaultJournalLabels: JournalLabels = {
 }
 
 export interface DataCustomization {
+  actorTypes?: ActorTypeOption[]
+  fieldGroups?: CustomFieldGroup[]
   journalLabels?: JournalLabels
   inactiveFields?: { entity: FieldEntity; key: string; mode: FieldMode }[]
   projectFields?: ProjectFieldLayout

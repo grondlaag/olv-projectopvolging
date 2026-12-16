@@ -1,3 +1,7 @@
+import {
+  actorOptions,
+  actorTypeLabel,
+} from "../../application/services/actor-types"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { useUnsavedFormGuard } from "../../design-system/patterns/use-unsaved-form-guard"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
@@ -43,12 +47,7 @@ import {
   ModuleHeading,
 } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
-import {
-  actorTypes,
-  type Actor,
-  type ChoiceList,
-  type UUID,
-} from "../../domain"
+import { type Actor, type ChoiceList, type UUID } from "../../domain"
 import {
   actorSettingsInput,
   actorSettingsSchema,
@@ -285,8 +284,10 @@ export function ActorForm({
       <label>
         <span>Type</span>
         <select {...register("type")}>
-          {actorTypes.map((type) => (
-            <option key={type}>{type}</option>
+          {actorOptions(customState.records).map((type) => (
+            <option key={type.key} value={type.key}>
+              {type.label}
+            </option>
           ))}
         </select>
       </label>
@@ -876,7 +877,14 @@ export function SettingsPage() {
                 name.trim().toLocaleLowerCase("nl") ===
                 filter.team.slice(1).toLocaleLowerCase("nl"),
             ))) &&
-      [a.displayName, a.email, a.organization, a.role, ...(a.teams ?? [])]
+      [
+        a.displayName,
+        a.email,
+        a.organization,
+        a.role,
+        actorTypeLabel(session.state.records, a.type),
+        ...(a.teams ?? []),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(filter.query.trim().toLowerCase()),

@@ -1,3 +1,4 @@
+import { normalizeDomainState } from "./domain-state"
 import {
   projectChoiceKeys,
   projectFieldKeys,
@@ -113,10 +114,14 @@ export function projectFields(records: DomainCollections): ProjectField[] {
     }
   })
   const custom = fieldsFor(records, "projects").map(customFieldRow)
-  return [...native, ...custom].sort(
+  const sorted = [...native, ...custom].sort(
     (a, b) =>
       (order.get(a.key) ?? order.size) - (order.get(b.key) ?? order.size),
   )
+  // The field list and inspector use the same ordering while groups exist.
+  if (customization(records).fieldGroups?.some((g) => g.entity === "projects"))
+    return [...sorted.filter((f) => f.native), ...custom]
+  return sorted
 }
 
 export function projectLayoutIssue(
@@ -192,6 +197,55 @@ function saveRule(state: State, rule: ProjectFieldRule) {
     ...previous,
     rules: [...previous.rules.filter((r) => r.key !== rule.key), rule],
   })
+}
+
+// These choices predate typed references. Rename only exact matches in the same column.
+export function renameProjectChoice(
+  state: State,
+  key: ChoiceKey,
+  previous: string,
+  input: string,
+) {
+  const label = input.trim()
+  if (!label || /[\r\n\t]/.test(label)) throw Error("Vul één naam in.")
+  const list = state.records.choiceLists.filter(
+    (c) => c.listKey === listKey(key),
+  )
+  const matches = list.filter(
+    (c) => c.label === previous && c.active && c.audit.active,
+  )
+  if (matches.length !== 1) throw Error("Controleer de oorspronkelijke keuze.")
+  const item = matches[0]!
+  if (label === previous) return state
+  if (
+    list.some(
+      (c) =>
+        c.id !== item.id &&
+        c.label.toLocaleLowerCase("nl") === label.toLocaleLowerCase("nl"),
+    )
+  )
+    throw Error("Deze naam bestaat al. Controleer ook het archief.")
+  const data = customization(state.records)
+  const actor = state.records.config[0]?.currentActorId
+  const modified = {
+    updatedAt: new Date().toISOString() as DateTime,
+    ...(actor ? { updatedByActorId: actor } : {}),
+  }
+  const choiceLists = state.records.choiceLists.map((c) =>
+    c.id === item.id ? { ...c, label, audit: { ...c.audit, ...modified } } : c,
+  )
+  const projects = state.records.projects.map((project) =>
+    project[key] === previous
+      ? { ...project, [key]: label, audit: { ...project.audit, ...modified } }
+      : project,
+  )
+  const portfolioViews = data.portfolioViews.map((view) =>
+    view.filters[key] === previous
+      ? { ...view, filters: { ...view.filters, [key]: label } }
+      : view,
+  )
+  const updated = commitCustomization(state, { ...data, portfolioViews })
+  return normalizeDomainState({ ...updated.records, projects, choiceLists })
 }
 
 // Keep the original list record and technical key on reorder or reactivation.

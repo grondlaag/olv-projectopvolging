@@ -1,3 +1,7 @@
+import {
+  fieldSections,
+  fieldGroups,
+} from "../../application/services/field-groups"
 import { FieldGroup } from "./field-group"
 import { useUnsavedFormGuard } from "../../design-system/patterns/use-unsaved-form-guard"
 import { useState } from "react"
@@ -39,63 +43,83 @@ export function CustomFieldInputs({
             : raw
     onChange(next)
   }
-  if (!fields.some((f) => !f.archived)) return null
-  const inputs = fields
-    .filter((f) => !f.archived)
-    .map((field) => (
-      <label key={field.id}>
-        <span>
-          {field.name}
-          {field.required ? " *" : ""}
-        </span>
-        {field.type === "choice" || field.type === "boolean" ? (
-          <select
-            aria-label={field.name}
-            aria-required={field.required}
-            value={String(values[field.id] ?? "")}
-            onChange={(e) => change(field, e.target.value)}
-          >
-            <option value="">Niet ingevuld</option>
-            {field.type === "boolean" ? (
-              <>
-                <option value="true">Ja</option>
-                <option value="false">Nee</option>
-              </>
-            ) : (
-              field.options.map((option) => (
-                <option key={option}>{option}</option>
-              ))
-            )}
-          </select>
-        ) : (
-          <input
-            type={field.type === "text" ? "text" : field.type}
-            step={field.type === "number" ? "any" : undefined}
-            aria-label={field.name}
-            aria-required={field.required}
-            value={String(values[field.id] ?? "")}
-            onChange={(e) => change(field, e.target.value)}
-          />
-        )}
-        {field.description ? <small>{field.description}</small> : null}
-      </label>
-    ))
-  if (inline) return <>{inputs}</>
+  const groups = useAppStore(
+    (s) => s.session?.state.records.config[0]?.customization?.fieldGroups,
+  )
+  const visible = fields.filter(
+    (f) => !f.archived && (f.showInDetail || f.required),
+  )
+  if (!visible.length) return null
+  const input = (field: CustomFieldDefinition) => (
+    <label key={field.id}>
+      <span>
+        {field.name}
+        {field.required ? " *" : ""}
+      </span>
+      {field.type === "choice" || field.type === "boolean" ? (
+        <select
+          aria-label={field.name}
+          aria-required={field.required}
+          value={String(values[field.id] ?? "")}
+          onChange={(e) => change(field, e.target.value)}
+        >
+          <option value="">Niet ingevuld</option>
+          {field.type === "boolean" ? (
+            <>
+              <option value="true">Ja</option>
+              <option value="false">Nee</option>
+            </>
+          ) : (
+            field.options.map((option) => (
+              <option key={option}>{option}</option>
+            ))
+          )}
+        </select>
+      ) : (
+        <input
+          type={field.type === "text" ? "text" : field.type}
+          step={field.type === "number" ? "any" : undefined}
+          aria-label={field.name}
+          aria-required={field.required}
+          value={String(values[field.id] ?? "")}
+          onChange={(e) => change(field, e.target.value)}
+        />
+      )}
+      {field.description ? <small>{field.description}</small> : null}
+    </label>
+  )
+  const grouped = visible.some((f) => f.groupId)
+  if (inline && !grouped) return <>{visible.map(input)}</>
   return (
-    <FieldGroup
-      scope={"own." + fields[0]?.entity}
-      title="Eigen velden"
-      count={inputs.length}
-    >
-      <div className="custom-fields">{inputs}</div>
-    </FieldGroup>
+    <>
+      {fieldSections(groups ?? [], visible).map(
+        ({ group, fields: rows }) =>
+          rows.length > 0 && (
+            <FieldGroup
+              key={group?.id ?? "default"}
+              scope={"own." + (group?.id ?? visible[0]?.entity)}
+              title={group?.name ?? (grouped ? "Zonder groep" : "Eigen velden")}
+              count={rows.length}
+              invalid={rows.some(
+                (f) =>
+                  f.required &&
+                  (!Object.hasOwn(values, f.id) || values[f.id] === ""),
+              )}
+            >
+              <div className="custom-fields">{rows.map(input)}</div>
+            </FieldGroup>
+          ),
+      )}
+    </>
   )
 }
 
 export function CustomFieldDetails({
   entity,
   recordId,
+  archivedOnly = false,
 }: {
+  archivedOnly?: boolean
   entity: CustomFieldEntity
   recordId: UUID
 }) {
@@ -104,25 +128,40 @@ export function CustomFieldDetails({
   const record = state.records[entity].find((r) => r.id === recordId)
   const fields = fieldsFor(state.records, entity).filter(
     (f) =>
+      (!archivedOnly || f.archived) &&
       f.showInDetail &&
       (!f.archived || record?.customFields?.[f.id] !== undefined),
   )
   if (!fields.length) return null
   return (
-    <section className="custom-fields">
-      <h3>Eigen velden</h3>
-      <dl>
-        {fields.map((f) => (
-          <div key={f.id}>
-            <dt>
-              {f.name}
-              {f.archived ? " (gearchiveerd)" : ""}
-            </dt>
-            <dd>{valueLabel(record?.customFields?.[f.id])}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <>
+      {fieldSections(fieldGroups(state.records, entity), fields).map(
+        ({ group, fields: rows }) =>
+          rows.length > 0 && (
+            <section className="custom-fields" key={group?.id ?? "default"}>
+              <h3>
+                {group?.name ??
+                  (fields.some((f) => f.groupId)
+                    ? "Zonder groep"
+                    : archivedOnly
+                      ? "Archief"
+                      : "Eigen velden")}
+              </h3>
+              <dl>
+                {rows.map((f) => (
+                  <div key={f.id}>
+                    <dt>
+                      {f.name}
+                      {f.archived ? " (gearchiveerd)" : ""}
+                    </dt>
+                    <dd>{valueLabel(record?.customFields?.[f.id])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ),
+      )}
+    </>
   )
 }
 
@@ -143,12 +182,18 @@ export function CustomFieldRecordEditor({
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const fields = fieldsFor(state.records, entity)
-  if (!fields.some((f) => !f.archived)) return null
+  if (!fields.some((f) => !f.archived && (f.showInDetail || f.required)))
+    return (
+      <CustomFieldDetails archivedOnly entity={entity} recordId={recordId} />
+    )
   return (
     <FieldGroup
       scope={"editor." + entity}
       title="Eigen velden"
-      count={fields.filter((f) => !f.archived).length}
+      count={
+        fields.filter((f) => !f.archived && (f.showInDetail || f.required))
+          .length
+      }
     >
       <form
         className="custom-fields"
@@ -182,7 +227,7 @@ export function CustomFieldRecordEditor({
             setMessage("")
           }}
         />
-        <CustomFieldDetails entity={entity} recordId={recordId} />
+        <CustomFieldDetails archivedOnly entity={entity} recordId={recordId} />
         {error ? <p role="alert">{error}</p> : null}
         {message ? <p role="status">{message}</p> : null}
         <Button type="submit">Eigen velden opslaan</Button>

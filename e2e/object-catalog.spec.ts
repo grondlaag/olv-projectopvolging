@@ -14,16 +14,16 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
     .click()
   await page.getByRole("tab", { name: "Velden" }).click()
   const catalog = page.getByRole("region", { name: "Objecten en velden" })
-  const core = catalog.getByRole("table", { name: "Kernvelden voor Projecten" })
-  await catalog
-    .locator("summary")
-    .filter({ hasText: "Kernvelden voor Projecten" })
-    .click()
+  const core = catalog.getByRole("table", {
+    name: "Systeemvelden voor Projecten",
+  })
   await expect(core.getByRole("rowheader")).toHaveText([
     "Projectnaam",
     "Projectcode",
     "Groep",
     "Status",
+    "Planningsstatus",
+    "Actuele stand",
   ])
   await expect(
     catalog
@@ -50,7 +50,7 @@ test("kernvelden, relaties en groepswaarden op desktop en mobiel", async ({
   const picker = catalog.getByRole("combobox", { name: "Object", exact: true })
   await picker.selectOption({ label: "Vragen" })
   await expect(
-    catalog.getByRole("table", { name: "Kernvelden voor Vragen" }),
+    catalog.getByRole("table", { name: "Systeemvelden voor Vragen" }),
   ).toBeVisible()
   await expect(
     catalog.getByRole("button", { name: "+ Eigen veld" }),

@@ -967,3 +967,7 @@ Het plusje na een agendapunt opent de invoer voor een topic, actie of bestaand o
 Kies de soort via het symbool rechts op de rij of in de invoerbalk. In **Instellingen → Portfolio → Journaal** pas je de vier benamingen aan. De symbolen en accenten blijven herkenbaar. Met de pijltoetsen kies je een soort en met Escape sluit je de lijst.
 
 Combineer **Openstaand** of **Afgesloten** met de soort en eventueel zoektekst. De cirkel sluit een topic, update, beslissing of open vraag. Het terugkeerpijltje heropent ze. Een antwoord en een besluit hebben elk een eigen aanduiding. De kalender opent meteen de overlegkeuze. Bij meer dan vijf keuzes kun je op titel, nummer of datum zoeken. Bij een bestaand punt meldt de app dat je de aanleiding aanvult.
+
+## Instellingen per object
+
+De tabel **Systeemvelden** toont per veld de oorsprong en het gebruik. Waar opties instelbaar zijn, opent het onderstreepte aantal de keuzerijen. De tabel **Eigen velden** toont de instelbare standaardvelden en eigen velden van hetzelfde object. Elke groep heeft een lege invoerrij en pijlen voor de volgorde. Via **···** kun je ook zonder slepen een veld in een andere groep zetten. Op smalle schermen staan de keuzeknoppen en vinkjes onder de veldnaam.

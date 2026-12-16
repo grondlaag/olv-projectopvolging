@@ -408,3 +408,9 @@ De proeven in `journal-scheduling.test.ts` controleren de gegevensrelaties, een 
 De tests in `settings-page.test.tsx` en `settings-management.test.ts` controleren groepsinvoer uit Excel, gedeelde rijen, afgehandeld werk, de huidige gebruiker, de planningskoppeling en JSON-heropening. De browserproeven in `e2e/settings-practice.spec.ts` testen sortering per kolom, inklappen, de schakelaar, de overgang naar het eigenschappenpaneel en het annuleren en bevestigen van een overdracht.
 
 Controleer bij een praktijkproef ook een oud-medewerker die een verslag schreef. Vergelijk de opgeslagen versie vóór en na overdracht, open de JSON opnieuw en kijk onder Inactief. Gebruik een kopie van het werkbestand.
+
+## Veldbeheer per object
+
+- Controleer met `src/tests/field-groups.test.ts` de uitwisseling via JSON, onbekende actortypes, foutieve groepstoewijzing, behoud van veldwaarden, filters en historische overleggen.
+- Controleer met `e2e/field-groups.spec.ts` het aanpassen van een actortype, twee groepen in het eigenschappenpaneel, het verplaatsen van een ingevuld veld, de mobiele actietabel en hernoemen op een projectfiche.
+- Controleer met `e2e/custom-fields-portfolio.spec.ts` dat het sluiten en opnieuw openen van het topicpaneel de opgeslagen waarde teruggeeft.

@@ -1,3 +1,4 @@
+import { assertActorType } from "./actor-types"
 import { validAssignment } from "./actor-responsibilities"
 import type {
   Actor,
@@ -426,6 +427,7 @@ export class ProjectManagementService {
         { field: "displayName", message: "Naam is verplicht." },
       ])
     }
+    assertActorType(state.records, input.type)
     const now = options.now ?? new Date()
     const actorId = currentActorId(state)
     const email = optionalText(input.email)

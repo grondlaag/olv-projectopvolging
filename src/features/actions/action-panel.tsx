@@ -1,3 +1,4 @@
+import { actorOptions } from "../../application/services/actor-types"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { OptionalField } from "../custom-fields/native-fields"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
@@ -24,7 +25,6 @@ import { Button, SearchableSelect } from "../../design-system/components"
 import { useEscapeKey, useUnsavedFormGuard } from "../../design-system/patterns"
 import {
   actionStatuses,
-  actorTypes,
   priorities,
   type Action,
   type Actor,
@@ -67,6 +67,7 @@ interface InlineActorFormProps {
 }
 
 function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
+  const records = useAppStore((s) => s.session!.state.records)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -141,8 +142,10 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
         <label>
           <span>Type</span>
           <select {...register("type")}>
-            {actorTypes.map((type) => (
-              <option key={type}>{type}</option>
+            {actorOptions(records).map((type) => (
+              <option key={type.key} value={type.key}>
+                {type.label}
+              </option>
             ))}
           </select>
         </label>

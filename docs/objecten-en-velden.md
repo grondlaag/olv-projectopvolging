@@ -1,6 +1,14 @@
 # Objecten en velden
 
-In **Instellingen** kies je de werkruimte waar je het object gebruikt. Bij **Portfolio**, **Planning** en **Overleg** kies je **Velden**. Voor actoren ga je naar **Algemeen → Actorvelden** en voor acties naar **Acties**. Klik op een object om de instelbare velden te bewerken. Bovenaan kun je de kernvelden openklappen. Daaronder staan de aanvullende en eigen velden. Bij projecten staan die samen in één tabel zodat je zelf hun volgorde kunt bepalen.
+In **Instellingen** kies je de werkruimte waar je het object gebruikt. Bij **Portfolio**, **Planning** en **Overleg** kies je **Velden**. Voor actoren ga je naar **Algemeen → Actorvelden** en voor acties naar **Acties**. Klik op een object om de instelbare velden te bewerken. **Systeemvelden** toont de vaste gegevens en wat ze doen. **Eigen velden** bundelt de instelbare standaardvelden en de velden die je toevoegt. Op objecten die geen eigen velden ondersteunen zie je alleen de systeemvelden.
+
+## Actortypes aanpassen
+
+Open **Algemeen → Actorvelden → Type → Keuzes**. Hernoem een type op de rij. Onderaan kun je een type toevoegen of een kolom uit Excel plakken. Kies **Keuzes opslaan**. De bestaande actoren behouden hun koppeling. De nieuwe naam geldt ook bij zoeken en plakken in **Actoren en teams**.
+
+## Velden in groepen plaatsen
+
+Kies **+ Veldgroep**, typ de naam en druk op Enter. Maak de velden rechtstreeks in de lege rij onder de groepsnaam. Sleep een bestaand eigen veld naar de groepsnaam of kies via **··· → Veldgroep** de bestemming. De pijlen naast de groepsnaam bepalen de volgorde in het eigenschappenpaneel. Lege groepen blijven daar verborgen. Met **Opheffen** verdwijnen alleen de naam en de indeling van de gekozen groep. De velden en hun inhoud blijven bewaard.
 
 ## Welke gegevens zijn echt nodig?
 
@@ -37,7 +45,7 @@ Een kernveld geeft een object een herkenbare naam, bepaalt waar het hoort of stu
 
 ## Wat kun je wijzigen?
 
-Kernvelden liggen vast. Bij **Groepen, Projecten, Topics, Acties, Actoren en Overleg** kun je eigen velden toevoegen. Een nieuw groepsveld geldt op alle niveaus. Een waarde wordt per groep ingevuld en wordt niet doorgegeven aan onderliggende groepen of projecten. Bestaande velden met beperkter bereik blijven behouden. Een administratieve code met voorloopnullen maak je als tekstveld aan.
+De kernvelden horen bij de systeemvelden. Bij **Groepen, Projecten, Topics, Acties, Actoren en Overleg** kun je eigen velden toevoegen. Een nieuw groepsveld geldt op alle niveaus. Een waarde wordt per groep ingevuld en wordt niet doorgegeven aan onderliggende groepen of projecten. Bestaande velden met beperkter bereik blijven behouden. Een administratieve code met voorloopnullen maak je als tekstveld aan.
 
 ## Eigen velden in tabelvorm
 
@@ -60,6 +68,8 @@ Kies **Instellingen → Portfolio → Velden → Projecten**. De tabel bevat twa
 
 **Voorbeeld.** Klik in de rij Site op het onderstreepte type. Plak de sitenamen uit één Excelkolom, één per regel. Met **Alleen waarden uit de lijst** kies je voortaan uit de lijst. Laat het vinkje uit om ook vrije invoer toe te laten. Kies **Keuzes opslaan**. Een bestaande site die niet op de lijst staat, blijft behouden. Wis een regel om een keuze te archiveren. Open **Gearchiveerde keuzes** om ze terug te zetten en sla opnieuw op.
 
+Gebruik **Hernoemen in bestaande projecten…** om ook bestaande waarden en opgeslagen filters voor dit veld bij te werken. Controleer het aantal projecten vooraf. Ook vrije tekst die exact overeenkomt met de oude naam verandert mee. Een tekst aanpassen in de gewone lijst laat de bestaande projectteksten intact.
+
 | Projectvelden | Mogelijkheden |
 | --- | --- |
 | Fase, Site, Locatie en Afdeling | Tekst, suggesties of een vaste keuzelijst. Keuzes zijn per veld instelbaar. |
@@ -80,4 +90,4 @@ Onder **Inactieve standaardvelden** herstelt **Herstellen** het gearchiveerde ve
 - Projecten ondersteunen alle twaalf aanvullende velden in de tabel.
 - Topics ondersteunen context, eigenaar en prioriteit. Acties ondersteunen omschrijving, deadline, opvolgdatum en prioriteit.
 - Actoren ondersteunen organisatie, rol en e-mail. Overleg ondersteunt nummer, voorzitter en verslaggever. Waarden uit definitief overleg zijn beschermd tegen definitief verwijderen.
-- Groepen hebben uitsluitend kernvelden en eigen velden. Bij andere objecten herken je beschermde aanvullende velden aan de aanduiding Systeemveld.
+- Bij Groepen kun je eigen velden toevoegen. Beschermde gegevens staan bij **Systeemvelden**.

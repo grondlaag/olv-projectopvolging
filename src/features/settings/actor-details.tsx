@@ -1,3 +1,4 @@
+import { actorTypeLabel } from "../../application/services/actor-types"
 import { actorWork } from "../../application/services/actor-responsibilities"
 import { useState, useMemo } from "react"
 import { useAppStore } from "../../app/state/app-store"
@@ -106,7 +107,13 @@ export function ActorDetails({
               a.id !== actor.id &&
               a.active &&
               a.audit.active &&
-              [a.displayName, a.organization, a.email, ...(a.teams ?? [])]
+              [
+                a.displayName,
+                a.organization,
+                a.email,
+                actorTypeLabel(r, a.type),
+                ...(a.teams ?? []),
+              ]
                 .join(" ")
                 .toLowerCase()
                 .includes(query.trim().toLowerCase()),
@@ -141,7 +148,8 @@ export function ActorDetails({
     <div className="actor-detail">
       <section>
         <h3>
-          {actor.active ? "Actief" : "Inactief"} · {actor.type}
+          {actor.active ? "Actief" : "Inactief"} ·{" "}
+          {actorTypeLabel(r, actor.type)}
         </h3>
         <details>
           <summary>
@@ -231,7 +239,7 @@ export function ActorDetails({
                   <small>
                     {[a.organization, a.email, ...(a.teams ?? [])]
                       .filter(Boolean)
-                      .join(" · ") || a.type}
+                      .join(" · ") || actorTypeLabel(r, a.type)}
                   </small>
                 </button>
               ))}

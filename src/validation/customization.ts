@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { actorTypes } from "../domain/value-objects"
 import {
   projectFieldKeys,
   configurable,
@@ -8,6 +9,27 @@ import {
 } from "../domain/entities/customization"
 import { uuidSchema } from "./schemas"
 
+export const actorTypeKey = z.union([z.enum(actorTypes), uuidSchema])
+const caption = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[^\r\n\t]+$/)
+export const actorOptionsSchema = z
+  .array(z.object({ key: actorTypeKey, label: caption }).strict())
+  .refine((rows) => {
+    const keys = new Set(rows.map((t) => t.key))
+    return (
+      actorTypes.every((k) => keys.has(k)) &&
+      keys.size === rows.length &&
+      new Set(rows.map((t) => t.label.toLocaleLowerCase("nl"))).size ===
+        rows.length
+    )
+  })
+export const fieldGroupSchema = z
+  .object({ id: uuidSchema, entity: z.enum(customFieldTargets), name: caption })
+  .strict()
 export const customFieldValuesSchema = z.record(
   uuidSchema,
   z.union([z.string(), z.number().finite(), z.boolean()]),
@@ -15,6 +37,7 @@ export const customFieldValuesSchema = z.record(
 export const customFieldDefinitionSchema = z
   .object({
     id: uuidSchema,
+    groupId: uuidSchema.optional(),
     entity: z.enum(customFieldTargets),
     name: z.string().trim().min(1, "Veldnaam is verplicht."),
     type: z.enum(customFieldTypes),
@@ -113,6 +136,8 @@ export const journalLabelsSchema = z
 
 export const customizationSchema = z
   .object({
+    actorTypes: actorOptionsSchema.optional(),
+    fieldGroups: z.array(fieldGroupSchema).optional(),
     journalLabels: journalLabelsSchema.optional(),
     projectFields: projectFieldLayoutSchema.optional(),
     inactiveFields: z

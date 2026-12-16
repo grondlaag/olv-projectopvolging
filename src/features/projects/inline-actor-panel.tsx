@@ -1,3 +1,4 @@
+import { actorOptions } from "../../application/services/actor-types"
 import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { createPortal } from "react-dom"
@@ -12,7 +13,7 @@ import { useAppStore } from "../../app/state/app-store"
 import { Button } from "../../design-system/components"
 import { useEscapeKey } from "../../design-system/patterns"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
-import { actorTypes, type Actor } from "../../domain"
+import { type Actor } from "../../domain"
 import {
   actorFormSchema,
   actorValuesToInput,
@@ -35,6 +36,7 @@ export function InlineActorPanel({
 }: InlineActorPanelProps) {
   const draft = useInspectorDraft(onClose)
   useEscapeKey(draft.close)
+  const records = useAppStore((s) => s.session!.state.records)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const {
     register,
@@ -112,8 +114,10 @@ export function InlineActorPanel({
         <label>
           <span>Type</span>
           <select {...register("type")}>
-            {actorTypes.map((type) => (
-              <option key={type}>{type}</option>
+            {actorOptions(records).map((type) => (
+              <option key={type.key} value={type.key}>
+                {type.label}
+              </option>
             ))}
           </select>
         </label>

@@ -1,12 +1,12 @@
 import { z } from "zod"
 import {
   workspaceDetailsSchema,
+  actorTypeKey,
   customizationSchema,
   customFieldValuesSchema,
 } from "../../../validation/customization"
 import {
   actionStatuses,
-  actorTypes,
   agendaDiscussionStatuses,
   agendaObjectTypes,
   budgetStatuses,
@@ -125,7 +125,7 @@ const projectClusterHistorySchema = z
 const actorSchema = z
   .object({
     ...audited,
-    type: z.enum(actorTypes),
+    type: actorTypeKey,
     teams: z.array(z.string().trim().min(1).max(80)).optional(),
     displayName: z.string(),
     email: z.string().optional(),

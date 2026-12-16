@@ -8,14 +8,18 @@ import {
 import type { NormalizedDomainState as State } from "../../application/services/domain-state"
 import type {
   CustomFieldTarget,
+  CustomFieldGroup,
   CustomFieldDefinition as Field,
 } from "../../domain"
+import { assignGroup } from "../../application/services/field-groups"
 import { FieldTypes } from "./field-types"
 
 type Props = {
   entity: CustomFieldTarget
   order: number
   field?: Field
+  group?: CustomFieldGroup | undefined
+  groups: CustomFieldGroup[]
   placement?: HTMLAttributes<HTMLDivElement>
   handle?: HTMLAttributes<HTMLSpanElement>
   arrows?: ReactNode
@@ -28,6 +32,8 @@ export function CustomRow({
   entity,
   order,
   field,
+  group,
+  groups,
   placement,
   handle,
   arrows,
@@ -43,8 +49,9 @@ export function CustomRow({
   const [extra, setExtra] = useState(false)
   const [error, setError] = useState("")
   const value = draft ?? field ?? blank
-  const key = field?.id ?? "new"
-  const name = field?.name ?? "Nieuw veld"
+  const key = field?.id ?? "new." + group?.id
+  const name =
+    field?.name ?? (group ? "Nieuw veld · " + group.name : "Nieuw veld")
   const choices = options ?? value.options.join("\n")
   function update(patch: Partial<Field>) {
     setError("")
@@ -66,9 +73,10 @@ export function CustomRow({
       apply((s) =>
         saveField(s, {
           ...value,
+          ...(!field && group ? { groupId: group.id } : {}),
           order: field?.order ?? order,
           archived: archive,
-          showInDetail: value.showInDetail || (project && value.required),
+          showInDetail: value.showInDetail || value.required,
           options: value.type === "choice" ? parseChoices(choices) : [],
         }),
       )
@@ -126,7 +134,13 @@ export function CustomRow({
         </span>
         <input
           className="pf-input"
-          aria-label={field ? "Veldnaam · " + name : "Veldnaam"}
+          aria-label={
+            field
+              ? "Veldnaam · " + name
+              : group
+                ? "Veldnaam · " + group.name
+                : "Veldnaam"
+          }
           placeholder="Veldnaam…"
           value={value.name}
           autoComplete="off"
@@ -143,7 +157,7 @@ export function CustomRow({
               return
             }
             try {
-              apply((s) => pasteFields(s, entity, text))
+              apply((s) => pasteFields(s, entity, text, group?.id))
               reset()
             } catch (err) {
               setError((err as Error).message)
@@ -184,18 +198,14 @@ export function CustomRow({
               type="checkbox"
               aria-label={label + " · " + name}
               checked={
-                value[prop] ||
-                (project && prop === "showInDetail" && value.required)
+                value[prop] || (prop === "showInDetail" && value.required)
               }
-              disabled={
-                disabled ||
-                (project && prop === "showInDetail" && value.required)
-              }
+              disabled={disabled || (prop === "showInDetail" && value.required)}
               onChange={(e) => {
                 const checked = e.currentTarget.checked
                 const patch = {
                   [prop]: checked,
-                  ...(project && prop === "required" && checked
+                  ...(prop === "required" && checked
                     ? { showInDetail: true }
                     : {}),
                 }
@@ -218,7 +228,13 @@ export function CustomRow({
           <button
             disabled={disabled || !value.name.trim()}
             type="button"
-            aria-label={field ? "Veld opslaan · " + name : "Veld opslaan"}
+            aria-label={
+              field
+                ? "Veld opslaan · " + name
+                : group
+                  ? "Veld opslaan · " + group.name
+                  : "Veld opslaan"
+            }
             title="Opslaan (Enter)"
             onClick={() => commit()}
           >
@@ -242,6 +258,31 @@ export function CustomRow({
       )}
       {(extra || (draft && value.type === "choice")) && (
         <div className="pf-extra">
+          {field && groups.length > 0 && (
+            <label>
+              Veldgroep
+              <select
+                aria-label={"Veldgroep · " + name}
+                value={value.groupId ?? ""}
+                disabled={disabled || !!draft}
+                onChange={(e) => {
+                  const selected = groups.find((g) => g.id === e.target.value)
+                  try {
+                    apply((s) => saveField(s, assignGroup(field, selected?.id)))
+                  } catch (err) {
+                    setError((err as Error).message)
+                  }
+                }}
+              >
+                <option value="">Zonder groep</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {value.type === "choice" && (
             <label>
               Keuzes · één per regel

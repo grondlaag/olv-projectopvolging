@@ -59,6 +59,7 @@ export function pasteFields(
   state: State,
   entity: CustomFieldTarget,
   text: string,
+  groupId?: UUID,
 ) {
   const first = nextOrder(fieldsFor(state.records, entity))
   return cells(text).reduce((next, row, i) => {
@@ -78,6 +79,7 @@ export function pasteFields(
         throw Error("Controleer naam, type, keuzes en toelichting.")
       return saveField(next, {
         ...emptyField(entity, first + i),
+        ...(groupId ? { groupId } : {}),
         name,
         type,
         options: options

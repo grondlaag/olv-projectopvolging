@@ -1,14 +1,14 @@
+import {
+  actorOptions,
+  actorTypeLabel,
+  actorTypeForCell,
+} from "../../application/services/actor-types"
 import { hasResponsibilities } from "../../application/services/actor-responsibilities"
 import { actorTeams } from "../../application/services/actor-removal"
 import { useState, type KeyboardEvent } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import { SettingsManagementService } from "../../application/services"
-import {
-  actorTypes,
-  type Actor,
-  type UUID,
-  type ChoiceList,
-} from "../../domain"
+import { type Actor, type UUID, type ChoiceList } from "../../domain"
 import { actorSettingsSchema, actorSettingsInput } from "./settings-form-schema"
 const service = new SettingsManagementService()
 const fields = ["displayName", "organization", "role", "email"] as const
@@ -62,6 +62,8 @@ export function ActorGrid({
   onAdded: () => void
   onTeam: (team: string) => void
 }) {
+  const records = useAppStore((s) => s.session!.state.records)
+  const types = actorOptions(records)
   const [sort, setSort] = useState<{ field: Column; direction: 1 | -1 }>({
     field: "displayName",
     direction: 1,
@@ -73,6 +75,7 @@ export function ActorGrid({
   const byName = (a: Actor, b: Actor) =>
     collator.compare(a.displayName, b.displayName)
   function value(a: Actor) {
+    if (field === "type") return actorTypeLabel(records, a.type)
     return field === "teams"
       ? (a.teams?.join("; ") ?? "")
       : String(a[field] ?? "")
@@ -199,7 +202,7 @@ export function ActorGrid({
                 organization = "",
                 role = "",
                 email = "",
-                type = "Intern",
+                type = "",
                 teamList = "",
                 ...extra
               ] = row.split("\t").map((x) => x.trim())
@@ -219,7 +222,7 @@ export function ActorGrid({
                 organization,
                 role,
                 email,
-                type: type || "Intern",
+                type: actorTypeForCell(state.records, type),
                 active: true,
               })
               if (!parsed.success) throw Error(parsed.error.issues[0]?.message)
@@ -453,8 +456,10 @@ export function ActorGrid({
                             })
                           }
                         >
-                          {actorTypes.map((t) => (
-                            <option key={t}>{t}</option>
+                          {types.map((t) => (
+                            <option key={t.key} value={t.key}>
+                              {t.label}
+                            </option>
                           ))}
                         </select>
                       </td>
@@ -515,7 +520,7 @@ export function ChoiceGrid({
   values: ChoiceList[]
   listKey: string
   title: string
-  open: (id: UUID) => void
+  open?: (id: UUID) => void
 }) {
   const [error, setError] = useState("")
   const [all, setAll] = useState(false)
@@ -563,7 +568,7 @@ export function ChoiceGrid({
         .map((v) => (
           <div key={v.id}>
             <input
-              disabled={v.system}
+              disabled={v.system && listKey !== "meeting-type"}
               autoComplete="off"
               aria-label={title + " · " + v.label}
               defaultValue={v.label}
@@ -576,12 +581,14 @@ export function ChoiceGrid({
             />
             {!v.system && (
               <>
-                <button
-                  aria-label={"Details van " + v.label}
-                  onClick={() => open(v.id)}
-                >
-                  •••
-                </button>
+                {open && (
+                  <button
+                    aria-label={"Details van " + v.label}
+                    onClick={() => open(v.id)}
+                  >
+                    •••
+                  </button>
+                )}
                 <button onClick={() => save(v.label, v, !v.active)}>
                   {v.active ? "Archiveren" : "Herstellen"}
                 </button>

@@ -1,3 +1,4 @@
+import { actorTypeLabel } from "../services/actor-types"
 import type { Action, Meeting, Topic, Update, UUID } from "../../domain"
 import type { NormalizedDomainState } from "../services"
 
@@ -264,13 +265,14 @@ export function buildGlobalSearchResults(
 
   for (const actor of state.records.actors) {
     if (results.length >= limit) return results
+    const typeLabel = actorTypeLabel(state.records, actor.type)
     add({
       id: `actor:${actor.id}`,
       type: "Actor",
       title: actor.displayName,
-      context: `${actor.organization ?? actor.type} · ${actor.active ? "Actief" : "Inactief"}`,
+      context: `${actor.organization ?? typeLabel} · ${actor.active ? "Actief" : "Inactief"}`,
       route: `/dashboard?record=actor:${actor.id}`,
-      searchableText: `${actor.displayName} ${actor.organization ?? ""} ${actor.role ?? ""} ${actor.email ?? ""}`,
+      searchableText: `${actor.displayName} ${actor.organization ?? ""} ${actor.role ?? ""} ${actor.email ?? ""} ${typeLabel}`,
     })
   }
   if (results.length >= limit) return results

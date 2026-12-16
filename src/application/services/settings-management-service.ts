@@ -1,3 +1,4 @@
+import { assertActorType } from "./actor-types"
 import { hasResponsibilities } from "./actor-responsibilities"
 import { workspaceDetailsSchema } from "../../validation/customization"
 import { actorTeams } from "./actor-removal"
@@ -346,6 +347,7 @@ export class SettingsManagementService {
     input: ActorSettingsInput,
     options: SettingsMutationOptions = {},
   ): SettingsMutationResult<Actor> {
+    assertActorType(state.records, input.type)
     const displayName = required(input.displayName, "displayName", "Naam")
     const now = options.now ?? new Date()
     const actorId = currentActorId(state)
@@ -374,6 +376,7 @@ export class SettingsManagementService {
     input: ActorSettingsInput,
     options: SettingsMutationOptions = {},
   ): SettingsMutationResult<Actor> {
+    assertActorType(state.records, input.type)
     const existing = state.indices.actorById.get(actorId)
     if (!existing)
       throw new SettingsManagementError("actor", "Actor niet gevonden.")
@@ -467,7 +470,16 @@ export class SettingsManagementService {
         "choice",
         "Keuzelijstwaarde niet gevonden.",
       )
-    if (existing.system) {
+    const meetingType =
+      existing.listKey === "meeting-type" && input.listKey === existing.listKey
+    if (
+      existing.system &&
+      !(
+        meetingType &&
+        input.valueKey === existing.valueKey &&
+        input.active === existing.active
+      )
+    ) {
       throw new SettingsManagementError(
         "choice",
         "Een vaste systeemwaarde kan niet worden gewijzigd.",
@@ -499,6 +511,33 @@ export class SettingsManagementService {
     records.choiceLists[
       records.choiceLists.findIndex((item) => item.id === choiceId)
     ] = record
+    if (meetingType && existing.label !== record.label) {
+      if (
+        records.choiceLists.some(
+          (c) =>
+            c.listKey === existing.listKey &&
+            c.id !== choiceId &&
+            c.label.toLocaleLowerCase("nl") ===
+              record.label.toLocaleLowerCase("nl"),
+        )
+      )
+        throw new SettingsManagementError("label", "Deze naam bestaat al.")
+      for (const meeting of records.meetings) {
+        if (
+          meeting.type === existing.label &&
+          meeting.status === "Concept" &&
+          !meeting.endedAt
+        ) {
+          meeting.type = record.label
+          meeting.audit = updatedAudit(
+            meeting.audit,
+            now,
+            currentActorId(state),
+            meeting.audit.active,
+          )
+        }
+      }
+    }
     return { record, state: normalizeDomainState(records) }
   }
 

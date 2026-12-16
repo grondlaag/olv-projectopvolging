@@ -182,11 +182,14 @@ export function fieldsFor(
   )
   const order =
     entity === "projects" ? settings.projectFields?.order : undefined
-  if (!order?.length) return fields.sort((a, b) => a.order - b.order)
-  const rank = new Map(order.map((k, i) => [k, i]))
+  const rank = new Map(order?.map((k, i) => [k, i]))
+  const groups = new Map(settings.fieldGroups?.map((g, i) => [g.id, i]))
+  const groupIndex = (f: CustomFieldDefinition) =>
+    f.groupId ? (groups.get(f.groupId) ?? groups.size) : groups.size
   return fields.sort(
     (a, b) =>
-      (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length) ||
+      groupIndex(a) - groupIndex(b) ||
+      (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size) ||
       a.order - b.order,
   )
 }
@@ -277,6 +280,16 @@ export function saveField(
     throw new Error("Controleer de veldnaam, het type en de opties.")
   const field = parsed.data
   const data = customization(state.records)
+  if (
+    field.groupId &&
+    !data.fieldGroups?.some(
+      (g) =>
+        g.id === field.groupId &&
+        (g.entity === field.entity ||
+          (g.entity === "groups" && groupTarget(field.entity))),
+    )
+  )
+    throw Error("Kies een veldgroep van dit object.")
   const previous = data.fields.find((f) => f.id === field.id)
   if (previous && previous.entity !== field.entity)
     throw new Error(

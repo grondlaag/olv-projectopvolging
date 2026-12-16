@@ -1,6 +1,7 @@
+import { actorTypeKey } from "../../validation/customization"
 import { budgetEnabled } from "../../config/features"
 import { z } from "zod"
-import { actorTypes, type UUID } from "../../domain"
+import { type UUID } from "../../domain"
 import { uuidSchema } from "../../validation"
 import type {
   ActorSettingsInput,
@@ -45,7 +46,7 @@ export const clusterSettingsSchema = z.object({
 export const actorSettingsSchema = z.object({
   teamNames: z.string().optional(),
   displayName: z.string().trim().min(1, "Naam is verplicht."),
-  type: z.enum(actorTypes),
+  type: actorTypeKey,
   email: z
     .string()
     .refine(
@@ -103,7 +104,7 @@ export function clusterSettingsInput(
 }
 
 export function actorSettingsInput(
-  values: ActorSettingsValues,
+  values: z.output<typeof actorSettingsSchema>,
 ): ActorSettingsInput {
   const { teamNames, ...fields } = values
   return {

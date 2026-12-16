@@ -1,3 +1,4 @@
+import { actorTypeLabel } from "./actor-types"
 import { createHistoryEntry } from "./action-management-service"
 import { actorWork, historicalMeeting } from "./actor-responsibilities"
 import type { UUID, Actor, AuditedEntity } from "../../domain"
@@ -99,16 +100,13 @@ export function removeActor(
       ["role", "Rol"],
       ["type", "Type"],
     ] as const) {
-      const value = actor[key]
-      if (value && value !== destination[key])
+      const value = key === "type" ? actorTypeLabel(r, actor.type) : actor[key]
+      const kept =
+        key === "type" ? actorTypeLabel(r, destination.type) : destination[key]
+      if (value && value !== kept)
         profile.push(
-          destination[key]
-            ? label +
-                " · " +
-                destination[key] +
-                " behouden, " +
-                value +
-                " niet overgenomen"
+          kept
+            ? label + " · " + kept + " behouden, " + value + " niet overgenomen"
             : label + " · " + value + " toegevoegd",
         )
     }

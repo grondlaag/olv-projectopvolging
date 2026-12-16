@@ -1,3 +1,4 @@
+import { actorOptions } from "./actor-types"
 import { historicalWork, historicalMeeting } from "./actor-responsibilities"
 import { projectLayoutIssue } from "./project-fields"
 import { validateGroups } from "./group-validation"
@@ -83,8 +84,33 @@ export function validateDomainIntegrity(
   const layoutIssue = projectLayoutIssue(records)
   if (layoutIssue)
     add("config", "customization.projectFields.invalid", layoutIssue)
+  const types = new Set(actorOptions(records).map((t) => t.key))
+  for (const a of records.actors)
+    if (!types.has(a.type))
+      add(
+        "actors",
+        "actor.type.missing",
+        "Onbekend actortype bij " + a.displayName + ".",
+        a.id,
+      )
+  const groups = new Map((settings.fieldGroups ?? []).map((g) => [g.id, g]))
+  const names = new Set<string>()
+  for (const group of groups.values()) {
+    const key = group.entity + "." + group.name.toLocaleLowerCase("nl")
+    if (names.has(key))
+      add(
+        "config",
+        "customization.group.duplicate",
+        "Dubbele naam voor een veldgroep.",
+      )
+    names.add(key)
+  }
   const nestedIds = new Set<string>()
-  for (const item of [...settings.fields, ...settings.portfolioViews]) {
+  for (const item of [
+    ...settings.fields,
+    ...settings.portfolioViews,
+    ...(settings.fieldGroups ?? []),
+  ]) {
     if (nestedIds.has(item.id))
       add(
         "config",
@@ -94,6 +120,19 @@ export function validateDomainIntegrity(
     nestedIds.add(item.id)
   }
   for (const field of settings.fields) {
+    if (
+      field.groupId &&
+      groups.get(field.groupId)?.entity !== field.entity &&
+      !(
+        groups.get(field.groupId)?.entity === "groups" &&
+        (field.entity === "chapters" || field.entity === "clusters")
+      )
+    )
+      add(
+        "config",
+        "customization.group.missing",
+        "Controleer de veldgroep van " + field.name + ".",
+      )
     if (
       fixedFields[field.entity].some(
         (name) =>

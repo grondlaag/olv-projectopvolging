@@ -233,26 +233,76 @@ function Management({
   )
 }
 
-export function ExtraList({ entity }: { entity: ObjectKey }) {
+const types: Record<string, string> = {
+  email: "E-mail",
+  organization: "Tekst",
+  role: "Tekst",
+  number: "Tekst",
+  ownerActorId: "Actor",
+  chairActorId: "Actor",
+  reporterActorId: "Actor",
+  deadline: "Datum",
+  followUpDate: "Datum",
+  description: "Lange tekst",
+  context: "Lange tekst",
+  priority: "Vaste keuzes",
+}
+export function ExtraList({
+  entity,
+  disabled,
+}: {
+  entity: ObjectKey
+  disabled: boolean
+}) {
   const records = useAppStore((s) => s.session!.state.records)
+  const rows = Object.entries(objectCatalog[entity].extra).filter(
+    ([key]) => configurable(entity, key) && !fieldMode(records, entity, key),
+  )
+  if (!rows.length) return null
   return (
-    <div className="catalog-extra">
-      <ul>
-        {Object.entries(objectCatalog[entity].extra).map(([key, name]) =>
-          fieldMode(records, entity, key) ? null : (
-            <li key={key}>
-              {name}
-              {configurable(entity, key) ? (
-                <NativeMenu entity={entity} field={key} name={name} />
-              ) : (
-                <small title="Dit veld hoort bij de vaste werking of de koppelingen van dit object.">
-                  Systeemveld
-                </small>
-              )}
-            </li>
+    <div className="catalog-extra pf-native">
+      {rows.map(
+        ([key, name]) =>
+          configurable(entity, key) && (
+            <div key={key} className="pf-row" role="group" aria-label={name}>
+              <span className="pf-name">
+                {name}
+                <NativeMenu
+                  entity={entity}
+                  name={name}
+                  field={key}
+                  disabled={disabled}
+                />
+              </span>
+              <span className="pf-type">{types[key] ?? "Tekst"}</span>
+              <label className="pf-flag">
+                <input
+                  type="checkbox"
+                  checked
+                  disabled={disabled}
+                  aria-label={"Fiche · " + name}
+                  title="Archiveren met behoud van gegevens"
+                  onChange={() => {
+                    const store = useAppStore.getState()
+                    store.replaceDomainState(
+                      manageField(
+                        store.session!.state,
+                        entity,
+                        key,
+                        "archived",
+                      ),
+                    )
+                  }}
+                />
+                <span>Fiche</span>
+              </label>
+              <small title="Optioneel standaardveld">Optioneel</small>
+              <small title="De plaats van dit standaardveld is vast">
+                Vast
+              </small>
+            </div>
           ),
-        )}
-      </ul>
+      )}
     </div>
   )
 }

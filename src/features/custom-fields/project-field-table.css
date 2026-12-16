@@ -547,3 +547,143 @@ button.native-more:hover {
 .pf-row .native-dialog > div button {
   padding: 8px 10px;
 }
+.pf-controls,
+.pf-group-title,
+.sys-choices label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pf-controls {
+  margin-inline-start: auto;
+}
+.pf-controls button,
+.system-edit {
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  min-height: 28px;
+}
+.pf-controls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.system-edit,
+.pf-group-title button {
+  background: transparent;
+  border-color: transparent;
+}
+.system-edit {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin: -4px 0 -4px -8px;
+}
+.pf-controls button:enabled:hover,
+.system-edit:hover {
+  background: #fff3bd;
+  border-color: #c7a131;
+}
+.pf-group-title {
+  background: var(--grid-head, #f6f7f8);
+  border-block: 1px solid var(--color-border);
+  padding: 3px 6px;
+  min-height: 34px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.pf-group-title[data-over="true"] {
+  background: var(--grid-select, #fff3bd);
+}
+.pf-group-title small,
+.sys-choices small,
+.field-note {
+  color: #535d68;
+  font-weight: 400;
+  font-size: 12px;
+}
+.field-note {
+  margin: 12px 0;
+  max-width: 85ch;
+  line-height: 1.55;
+}
+.pf-controls input,
+.sys-choices input,
+.pf-extra select {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 30px;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+}
+.sys-choices {
+  max-width: 540px;
+  display: grid;
+  gap: 3px;
+}
+.sys-choices input {
+  flex: 1 1 11rem;
+}
+.sys-choices small {
+  width: 128px;
+}
+.sys-choices p {
+  margin: 3px 0;
+}
+.pf-native .pf-name {
+  cursor: default;
+}
+.pf-native small {
+  text-align: center;
+  color: #646b72;
+}
+.pf-native + .pf-row,
+.pf-native {
+  border-top: 1px solid var(--color-border);
+}
+.pf-extra select {
+  display: block;
+  width: 100%;
+}
+@container (max-width:720px) {
+  .pf-native .pf-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .pf-native .pf-row small {
+    display: none;
+  }
+  .pf-native .pf-flag span {
+    display: inline;
+  }
+  .pf-native .pf-name {
+    grid-column: auto;
+  }
+  .pf-native .pf-type {
+    grid-column: auto;
+  }
+  .pf-native .pf-flag {
+    grid-column: auto;
+  }
+  .pf-controls {
+    margin: 0;
+  }
+}
+.pf-options select,
+.pf-options input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  font: inherit;
+}

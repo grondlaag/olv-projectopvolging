@@ -84,7 +84,12 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await properties
     .getByRole("button", { name: "Eigen velden opslaan", exact: true })
     .click()
-  await expect(properties.getByText("TOP-009", { exact: true })).toBeVisible()
+  await expect(properties.getByText(/Eigen velden opgeslagen/)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await topic.locator(".journal-topic__header").click()
+  await expect(
+    properties.getByLabel("Externe referentie", { exact: true }),
+  ).toHaveValue("TOP-009")
   await page.keyboard.press("Escape")
 
   await page

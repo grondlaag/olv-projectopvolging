@@ -125,7 +125,7 @@ export const actorTypes = [
   "Overheid",
   "Andere",
 ] as const
-export type ActorType = (typeof actorTypes)[number]
+export type ActorType = (typeof actorTypes)[number] | UUID
 
 export const updateTypes = [
   "Update",

@@ -1,6 +1,6 @@
+import { actorTypeKey } from "../../validation/customization"
 import { z } from "zod"
 import {
-  actorTypes,
   projectStatuses,
   projectSizes,
   type ActorType,
@@ -77,7 +77,7 @@ export type ProjectFormValues = z.input<typeof projectFormSchema>
 
 export const actorFormSchema = z.object({
   displayName: z.string().trim().min(1, "Naam is verplicht."),
-  type: z.enum(actorTypes),
+  type: actorTypeKey,
   email: z
     .string()
     .refine(

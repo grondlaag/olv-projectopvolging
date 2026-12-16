@@ -1,3 +1,4 @@
+import { actorTypeLabel } from "../../application/services/actor-types"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
 import { lazy, Suspense, useState } from "react"
@@ -76,7 +77,7 @@ export function ActorInspector({
           <>
             <dl>
               <dt>Type</dt>
-              <dd>{actor.type}</dd>
+              <dd>{actorTypeLabel(state.records, actor.type)}</dd>
               <dt>Organisatie</dt>
               <dd>{actor.organization || "Niet ingevuld"}</dd>
               <dt>Rol</dt>

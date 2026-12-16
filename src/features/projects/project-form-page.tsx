@@ -513,6 +513,16 @@ export function ProjectEditor({
     </label>
   )
 
+  const groupedFields = fieldsFor(session.state.records, "projects").filter(
+    (f) => !f.archived && (f.showInDetail || f.required),
+  )
+  const grouped =
+    session.state.records.config[0]?.customization?.fieldGroups?.some(
+      (g) => g.entity === "projects",
+    )
+  const details = grouped
+    ? visibleFields.filter((f) => !f.custom)
+    : visibleFields
   function section(
     id: string,
     number: string,
@@ -743,15 +753,15 @@ export function ProjectEditor({
               )}
             </div>,
           )}
-          {visibleFields.length > 0 &&
+          {details.length > 0 &&
             section(
               "project-details",
               "02",
               "Projectvelden",
               "Aanvullende velden",
-              visibleFields.length,
+              details.length,
               <div className="project-form__grid">
-                {visibleFields.map((field) => {
+                {details.map((field) => {
                   if (field.custom)
                     return (
                       <CustomFieldInputs
@@ -897,6 +907,16 @@ export function ProjectEditor({
                 })}
               </div>,
             )}
+          {grouped && (
+            <CustomFieldInputs
+              fields={groupedFields}
+              values={customValues}
+              onChange={(v) => {
+                setCustomValues(v)
+                setCustomDirty(true)
+              }}
+            />
+          )}
           {errors.root ? <p role="alert">{errors.root.message}</p> : null}
           <footer className="project-form__footer">
             <div role="status">

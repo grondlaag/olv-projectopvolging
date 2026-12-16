@@ -1,6 +1,7 @@
 import { z } from "zod"
 import {
   projectFieldKeys,
+  configurable,
   projectChoiceKeys,
   customFieldTargets,
   customFieldTypes,
@@ -89,6 +90,28 @@ export const projectFieldLayoutSchema = z
 export const customizationSchema = z
   .object({
     projectFields: projectFieldLayoutSchema.optional(),
+    inactiveFields: z
+      .array(
+        z
+          .object({
+            entity: z.enum([
+              "projects",
+              "actors",
+              "topics",
+              "actions",
+              "meetings",
+            ]),
+            key: z.string(),
+            mode: z.enum(["archived", "removed"]),
+          })
+          .strict()
+          .refine((f) => configurable(f.entity, f.key)),
+      )
+      .refine(
+        (list) =>
+          new Set(list.map((f) => f.entity + "." + f.key)).size === list.length,
+      )
+      .optional(),
     fields: z.array(customFieldDefinitionSchema),
     portfolioViews: z.array(portfolioViewSchema),
     selectedPortfolioViewId: uuidSchema.optional(),

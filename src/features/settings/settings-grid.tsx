@@ -44,6 +44,15 @@ export function ActorGrid({
   sort: () => void
   onAdded: () => void
 }) {
+  const inactive = useAppStore(
+    (s) => s.session?.state.records.config[0]?.customization?.inactiveFields,
+  )
+  const visible = fields
+    .map((key, i) => ({ key, label: labels[i] }))
+    .filter(
+      ({ key }) =>
+        !inactive?.some((f) => f.entity === "actors" && f.key === key),
+    )
   const [error, setError] = useState("")
   function update(id: UUID | undefined, patch: Partial<Actor>) {
     try {
@@ -91,7 +100,13 @@ export function ActorGrid({
             <th aria-sort={descending ? "descending" : "ascending"}>
               <button onClick={sort}>Naam {descending ? "↓" : "↑"}</button>
             </th>
-            {[...labels.slice(1), "Type", "Teams", "Actief", ""].map((v) => (
+            {[
+              ...visible.slice(1).map((f) => f.label),
+              "Type",
+              "Teams",
+              "Actief",
+              "",
+            ].map((v) => (
               <th key={v}>{v}</th>
             ))}
           </tr>
@@ -109,12 +124,12 @@ export function ActorGrid({
                 if (selected && selected !== a.id) open(a.id)
               }}
             >
-              {fields.map((f, i) => (
+              {visible.map(({ key: f, label }) => (
                 <td key={f}>
                   <input
                     key={a[f] ?? ""}
                     autoComplete="off"
-                    aria-label={labels[i] + " · " + a.displayName}
+                    aria-label={label + " · " + a.displayName}
                     defaultValue={a[f] ?? ""}
                     onKeyDown={keys}
                     onBlur={(e) => {
@@ -208,6 +223,16 @@ export function ActorGrid({
                 ...extra
               ] = row.split("\t").map((x) => x.trim())
               if (extra.length) throw Error("Maximaal zes kolommen per rij.")
+              if (
+                inactive?.some(
+                  (f) =>
+                    f.entity === "actors" &&
+                    Reflect.get({ email, organization, role }, f.key),
+                )
+              )
+                throw Error(
+                  "Een verborgen actorkolom bevat gegevens. Laat die kolom leeg of herstel het veld.",
+                )
               const parsed = actorSettingsSchema.safeParse({
                 displayName,
                 organization,

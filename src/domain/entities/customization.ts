@@ -81,8 +81,29 @@ export interface ProjectFieldLayout {
   rules: ProjectFieldRule[]
 }
 export interface DataCustomization {
+  inactiveFields?: { entity: FieldEntity; key: string; mode: FieldMode }[]
   projectFields?: ProjectFieldLayout
   fields: CustomFieldDefinition[]
   portfolioViews: PortfolioView[]
   selectedPortfolioViewId?: UUID
+}
+
+// An explicit allowlist keeps identifiers, mandatory relations and calculated fields protected.
+export const configurableFields = {
+  projects: projectFieldKeys,
+  actors: ["email", "organization", "role"],
+  topics: ["context", "ownerActorId", "priority"],
+  actions: ["deadline", "followUpDate", "description", "priority"],
+  meetings: ["number", "chairActorId", "reporterActorId"],
+} as const
+export type FieldEntity = keyof typeof configurableFields
+export type FieldMode = "archived" | "removed"
+export function configurable(
+  entity: string,
+  key: string,
+): entity is FieldEntity {
+  return (
+    Object.hasOwn(configurableFields, entity) &&
+    configurableFields[entity as FieldEntity].some((k) => k === key)
+  )
 }

@@ -345,3 +345,7 @@ lokaal. Zie [ADR 036](decisions/ADR-036-actieopvolging.md).
 ## Oude projectfiche verwijderen na samenvoegen
 
 Na expliciete bevestiging verhuist het bestaande bewijsstuk van type `ProjectMerge` naar het behouden project. In de beschrijving bevat `archivedSource` de afgesloten fiche in `project` en de oude groepshistoriek in `history`. Die momentopname maakt geen nieuwe actieve groepskoppeling. Andere verwijzingen blokkeren verwijdering. Dezelfde regel geldt voor eerder samengevoegde dossiers.
+
+### Inactieve standaardvelden
+
+De optionele lijst `customization.inactiveFields` bevat per object en veld één instelling met `entity`, `key` en `mode` (archived of removed). Zonder vermelding is een standaardveld actief. Alleen expliciet ondersteunde combinaties zijn geldig. Een verwijderd standaardveld houdt voor verplichte technische waarden de lege tekst of de prioriteit Normaal. Gebruik de bijgewerkte app om een bestand met deze instelling te openen.

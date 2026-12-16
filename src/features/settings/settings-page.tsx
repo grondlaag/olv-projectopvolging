@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { personalPeriods, personalPeriod } from "../../application/queries"
 import { workPeriod, rememberPeriod } from "../../app/state/local-actor"
 import { useLocalStatus } from "../../design-system/components/local-status"
@@ -274,32 +275,38 @@ export function ActorForm({
           ))}
         </select>
       </label>
-      <label>
-        <span>
-          E-mail <em>optioneel</em>
-        </span>
-        <input
-          type="email"
-          autoComplete="off"
-          {...register("email")}
-          aria-invalid={Boolean(errors.email)}
-        />
-        {errors.email ? (
-          <small role="alert">{errors.email.message}</small>
-        ) : null}
-      </label>
-      <label>
-        <span>
-          Organisatie <em>optioneel</em>
-        </span>
-        <input {...register("organization")} />
-      </label>
-      <label>
-        <span>
-          Rol <em>optioneel</em>
-        </span>
-        <input {...register("role")} />
-      </label>
+      <OptionalField entity="actors" name="email">
+        <label>
+          <span>
+            E-mail <em>optioneel</em>
+          </span>
+          <input
+            type="email"
+            autoComplete="off"
+            {...register("email")}
+            aria-invalid={Boolean(errors.email)}
+          />
+          {errors.email ? (
+            <small role="alert">{errors.email.message}</small>
+          ) : null}
+        </label>
+      </OptionalField>
+      <OptionalField entity="actors" name="organization">
+        <label>
+          <span>
+            Organisatie <em>optioneel</em>
+          </span>
+          <input {...register("organization")} />
+        </label>
+      </OptionalField>
+      <OptionalField entity="actors" name="role">
+        <label>
+          <span>
+            Rol <em>optioneel</em>
+          </span>
+          <input {...register("role")} />
+        </label>
+      </OptionalField>
       <label>
         <span>
           Teams <em>optioneel</em>

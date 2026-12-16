@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react"
 import {
   ActionManagementError,
@@ -265,31 +266,35 @@ export function ConversationComposer({
           />
           {kind === "action" ? (
             <>
-              <label>
-                <span>
-                  Deadline <em>optioneel</em>
-                </span>
-                <input
-                  type="date"
-                  value={deadline}
-                  onChange={(event) =>
-                    setDeadline(event.target.value as LocalDate | "")
-                  }
-                />
-              </label>
-              <label>
-                <span>Prioriteit</span>
-                <select
-                  value={priority}
-                  onChange={(event) =>
-                    setPriority(event.target.value as Priority)
-                  }
-                >
-                  {priorities.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
+              <OptionalField entity="actions" name="deadline">
+                <label>
+                  <span>
+                    Deadline <em>optioneel</em>
+                  </span>
+                  <input
+                    type="date"
+                    value={deadline}
+                    onChange={(event) =>
+                      setDeadline(event.target.value as LocalDate | "")
+                    }
+                  />
+                </label>
+              </OptionalField>
+              <OptionalField entity="actions" name="priority">
+                <label>
+                  <span>Prioriteit</span>
+                  <select
+                    value={priority}
+                    onChange={(event) =>
+                      setPriority(event.target.value as Priority)
+                    }
+                  >
+                    {priorities.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </label>
+              </OptionalField>
             </>
           ) : (
             <>

@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import {
   SelectionPanel,
   sharedValue,
@@ -431,8 +432,16 @@ export function ActionsPage() {
     hiddenColumns: [],
   }
   const hiddenColumns = useMemo(
-    () => new Set(tablePreference.hiddenColumns),
-    [tablePreference.hiddenColumns],
+    () =>
+      new Set([
+        ...tablePreference.hiddenColumns,
+        ...(
+          session?.state.records.config[0]?.customization?.inactiveFields ?? []
+        )
+          .filter((f) => f.entity === "actions")
+          .map((f) => f.key),
+      ]),
+    [tablePreference.hiddenColumns, session],
   )
   const items = useMemo(
     () => (session ? buildActionListItems(session.state) : []),
@@ -953,23 +962,25 @@ export function ActionsPage() {
             ))}
           </select>
         </label>
-        <label>
-          <span>Prioriteit</span>
-          <select
-            value={filters.priority}
-            onChange={(event) =>
-              updateFilter(
-                "priority",
-                event.target.value as ActionFilters["priority"],
-              )
-            }
-          >
-            <option value="">Alle prioriteiten</option>
-            {priorities.map((priority) => (
-              <option key={priority}>{priority}</option>
-            ))}
-          </select>
-        </label>
+        <OptionalField entity="actions" name="priority">
+          <label>
+            <span>Prioriteit</span>
+            <select
+              value={filters.priority}
+              onChange={(event) =>
+                updateFilter(
+                  "priority",
+                  event.target.value as ActionFilters["priority"],
+                )
+              }
+            >
+              <option value="">Alle prioriteiten</option>
+              {priorities.map((priority) => (
+                <option key={priority}>{priority}</option>
+              ))}
+            </select>
+          </label>
+        </OptionalField>
         <label>
           <span>Overleg</span>
           <select

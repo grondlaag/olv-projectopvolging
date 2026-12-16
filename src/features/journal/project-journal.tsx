@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { ActorSwitcher } from "../../design-system/components/actor-switcher"
 import {
   draftKey,
@@ -792,29 +793,38 @@ export function TopicComposer({
                 </label>
               )}
               {(type === "action" || type === "decision_request") && (
-                <label>
-                  Tegen{" "}
-                  <input
-                    type="date"
-                    name="deadline"
-                    value={draft.deadline ?? ""}
-                    onChange={(e) => patch({ deadline: e.target.value })}
-                  />
-                </label>
+                <OptionalField
+                  entity={type === "action" ? "actions" : "other"}
+                  name="deadline"
+                >
+                  <label>
+                    Tegen{" "}
+                    <input
+                      type="date"
+                      name="deadline"
+                      value={draft.deadline ?? ""}
+                      onChange={(e) => patch({ deadline: e.target.value })}
+                    />
+                  </label>
+                </OptionalField>
               )}
               {type === "action" && (
-                <label>
-                  Prioriteit{" "}
-                  <select
-                    name="priority"
-                    value={draft.priority ?? topic.topic.priority ?? "Normaal"}
-                    onChange={(e) => patch({ priority: e.target.value })}
-                  >
-                    {priorities.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                </label>
+                <OptionalField entity="actions" name="priority">
+                  <label>
+                    Prioriteit{" "}
+                    <select
+                      name="priority"
+                      value={
+                        draft.priority ?? topic.topic.priority ?? "Normaal"
+                      }
+                      onChange={(e) => patch({ priority: e.target.value })}
+                    >
+                      {priorities.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </select>
+                  </label>
+                </OptionalField>
               )}
               {type === "update" && project === topic.topic.id && (
                 <label>

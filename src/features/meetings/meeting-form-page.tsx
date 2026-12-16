@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import {
   carriedAgenda,
   nextDay,
@@ -443,15 +444,17 @@ export function MeetingFormPage() {
                 <small role="alert">{errors.type.message}</small>
               ) : null}
             </label>
-            <label>
-              <span>
-                Nummer <em>optioneel</em>
-              </span>
-              <input {...register("number")} aria-invalid={!!errors.number} />
-              {errors.number && (
-                <small role="alert">{errors.number.message}</small>
-              )}
-            </label>
+            <OptionalField entity="meetings" name="number">
+              <label>
+                <span>
+                  Nummer <em>optioneel</em>
+                </span>
+                <input {...register("number")} aria-invalid={!!errors.number} />
+                {errors.number && (
+                  <small role="alert">{errors.number.message}</small>
+                )}
+              </label>
+            </OptionalField>
             <label className="meeting-form__wide">
               <span>Titel</span>
               <input
@@ -595,24 +598,28 @@ export function MeetingFormPage() {
             </div>
           </header>
           <div className="meeting-form__grid">
-            <SearchableSelect
-              label="Voorzitter (optioneel)"
-              emptyLabel="Niet gekozen"
-              options={activeActors.map((actor) => ({
-                value: actor.id,
-                label: actor.displayName,
-              }))}
-              {...register("chairActorId")}
-            />
-            <SearchableSelect
-              label="Verslaggever (optioneel)"
-              emptyLabel="Niet gekozen"
-              options={activeActors.map((actor) => ({
-                value: actor.id,
-                label: actor.displayName,
-              }))}
-              {...register("reporterActorId")}
-            />
+            <OptionalField entity="meetings" name="chairActorId">
+              <SearchableSelect
+                label="Voorzitter (optioneel)"
+                emptyLabel="Niet gekozen"
+                options={activeActors.map((actor) => ({
+                  value: actor.id,
+                  label: actor.displayName,
+                }))}
+                {...register("chairActorId")}
+              />
+            </OptionalField>
+            <OptionalField entity="meetings" name="reporterActorId">
+              <SearchableSelect
+                label="Verslaggever (optioneel)"
+                emptyLabel="Niet gekozen"
+                options={activeActors.map((actor) => ({
+                  value: actor.id,
+                  label: actor.displayName,
+                }))}
+                {...register("reporterActorId")}
+              />
+            </OptionalField>
           </div>
           <div className="meeting-participant-picker">
             <div>

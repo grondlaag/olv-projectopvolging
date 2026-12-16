@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { FieldGroup } from "../custom-fields/field-group"
 import { budgetEnabled } from "../../config/features"
 import {
@@ -301,45 +302,51 @@ export function NewTopicPanel({
           </div>
         </FieldGroup>
         <FieldGroup scope="topic-form" title="Aanvullende velden">
-          <label>
-            <span>Context (optioneel)</span>
-            <textarea
-              rows={5}
-              {...register("context")}
-              aria-invalid={Boolean(errors.context)}
+          <OptionalField entity="topics" name="context">
+            <label>
+              <span>Context (optioneel)</span>
+              <textarea
+                rows={5}
+                {...register("context")}
+                aria-invalid={Boolean(errors.context)}
+              />
+              {errors.context ? (
+                <small role="alert">{errors.context.message}</small>
+              ) : null}
+            </label>
+          </OptionalField>
+          <OptionalField entity="topics" name="ownerActorId">
+            <SearchableSelect
+              label="Eigenaar"
+              emptyLabel="Nog niet toegewezen"
+              options={activeActors.map((actor) => ({
+                value: actor.id,
+                label: actor.displayName,
+              }))}
+              action={
+                <Button variant="tertiary" onClick={() => setActorMode(true)}>
+                  + Nieuwe actor
+                </Button>
+              }
+              aria-invalid={Boolean(errors.ownerActorId)}
+              error={
+                errors.ownerActorId ? (
+                  <small role="alert">{errors.ownerActorId.message}</small>
+                ) : null
+              }
+              {...register("ownerActorId")}
             />
-            {errors.context ? (
-              <small role="alert">{errors.context.message}</small>
-            ) : null}
-          </label>
-          <SearchableSelect
-            label="Eigenaar"
-            emptyLabel="Nog niet toegewezen"
-            options={activeActors.map((actor) => ({
-              value: actor.id,
-              label: actor.displayName,
-            }))}
-            action={
-              <Button variant="tertiary" onClick={() => setActorMode(true)}>
-                + Nieuwe actor
-              </Button>
-            }
-            aria-invalid={Boolean(errors.ownerActorId)}
-            error={
-              errors.ownerActorId ? (
-                <small role="alert">{errors.ownerActorId.message}</small>
-              ) : null
-            }
-            {...register("ownerActorId")}
-          />
-          <label>
-            <span>Prioriteit</span>
-            <select {...register("priority")}>
-              {priorities.map((priority) => (
-                <option key={priority}>{priority}</option>
-              ))}
-            </select>
-          </label>
+          </OptionalField>
+          <OptionalField entity="topics" name="priority">
+            <label>
+              <span>Prioriteit</span>
+              <select {...register("priority")}>
+                {priorities.map((priority) => (
+                  <option key={priority}>{priority}</option>
+                ))}
+              </select>
+            </label>
+          </OptionalField>
         </FieldGroup>
         {session ? (
           <CustomFieldInputs

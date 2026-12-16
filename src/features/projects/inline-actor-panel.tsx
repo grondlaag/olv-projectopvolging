@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { useForm, type FieldPath } from "react-hook-form"
 import { flushSync } from "react-dom"
 import {
@@ -114,32 +115,38 @@ export function InlineActorPanel({
             ))}
           </select>
         </label>
-        <label>
-          <span>
-            E-mail <em>optioneel</em>
-          </span>
-          <input
-            type="email"
-            autoComplete="off"
-            {...register("email")}
-            aria-invalid={Boolean(errors.email)}
-          />
-          {errors.email ? (
-            <small role="alert">{errors.email.message}</small>
-          ) : null}
-        </label>
-        <label>
-          <span>
-            Organisatie <em>optioneel</em>
-          </span>
-          <input {...register("organization")} />
-        </label>
-        <label>
-          <span>
-            Rol <em>optioneel</em>
-          </span>
-          <input {...register("role")} />
-        </label>
+        <OptionalField entity="actors" name="email">
+          <label>
+            <span>
+              E-mail <em>optioneel</em>
+            </span>
+            <input
+              type="email"
+              autoComplete="off"
+              {...register("email")}
+              aria-invalid={Boolean(errors.email)}
+            />
+            {errors.email ? (
+              <small role="alert">{errors.email.message}</small>
+            ) : null}
+          </label>
+        </OptionalField>
+        <OptionalField entity="actors" name="organization">
+          <label>
+            <span>
+              Organisatie <em>optioneel</em>
+            </span>
+            <input {...register("organization")} />
+          </label>
+        </OptionalField>
+        <OptionalField entity="actors" name="role">
+          <label>
+            <span>
+              Rol <em>optioneel</em>
+            </span>
+            <input {...register("role")} />
+          </label>
+        </OptionalField>
         <label className="project-inline-panel__checkbox">
           <input type="checkbox" {...register("active")} />
           <span>Actor is actief</span>

@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { FieldGroup } from "../custom-fields/field-group"
 import { ActionField, actionFieldLabels } from "../actions/action-field"
 import { budgetEnabled } from "../../config/features"
@@ -430,67 +431,84 @@ export function JournalPropertiesPanel({
             title="Aanvullende velden"
           >
             <section className="properties-section">
-              <label>
-                Eigenaar{" "}
-                {entry?.type === "decision_request" ? "/ beslisser" : ""}
-                <select
-                  value={
-                    entry?.owner?.id ?? topicModel.topic.ownerActorId ?? ""
-                  }
-                  onChange={(event) => {
-                    const ownerActorId = event.target.value as UUID
-                    if (entry) saveEntry({ ownerActorId })
-                    else saveTopic({ ownerActorId })
-                  }}
-                >
-                  <option value="">Niet toegewezen</option>
-                  {actors.map((actor) => (
-                    <option value={actor.id} key={actor.id}>
-                      {actor.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {entry?.type === "action" || !entry ? (
+              <OptionalField
+                entity={entry ? "other" : "topics"}
+                name="ownerActorId"
+              >
                 <label>
-                  Prioriteit
+                  Eigenaar{" "}
+                  {entry?.type === "decision_request" ? "/ beslisser" : ""}
                   <select
-                    value={entry?.priority ?? topicModel.topic.priority}
+                    value={
+                      entry?.owner?.id ?? topicModel.topic.ownerActorId ?? ""
+                    }
                     onChange={(event) => {
-                      const priority = event.target.value as Priority
-                      if (entry) saveEntry({ priority })
-                      else saveTopic({ priority })
+                      const ownerActorId = event.target.value as UUID
+                      if (entry) saveEntry({ ownerActorId })
+                      else saveTopic({ ownerActorId })
                     }}
                   >
-                    {priorities.map((priority) => (
-                      <option key={priority}>{priority}</option>
+                    <option value="">Niet toegewezen</option>
+                    {actors.map((actor) => (
+                      <option value={actor.id} key={actor.id}>
+                        {actor.displayName}
+                      </option>
                     ))}
                   </select>
                 </label>
+              </OptionalField>
+              {entry?.type === "action" || !entry ? (
+                <OptionalField
+                  entity={entry ? "actions" : "topics"}
+                  name="priority"
+                >
+                  <label>
+                    Prioriteit
+                    <select
+                      value={entry?.priority ?? topicModel.topic.priority}
+                      onChange={(event) => {
+                        const priority = event.target.value as Priority
+                        if (entry) saveEntry({ priority })
+                        else saveTopic({ priority })
+                      }}
+                    >
+                      {priorities.map((priority) => (
+                        <option key={priority}>{priority}</option>
+                      ))}
+                    </select>
+                  </label>
+                </OptionalField>
               ) : null}
               {entry?.type === "action" ||
               entry?.type === "decision_request" ? (
-                <label>
-                  Deadline
-                  <input
-                    type="date"
-                    defaultValue={entry.dueDate}
-                    onBlur={(event) =>
-                      event.target.value &&
-                      saveEntry({ dueDate: event.target.value as LocalDate })
-                    }
-                  />
-                </label>
+                <OptionalField
+                  entity={entry.type === "action" ? "actions" : "other"}
+                  name="deadline"
+                >
+                  <label>
+                    Deadline
+                    <input
+                      type="date"
+                      defaultValue={entry.dueDate}
+                      onBlur={(event) =>
+                        event.target.value &&
+                        saveEntry({ dueDate: event.target.value as LocalDate })
+                      }
+                    />
+                  </label>
+                </OptionalField>
               ) : null}
               {sourceAction && (
-                <label>
-                  Opvolgdatum
-                  <ActionField
-                    action={sourceAction}
-                    field="followUpDate"
-                    onSaved={onStatus}
-                  />
-                </label>
+                <OptionalField entity="actions" name="followUpDate">
+                  <label>
+                    Opvolgdatum
+                    <ActionField
+                      action={sourceAction}
+                      field="followUpDate"
+                      onSaved={onStatus}
+                    />
+                  </label>
+                </OptionalField>
               )}
             </section>
           </FieldGroup>

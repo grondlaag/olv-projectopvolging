@@ -70,3 +70,14 @@ Kies **Instellingen → Portfolio → Velden → Projecten**. De tabel bevat twa
 Bij snelle aanmaak in de structuur volstaat de projectnaam. Een volledig formulier controleert ook verplichte projectvelden. Portfolio controleert bij bewerken en plakken alleen de gewijzigde velden op verplichting. Als één wijziging in een geplakt bereik ongeldig is, wordt het hele bereik geweigerd.
 
 De instelling voor zichtbaarheid regelt het invoerscherm en de kolomkeuze. Ze verleent geen toegangsrechten. De gegevens blijven in het bestand staan en kunnen elders gebruikt worden, bijvoorbeeld in Planning. Voor een team dat een bestand deelt, is het belangrijk dat iedereen de bijgewerkte versie van de app gebruikt.
+
+## Aanvullende standaardvelden beheren
+
+Open **···** naast de veldnaam. Bij projecten kun je hier ook Fiche, Verplicht en Portfolio instellen. **Archiveren** verbergt het veld in de fiche en bewaart de waarden en instellingen. **Verwijderen** toont eerst het aantal ingevulde waarden en de gevolgen voor opgeslagen weergaven en gekoppelde planning. Pas na **Definitief verwijderen** worden de waarden uit de fiches gewist. De afzonderlijke planning, historiek en eerdere exports blijven bestaan.
+
+Onder **Inactieve standaardvelden** herstelt **Herstellen** het gearchiveerde veld met zijn waarden. **Leeg terugzetten** activeert de standaarddefinitie opnieuw zonder de gewiste waarden. Een prioriteit krijgt intern de basiswaarde Normaal. De keuzemogelijkheden blijven beschikbaar.
+
+- Projecten ondersteunen alle twaalf aanvullende velden in de tabel.
+- Topics ondersteunen context, eigenaar en prioriteit. Acties ondersteunen omschrijving, deadline, opvolgdatum en prioriteit.
+- Actoren ondersteunen organisatie, rol en e-mail. Overleg ondersteunt nummer, voorzitter en verslaggever. Waarden uit definitief overleg zijn beschermd tegen definitief verwijderen.
+- Groepen hebben uitsluitend kernvelden en eigen velden. Bij andere objecten herken je beschermde aanvullende velden aan de aanduiding Systeemveld.

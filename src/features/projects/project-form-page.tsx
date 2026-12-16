@@ -399,6 +399,11 @@ export function ProjectEditor({
     if (missing) return
     try {
       const input = projectValuesToInput(parsed.data)
+      if (
+        !project &&
+        !visibleFields.some((f) => f.native === "progressPercent")
+      )
+        delete input.progressPercent
       if (!projectCodeAvailable(source.records, input.code, project)) {
         setError("code", { message: "Kies een vrije projectcode." })
         return

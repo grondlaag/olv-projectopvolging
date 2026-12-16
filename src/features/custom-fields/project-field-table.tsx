@@ -1,3 +1,5 @@
+import { NativeMenu } from "./native-fields"
+import { fieldMode } from "../../application/services/field-management"
 import { FieldGroup } from "./field-group"
 import {
   deleteCustomField,
@@ -69,7 +71,9 @@ export function FieldTable({
     const own = fieldsFor(records, entity)
     const list = project ? projectFields(records) : own.map(customFieldRow)
     return {
-      fields: list.filter((f) => !f.custom?.archived),
+      fields: list.filter(
+        (f) => !f.custom?.archived && !fieldMode(records, entity, f.key),
+      ),
       archived: own.filter((f) => f.archived),
       customFields: own.filter((f) => !f.archived),
       order: nextOrder(own),
@@ -270,6 +274,12 @@ export function FieldTable({
                   <span className="pf-name" {...handle}>
                     <span aria-hidden="true">⠿</span>
                     {name}
+                    <NativeMenu
+                      entity="projects"
+                      field={key}
+                      name={name}
+                      disabled={busy}
+                    />{" "}
                   </span>
                   {canEdit ? (
                     <button

@@ -101,3 +101,55 @@ test("projectvelden sturen fiche, paneel, keuzelijst en Portfolio na heropenen",
   await expect(site.locator("option")).toHaveCount(3)
   await expect(panel.locator("[name=location]")).toHaveCount(0)
 })
+
+test("standaardvelden archiveren, herstellen en definitief verwijderen", async ({
+  page,
+}) => {
+  await page.goto("/#/dashboard")
+  const chooser = await chooseJson(page)
+  await chooser.setFiles("src/tests/fixtures/json/small-valid.json")
+  await page.getByRole("button", { name: "Bestand openen" }).click()
+  await page
+    .getByRole("link", { name: "Instellingen", exact: true })
+    .first()
+    .click()
+  await page.getByRole("tab", { name: "Velden" }).click()
+  const table = page.getByRole("group", { name: "Projectvelden" })
+  const edit = table.getByLabel("Details · Site", { exact: true })
+  const modal = page.getByRole("dialog", { name: /Site/ })
+  await edit.click()
+  await modal.getByText("Archiveren", { exact: true }).click()
+  await expect(edit).toHaveCount(0)
+  await page.getByText(/Inactieve standaardvelden/).click()
+  await page
+    .locator(".native-inactive")
+    .getByRole("button", { name: "Herstellen" })
+    .click()
+  await edit.click()
+  await modal.getByText("Verwijderen", { exact: true }).click()
+  await modal.getByRole("button", { name: "Annuleren" }).click()
+  await edit.click()
+  await modal.getByText("Verwijderen", { exact: true }).click()
+  await modal.getByRole("button", { name: "Definitief verwijderen" }).click()
+  await expect(edit).toHaveCount(0)
+  await page.getByText(/Inactieve standaardvelden/).click()
+  await page.getByRole("button", { name: "Leeg terugzetten" }).click()
+  await expect(edit).toBeVisible()
+  await page.getByRole("button", { name: "Topics", exact: true }).click()
+  await page.getByLabel("Details · Context").click()
+  await page
+    .getByRole("dialog", { name: "Context" })
+    .getByText("Archiveren", { exact: true })
+    .click()
+  await expect(
+    page.locator(".catalog-extra").getByLabel("Details · Context"),
+  ).toHaveCount(0)
+  await page.getByText(/Inactieve standaardvelden/).click()
+  await page
+    .locator(".native-inactive")
+    .getByRole("button", { name: "Herstellen" })
+    .click()
+  await expect(
+    page.locator(".catalog-extra").getByLabel("Details · Context"),
+  ).toBeVisible()
+})

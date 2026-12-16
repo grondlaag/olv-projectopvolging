@@ -1,3 +1,5 @@
+import { useAppStore } from "../../app/state/app-store"
+import { ExtraList, InactiveList } from "./native-fields"
 import { FieldGroup } from "./field-group"
 import { FieldTable, type ChoiceKey } from "./project-field-table"
 import {
@@ -14,6 +16,9 @@ export function FieldSettings({
   pending: React.RefObject<Set<string>>
 }) {
   const [selected, select] = useState<ObjectKey>(keys[0]!)
+  const inactive = useAppStore(
+    (s) => s.session?.state.records.config[0]?.customization?.inactiveFields,
+  )
   const item = objectCatalog[selected]
   const [choiceKey, choose] = useState<ChoiceKey>()
   function selectChoice(key: ChoiceKey | undefined) {
@@ -110,15 +115,16 @@ export function FieldSettings({
             <FieldGroup
               scope={"settings." + selected}
               title="Aanvullende velden"
-              count={Object.keys(item.extra).length}
+              count={
+                Object.keys(item.extra).filter(
+                  (k) =>
+                    !inactive?.some(
+                      (f) => f.entity === selected && f.key === k,
+                    ),
+                ).length
+              }
             >
-              <div className="catalog-extra">
-                <ul>
-                  {Object.entries(item.extra).map(([key, name]) => (
-                    <li key={key}>{name}</li>
-                  ))}
-                </ul>
-              </div>
+              <ExtraList entity={selected} />
             </FieldGroup>
           )}
           {item.target && (
@@ -133,6 +139,7 @@ export function FieldSettings({
             />
           )}
 
+          <InactiveList entity={selected} />
           <FieldGroup
             scope={"settings." + selected}
             title="Systeemgegevens"

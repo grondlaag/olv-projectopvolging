@@ -1,3 +1,4 @@
+import { OptionalField } from "../custom-fields/native-fields"
 import { applyZodErrors } from "../../design-system/patterns/apply-form-errors"
 import { CustomFieldInputs } from "../custom-fields/custom-field-inputs"
 import {
@@ -143,21 +144,27 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
             ))}
           </select>
         </label>
-        <label>
-          <span>E-mail</span>
-          <input type="email" autoComplete="off" {...register("email")} />
-          {errors.email ? (
-            <small role="alert">{errors.email.message}</small>
-          ) : null}
-        </label>
-        <label>
-          <span>Organisatie</span>
-          <input {...register("organization")} />
-        </label>
-        <label>
-          <span>Rol</span>
-          <input {...register("role")} />
-        </label>
+        <OptionalField entity="actors" name="email">
+          <label>
+            <span>E-mail</span>
+            <input type="email" autoComplete="off" {...register("email")} />
+            {errors.email ? (
+              <small role="alert">{errors.email.message}</small>
+            ) : null}
+          </label>
+        </OptionalField>
+        <OptionalField entity="actors" name="organization">
+          <label>
+            <span>Organisatie</span>
+            <input {...register("organization")} />
+          </label>
+        </OptionalField>
+        <OptionalField entity="actors" name="role">
+          <label>
+            <span>Rol</span>
+            <input {...register("role")} />
+          </label>
+        </OptionalField>
         <label className="action-panel__checkbox">
           <input type="checkbox" {...register("active")} />
           <span>Actieve actor</span>
@@ -444,30 +451,36 @@ export function ActionPanel({
                 }
                 {...register("ownerActorId")}
               />
-              <label>
-                <span>
-                  Deadline <em>optioneel</em>
-                </span>
-                <input type="date" {...register("deadline")} />
-              </label>
-              <label>
-                <span>
-                  Opvolgdatum <em>optioneel</em>
-                </span>
-                <input type="date" {...register("followUpDate")} />
-                {errors.followUpDate && (
-                  <small role="alert">{errors.followUpDate.message}</small>
-                )}
-              </label>
+              <OptionalField entity="actions" name="deadline">
+                <label>
+                  <span>
+                    Deadline <em>optioneel</em>
+                  </span>
+                  <input type="date" {...register("deadline")} />
+                </label>
+              </OptionalField>
+              <OptionalField entity="actions" name="followUpDate">
+                <label>
+                  <span>
+                    Opvolgdatum <em>optioneel</em>
+                  </span>
+                  <input type="date" {...register("followUpDate")} />
+                  {errors.followUpDate && (
+                    <small role="alert">{errors.followUpDate.message}</small>
+                  )}
+                </label>
+              </OptionalField>
             </div>
 
             <details className="action-panel__details" open={Boolean(action)}>
               <summary>Meer details</summary>
               <div>
-                <label>
-                  <span>Omschrijving</span>
-                  <textarea rows={5} {...register("description")} />
-                </label>
+                <OptionalField entity="actions" name="description">
+                  <label>
+                    <span>Omschrijving</span>
+                    <textarea rows={5} {...register("description")} />
+                  </label>
+                </OptionalField>
                 <label>
                   <span>Status</span>
                   <select {...register("status")}>
@@ -476,14 +489,16 @@ export function ActionPanel({
                     ))}
                   </select>
                 </label>
-                <label>
-                  <span>Prioriteit</span>
-                  <select {...register("priority")}>
-                    {priorities.map((value) => (
-                      <option key={value}>{value}</option>
-                    ))}
-                  </select>
-                </label>
+                <OptionalField entity="actions" name="priority">
+                  <label>
+                    <span>Prioriteit</span>
+                    <select {...register("priority")}>
+                      {priorities.map((value) => (
+                        <option key={value}>{value}</option>
+                      ))}
+                    </select>
+                  </label>
+                </OptionalField>
                 {status === "Afgerond" ? (
                   <label>
                     <span>

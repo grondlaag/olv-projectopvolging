@@ -237,3 +237,70 @@ it("verwijdert alleen het bedoelde veld, inclusief volgorde, filters, sortering 
   )
   expect(() => deleteCustomField(next, id)).toThrow()
 })
+
+import {
+  manageField,
+  fieldMode,
+  fieldImpact,
+} from "../application/services/field-management"
+import { configurableFields } from "../domain"
+it("beschermt kernvelden en bewaart de veldkeuze en afhankelijke weergave bij heropening", async () => {
+  const gateway = new JsonDataFileGateway()
+  const source = createPortfolioTestSession().state
+  expect(() => manageField(source, "projects", "title", "removed")).toThrow()
+  expect(() =>
+    manageField(source, "actions", "ownerActorId", "removed"),
+  ).toThrow()
+  const state = savePortfolioView(source, {
+    id: crypto.randomUUID() as UUID,
+    name: "Fase",
+    columns: ["phase"],
+    sortBy: "phase",
+    sortDirection: "asc",
+    filters: { phase: "Test" },
+    customFilters: {},
+    grouping: "none",
+  })
+  const archived = manageField(state, "projects", "phase", "archived")
+  expect(archived.records.projects).toEqual(source.records.projects)
+  expect(fieldImpact(archived.records, "projects", "phase").views).toBe(1)
+  expect(
+    projectFields(archived.records).find((f) => f.key === "phase"),
+  ).toMatchObject({ availableInPortfolio: false, showInDetail: false })
+  const restored = manageField(archived, "projects", "phase", "active")
+  expect(
+    projectFields(restored.records).find((f) => f.key === "phase")
+      ?.showInDetail,
+  ).toBe(true)
+  const removed = manageField(restored, "projects", "phase", "removed")
+  const reopened = await gateway.importText(
+    gateway.export(removed).text,
+    "velden.json",
+  )
+  expect(reopened.hasBlockingIssues).toBe(false)
+  expect(fieldMode(reopened.state.records, "projects", "phase")).toBe("removed")
+  expect(reopened.state.records.projects.every((p) => p.phase === "")).toBe(
+    true,
+  )
+  expect(customization(reopened.state.records).portfolioViews[0]).toMatchObject(
+    { columns: ["project"], filters: {}, sortBy: "project" },
+  )
+  expect(reopened.state.records.planning).toEqual(source.records.planning)
+})
+it("alle configureerbare standaardvelden blijven geldig na verwijderen", async () => {
+  const gateway = new JsonDataFileGateway()
+  let state = createPortfolioTestSession().state
+  for (const [entity, keys] of Object.entries(configurableFields))
+    for (const key of keys) {
+      if (fieldImpact(state.records, entity, key).locked) {
+        expect(() => manageField(state, entity, key, "removed")).toThrow()
+        continue
+      }
+      state = manageField(state, entity, key, "removed")
+    }
+  const reopened = await gateway.importText(
+    gateway.export(state).text,
+    "velden.json",
+  )
+  expect(reopened.hasBlockingIssues).toBe(false)
+})

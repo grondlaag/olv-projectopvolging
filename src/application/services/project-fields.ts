@@ -91,6 +91,9 @@ export function projectFields(records: DomainCollections): ProjectField[] {
   const order = new Map(config?.order.map((key, i) => [key, i]))
   const native = projectFieldKeys.map((key): ProjectField => {
     const rule = config?.rules.find((r) => r.key === key)
+    const inactive = customization(records).inactiveFields?.some(
+      (f) => f.entity === "projects" && f.key === key,
+    )
     const options = hasChoices(key) ? choices(records, key) : []
     return {
       native: key,
@@ -102,9 +105,9 @@ export function projectFields(records: DomainCollections): ProjectField[] {
         : options.length
           ? "Suggesties"
           : typeNames[key],
-      showInDetail: rule?.showInDetail ?? true,
-      required: rule?.required ?? false,
-      availableInPortfolio: rule?.availableInPortfolio ?? true,
+      showInDetail: !inactive && (rule?.showInDetail ?? true),
+      required: !inactive && (rule?.required ?? false),
+      availableInPortfolio: !inactive && (rule?.availableInPortfolio ?? true),
       strict: rule?.strict ?? false,
       options,
     }

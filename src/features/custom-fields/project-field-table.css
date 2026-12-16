@@ -496,3 +496,54 @@
   border: 0;
   cursor: pointer;
 }
+.pf-name .native-more,
+.catalog-extra .native-more,
+.native-inactive .native-more {
+  margin-left: auto;
+  padding: 3px 7px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-weight: 600;
+}
+button.native-more:hover {
+  background: #fff3bd;
+}
+.native-inactive {
+  font-size: 13px;
+  padding: 4px 10px;
+}
+.native-inactive > div,
+.catalog-main .catalog-extra li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.native-inactive small,
+.catalog-main .catalog-extra small {
+  margin-left: auto;
+  color: #626974;
+}
+.native-dialog fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 1px solid #ddd;
+}
+.native-dialog button,
+.native-inactive button {
+  padding: 6px 9px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+}
+.native-dialog button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pf-row .native-dialog > div button {
+  padding: 8px 10px;
+}

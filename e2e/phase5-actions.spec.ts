@@ -34,8 +34,10 @@ test("fase-5-hoofdflow beheert, groepeert en roundtript acties volledig lokaal",
     hasText: "Tijdelijke toegang",
   })
   await topic.getByLabel("Nieuwe bijdrage aan Tijdelijke toegang").focus()
-  await topic.getByLabel("Soort bijdrage").click()
-  await topic.getByRole("menuitem", { name: "Actie" }).click()
+  await topic
+    .getByRole("group", { name: "Soort bijdrage" })
+    .getByRole("button", { name: "Actie" })
+    .click()
   const composer = topic.getByLabel("Nieuwe bijdrage aan Tijdelijke toegang")
   await composer.fill("Controle medische toegang")
   await composer.press("Enter")

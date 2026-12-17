@@ -104,7 +104,14 @@ export const defaultJournalLabels: JournalLabels = {
   decision: "Beslissing",
 }
 
+export interface JournalVariant {
+  id: UUID
+  label: string
+  base: keyof JournalLabels
+  archived: boolean
+}
 export interface DataCustomization {
+  journalVariants?: JournalVariant[]
   actorTypes?: ActorTypeOption[]
   fieldGroups?: CustomFieldGroup[]
   journalLabels?: JournalLabels

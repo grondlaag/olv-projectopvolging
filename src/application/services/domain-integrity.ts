@@ -25,7 +25,10 @@ import {
   validateView,
 } from "./customization-service"
 import { customFieldEntities } from "../../domain"
-import { customizationSchema } from "../../validation/customization"
+import {
+  customizationSchema,
+  journalOptionsSchema,
+} from "../../validation/customization"
 
 export interface DomainIntegrityIssue {
   code: string
@@ -80,6 +83,35 @@ export function validateDomainIntegrity(
       "De veld- of weergaveconfiguratie is ongeldig.",
     )
     return issues
+  }
+  if (!journalOptionsSchema.safeParse(settings).success)
+    add(
+      "config",
+      "journal.kind.invalid",
+      "Gebruik unieke namen en sleutels voor de soorten bijdragen.",
+    )
+  const kinds = new Map(settings.journalVariants?.map((v) => [v.id, v.base]))
+  for (const key of ["actions", "updates", "evidence"] as const) {
+    for (const entry of records[key]) {
+      if (!entry.journalKindId) continue
+      const base =
+        "priority" in entry
+          ? "action"
+          : "text" in entry
+            ? entry.type === "Beslissing"
+              ? "decision"
+              : "update"
+            : entry.type === "DecisionRequest"
+              ? "decision_request"
+              : null
+      if (kinds.get(entry.journalKindId) !== base)
+        add(
+          key,
+          "journal.kind.missing",
+          "Onbekende of onverenigbare soort bijdrage.",
+          entry.id,
+        )
+    }
   }
   const layoutIssue = projectLayoutIssue(records)
   if (layoutIssue)

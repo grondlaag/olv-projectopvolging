@@ -105,6 +105,10 @@ export function RecordInspectorController() {
   )
     return (
       <ProjectInspector
+        followCell={
+          location.pathname === "/portfolio" &&
+          location.state?.followCell === true
+        }
         key={selected.id}
         projectId={selected.id}
         onClose={close}

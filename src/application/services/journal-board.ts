@@ -16,7 +16,10 @@ import { decisionRequestsForProject } from "../queries/project-journal-query"
 import { ActionManagementService } from "./action-management-service"
 import { UpdateManagementService } from "./update-management-service"
 import { EvidenceManagementService } from "./evidence-management-service"
-import { ProjectJournalService } from "./project-journal-service"
+import {
+  ProjectJournalService,
+  checkJournalKind,
+} from "./project-journal-service"
 import { todayAsLocalDate } from "../../utils"
 
 function audit(state: State) {
@@ -171,6 +174,7 @@ export function contribute(
     priority: Priority
     reference: string
     photo: string
+    journalKindId?: UUID | undefined
     agendaItemId?: UUID | undefined
     current: boolean
   },
@@ -179,6 +183,7 @@ export function contribute(
     objectType: target === project ? ("Project" as const) : ("Topic" as const),
     objectId: target,
   }
+  checkJournalKind(state, kind, data.journalKindId)
   const agenda = data.agendaItemId
     ? state.indices.agendaItemById.get(data.agendaItemId)
     : undefined
@@ -238,14 +243,27 @@ export function contribute(
               ...(actor ? { authorActorId: actor } : {}),
               ...(data.current ? { makeCurrent: true } : {}),
             })
+  let created = result.state
+  if (data.journalKindId) {
+    const records = structuredClone(created.records)
+    const collection =
+      kind === "action"
+        ? records.actions
+        : kind === "decision_request"
+          ? records.evidence
+          : records.updates
+    collection.find((r) => r.id === result.record!.id)!.journalKindId =
+      data.journalKindId
+    created = normalizeDomainState(records)
+  }
   const linked = data.agendaItemId
     ? new ProjectJournalService().linkMeetingContribution(
-        result.state,
+        created,
         data.agendaItemId,
         result.record!.id,
         "Bijdrage toegevoegd",
       ).state
-    : result.state
+    : created
   if (!data.photo) return linked
   if (
     !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(data.photo) ||

@@ -63,8 +63,10 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
     exact: true,
   })
   await topic.getByLabel("Nieuwe bijdrage aan Toegankelijkheid").focus()
-  await topic.getByLabel("Soort bijdrage").click()
-  await topic.getByRole("menuitem", { name: "Actie", exact: true }).click()
+  await topic
+    .getByRole("group", { name: "Soort bijdrage" })
+    .getByRole("button", { name: "Actie", exact: true })
+    .click()
   const composer = topic.getByLabel("Nieuwe bijdrage aan Toegankelijkheid")
   await composer.fill("Controleer vrije doorgang")
   await composer.press("Enter")

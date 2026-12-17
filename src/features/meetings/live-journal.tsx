@@ -188,7 +188,7 @@ export function MeetingNavigator({
     }
     const check = () =>
       setDirty(
-        root.querySelector(".journal-entry textarea")
+        root.querySelector(".journal-entry .journal-input")
           ? "edit"
           : root.querySelector('[data-draft="true"]')
             ? "draft"

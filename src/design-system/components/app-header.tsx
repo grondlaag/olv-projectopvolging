@@ -222,7 +222,7 @@ export function AppHeader({
       const target = event.target
       const isTextInput =
         target instanceof HTMLElement &&
-        target.matches("input, textarea, select, [contenteditable='true']")
+        target.matches("input, textarea, select, [contenteditable]")
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === "s" &&

@@ -1,3 +1,4 @@
+import { customization } from "../application/services/customization-service"
 import { describe, expect, it } from "vitest"
 import {
   buildProjectJournalWorkspace,
@@ -403,4 +404,56 @@ describe("uniform projectjournaal", () => {
       ),
     ).toHaveLength(2)
   })
+})
+
+it("bewaart de bron bij een naamsvariant en controleert verwijzingen en gedrag bij omzetting", () => {
+  const initial = createPortfolioTestSession().state
+  const id = createUuid()
+  const kind = { id, label: "Bezoek", base: "update" as const, archived: false }
+  const settings = {
+    ...customization(initial.records),
+    journalVariants: [kind],
+  }
+  initial.records.config[0]!.customization = settings
+  const added = service.addEntry(
+    initial,
+    testIds.topicCritical,
+    "update",
+    "Vrije doorgang",
+    { now, createUuid },
+  )
+  const source = (added.record as { id: UUID }).id
+  const tagged = service.convertEntry(added.state, source, "update", {
+    now,
+    createUuid,
+    journalKindId: id,
+  })
+  expect(tagged.record).toMatchObject({ id: source, journalKindId: id })
+  expect(added.record).not.toHaveProperty("journalKindId")
+  expect(validateDomainIntegrity(tagged.state.records)).toEqual([])
+  expect(() =>
+    service.convertEntry(added.state, source, "action", { journalKindId: id }),
+  ).toThrow()
+  const changed = service.convertEntry(tagged.state, source, "decision", {
+    now,
+    createUuid,
+  })
+  expect(changed.record).not.toHaveProperty("journalKindId")
+  expect(validateDomainIntegrity(changed.state.records)).toEqual([])
+  const records = structuredClone(tagged.state.records)
+  records.config[0]!.customization!.journalVariants![0]!.archived = true
+  expect(validateDomainIntegrity(records)).toEqual([])
+  delete records.updates.find((row) => row.id === source)!.journalKindId
+  expect(() =>
+    service.convertEntry(normalizeDomainState(records), source, "update", {
+      journalKindId: id,
+    }),
+  ).toThrow()
+  records.updates.find((row) => row.id === source)!.journalKindId = id
+  records.config[0]!.customization!.journalVariants = []
+  expect(validateDomainIntegrity(records)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ code: "journal.kind.missing" }),
+    ]),
+  )
 })

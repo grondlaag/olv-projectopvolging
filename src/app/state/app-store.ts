@@ -139,6 +139,7 @@ export const useAppStore = create<AppState>((set) => ({
           !draft.photo &&
           !draft.reference &&
           !draft.doc &&
+          !draft.journalKindId &&
           draft.type === "update" &&
           !draft.current
         )

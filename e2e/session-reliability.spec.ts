@@ -69,8 +69,11 @@ test("een kladactie blijft lokaal met type en deadline, tot één verzending", a
   await start(page)
   const note = "Nog af te stemmen met de aannemer"
   await composer(page).focus()
-  await button(page, "Soort bijdrage").first().click()
-  await page.getByRole("menuitem", { name: "Actie", exact: true }).click()
+  await page
+    .getByRole("group", { name: "Soort bijdrage" })
+    .first()
+    .getByRole("button", { name: "Actie", exact: true })
+    .click()
   await page.getByLabel("Tegen", { exact: true }).fill("2027-01-15")
   await composer(page).fill(note)
   await reload(page)

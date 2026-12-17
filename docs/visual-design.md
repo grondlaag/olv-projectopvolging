@@ -968,7 +968,11 @@ Het plusje na een agendapunt opent de invoer voor een topic, actie of bestaand o
 
 ## Journaal
 
-Kies de soort via het symbool rechts op de rij of in de invoerbalk. In **Instellingen → Portfolio → Journaal** pas je de vier benamingen aan. De symbolen en accenten blijven herkenbaar. Met de pijltoetsen kies je een soort en met Escape sluit je de lijst.
+Kies links een van de vier symbolen. De actieve soort is geel gemarkeerd en de naam staat ernaast. Rechts staan de status, de kalender en het potlood voor bewerken. In **Instellingen → Portfolio → Journaal** kun je elke naam aanpassen of een eigen soort toevoegen. Eigen soorten kies je via het pijltje naast de naam.
+
+Selecteer tekst en kies vet, cursief, opsomming, checklist, code of link. Dezelfde knoppen staan bij bewerken op de rij en in de fiche van een bijdrage. **Brontekst** toont de opmaaktekens. Bij een nieuwe bijdrage verzendt Enter en begint Shift+Enter een nieuwe regel. Bij het bewerken bewaart Ctrl+Enter de wijziging. Escape annuleert de tekstbewerking.
+
+In de projecttabel volgt het geopende eigenschappenpaneel op desktop de geselecteerde projectcel. Pijltjestoetsen blijven de cel verplaatsen. Een ingeklapt paneel blijft ingeklapt totdat je het opnieuw opent.
 
 Combineer **Openstaand** of **Afgesloten** met de soort en eventueel zoektekst. De cirkel sluit een topic, update, beslissing of open vraag. Het terugkeerpijltje heropent ze. Een antwoord en een besluit hebben elk een eigen aanduiding. De kalender opent meteen de overlegkeuze. Bij meer dan vijf keuzes kun je op titel, nummer of datum zoeken. Bij een bestaand punt meldt de app dat je de aanleiding aanvult.
 

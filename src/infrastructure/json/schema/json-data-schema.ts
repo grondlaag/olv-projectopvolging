@@ -155,6 +155,7 @@ const topicSchema = z
 const updateSchema = z
   .object({
     ...audited,
+    journalKindId: uuidSchema.optional(),
     objectType: z.enum(objectTypes),
     objectId: uuidSchema,
     meetingId: uuidSchema.optional(),
@@ -168,6 +169,7 @@ const updateSchema = z
 const actionSchema = z
   .object({
     ...audited,
+    journalKindId: uuidSchema.optional(),
     objectType: z.enum(objectTypes),
     objectId: uuidSchema,
     sourceMeetingId: uuidSchema.optional(),
@@ -199,6 +201,7 @@ const actionHistorySchema = z
 const evidenceSchema = z
   .object({
     ...audited,
+    journalKindId: uuidSchema.optional(),
     objectType: z.enum(objectTypes),
     objectId: uuidSchema,
     type: z.string(),

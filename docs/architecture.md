@@ -419,6 +419,10 @@ navigatiecontrole. Zie [ADR 038](decisions/ADR-038-eigenschappen.md).
 
 ## Bijdragen op de agenda
 
+De projecttabel werkt de bestaande recordroute bij als het geopende paneel de projectcel volgt. De tabel behoudt de focus en vervangt bij deze verplaatsingen de navigatiestatus. Het openen van het paneel vraagt de actieve cel op. Selecties met meerdere records behouden hun eigen bediening.
+
+De gedeelde editor en de optionele bijdragevarianten staan beschreven in [ADR 043](decisions/ADR-043-journaalinvoer.md). De editor bewaart de bron als tekst. Het projectjournaal en het overleg stellen het inklappen van de invoerbalk uit tot de aangeklikte knop de klik heeft ontvangen.
+
 Het journaal en het liveoverleg delen de soortkeuze. Het eigenschappenpaneel voor agenderen controleert de beschikbare overleggen opnieuw bij bevestiging. ProjectJournalService koppelt de bijdrage aan het agendapunt. De projectie leest foto's, afsluitingen en overlegkoppelingen via de index evidenceByObjectId. Een actie op de agenda telt mee bij de overleggen van haar project. Zie [ADR 039](decisions/ADR-039-journaal-en-agenda.md).
 
 ## Actoren en overdracht

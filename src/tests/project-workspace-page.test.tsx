@@ -78,10 +78,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
       "Nieuwe bijdrage aan Toegang spoed",
     )
     const shell = composer.closest(".journal-composer") as HTMLElement
-    fireEvent.click(
-      within(shell).getByRole("button", { name: "Soort bijdrage" }),
-    )
-    fireEvent.click(within(shell).getByRole("menuitem", { name: "Actie" }))
+    fireEvent.click(within(shell).getByRole("button", { name: "Actie" }))
     fireEvent.change(composer, {
       target: { value: "Controleer branddoorgang" },
     })
@@ -159,16 +156,14 @@ describe("projectwerkruimte met actieve weergaven", () => {
     fireEvent.click(
       within(shell).getByRole("button", { name: "Tag toevoegen" }),
     )
-    fireEvent.click(
-      within(shell).getByRole("button", { name: "Bijlagelink toevoegen" }),
-    )
-
-    expect(composer).toHaveValue("@Anna Coördinator # [bijlage](https://)")
-
+    expect(composer).toHaveValue("@Anna Coördinator #")
+    expect(
+      within(shell).getByRole("button", { name: "Link invoegen" }),
+    ).toBeInTheDocument()
     fireEvent.change(composer, { target: { value: "**Belangrijk**" } })
-    fireEvent.click(within(shell).getByRole("button", { name: "Voorbeeld" }))
-    expect(within(shell).getByLabelText("Markdownvoorbeeld")).toHaveTextContent(
-      "Belangrijk",
-    )
+    fireEvent.click(within(shell).getByRole("button", { name: "Opmaak tonen" }))
+    expect(
+      within(shell).getByLabelText("Nieuwe bijdrage aan Toegang spoed"),
+    ).toHaveTextContent("Belangrijk")
   })
 })

@@ -116,6 +116,7 @@ export interface Topic extends AuditedEntity {
 }
 
 export interface Update extends AuditedEntity {
+  journalKindId?: UUID
   objectType: ObjectType
   objectId: UUID
   meetingId?: UUID
@@ -126,6 +127,7 @@ export interface Update extends AuditedEntity {
 }
 
 export interface Action extends AuditedEntity {
+  journalKindId?: UUID
   objectType: ObjectType
   objectId: UUID
   sourceMeetingId?: UUID
@@ -151,6 +153,7 @@ export interface ActionHistory extends AuditedEntity {
 }
 
 export interface Evidence extends AuditedEntity {
+  journalKindId?: UUID
   objectType: ObjectType
   objectId: UUID
   type: string

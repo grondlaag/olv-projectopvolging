@@ -249,6 +249,21 @@ function historyEvidence(
   }
 }
 
+export function checkJournalKind(
+  state: NormalizedDomainState,
+  base: JournalEntryType | "document",
+  id: UUID | undefined,
+) {
+  if (
+    id &&
+    !state.records.config[0]?.customization?.journalVariants?.some(
+      (v) => v.id === id && v.base === base && !v.archived,
+    )
+  )
+    throw Error(
+      "Deze soort bijdrage is niet meer beschikbaar. Kies een andere soort.",
+    )
+}
 export class ProjectJournalService {
   private readonly topicService = new TopicManagementService()
   private readonly updateService = new UpdateManagementService()
@@ -1018,7 +1033,7 @@ export class ProjectJournalService {
     state: NormalizedDomainState,
     entryId: UUID,
     targetType: JournalEntryType,
-    options: JournalMutationOptions = {},
+    options: JournalMutationOptions & { journalKindId?: UUID | undefined } = {},
   ): JournalMutationResult<Update | Action | Evidence> {
     const update = state.indices.updateById.get(entryId)
     const action = state.indices.actionById.get(entryId)
@@ -1039,14 +1054,53 @@ export class ProjectJournalService {
         : activeUpdate?.type === "Beslissing"
           ? "decision"
           : "update"
-    if (currentType === targetType)
+    const previousKind = (activeUpdate ?? activeAction ?? request)!
+      .journalKindId
+    const nextKind = options.journalKindId
+    if (currentType === targetType && previousKind === nextKind)
       return { state, message: "Type ongewijzigd" }
+    checkJournalKind(state, targetType, nextKind)
     const now = options.now ?? new Date()
     const timestamp = now.toISOString() as DateTime
     const actorId = activeActorId(state)
     const createUuid = options.createUuid ?? defaultUuid
     const records = cloneDomainCollections(state.records)
 
+    if (currentType === targetType) {
+      const record = (
+        activeUpdate
+          ? records.updates
+          : activeAction
+            ? records.actions
+            : records.evidence
+      ).find((x) => x.id === entryId)!
+      if (nextKind) record.journalKindId = nextKind
+      else delete record.journalKindId
+      record.audit = {
+        ...record.audit,
+        updatedAt: timestamp,
+        updatedByActorId: actorId,
+      }
+      records.evidence.push(
+        historyEvidence(
+          activeAction ? "Action" : activeUpdate ? "Update" : "Evidence",
+          entryId,
+          "kind changed",
+          {
+            previousKind: previousKind ?? currentType,
+            nextKind: nextKind ?? targetType,
+          },
+          now,
+          actorId,
+          createUuid,
+        ),
+      )
+      return {
+        state: normalizeDomainState(records),
+        record,
+        message: "Soort aangepast",
+      }
+    }
     if (
       activeUpdate &&
       (targetType === "update" || targetType === "decision")
@@ -1061,6 +1115,8 @@ export class ProjectJournalService {
           updatedByActorId: actorId,
         },
       }
+      if (nextKind) records.updates[index]!.journalKindId = nextKind
+      else delete records.updates[index]!.journalKindId
     } else {
       const requestParent = request
         ? request.objectType === "Topic" || request.objectType === "Project"
@@ -1188,6 +1244,7 @@ export class ProjectJournalService {
         records.updates.push(converted)
       }
 
+      if (nextKind) converted.journalKindId = nextKind
       const meetingLinks = state.records.evidence.filter(
         (link) =>
           link.audit.active &&

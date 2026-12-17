@@ -27,6 +27,7 @@ export function useDialogFocusManagement(): void {
       const currentSet = new Set(current)
       for (const dialog of current) {
         if (known.has(dialog)) continue
+        if (dialog.dataset.preserveFocus === "true") continue
         const opener = document.activeElement
         if (opener instanceof HTMLElement) returnFocus.set(dialog, opener)
         window.requestAnimationFrame(() => {

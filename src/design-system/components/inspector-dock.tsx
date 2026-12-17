@@ -118,6 +118,10 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
     requestAnimationFrame(() =>
       toggleButton.current?.focus({ preventScroll: true }),
     )
+    if (!open)
+      bar.current
+        ?.closest(".app-shell")
+        ?.dispatchEvent(new Event("inspector-request"))
     if (!active) show(!open)
     collapse(open)
     if (!open && small) expand(true)
@@ -138,7 +142,7 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       }
       if (
         event.target instanceof HTMLElement &&
-        event.target.closest("input,textarea,select,[contenteditable=true]") &&
+        event.target.closest("input,textarea,select,[contenteditable]") &&
         !active?.contains(event.target)
       )
         return

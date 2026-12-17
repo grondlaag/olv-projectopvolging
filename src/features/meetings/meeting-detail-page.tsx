@@ -505,7 +505,7 @@ export function MeetingDetailPage() {
       !model.selectedReport &&
       model.agenda.length &&
       !document.querySelector(
-        '[data-draft="true"],.journal-entry textarea,.record-inspector [data-dirty="true"]',
+        '[data-draft="true"],.journal-entry .journal-input,.record-inspector [data-dirty="true"]',
       )
     ) {
       saveDraft()

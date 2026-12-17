@@ -1,4 +1,10 @@
-import { JournalKindMenu, KindIcon, useJournalLabels } from "./journal-kind"
+import { RichTextField, type TextHandle } from "./rich-text-field"
+import {
+  JournalKinds,
+  KindIcon,
+  useJournalLabels,
+  useJournalVariants,
+} from "./journal-kind"
 import { isJournalClosed } from "../../application/queries/project-journal-query"
 import { OptionalField } from "../custom-fields/native-fields"
 import { ActorSwitcher } from "../../design-system/components/actor-switcher"
@@ -75,6 +81,9 @@ export function JournalEntryRow({
 }) {
   const [editing, setEditing] = useState(false)
   const labels = useJournalLabels()
+  const label =
+    useJournalVariants().find((v) => v.id === entry.source.journalKindId)
+      ?.label ?? labels[entry.type]
   const closed = isJournalClosed(entry)
   const statusText =
     entry.requestStatus === "decided"
@@ -86,8 +95,7 @@ export function JournalEntryRow({
           : closed
             ? "Afgesloten"
             : "Openstaand"
-  const toggleLabel =
-    labels[entry.type] + (closed ? " heropenen" : " afsluiten")
+  const toggleLabel = label + (closed ? " heropenen" : " afsluiten")
   const [full, setFull] = useState(false)
   const long =
     entry.content.length > 520 || entry.content.split("\n").length > 9
@@ -108,34 +116,47 @@ export function JournalEntryRow({
   const save = () => {
     if (content.trim() === entry.content.trim()) {
       setEditing(false)
-      return
+      return true
     }
     try {
-      const result = journalService.editEntry(
-        useAppStore.getState().session!.state,
-        entry.id,
-        {
-          content,
-          ...(entry.status ? { status: entry.status } : {}),
-          ...(entry.owner ? { ownerActorId: entry.owner.id } : {}),
-          ...(entry.dueDate ? { dueDate: entry.dueDate } : {}),
-          ...(entry.priority ? { priority: entry.priority } : {}),
-        },
+      const previous = useAppStore.getState().session!.state
+      const result = journalService.editEntry(previous, entry.id, {
+        content,
+        ...(entry.status ? { status: entry.status } : {}),
+        ...(entry.owner ? { ownerActorId: entry.owner.id } : {}),
+        ...(entry.dueDate ? { dueDate: entry.dueDate } : {}),
+        ...(entry.priority ? { priority: entry.priority } : {}),
+      })
+      replaceDomainState(
+        meetingId
+          ? journalService.captureMeetingChanges(
+              previous,
+              result.state,
+              meetingId,
+            )
+          : result.state,
       )
-      replaceDomainState(result.state)
       onMutation("Opgeslagen")
       setEditing(false)
+      return true
     } catch (error) {
       onMutation(
         error instanceof Error ? error.message : "Opslaan mislukt",
         true,
       )
+      return false
     }
   }
-  const changeType = (targetType: JournalEntryType) => {
+  const changeType = (targetType: JournalEntryType, journalKindId?: UUID) => {
+    if (editing && !save()) return
     try {
       const previous = useAppStore.getState().session!.state
-      const result = journalService.convertEntry(previous, entry.id, targetType)
+      const result = journalService.convertEntry(
+        previous,
+        entry.id,
+        targetType,
+        { journalKindId },
+      )
       replaceDomainState(
         meetingId
           ? journalService.captureMeetingChanges(
@@ -242,39 +263,25 @@ export function JournalEntryRow({
         <span />
       </span>
       <div className="journal-entry__content">
-        {entry.type === "action" && !meetingId ? (
-          <button
-            type="button"
-            className="journal-entry__label journal-entry__label--action"
-            onClick={complete}
-            disabled={
-              entry.status === "Afgerond" || entry.status === "Geannuleerd"
-            }
-            aria-label={`Actie ${entry.content} voltooien`}
-            title={labels.action + " · " + entry.status}
-          >
-            {labels.action}
-          </button>
-        ) : (
-          <span
-            className={`journal-entry__label journal-entry__label--${entry.type}`}
-          >
-            {labels[entry.type]}
-          </span>
-        )}
+        <JournalKinds
+          type={entry.type}
+          entry={entry.content}
+          variantId={entry.source.journalKindId}
+          onChange={changeType}
+        />
         {closed && <small className="journal-closed">{statusText}</small>}
         {editing ? (
-          <textarea
+          <RichTextField
             autoFocus
-            aria-label="Inhoud bewerken"
+            label="Inhoud bewerken"
             rows={Math.max(3, content.split("\n").length)}
             value={content}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(event) => setContent(event.target.value)}
-            onBlur={save}
+            onChange={setContent}
+            onLeave={save}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 event.preventDefault()
+                event.stopPropagation()
                 setContent(entry.content)
                 setEditing(false)
               }
@@ -349,22 +356,12 @@ export function JournalEntryRow({
         className="journal-entry__actions"
         onClick={(event) => event.stopPropagation()}
       >
-        {onSchedule && (
-          <button
-            type="button"
-            className="journal-calendar"
-            aria-label={"Agenderen: " + entry.content}
-            title="Bespreken op overleg"
-            onClick={onSchedule}
-          >
-            <KindIcon kind="calendar" />
-          </button>
-        )}
-        {meetingId && entry.type === "action" && !closed ? (
+        {entry.type === "action" && !closed ? (
           <button
             type="button"
             onClick={complete}
             aria-label={`Actie ${entry.content} voltooien`}
+            className="journal-status"
             title="Actie voltooien"
           >
             ✓
@@ -385,20 +382,29 @@ export function JournalEntryRow({
             {closed ? "↺" : <KindIcon kind="open" />}
           </button>
         )}
+        {onSchedule && (
+          <button
+            type="button"
+            className="journal-calendar"
+            aria-label={"Agenderen: " + entry.content}
+            title="Bespreken op overleg"
+            onClick={onSchedule}
+          >
+            <KindIcon kind="calendar" />
+          </button>
+        )}
         <button
           type="button"
           aria-label={`Inhoud van ${entry.content} bewerken`}
-          onClick={() => setEditing(true)}
+          onClick={() => {
+            setContent(entry.content)
+            setEditing(true)
+          }}
           className="journal-edit"
-          title="Markdown bewerken"
+          title="Tekst bewerken"
         >
           ✎
         </button>
-        <JournalKindMenu
-          entry={entry.content}
-          type={entry.type}
-          onChange={changeType}
-        />
       </div>
     </article>
   )
@@ -427,10 +433,19 @@ export function TopicComposer({
   const editDraft = useAppStore((s) => s.editDraft)
   const patch = (data: Partial<JournalDraft>) => editDraft(key, data)
   const setValue = (value: string) => patch({ value })
-  const chooseType = (type: JournalEntryType, doc = false) => {
+  const chooseType = (
+    type: JournalEntryType,
+    doc = false,
+    journalKindId?: UUID,
+  ) => {
+    if (type === draft.type && !doc && !draft.doc) {
+      patch({ journalKindId })
+      return
+    }
     editDraft(key, {
       ...emptyDraft,
       type,
+      journalKindId,
       doc,
       value,
       photo,
@@ -444,8 +459,7 @@ export function TopicComposer({
   const options = useRef<HTMLDivElement>(null)
 
   const [mentionMenuOpen, setMentionMenuOpen] = useState(false)
-  const [preview, setPreview] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textareaRef = useRef<TextHandle>(null)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const actorRecords = useAppStore(
     (state) => state.session?.state.records.actors,
@@ -523,6 +537,7 @@ export function TopicComposer({
           slash?.[2] || value.trim() || "Foto",
           {
             agendaItemId,
+            journalKindId: slash || doc ? undefined : draft.journalKindId,
             actor:
               (opt("actor") as UUID) ||
               (slash && shorthand[slash[1]!] === "action" && type !== "action"
@@ -544,10 +559,9 @@ export function TopicComposer({
           : journalService.addEntry(state, topic.topic.id, type, value)
         replaceDomainState(result.state, key)
       }
-      setPreview(false)
       setMentionMenuOpen(false)
       onMutation("Bijdrage toegevoegd")
-      if (extended) textareaRef.current?.focus()
+      if (extended) requestAnimationFrame(() => textareaRef.current?.focus())
     } catch (error) {
       onMutation(
         error instanceof Error ? error.message : "Toevoegen mislukt",
@@ -555,11 +569,10 @@ export function TopicComposer({
       )
     }
   }
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (extended && event.key === "Escape") {
       if ((!value && !photo && !reference) || confirm("Concept verwijderen?")) {
         editDraft(key, null)
-        setPreview(false)
         setMentionMenuOpen(false)
         textareaRef.current?.blur()
       }
@@ -573,33 +586,6 @@ export function TopicComposer({
       event.preventDefault()
       submit()
     }
-  }
-  const insertToken = (token: string) => {
-    const textarea = textareaRef.current
-    const start = textarea?.selectionStart ?? value.length
-    const end = textarea?.selectionEnd ?? value.length
-    setValue(`${value.slice(0, start)}${token}${value.slice(end)}`)
-    requestAnimationFrame(() => {
-      textarea?.focus()
-      textarea?.setSelectionRange(start + token.length, start + token.length)
-    })
-  }
-  const wrapSelection = (before: string, after = before) => {
-    const textarea = textareaRef.current
-    if (!textarea) return
-    const start = textarea.selectionStart
-    const end = textarea.selectionEnd
-    const selected = value.slice(start, end) || "tekst"
-    setValue(
-      `${value.slice(0, start)}${before}${selected}${after}${value.slice(end)}`,
-    )
-    requestAnimationFrame(() => {
-      textarea.focus()
-      textarea.setSelectionRange(
-        start + before.length,
-        start + before.length + selected.length,
-      )
-    })
   }
   const appendToken = (token: string) => {
     const separator = value && !value.endsWith(" ") ? " " : ""
@@ -647,8 +633,16 @@ export function TopicComposer({
           }}
         />
       )}
-      <textarea
-        ref={textareaRef}
+      <JournalKinds
+        variantId={draft.journalKindId}
+        type={doc ? "document" : type}
+        onChange={(kind, id) => {
+          chooseType(kind, false, id)
+          textareaRef.current?.focus()
+        }}
+      />
+      <RichTextField
+        handle={textareaRef}
         rows={Math.min(
           14,
           value
@@ -656,14 +650,13 @@ export function TopicComposer({
             .reduce((n, s) => n + Math.max(1, Math.ceil(s.length / 72)), 0),
         )}
         value={value}
-        aria-label={`Nieuwe bijdrage aan ${topic.topic.title}`}
+        label={`Nieuwe bijdrage aan ${topic.topic.title}`}
         placeholder={
           extended
             ? "＋ Schrijf een bijdrage…"
             : "Schrijf een update, actie of beslissing..."
         }
-        onChange={(event) => {
-          const nextValue = event.target.value
+        onChange={(nextValue) => {
           if (extended && /^\/[abvd] $/.test(nextValue)) {
             chooseType(
               nextValue === "/a "
@@ -680,19 +673,26 @@ export function TopicComposer({
           }
           setValue(nextValue)
           setMentionMenuOpen(/(?:^|\s)@[^\s@]*$/.test(nextValue))
-          setPreview(false)
         }}
         onKeyDown={onKeyDown}
-      />
+      >
+        {(value || photo || reference) && <DraftStatus />}
+      </RichTextField>
       <div className="journal-composer__controls">
-        <JournalKindMenu
-          extended={extended}
-          type={doc ? "document" : type}
-          onChange={(kind, isDocument) => {
-            chooseType(kind, isDocument)
-            textareaRef.current?.focus()
-          }}
-        />
+        {extended && (
+          <button
+            type="button"
+            aria-label="Document"
+            title="Document toevoegen"
+            aria-pressed={doc}
+            onClick={() => {
+              chooseType("update", !doc)
+              textareaRef.current?.focus()
+            }}
+          >
+            <KindIcon kind="document" />
+          </button>
+        )}
         {extended && <Camera photo={photo} set={(photo) => patch({ photo })} />}
         <button
           type="button"
@@ -709,14 +709,6 @@ export function TopicComposer({
           title="Tag toevoegen"
         >
           #
-        </button>
-        <button
-          type="button"
-          onClick={() => appendToken("[bijlage](https://)")}
-          aria-label="Bijlagelink toevoegen"
-          title="Bijlagelink toevoegen"
-        >
-          ↗
         </button>
         <button
           type="button"
@@ -819,73 +811,6 @@ export function TopicComposer({
           )}
         </div>
       )}
-      <div className="journal-markdown-toolbar" aria-label="Markdown opmaak">
-        <button
-          type="button"
-          onClick={() => wrapSelection("**")}
-          aria-label="Vet"
-          title="Vet (**tekst**)"
-        >
-          <strong>B</strong>
-        </button>
-        <button
-          type="button"
-          onClick={() => wrapSelection("*")}
-          aria-label="Cursief"
-          title="Cursief (*tekst*)"
-        >
-          <em>I</em>
-        </button>
-        <button
-          type="button"
-          onClick={() => insertToken("\n- ")}
-          aria-label="Opsomming"
-          title="Opsomming"
-        >
-          •
-        </button>
-        <button
-          type="button"
-          onClick={() => insertToken("\n- [ ] ")}
-          aria-label="Checklist"
-          title="Checklist"
-        >
-          ☐
-        </button>
-        <button
-          type="button"
-          onClick={() => wrapSelection("`")}
-          aria-label="Inline code"
-          title="Inline code"
-        >
-          &lt;/&gt;
-        </button>
-        <button
-          type="button"
-          onClick={() => wrapSelection("[", "](https://)")}
-          aria-label="Markdownlink"
-          title="Link invoegen"
-        >
-          🔗
-        </button>
-        <button
-          type="button"
-          onClick={() => setPreview((shown) => !shown)}
-          aria-pressed={preview}
-          title="Markdownvoorbeeld tonen"
-        >
-          {preview ? "Schrijven" : "Voorbeeld"}
-        </button>
-        {(value || photo || reference) && <DraftStatus />}
-      </div>
-      {preview ? (
-        <div
-          className="journal-composer__preview"
-          aria-label="Markdownvoorbeeld"
-        >
-          <MarkdownContent>{value || "Nog geen inhoud."}</MarkdownContent>
-        </div>
-      ) : null}
       {suggestions.length ? (
         <div
           className="journal-command-list"

@@ -1,3 +1,4 @@
+import { RichTextField } from "../journal/rich-text-field"
 import { actorOptions } from "../../application/services/actor-types"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { OptionalField } from "../custom-fields/native-fields"
@@ -10,7 +11,7 @@ import {
 import type { CustomFieldValues } from "../../domain"
 import { useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom"
-import { useForm, useWatch, type FieldPath } from "react-hook-form"
+import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form"
 import {
   ActionManagementError,
   ActionManagementService,
@@ -193,6 +194,7 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
 }
 
 export interface ActionPanelProps {
+  journalTitle?: boolean
   objectType?: ActionContextType
   objectId?: UUID
   actionId?: UUID
@@ -207,6 +209,7 @@ export function ActionPanel(props: ActionPanelProps) {
 }
 
 function ActionEditor({
+  journalTitle,
   objectType,
   objectId,
   actionId,
@@ -487,7 +490,16 @@ function ActionEditor({
                 !e.relatedTarget.closest(".action-panel__primary")
               )
                 return
-              if (e.target.matches("input[name],textarea[name],select[name]"))
+              if (
+                e.target.closest(".journal-input") &&
+                e.relatedTarget instanceof Node &&
+                e.target.closest(".journal-input")?.contains(e.relatedTarget)
+              )
+                return
+              if (
+                e.target.matches("input[name],textarea[name],select[name]") ||
+                e.target.closest(".journal-input")
+              )
                 void submit()
             }}
             onSubmit={(event) => void submit(event)}
@@ -495,17 +507,48 @@ function ActionEditor({
             noValidate
           >
             <div className="action-panel__primary">
-              <label>
-                <span>Titel</span>
-                <input
-                  autoFocus
-                  {...register("title")}
-                  aria-invalid={Boolean(errors.title)}
-                />
-                {errors.title ? (
-                  <small role="alert">{errors.title.message}</small>
-                ) : null}
-              </label>
+              {journalTitle && action ? (
+                <div className="properties-form__content">
+                  <span>Titel</span>
+                  <Controller
+                    control={control}
+                    name="title"
+                    render={({ field }) => (
+                      <RichTextField
+                        autoFocus
+                        label="Titel"
+                        rows={2}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                            e.preventDefault()
+                          if (e.key === "Escape") {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            field.onChange(action.title)
+                          }
+                        }}
+                      />
+                    )}
+                  />
+                  {errors.title && (
+                    <small role="alert">{errors.title.message}</small>
+                  )}
+                </div>
+              ) : (
+                <label>
+                  <span>Titel</span>
+                  <input
+                    autoFocus
+                    {...register("title")}
+                    aria-invalid={Boolean(errors.title)}
+                  />
+                  {errors.title ? (
+                    <small role="alert">{errors.title.message}</small>
+                  ) : null}
+                </label>
+              )}
               <SearchableSelect
                 label="Eigenaar"
                 emptyLabel="Kies een eigenaar"

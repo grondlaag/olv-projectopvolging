@@ -73,7 +73,7 @@ interface Props {
   fields: CustomFieldDefinition[] | readonly CustomFieldDefinition[]
   definitions: ProjectField[]
   labels: Map<string, string>
-  inspect: (id: UUID, snapshot: PortfolioReturn) => void
+  inspect: (id: UUID, snapshot: PortfolioReturn, follow?: boolean) => void
   filterCount: number
   search: string
   onSearch: (s: string) => void
@@ -475,7 +475,30 @@ export function PortfolioGrid({
       return false
     }
   }
-  function choose(c: Cell, extend = false) {
+  function followCell(c: Cell, requested = false) {
+    if (checked.length || !indices.has(c.id)) return
+    const shell = grid.current?.closest<HTMLElement>(".app-shell")
+    if (
+      !requested &&
+      (!(shell?.dataset.dock === "open" || shell?.dataset.dock === "full") ||
+        window.innerWidth < 960)
+    )
+      return
+    if (
+      new URLSearchParams(location.search).get("record") !==
+      "project:" + c.id
+    )
+      openProject(c.id, returnContext(), true)
+  }
+  useEffect(() => {
+    const shell = grid.current?.closest(".app-shell")
+    if (!shell || !active) return
+    const request = () => followCell(active, true)
+    shell.addEventListener("inspector-request", request)
+    return () => shell.removeEventListener("inspector-request", request)
+  })
+  function choose(c: Cell, extend = false, follow = true) {
+    if (!extend && follow) followCell(c)
     setAnchor(extend ? (anchor ?? active ?? c) : c)
     setActive(c)
     setContext(undefined)
@@ -1776,7 +1799,11 @@ export function PortfolioGrid({
                               true,
                             )
                             if (!(e.nativeEvent as MouseEvent).shiftKey)
-                              choose({ id, key: active?.key ?? "status" })
+                              choose(
+                                { id, key: active?.key ?? "status" },
+                                false,
+                                false,
+                              )
                           }}
                         />
                       </td>
@@ -1815,7 +1842,7 @@ export function PortfolioGrid({
                               if (editingHere) return
                               if (e.ctrlKey || e.metaKey)
                                 select(id, false, true)
-                              choose(cell, e.shiftKey)
+                              choose(cell, e.shiftKey, !e.ctrlKey && !e.metaKey)
                               e.currentTarget.focus()
                             }}
                             onDoubleClick={() => {
@@ -1849,6 +1876,7 @@ export function PortfolioGrid({
                                 }
                                 onClick={(e) => {
                                   e.stopPropagation()
+                                  choose(cell, false, false)
                                   inspect(id)
                                 }}
                               >

@@ -106,6 +106,9 @@ eigenschappenpaneel kan de gebruiker de fiche aanvullen.
 
 ## Topics, updates, beslissingen en acties
 
+- Op desktop volgt het geopende eigenschappenpaneel de actieve projectcel. De gebruiker kan in de tabel verder werken met het toetsenbord.
+- Bij een bijdrage staan vier soortknoppen links. Een eigen soort kan bijvoorbeeld een werfpunt benoemen dat als actie opgevolgd wordt.
+- Tijdens schrijven en aanpassen kan de gebruiker dezelfde tekstopmaak toepassen en onmiddellijk het resultaat zien.
 - Een topic hoort bij exact één project of cluster.
 - Een topic-eigenaar is optioneel en wordt uit de actieve actors gekozen; een
   nieuwe actor kan tijdens de topicinvoer inline worden toegevoegd.

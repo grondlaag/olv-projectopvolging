@@ -356,6 +356,10 @@ De optionele lijst `customization.inactiveFields` bevat per object en veld één
 
 Het optionele object `config[0].customization.journalLabels` bevat de vier presentatienamen voor `update`, `action`, `decision_request` en `decision`. Elke naam bevat één regel van 1 tot 28 tekens. Ze zijn uniek zonder onderscheid tussen hoofdletters en kleine letters. Document, Topics en Alle soorten blijven voorbehouden. Bij herstel van de standaardnamen vervalt het object. Bestaande bestanden zonder dit veld blijven leesbaar.
 
+De optionele lijst `config[0].customization.journalVariants` bevat per eigen soort een unieke `id` (UUID), `label`, `base` en `archived` (boolean). De naamregels gelden samen voor alle namen, ook bij archivering. De basis gebruikt een van de vier sleutels van `journalLabels`.
+
+De optionele sleutel `journalKindId` op een actie, update of beslisvraag verwijst naar zo'n soort met overeenstemmende basis. Een beslissing is een update van type `Beslissing`. Een beslisvraag is een evidence-record van type `DecisionRequest`. Voor een systeemsoort ontbreekt de verwijzing. Tekstopmaak blijft deel van de bestaande tekstwaarde. Open bestanden met eigen soorten in de bijgewerkte app.
+
 De bestaande MeetingLink bevat bij het rechtstreeks agenderen van een bijdrage de overleg-ID, de agendapunt-ID en status `scheduled`. Bijdragen die tijdens het overleg gemaakt worden behouden `discussed`. De JSON-versie blijft gelijk.
 
 ## Veldgroepen en actortypes

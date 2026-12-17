@@ -326,14 +326,24 @@ function PortfolioWorkspace() {
         .replaceDomainState(selectPortfolioView(current, id))
   }
 
-  function inspectProject(projectId: UUID, portfolio: PortfolioReturn) {
+  function inspectProject(
+    projectId: UUID,
+    portfolio: PortfolioReturn,
+    follow = false,
+  ) {
     const next = new URLSearchParams(searchParameters)
     if (next.get("record") === `project:${projectId}`) {
-      revealInspector(document.querySelector(".app-shell > .project-inspector"))
+      if (!follow)
+        revealInspector(
+          document.querySelector(".app-shell > .project-inspector"),
+        )
       return
     }
     next.set("record", `project:${projectId}`)
-    setSearchParameters(next, { state: { portfolio } })
+    setSearchParameters(next, {
+      replace: follow,
+      state: { portfolio, followCell: follow },
+    })
   }
 
   const activeFilters = [

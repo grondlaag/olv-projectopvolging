@@ -1,4 +1,5 @@
-import { useJournalLabels } from "./journal-kind"
+import { RichTextField } from "./rich-text-field"
+import { useJournalLabels, useJournalVariants } from "./journal-kind"
 import { useUnsavedFormGuard } from "../../design-system/patterns"
 import { OptionalField } from "../custom-fields/native-fields"
 import { FieldGroup } from "../custom-fields/field-group"
@@ -56,6 +57,7 @@ export function JournalPropertiesPanel({
   meetingId?: UUID
 }) {
   const journalTypeLabels = useJournalLabels()
+  const variants = useJournalVariants()
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
   const state = useAppStore((store) => store.session!.state)
   const customFieldNames = useMemo(
@@ -211,14 +213,22 @@ export function JournalPropertiesPanel({
       setEntryContent(undefined)
   }
 
+  const entryLabel =
+    entry &&
+    (variants.find((v) => v.id === entry.source.journalKindId)?.label ??
+      journalTypeLabels[entry.type])
   const content = entry && (
-    <label className="properties-form__content">
-      {entry.type === "decision_request" ? "Vraag" : "Inhoud"}
-      <textarea
+    <div className="properties-form__content">
+      <span>{entry.type === "decision_request" ? "Vraag" : "Inhoud"}</span>
+      <RichTextField
+        label={entry.type === "decision_request" ? "Vraag" : "Inhoud"}
         rows={Math.min(10, Math.max(4, entryContent.split("\n").length + 1))}
         value={entryContent}
-        onChange={(event) => setEntryContent(event.target.value)}
-        onBlur={() => saveEntry({ content: entryContent })}
+        onChange={setEntryContent}
+        onLeave={() => {
+          if (entryContent !== entry.content)
+            saveEntry({ content: entryContent })
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault()
@@ -231,7 +241,7 @@ export function JournalPropertiesPanel({
           }
         }}
       />
-    </label>
+    </div>
   )
   const entryControls = (
     <>
@@ -239,19 +249,28 @@ export function JournalPropertiesPanel({
         <label>
           Type
           <select
-            value={entry.type}
-            onChange={(event) =>
+            value={entry.source.journalKindId ?? entry.type}
+            onChange={(event) => {
+              const kind = variants.find((v) => v.id === event.target.value)
               run(
                 () =>
                   journalService.convertEntry(
                     state,
                     entry.id,
-                    event.target.value as JournalEntryType,
+                    kind?.base ?? (event.target.value as JournalEntryType),
+                    { journalKindId: kind?.id },
                   ),
                 true,
               )
-            }
+            }}
           >
+            {variants
+              .filter((v) => !v.archived || entry.source.journalKindId === v.id)
+              .map((v) => (
+                <option key={v.id} value={v.id} disabled={v.archived}>
+                  {v.label}
+                </option>
+              ))}
             {Object.entries(journalTypeLabels).map(([value, label]) => (
               <option value={value} key={value}>
                 {label}
@@ -309,8 +328,7 @@ export function JournalPropertiesPanel({
             )
           }
         >
-          {journalTypeLabels[entry.type]}{" "}
-          {entry.completed ? "heropenen" : "afsluiten"}
+          {entryLabel} {entry.completed ? "heropenen" : "afsluiten"}
         </Button>
       ) : null}
     </>
@@ -324,7 +342,7 @@ export function JournalPropertiesPanel({
         title="Algemeen"
         ariaLabel="Entry-eigenschappen"
         className="journal-properties journal-properties--floating record-inspector"
-        summary={`T-000 · ${journalTypeLabels[entry.type]} · ${formatLocalDate(entry.date)}`}
+        summary={`T-000 · ${entryLabel} · ${formatLocalDate(entry.date)}`}
         onOpenChange={(open) => {
           if (!open) onClose()
         }}
@@ -419,14 +437,10 @@ export function JournalPropertiesPanel({
       open
       className={`journal-properties${floating ? " journal-properties--floating record-inspector" : ""}`}
       ariaLabel={entry ? "Entry-eigenschappen" : "Topiceigenschappen"}
-      title={
-        entry
-          ? `${journalTypeLabels[entry.type]}-eigenschappen`
-          : "Topiceigenschappen"
-      }
+      title={entry ? `${entryLabel}-eigenschappen` : "Topiceigenschappen"}
       summary={
         entry
-          ? `${journalTypeLabels[entry.type]} · ${formatLocalDate(entry.date)} · ${topicDisplayId(topicModel.topic)}`
+          ? `${entryLabel} · ${formatLocalDate(entry.date)} · ${topicDisplayId(topicModel.topic)}`
           : `${topicDisplayId(topicModel.topic)} · ${topicModel.topic.title}`
       }
       onOpenChange={(open) => {

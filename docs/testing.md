@@ -403,6 +403,8 @@ Gebruik uitsluitend synthetische gegevens in tests en builds. De browserproeven 
 
 De proeven in `journal-scheduling.test.ts` controleren de gegevensrelaties, een bestaande agenda, opnieuw inplannen, de actiegroepering en de opgeslagen verslagversie. De browserproeven in `journal-round.spec.ts` combineren de filterstanden met inklappen, afsluiten, heropenen, eigen benamingen en een JSON-rondgang. Controleer ook een smal scherm, een overleg met een bestaand topic en de keuze van een actie uit een lange lijst overleggen.
 
+De browserproeven in `inspector-dock.spec.ts` en `journal-round.spec.ts` controleren ook de focus bij pijltjestoetsen, opnieuw openen bij de gekozen cel, visuele opmaak, tekst aanpassen, een eigen actie aanmaken, filteren, downloaden en archiveren. `meeting-journal-layout.spec.ts` controleert meteen na de invoer de knop voor een nieuw topic. `journal-rich-text.test.tsx` controleert selecties, onvolledige regels, regeleinden en de behandeling van links en HTML. Controleer bij lang tekstwerk op een telefoon ook het schermtoetsenbord.
+
 ## Actoren en teams
 
 De tests in `settings-page.test.tsx` en `settings-management.test.ts` controleren groepsinvoer uit Excel, gedeelde rijen, afgehandeld werk, de huidige gebruiker, de planningskoppeling en JSON-heropening. De browserproeven in `e2e/settings-practice.spec.ts` testen sortering per kolom, inklappen, de schakelaar, de overgang naar het eigenschappenpaneel en het annuleren en bevestigen van een overdracht.

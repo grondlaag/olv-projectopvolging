@@ -85,7 +85,7 @@ export function ConversionDialog({
           try {
             if (
               document.querySelector(
-                '.journal-board [data-draft="true"],.journal-board .new-topic-bar,.journal-board .journal-entry textarea',
+                '.journal-board [data-draft="true"],.journal-board .new-topic-bar,.journal-board .journal-entry .journal-input',
               )
             )
               throw Error("Sla eerst je openstaande journaaltekst op.")

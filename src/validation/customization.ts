@@ -1,6 +1,8 @@
 import { z } from "zod"
 import { actorTypes } from "../domain/value-objects"
 import {
+  journalKinds,
+  defaultJournalLabels,
   projectFieldKeys,
   configurable,
   projectChoiceKeys,
@@ -134,11 +136,41 @@ export const journalLabelsSchema = z
     return new Set(names).size === names.length
   })
 
+const variantsSchema = z.array(
+  z
+    .object({
+      id: uuidSchema,
+      label: journalLabel,
+      base: z.enum(journalKinds),
+      archived: z.boolean(),
+    })
+    .strict(),
+)
+export const journalOptionsSchema = z
+  .object({
+    journalLabels: journalLabelsSchema.optional(),
+    journalVariants: variantsSchema.optional(),
+  })
+  .refine(({ journalLabels, journalVariants = [] }) => {
+    const labels = [
+      ...Object.values(journalLabels ?? defaultJournalLabels),
+      "Document",
+      "Topics",
+      "Alle soorten",
+      ...journalVariants.map((v) => v.label),
+    ]
+    return (
+      new Set(labels.map((x) => x.toLocaleLowerCase("nl"))).size ===
+        labels.length &&
+      new Set(journalVariants.map((v) => v.id)).size === journalVariants.length
+    )
+  })
 export const customizationSchema = z
   .object({
     actorTypes: actorOptionsSchema.optional(),
     fieldGroups: z.array(fieldGroupSchema).optional(),
     journalLabels: journalLabelsSchema.optional(),
+    journalVariants: variantsSchema.optional(),
     projectFields: projectFieldLayoutSchema.optional(),
     inactiveFields: z
       .array(

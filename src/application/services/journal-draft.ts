@@ -4,6 +4,7 @@ import type { JournalEntryType } from "../queries/project-journal-query"
 export interface JournalDraft {
   value: string
   type: JournalEntryType
+  journalKindId?: import("../../domain").UUID | undefined
   doc: boolean
   reference: string
   photo: string

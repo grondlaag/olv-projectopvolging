@@ -642,6 +642,8 @@ Een concept zonder historie kan na bevestiging weg. Bij gekoppelde historiek bew
 
 Een topic is gesloten bij Afgesloten of Geannuleerd. Een actie volgt Afgerond of Geannuleerd. Updates en beslissingen gebruiken een actieve JournalCompletion. Heropenen deactiveert die markering. Een beslisvraag met status cancelled kan heropend worden. Een afgehandelde vraag met status decided behoudt de koppeling met het antwoord of de beslissing. Het sluiten van een topic verandert de toestand van de afzonderlijke bijdragen niet.
 
+Een eigen soort koppelt een unieke naam aan een update, actie, beslisvraag of beslissing. De basis bepaalt de opvolging en de plaats in het verslag. De gebruiker kan de soort hernoemen of archiveren. Een gearchiveerde soort blijft herkenbaar en filterbaar op bestaande bijdragen. Bij een wissel van eigen soort met dezelfde basis blijven ID en relaties behouden.
+
 ## Configureerbare namen en veldgroepen
 
 Een actor behoudt zijn type bij een naamswijziging van dat type. Alle opgeslagen actorkoppelingen blijven dezelfde. Een veldgroep ordent eigen velden per objectsoort. De waarde hoort bij de combinatie van object en veld-ID. Verplaatsen van een veld of opheffen van de groep verandert de waarde dus niet. Zie [ADR 041](decisions/ADR-041-veldgroepen.md).

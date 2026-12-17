@@ -1,0 +1,98 @@
+.journal-input {
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 400;
+}
+.journal-input > textarea,
+.rich-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.45;
+  background: white;
+  color: var(--color-ink);
+  padding: 5px 6px;
+}
+.rich-input {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
+  min-height: 30px;
+}
+.rich-input [data-marker]::before {
+  content: attr(data-marker);
+  color: #516579;
+  padding-inline: 5px 8px;
+}
+.rich-heading {
+  font-size: 1.12em;
+  font-weight: 650;
+}
+.rich-link {
+  text-decoration: underline;
+  color: #345573;
+}
+.rich-input code {
+  font-family: var(--font-family-mono);
+  background: var(--grid-head);
+  padding: 0 2px;
+}
+.journal-input .journal-markdown-toolbar {
+  gap: 1px;
+  padding-top: 3px;
+  align-items: center;
+}
+.journal-input .journal-markdown-toolbar button {
+  min-width: 28px;
+  min-height: 28px;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.journal-entry .journal-input {
+  flex: 1 1 16rem;
+  padding: 4px;
+  background: white;
+  border: 1px solid #d5d9de;
+  border-radius: 4px;
+}
+.journal-entry .journal-input textarea,
+.properties-form__content .journal-input textarea {
+  border: 0;
+  min-height: 3rem;
+  padding: 5px;
+  line-height: 1.45;
+}
+.properties-form__content .journal-input {
+  border: var(--border-thin);
+  padding: 4px;
+  border-radius: 4px;
+}
+.journal-input .rich-url {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 3px;
+}
+.journal-input .rich-url input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  border: var(--border-thin);
+  padding: 6px;
+}
+.rich-url [role="alert"] {
+  width: 100%;
+  color: #932f23;
+}
+@media (max-width: 640px) {
+  .rich-input {
+    font-size: 16px;
+  }
+}
+.journal-input .rich-input:focus {
+  outline: 2px solid #e8c34b;
+  outline-offset: 0;
+  border-radius: 3px;
+}

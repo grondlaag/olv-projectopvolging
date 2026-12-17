@@ -1,3 +1,4 @@
+import { useComposerLayout } from "./use-composer-layout"
 import { useLocation, useSearchParams } from "react-router-dom"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useAppStore } from "../../app/state/app-store"
@@ -19,7 +20,7 @@ import {
   TopicComposer,
   type JournalSelection,
 } from "./project-journal"
-import { KindIcon, useJournalLabels } from "./journal-kind"
+import { KindIcon, useJournalLabels, useJournalVariants } from "./journal-kind"
 import { journalKinds } from "../../domain"
 import {
   isJournalClosed,
@@ -70,6 +71,7 @@ export function JournalBoard({
   const [mode, setMode] = useState("")
   const [status, setStatus] = useState("")
   const labels = useJournalLabels()
+  const variants = useJournalVariants()
   const [filteredFold, setFilteredFold] = useState<{
     key: string
     ids: Set<UUID>
@@ -80,11 +82,14 @@ export function JournalBoard({
   const [dirty, setDirty] = useState(false)
   const { blocker } = useUnsavedFormGuard(dirty)
   const root = useRef<HTMLElement>(null)
+  useComposerLayout(root)
   const focusContribution = useLocation().state?.focusContribution
   useEffect(() => {
     if (focusContribution)
       root.current
-        ?.querySelector<HTMLTextAreaElement>(".journal-composer textarea")
+        ?.querySelector<HTMLElement>(
+          ".journal-composer .journal-input :is(textarea,[contenteditable])",
+        )
         ?.focus()
   }, [focusContribution, project])
   const [params] = useSearchParams()
@@ -137,22 +142,10 @@ export function JournalBoard({
   }
   useEffect(() => {
     const node = root.current!
-    // Keep controls in place through pointer-up when focus leaves a composer.
-    function hold() {
-      node
-        .querySelector(".journal-composer:focus-within")
-        ?.setAttribute("data-hold", "")
-    }
-    function release() {
-      node
-        .querySelectorAll("[data-hold]")
-        .forEach((el) => el.removeAttribute("data-hold"))
-    }
-    document.addEventListener("pointerdown", hold, true)
-    document.addEventListener("click", release, true)
-    document.addEventListener("pointercancel", release, true)
     const check = () => {
-      setDirty(!!node.querySelector(".new-topic-bar,.journal-entry textarea"))
+      setDirty(
+        !!node.querySelector(".new-topic-bar,.journal-entry .journal-input"),
+      )
       setDrafts((prev) => {
         const next = Array.from(
           node.querySelectorAll('[data-draft="true"],.new-topic-bar'),
@@ -184,27 +177,21 @@ export function JournalBoard({
         return
       if (["u", "a", "b"].includes(e.key.toLowerCase())) {
         e.preventDefault()
-        const input = node.querySelector<HTMLTextAreaElement>(
-          ".journal-topic .journal-composer textarea",
+        const input = node.querySelector<HTMLElement>(
+          ".journal-topic .journal-composer .journal-input :is(textarea,[contenteditable])",
         )
         if (input) {
           input.focus()
-          if (e.key.toLowerCase() !== "u" && !input.value) {
+          if (
+            e.key.toLowerCase() !== "u" &&
+            input instanceof HTMLTextAreaElement &&
+            !input.value
+          ) {
             const shell = input.closest(".journal-composer")!
+            const kind = e.key.toLowerCase() === "a" ? "action" : "decision"
             shell
-              .querySelector<HTMLButtonElement>('[aria-label="Soort bijdrage"]')
+              .querySelector<HTMLButtonElement>('[data-kind="' + kind + '"]')
               ?.click()
-            requestAnimationFrame(() =>
-              Array.from(
-                shell.querySelectorAll<HTMLButtonElement>("[role=menuitem]"),
-              )
-                .find(
-                  (el) =>
-                    el.dataset.kind ===
-                    (e.key.toLowerCase() === "a" ? "action" : "decision"),
-                )
-                ?.click(),
-            )
           }
         }
         return
@@ -217,9 +204,6 @@ export function JournalBoard({
     }
     window.addEventListener("keydown", key)
     return () => {
-      document.removeEventListener("pointerdown", hold, true)
-      document.removeEventListener("click", release, true)
-      document.removeEventListener("pointercancel", release, true)
       observer.disconnect()
       window.removeEventListener("keydown", key)
     }
@@ -454,7 +438,7 @@ export function JournalBoard({
             onStatus("Topic toegevoegd")
             requestAnimationFrame(() =>
               document
-                .querySelector<HTMLTextAreaElement>(
+                .querySelector<HTMLElement>(
                   '[data-target="' + id + '"] textarea',
                 )
                 ?.focus(),
@@ -517,7 +501,7 @@ export function JournalBoard({
     const entries = (model?.entries ?? w.projectEntries).filter(
       (e) =>
         (matches || e.content.toLocaleLowerCase("nl").includes(q)) &&
-        (!mode || e.type === mode) &&
+        (!mode || e.type === mode || e.source.journalKindId === mode) &&
         byStatus(isJournalClosed(e)),
     )
     const files = docs.filter(
@@ -612,8 +596,8 @@ export function JournalBoard({
                 system
                   ? event.currentTarget
                       .closest("section")
-                      ?.querySelector<HTMLTextAreaElement>(
-                        ".journal-composer textarea",
+                      ?.querySelector<HTMLElement>(
+                        ".journal-composer .journal-input :is(textarea,[contenteditable])",
                       )
                       ?.focus()
                   : onSelect({ kind: "topic", topicId: id })
@@ -787,6 +771,12 @@ export function JournalBoard({
           {journalKinds.map((k) => (
             <option key={k} value={k}>
               {labels[k]}
+            </option>
+          ))}
+          {variants.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.label}
+              {v.archived ? " (archief)" : ""}
             </option>
           ))}
         </select>

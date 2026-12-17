@@ -1,3 +1,4 @@
+import { useComposerLayout } from "../journal/use-composer-layout"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { PointControl, ConnectPoint, AddPoint } from "./point-controls"
 import { ActionPanel } from "../actions/action-panel"
@@ -5,7 +6,7 @@ import { FollowUpFields } from "../actions/follow-up-fields"
 import { Link } from "react-router-dom"
 import { QuickSubject, ActionFollow } from "./workflow"
 import { LiveEntries, MeetingNavigator } from "./live-journal"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import type { MeetingDetailModel } from "../../application/queries"
 import { buildMeetingJournal } from "../../application/queries/meeting-journal-query"
@@ -41,6 +42,8 @@ export function MeetingProcessingWorkspace({
   onEditAgenda: (item: AgendaItem) => void
 }) {
   const state = useAppStore((store) => store.session!.state)
+  const root = useRef<HTMLElement>(null)
+  useComposerLayout(root)
   const journal = useMemo(
     () => buildMeetingJournal(state, model.meeting.id),
     [state, model.meeting.id],
@@ -170,6 +173,7 @@ export function MeetingProcessingWorkspace({
         </small>
       )}
       <section
+        ref={root}
         className="meeting-continuous-journal project-journal"
         aria-label="Overlegjournaal"
       >
@@ -498,6 +502,7 @@ export function MeetingProcessingWorkspace({
       )}
       {generalAction && !frozen ? (
         <ActionPanel
+          journalTitle
           key={generalAction.id}
           actionId={generalAction.id}
           contextLabel="T-000 · Algemeen"

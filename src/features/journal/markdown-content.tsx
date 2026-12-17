@@ -1,38 +1,39 @@
 import { Fragment, type ReactNode } from "react"
 
-function safeHref(value: string): string | undefined {
-  const href = value.trim()
-  return /^(https?:\/\/|mailto:|#\/)/i.test(href) ? href : undefined
-}
+import { safeHref, inlineToken } from "./rich-text"
 
 function inlineMarkdown(text: string): ReactNode[] {
-  const token = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g
-  return text
-    .split(token)
-    .filter(Boolean)
-    .map((part, index) => {
-      if (part.startsWith("**") && part.endsWith("**")) {
-        return <strong key={index}>{part.slice(2, -2)}</strong>
-      }
-      if (part.startsWith("*") && part.endsWith("*")) {
-        return <em key={index}>{part.slice(1, -1)}</em>
-      }
-      if (part.startsWith("`") && part.endsWith("`")) {
-        return <code key={index}>{part.slice(1, -1)}</code>
-      }
-      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
-      if (link) {
-        const href = safeHref(link[2]!)
-        return href ? (
-          <a key={index} href={href} target="_blank" rel="noreferrer">
-            {link[1]}
-          </a>
-        ) : (
-          <Fragment key={index}>{link[1]}</Fragment>
-        )
-      }
-      return <Fragment key={index}>{part}</Fragment>
-    })
+  return text.split(inlineToken).map((part, index) => {
+    if (!part) return null
+    if (index % 2 === 0) return <Fragment key={index}>{part}</Fragment>
+    if (part.startsWith("***"))
+      return (
+        <strong key={index}>
+          <em>{part.slice(3, -3)}</em>
+        </strong>
+      )
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>
+    }
+    if (part.startsWith("*") && part.endsWith("*")) {
+      return <em key={index}>{part.slice(1, -1)}</em>
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return <code key={index}>{part.slice(1, -1)}</code>
+    }
+    const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
+    if (link) {
+      const href = safeHref(link[2]!)
+      return href ? (
+        <a key={index} href={href} target="_blank" rel="noreferrer">
+          {link[1]}
+        </a>
+      ) : (
+        <Fragment key={index}>{link[1]}</Fragment>
+      )
+    }
+    return <Fragment key={index}>{part}</Fragment>
+  })
 }
 
 export function MarkdownContent({ children }: { children: string }) {
@@ -104,8 +105,8 @@ export function MarkdownContent({ children }: { children: string }) {
     while (
       index < lines.length &&
       lines[index]!.trim() &&
-      !/^(#{1,3})\s+/.test(lines[index]!) &&
-      !/^\s*(?:[-*]|\d+\.)\s+/.test(lines[index]!)
+      !/^(#{1,3})\s+.+$/.test(lines[index]!) &&
+      !/^\s*(?:[-*]|\d+\.)\s+.+$/.test(lines[index]!)
     ) {
       paragraph.push(lines[index]!)
       index += 1

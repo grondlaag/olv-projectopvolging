@@ -634,6 +634,7 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
             inspector={
               selectedEntry?.type === "action" ? (
                 <ActionPanel
+                  journalTitle
                   key={selectedEntry.id}
                   actionId={selectedEntry.id}
                   contextLabel={`${selectedTopic?.topic.code ?? "T-000"} · ${selectedTopic?.topic.title ?? workspace.project.title}`}

@@ -8,9 +8,11 @@ const ProjectEditor = lazy(() =>
 )
 export function ProjectInspector({
   projectId,
+  followCell,
   onClose,
 }: {
   projectId: UUID
+  followCell?: boolean
   onClose: () => void
 }) {
   return (
@@ -19,6 +21,7 @@ export function ProjectInspector({
         className="project-inspector record-inspector"
         role="dialog"
         aria-modal="false"
+        data-preserve-focus={followCell || undefined}
         aria-labelledby="project-inspector-title"
       >
         <ProjectEditor

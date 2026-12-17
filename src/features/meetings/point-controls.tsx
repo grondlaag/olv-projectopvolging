@@ -1,3 +1,4 @@
+import { searchFor } from "../../utils"
 import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useState, type FormEvent } from "react"
@@ -177,8 +178,7 @@ function PointEditor({
   const [project, setProject] = useState("")
   const [search, find] = useState("")
   const [error, warn] = useState("")
-  const matches = (code: string, title: string) =>
-    (code + " " + title).toLowerCase().includes(search.trim().toLowerCase())
+  const matches = searchFor(search)
   const projects =
     link || mode === "Bestaand"
       ? state.records.projects.filter(

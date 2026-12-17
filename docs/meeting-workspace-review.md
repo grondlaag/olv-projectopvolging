@@ -90,3 +90,11 @@ visuele controle gebruikte daarom de bestaande Playwrightconfiguratie.
 Aanbevolen volgende taak: een acceptatieronde met een representatieve lange
 agenda en de volledige actielijst, om informatiedichtheid en PDF-paginering
 verder te beoordelen in het dagelijkse gebruik.
+
+## Overleg achteraf en snel invoegen
+
+Via **Nieuw overleg** open je het volledige formulier. **Ad hoc** vraagt alleen een titel en laat de overlegdatum aanpassen. Voor een voorbije vergadering voeg je de besproken punten toe en kies je Verslag. Een later opgemaakt verslag vermeldt beide datums op het scherm, in de PDF en in de Outlook-kopie. Acties komen uit de gekozen onderwerpen en de gekoppelde opvolging. De actiestand bij opmaak is geen reconstructie van de toestand op de overlegdatum. De opgeslagen versies en het JSON-formaat blijven ongewijzigd.
+
+**Snel invoegen** zoekt op meerdere woorden en codes binnen het bereik van het overleg. Klik op een resultaat of druk bij één beschikbare treffer op Enter. Al toegevoegde bronnen herken je aan het vinkje. Een eigen titel kan ook dienen voor een nieuw topic bij een project of in P-000. Bij een lege agenda is er geen positiekeuze. Daarna zijn bovenaan, onderaan en tussen twee zichtbare punten beschikbaar.
+
+De proef voor een eerder overleg in `e2e/meeting-cycle.spec.ts` controleert het invoegen, de volgorde, de datumvermelding, definitief maken en PDF downloaden op telefoonbreedte.

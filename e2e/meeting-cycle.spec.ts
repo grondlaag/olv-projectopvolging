@@ -411,3 +411,61 @@ test("ad hoc starten en een leeg overleg bevestigd verwijderen", async ({
   await button(page, "Verwijderen bevestigen").click()
   await expect(select).toHaveCount(0)
 })
+
+test("Eerder overleg invoeren, punten op positie aanklikken en een verslag maken", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-17T10:00:00Z"))
+  await open(page)
+  await page.getByRole("link", { name: /Terug naar overleg/i }).click()
+  await expect(button(page, "+ Nieuw overleg")).toBeVisible()
+  await button(page, "+ Ad hoc").click()
+  await page
+    .getByPlaceholder("Waarover gaat het?")
+    .fill("Historisch werfoverleg")
+  await page.getByLabel("Overlegdatum").fill("2026-03-12")
+  await button(page, "Agenda openen").click()
+  await expect(page.locator(".meeting-line")).toContainText(/12 .*2026/)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByText("＋ Snel invoegen").click()
+  const picker = page.locator(".subject-picker")
+  const position = picker.getByLabel("Invoegpositie")
+  await expect(position).toHaveCount(0)
+  const search = picker.getByLabel("Zoek project of topic")
+  await search.fill("onbestaand")
+  await expect(picker.getByRole("status")).toContainText("Geen project")
+  await search.fill("plan 1")
+  await expect(picker.locator(".subject-list button").first()).toContainText(
+    "Plan 10",
+  )
+  await search.fill("t16 rénovatie PRJ001")
+  await picker.getByRole("button", { name: /Plan 16/ }).click()
+  await expect(picker.getByRole("button", { name: /Plan 16/ })).toBeDisabled()
+  await position.selectOption("first")
+  await search.fill("plan 15")
+  await search.press("Enter")
+  const rows = page.locator(".meeting-agenda-groups li")
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first()).toContainText("Plan 15")
+  await position.selectOption({ index: 2 })
+  await search.fill("plan 14")
+  await picker.getByRole("button", { name: /Plan 14/ }).click()
+  await expect(rows.nth(1)).toContainText("Plan 14")
+  await expect(rows.last()).toContainText("Plan 16")
+  await expect
+    .poll(() => picker.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1)
+  await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  await expect(
+    page.getByText(/Conceptverslag versie 1 opgebouwd/),
+  ).toBeVisible()
+  await button(page, "Definitief maken").click()
+  await button(page, "Ja, definitief maken").click()
+  await expect(page.getByText("Historisch vastgelegd")).toBeVisible()
+  await expect(page.locator(".meeting-report-stream")).toContainText(
+    /Verslag opgemaakt op 17 .*2026 voor het overleg van 12 .*2026/,
+  )
+  const download = page.waitForEvent("download")
+  await button(page, "Verslag PDF").click()
+  await expect((await download).suggestedFilename()).toContain(".pdf")
+})

@@ -15,3 +15,24 @@ export function formatLocalDate(value?: string): string {
     year: "numeric",
   }).format(new Date(year, month - 1, day))
 }
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("nl")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+}
+export function searchFor(value: string) {
+  const terms = normalizeSearch(value).split(/\s+/).filter(Boolean)
+  return (...fields: (string | undefined)[]) => {
+    if (!terms.length) return true
+    const text = normalizeSearch(fields.join(" "))
+    return terms.every(
+      (t) =>
+        text.includes(t) ||
+        (/\d/.test(t) && text.replaceAll(" ", "").includes(t)),
+    )
+  }
+}

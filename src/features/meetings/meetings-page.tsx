@@ -252,17 +252,26 @@ export function MeetingsPage() {
           ))}
         </div>
         {view === "Overleggen" && (
-          <button
-            type="button"
-            className="point-free"
-            title="Start vandaag met alleen een titel"
-            onClick={() => {
-              pick(undefined)
-              showQuick(true)
-            }}
-          >
-            + Ad hoc
-          </button>
+          <div className="point-tools">
+            <button
+              type="button"
+              className="point-free"
+              onClick={() => navigate("/meetings/new")}
+            >
+              + Nieuw overleg
+            </button>
+            <button
+              type="button"
+              className="point-free"
+              title="Start met een titel en kies wanneer het overleg plaatsvond"
+              onClick={() => {
+                pick(undefined)
+                showQuick(true)
+              }}
+            >
+              + Ad hoc
+            </button>
+          </div>
         )}
       </div>
       {quick && <AdHoc close={() => showQuick(false)} />}
@@ -489,7 +498,7 @@ export function MeetingsPage() {
           description={
             items.length
               ? "Verruim de filters om andere overlegmomenten te zien."
-              : "Kies Nieuw voor een eenmalig overleg of een reeks. Met Ad hoc start je vandaag met alleen een titel."
+              : "Kies Nieuw overleg voor een eenmalig overleg of een reeks. Via Ad hoc kun je ook een eerder overleg invoeren en een verslag maken."
           }
         />
       )}

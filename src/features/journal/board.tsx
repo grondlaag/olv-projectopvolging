@@ -13,7 +13,7 @@ import type {
   ProjectJournalWorkspace,
   ProjectJournalTopic,
 } from "../../application/queries/project-journal-query"
-import { formatLocalDate } from "../../utils"
+import { formatLocalDate, searchFor } from "../../utils"
 import type { UUID } from "../../domain"
 import {
   JournalEntryRow,
@@ -41,26 +41,6 @@ type Drag =
   { kind: "topic"; id: UUID } | { kind: "entry"; id: UUID; from: UUID }
 const service = new ProjectJournalService()
 
-function normalizeSearch(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("nl")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-}
-function searchFor(value: string) {
-  const terms = normalizeSearch(value).split(/\s+/).filter(Boolean)
-  return (...fields: (string | undefined)[]) => {
-    if (!terms.length) return true
-    const text = normalizeSearch(fields.join(" "))
-    return terms.every(
-      (t) =>
-        text.includes(t) ||
-        (/\d/.test(t) && text.replaceAll(" ", "").includes(t)),
-    )
-  }
-}
 export function JournalBoard({
   w,
   selection,

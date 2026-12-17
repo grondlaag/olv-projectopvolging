@@ -1,6 +1,9 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
 import type { MeetingDetailModel } from "../../application/queries"
-import { buildMeetingAgendaHierarchy } from "../../application/queries/meeting-query"
+import {
+  buildMeetingAgendaHierarchy,
+  reportDateNote,
+} from "../../application/queries/meeting-query"
 import { formatLocalDate } from "../../utils"
 
 export type MeetingDocumentKind = "agenda" | "report"
@@ -98,6 +101,8 @@ function reportLines(model: MeetingDetailModel) {
       level: 0,
     },
   ]
+  const note = reportDateNote(model)
+  if (note) lines.unshift({ text: note, level: 0 })
   let section = ""
   let owner = ""
   for (const [index, item] of model.selectedReportItems.entries()) {

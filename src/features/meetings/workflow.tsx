@@ -4,7 +4,7 @@ import { FollowUpFields } from "../actions/follow-up-fields"
 import { useState, type FormEvent } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import type { MeetingDetailModel } from "../../application/queries"
-import { formatLocalDate } from "../../utils"
+import { formatLocalDate, searchFor } from "../../utils"
 import {
   isActionOpen,
   buildActionListItems,
@@ -90,121 +90,213 @@ export function QuickSubject({
   const { meeting: m, agenda } = model
   const [query, search] = useState("")
   const [open, show] = useState(false)
-  const matches = (x: string) => x.toLowerCase().includes(query.toLowerCase())
-  const projects = open
-    ? state.records.projects.filter(
-        (x) =>
-          x.audit.active &&
-          service.isAgendaObjectRelevant(state, m.id, "Project", x.id),
+  const [title, setTitle] = useState("")
+  const [after, position] = useState("")
+  const [limit, setLimit] = useState(8)
+  const [added, setAdded] = useState("")
+  const portfolio = m.scopeType === "Portfolio"
+  const matches = searchFor(query)
+  const subjects = model.agendaGroups.flatMap((group) => group.items)
+  const existing = new Set(agenda.map((a) => a.objectType + ":" + a.objectId))
+  const results: {
+    rank: number
+    source: string
+    label: string
+    context: string
+    title: string
+    create?: string
+  }[] = []
+  if (open) {
+    for (const p of state.records.projects) {
+      if (
+        !p.audit.active ||
+        !service.isAgendaObjectRelevant(state, m.id, "Project", p.id)
       )
-    : []
+        continue
+      const project = p.code + " · " + p.title
+      if (matches(project))
+        results.push({
+          rank: 0,
+          source: "Project:" + p.id,
+          label: project,
+          context: "Project",
+          title: p.title,
+          create: "new:" + p.id,
+        })
+    }
+    for (const t of state.records.topics) {
+      if (!t.audit.active) continue
+      const p = t.projectId
+        ? state.indices.projectById.get(t.projectId)
+        : undefined
+      const project = p ? p.code + " · " + p.title : "Clustertopic"
+      if (
+        (p && !p.audit.active) ||
+        !matches(t.code, t.title, project) ||
+        !service.isAgendaObjectRelevant(state, m.id, "Topic", t.id)
+      )
+        continue
+      results.push({
+        rank: matches(t.title, t.code) ? 0 : 1,
+        source: "Topic:" + t.id,
+        label: t.code + " · " + t.title,
+        context: project,
+        title: t.title,
+      })
+    }
+    if (query.trim()) results.sort((a, b) => a.rank - b.rank)
+  }
+  function add(source: string, fallback: string) {
+    const text = title.trim() || fallback
+    if (!text) return
+    if (
+      run(
+        (s) =>
+          insertSubject(
+            s,
+            m.id,
+            text,
+            source,
+            after === "first" ? "first" : (after as UUID),
+          ).state,
+      )
+    ) {
+      setTitle("")
+      setAdded(text)
+      position("")
+    }
+  }
   const versions = m.agendaVersions ?? []
   const total = agenda.reduce((sum, a) => sum + (a.minutes ?? 0), 0)
   return (
     <div className="workflow">
       {!prepare && <AddPoint meetingId={m.id} />}
-      <details onToggle={(e) => show(e.currentTarget.open)}>
+      <details
+        className="subject-picker"
+        data-draft={!!title.trim()}
+        onToggle={(e) => {
+          show(e.currentTarget.open)
+          if (!e.currentTarget.open) {
+            search("")
+            setAdded("")
+            setLimit(8)
+          }
+        }}
+      >
         <summary>＋ Snel invoegen</summary>
         {open && (
           <form
-            onChange={(e) => (e.currentTarget.dataset.draft = "true")}
             onSubmit={(e) => {
-              const get = fields(e)
-              const form = e.currentTarget
-              const label =
-                form.querySelector<HTMLSelectElement>("select")
-                  ?.selectedOptions[0]?.dataset.title
-              if (
-                run(
-                  (s) =>
-                    insertSubject(
-                      s,
-                      m.id,
-                      get("title").trim() || label || "",
-                      get("source"),
-                      get("after") as UUID,
-                    ).state,
-                )
-              ) {
-                form.dataset.draft = "false"
-                form.closest("details")!.open = false
-                search("")
-              }
+              e.preventDefault()
+              if (portfolio && title.trim()) add("new:", "")
             }}
           >
-            <input
-              type="search"
-              aria-label="Zoek project of topic"
-              placeholder="Zoek project of topic"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <select name="source" required aria-label="Bestemming">
-              {m.scopeType === "Portfolio" && !query && (
-                <option value="new:">P-000 · Varia zonder project</option>
-              )}
-              {projects.map((p) => (
-                <optgroup key={p.id} label={p.code + " · " + p.title}>
-                  {matches(p.code + p.title) && (
-                    <>
-                      <option value={"new:" + p.id}>
-                        Nieuw topic · {p.title}
-                      </option>
-                      <option data-title={p.title} value={"Project:" + p.id}>
-                        {p.code} · {p.title}
-                      </option>
-                    </>
-                  )}
-                  {state.records.topics
-                    .filter(
-                      (t) =>
-                        t.audit.active &&
-                        t.projectId === p.id &&
-                        matches(p.title + p.code + t.code + t.title),
+            <div className="subject-line">
+              <input
+                autoFocus
+                type="search"
+                aria-label="Zoek project of topic"
+                placeholder="Zoek op project, topic of code…"
+                value={query}
+                onChange={(e) => {
+                  search(e.target.value)
+                  setLimit(8)
+                  setAdded("")
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    const available = results.filter(
+                      (r) => !existing.has(r.source),
                     )
-                    .map((t) => (
-                      <option
-                        key={t.id}
-                        value={"Topic:" + t.id}
-                        data-title={t.title}
+                    if (available.length === 1)
+                      add(available[0]!.source, available[0]!.title)
+                  }
+                }}
+              />
+              {subjects.length > 0 && (
+                <select
+                  aria-label="Invoegpositie"
+                  value={after}
+                  onChange={(e) => position(e.target.value)}
+                >
+                  <option value="">Onderaan</option>
+                  <option value="first">Bovenaan</option>
+                  {subjects.slice(0, -1).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      Na {a.order}. {a.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="subject-line">
+              <input
+                aria-label="Onderwerp"
+                placeholder="Eigen titel of nieuw onderwerp"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              {portfolio && (
+                <button
+                  type="submit"
+                  disabled={!title.trim()}
+                  title="Nieuw topic zonder project"
+                >
+                  Invoegen
+                </button>
+              )}
+            </div>
+            <small>
+              {portfolio ? "Invoegen maakt een vrij topic in P-000. " : ""}Klik
+              op een resultaat om het toe te voegen
+              {title.trim() ? " met je eigen titel" : ""}.
+            </small>
+            <div className="subject-list">
+              {results.slice(0, limit).map((r) => {
+                const present = existing.has(r.source)
+                return (
+                  <div key={r.source}>
+                    <button
+                      type="button"
+                      disabled={present}
+                      onClick={() => add(r.source, r.title)}
+                    >
+                      <span>
+                        {present ? "✓ Op agenda" : "＋"} {r.label}
+                      </span>
+                      <small>{r.context}</small>
+                    </button>
+                    {r.create && (
+                      <button
+                        type="button"
+                        disabled={!title.trim()}
+                        title={
+                          title.trim()
+                            ? "Nieuw topic in " + r.label
+                            : "Vul eerst een nieuw onderwerp in"
+                        }
+                        onClick={() => add(r.create!, "")}
                       >
-                        {t.code} · {t.title}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-              {state.records.topics
-                .filter(
-                  (t) =>
-                    !t.projectId &&
-                    t.audit.active &&
-                    matches(t.title + t.code) &&
-                    service.isAgendaObjectRelevant(state, m.id, "Topic", t.id),
+                        ＋ Nieuw topic
+                      </button>
+                    )}
+                  </div>
                 )
-                .map((t) => (
-                  <option
-                    key={t.id}
-                    value={"Topic:" + t.id}
-                    data-title={t.title}
-                  >
-                    {t.code} · {t.title}
-                  </option>
-                ))}
-            </select>
-            <input
-              name="title"
-              placeholder="Onderwerp (vereist bij nieuw topic)"
-              aria-label="Onderwerp"
-            />
-            <select aria-label="Invoegpositie" name="after">
-              <option value="">Onderaan</option>
-              {agenda.map((a) => (
-                <option key={a.id} value={a.id}>
-                  Na {a.order}. {a.title}
-                </option>
-              ))}
-            </select>
-            <button>Invoegen</button>
+              })}
+              {!results.length && (
+                <p role="status">
+                  Geen project of topic gevonden. Probeer een andere naam of
+                  code.
+                </p>
+              )}
+              {results.length > limit && (
+                <button type="button" onClick={() => setLimit(limit + 20)}>
+                  Meer tonen ({results.length - limit})
+                </button>
+              )}
+            </div>
+            {added && <small role="status">Toegevoegd · {added}</small>}
           </form>
         )}
       </details>

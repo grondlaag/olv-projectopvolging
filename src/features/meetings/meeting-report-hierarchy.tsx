@@ -1,3 +1,4 @@
+import { reportDateNote } from "../../application/queries/meeting-query"
 import type { MeetingDetailModel } from "../../application/queries"
 import { EditSource } from "./workflow"
 import { MarkdownContent } from "../journal/markdown-content"
@@ -10,11 +11,13 @@ export function MeetingReportHierarchy({
   model: MeetingDetailModel
   editable: boolean
 }) {
+  const note = reportDateNote(model)
   return (
     <div
       data-style={model.meeting.reportStyle}
       className="meeting-report-items meeting-report-stream"
     >
+      {note && <p>{note}</p>}
       <p>
         <strong>
           Vetgedrukte bijdragen zijn nieuw opgenomen tijdens dit overleg.

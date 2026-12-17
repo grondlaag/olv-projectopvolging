@@ -76,7 +76,7 @@ export function insertSubject(
   id: UUID,
   title: string,
   source: string,
-  after?: UUID,
+  after?: UUID | "first",
 ) {
   draft(state, id)
   const [type, key] = source.split(":")
@@ -107,12 +107,15 @@ export function insertSubject(
     },
     created?.record.id,
   )
-  const ordered = [...(state.indices.agendaItemsByMeeting.get(id) ?? [])].sort(
-    (a, b) => a.order - b.order,
-  )
-  const target = after
-    ? ordered[ordered.findIndex((x) => x.id === after) + 1]
-    : undefined
+  const ordered = [...(state.indices.agendaItemsByMeeting.get(id) ?? [])]
+    .filter((item) => item.audit.active)
+    .sort((a, b) => a.order - b.order)
+  const target =
+    after === "first"
+      ? ordered[0]
+      : after
+        ? ordered[ordered.findIndex((x) => x.id === after) + 1]
+        : undefined
   return {
     id: result.record.id,
     state: target

@@ -1,3 +1,4 @@
+import { formatLocalDate } from "../../utils"
 import {
   isAgendaObjectInMeetingScope,
   type Action,
@@ -779,4 +780,19 @@ export function buildAgendaSchedulingModel(
             ),
         )
   return { availableMeetings, scheduledMeetings, series, extendable }
+}
+
+export function reportDateNote(model: MeetingDetailModel) {
+  const date = model.selectedReport?.draftDate
+  if (!date || date <= model.meeting.date) return ""
+  return (
+    "Verslag opgemaakt op " +
+    formatLocalDate(date) +
+    " voor het overleg van " +
+    formatLocalDate(model.meeting.date) +
+    "." +
+    (model.selectedReportItems.some((item) => item.section === "Acties")
+      ? " De actielijst toont de stand bij opmaak."
+      : "")
+  )
 }

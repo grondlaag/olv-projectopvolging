@@ -49,6 +49,7 @@ export function AdHoc({ close }: { close: () => void }) {
   const { commit, warning } = useCalendar()
   const navigate = useNavigate()
   const draft = useInspectorDraft(close)
+  const [date, setDate] = useState(() => todayAsLocalDate())
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const title = String(
@@ -59,7 +60,7 @@ export function AdHoc({ close }: { close: () => void }) {
       commit((s) => {
         const r = new MeetingManagementService().createMeeting(s, {
           title,
-          date: todayAsLocalDate() as Meeting["date"],
+          date: date as Meeting["date"],
           type: "Ad hoc",
           scopeType: "Portfolio",
           status: "Concept",
@@ -93,9 +94,19 @@ export function AdHoc({ close }: { close: () => void }) {
             placeholder="Waarover gaat het?"
           />
         </label>
+        <label>
+          Overlegdatum
+          <input
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
         <small>
-          Vandaag · eenmalig · alle projecten. Je kunt later deelnemers
-          toevoegen.
+          {date && date < todayAsLocalDate()
+            ? "Voeg de besproken punten toe en open Verslag om het concept te maken. Controleer ook de huidige openstaande acties."
+            : "Eenmalig · alle projecten. Ook een datum in het verleden is mogelijk."}
         </small>
         {warning}
         <Button type="submit">Agenda openen</Button>

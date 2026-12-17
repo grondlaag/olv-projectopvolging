@@ -875,3 +875,49 @@ details.workflow[open],
     display: none;
   }
 }
+
+.workflow .subject-picker form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
+  padding: 10px;
+  border: var(--border-thin);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+.subject-line,
+.subject-list > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.subject-line input,
+.subject-list > div > button:first-child {
+  flex: 1;
+}
+.workflow .subject-line select {
+  max-width: 40%;
+}
+.subject-list {
+  max-height: min(32vh, 300px);
+  overflow: auto;
+  border-block: var(--border-thin);
+}
+.workflow .subject-list > div > button:first-child {
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.subject-list small,
+.subject-picker form > small {
+  display: block;
+  color: var(--color-text-muted, #536371);
+}
+.subject-list button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.subject-list > div + div {
+  border-top: var(--border-thin);
+}

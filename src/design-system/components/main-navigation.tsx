@@ -54,9 +54,7 @@ export function MainNavigation({
     return () => window.removeEventListener("resize", resize)
   }, [])
   const collapsed = compact ? !expanded : preferences.navigationCollapsed
-  const toggleLabel = collapsed
-    ? "Navigatie uitklappen"
-    : "Navigatie inklappen"
+  const label = collapsed ? "Navigatie uitklappen" : "Navigatie inklappen"
   const state = useAppStore((store) => store.session?.state)
   const dataSetId = state?.records.config[0]?.dataSetId
   const visibleLinks = preferences.links
@@ -98,8 +96,8 @@ export function MainNavigation({
           if (compact) setExpanded(!expanded)
           else toggleNavigation()
         }}
-        aria-label={toggleLabel}
-        title={toggleLabel}
+        aria-label={label}
+        title={label}
         aria-expanded={!collapsed}
         aria-controls="workspace-nav"
       >

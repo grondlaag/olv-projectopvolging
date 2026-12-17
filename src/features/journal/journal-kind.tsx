@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react"
 import type { JournalVariant, UUID } from "../../domain"
 import { useAppStore } from "../../app/state/app-store"
 import { journalKinds, defaultJournalLabels } from "../../domain"
@@ -49,77 +50,176 @@ export function useJournalVariants() {
       emptyVariants,
   )
 }
-export function JournalKinds({
+export function JournalKindMenu({
   type,
   entry,
+  extended,
   variantId,
   onChange,
 }: {
   type: JournalEntryType | "document"
   entry?: string
+  extended?: boolean
   variantId?: UUID | undefined
-  onChange: (kind: JournalEntryType, id?: UUID) => void
+  onChange: (kind: JournalEntryType, doc?: boolean, id?: UUID) => void
 }) {
   const labels = useJournalLabels()
   const variants = useJournalVariants()
   const selected = variants.find((v) => v.id === variantId)
-  const label =
-    selected?.label ?? (type === "document" ? "Document" : labels[type])
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const label = (kind: typeof type) =>
+    kind === "document" ? "Document" : labels[kind]
+  const name = selected?.label ?? label(type)
+  useLayoutEffect(() => {
+    if (!open) return
+    const picker = menu.current!,
+      anchor = trigger.current!
+    const position = () => {
+      const r = anchor.getBoundingClientRect()
+      const h = picker.offsetHeight
+      picker.style.left =
+        Math.max(
+          6,
+          Math.min(r.left, window.innerWidth - picker.offsetWidth - 6),
+        ) + "px"
+      picker.style.top =
+        Math.max(
+          6,
+          r.bottom + h + 10 > window.innerHeight ? r.top - h - 4 : r.bottom + 4,
+        ) + "px"
+    }
+    const outside = (e: PointerEvent) => {
+      if (
+        e.target instanceof Node &&
+        !picker.contains(e.target) &&
+        !anchor.contains(e.target)
+      )
+        setOpen(false)
+    }
+    if (typeof picker.showPopover === "function") picker.showPopover()
+    else {
+      picker.removeAttribute("popover")
+      document.addEventListener("pointerdown", outside, true)
+    }
+    position()
+    picker
+      .querySelector<HTMLButtonElement>("[aria-current=true]")
+      ?.focus({ preventScroll: true })
+    window.addEventListener("resize", position)
+    window.addEventListener("scroll", position, true)
+    return () => {
+      document.removeEventListener("pointerdown", outside, true)
+      window.removeEventListener("resize", position)
+      window.removeEventListener("scroll", position, true)
+    }
+  }, [open])
+  const kinds: (typeof type)[] = [...journalKinds]
+  if (extended) kinds.push("document")
   return (
     <div
-      className="journal-kinds"
-      role="group"
-      aria-label={
-        entry === undefined
-          ? "Soort bijdrage"
-          : "Type van " + entry + " wijzigen"
+      className={
+        "journal-type-menu" +
+        (entry === undefined ? " journal-type-menu--composer" : "")
       }
     >
-      {journalKinds.map((k) => (
-        <button
-          type="button"
-          key={k}
-          data-kind={k}
-          title={labels[k]}
-          aria-label={labels[k]}
-          aria-pressed={type === k && !variantId}
-          data-base={(type === k && !!variantId) || undefined}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            if (entry === undefined || k !== type || variantId) onChange(k)
-          }}
-        >
-          <KindIcon kind={k} />
-        </button>
-      ))}
-      <span
-        className={"kind-label journal-entry__label--" + type}
-        title={label}
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={
+          entry === undefined
+            ? "Soort bijdrage"
+            : "Type van " + entry + " wijzigen"
+        }
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={name + " · Soort wijzigen"}
+        onClick={() => setOpen(!open)}
       >
-        {label}
-      </span>
-      {(selected || variants.some((v) => !v.archived)) && (
-        <select
-          className="kind-custom"
-          title="Eigen soort kiezen"
-          aria-label="Eigen soort"
-          value={variantId ?? ""}
-          onChange={(e) => {
-            const v = variants.find((item) => item.id === e.target.value)
-            if (v) onChange(v.base, v.id)
+        <KindIcon kind={type} />
+        {entry === undefined && <span>{name} ⌄</span>}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          aria-label="Kies soort"
+          ref={menu}
+          className="kind-picker"
+          popover="auto"
+          onToggle={(e) => {
+            if (e.newState === "closed") setOpen(false)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault()
+              e.stopPropagation()
+              setOpen(false)
+              trigger.current?.focus()
+              return
+            }
+            if (e.key === "Tab") {
+              setOpen(false)
+              trigger.current?.focus()
+              return
+            }
+            const items = Array.from(e.currentTarget.querySelectorAll("button"))
+            const i = items.indexOf(e.target as HTMLButtonElement)
+            const next = (
+              {
+                ArrowDown: (i + 1) % items.length,
+                ArrowUp: (i + items.length - 1) % items.length,
+                Home: 0,
+                End: items.length - 1,
+              } as Record<string, number>
+            )[e.key]
+            if (next !== undefined) {
+              e.preventDefault()
+              e.stopPropagation()
+              items[next]?.focus()
+            }
           }}
         >
-          <option disabled value="">
-            Eigen soort
-          </option>
+          {kinds.map((k) => (
+            <button
+              type="button"
+              role="menuitem"
+              data-kind={k}
+              key={k}
+              aria-current={k === type && !variantId}
+              onClick={() => {
+                setOpen(false)
+                trigger.current?.focus({ preventScroll: true })
+                if (k === "document") onChange("update", true)
+                else onChange(k)
+              }}
+            >
+              <KindIcon kind={k} />
+              {label(k)}
+              {k === type && !variantId && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
           {variants
-            .filter((v) => !v.archived || v === selected)
+            .filter((v) => !v.archived)
             .map((v) => (
-              <option key={v.id} disabled={v.archived} value={v.id}>
-                {v.label} · {labels[v.base]}
-              </option>
+              <button
+                type="button"
+                role="menuitem"
+                data-kind={v.base}
+                key={v.id}
+                aria-current={v.id === variantId}
+                onClick={() => {
+                  setOpen(false)
+                  trigger.current?.focus({ preventScroll: true })
+                  onChange(v.base, false, v.id)
+                }}
+              >
+                <KindIcon kind={v.base} />
+                {v.label}
+                {v.id === variantId && <span aria-hidden="true">✓</span>}
+              </button>
             ))}
-        </select>
+        </div>
       )}
     </div>
   )

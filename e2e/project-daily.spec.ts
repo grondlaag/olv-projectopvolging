@@ -115,10 +115,8 @@ test("van gefilterd portfolio naar project en terug met behoud van acties en bes
   await baseTopic.getByLabel("Actuele stand bijwerken").check()
   await input.press("Control+Enter")
   await input.fill("Goedkeuring alternatieve vloerafwerking")
-  await baseTopic
-    .getByRole("group", { name: "Soort bijdrage" })
-    .getByRole("button", { name: "Beslissing nodig" })
-    .click()
+  await baseTopic.getByLabel("Soort bijdrage").click()
+  await baseTopic.getByRole("menuitem", { name: "Beslissing nodig" }).click()
   await baseTopic.getByLabel("Gevraagd aan").selectOption({ index: 2 })
   await input.press("Control+Enter")
   await input.blur()

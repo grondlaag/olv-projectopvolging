@@ -76,7 +76,7 @@ async function start(page: Page, many = false) {
   await journal()
   return { go, journal }
 }
-test("benamingen, soortknoppen, filters en status blijven bruikbaar na downloaden en opnieuw openen", async ({
+test("benamingen, menu, filters en status blijven bruikbaar na downloaden en opnieuw openen", async ({
   page,
 }) => {
   const { go, journal } = await start(page)
@@ -91,19 +91,17 @@ test("benamingen, soortknoppen, filters en status blijven bruikbaar na downloade
   const row = page
     .locator(".journal-entry")
     .filter({ hasText: "Toegang verleggen" })
-  await row
-    .getByRole("group", { name: "Type van Toegang verleggen wijzigen" })
-    .getByRole("button", { name: "Beslisvraag" })
-    .click()
+  await row.getByLabel("Type van Toegang verleggen wijzigen").click()
+  await row.getByRole("menuitem", { name: "Beslisvraag" }).click()
   await row.hover()
   await row.getByLabel("Beslisvraag afsluiten: Toegang verleggen").click()
   await expect(row).toContainText("Afgesloten zonder besluit")
   const general = page
     .locator(".journal-entry")
     .filter({ hasText: "Werfafspraken" })
+  await general.getByLabel("Type van Werfafspraken wijzigen").click()
   await general
-    .getByRole("group", { name: "Type van Werfafspraken wijzigen" })
-    .getByRole("button", { name: "Beslissing", exact: true })
+    .getByRole("menuitem", { name: "Beslissing", exact: true })
     .click()
   await general.getByLabel("Beslissing afsluiten: Werfafspraken").click()
   await page
@@ -183,10 +181,8 @@ test("een actie krijgt een eigen agendakoppeling en de overlegkeuze is doorzoekb
   page,
 }) => {
   await start(page, true)
-  await page
-    .getByRole("group", { name: "Type van Pad vrijhouden wijzigen" })
-    .getByRole("button", { name: "Actie", exact: true })
-    .click()
+  await page.getByLabel("Type van Pad vrijhouden wijzigen").click()
+  await page.getByRole("menuitem", { name: "Actie", exact: true }).click()
   await page.getByLabel("Agenderen: Pad vrijhouden", { exact: true }).click()
   const panel = page.locator(".agenda-schedule-panel")
   await panel.getByLabel("Zoek overleg").fill("TOEGANG")
@@ -260,8 +256,10 @@ test("Eigen soort bewaart de actie, filter en naam na archivering", async ({
   const editor = page.locator(".journal-composer").first()
   const input = editor.getByRole("textbox", { name: /Nieuwe bijdrage/ })
   await input.fill("Controle na de werken")
-  await editor.getByLabel("Eigen soort").selectOption({ index: 1 })
-  await expect(editor.locator(".kind-label")).toHaveText("Werfpunt")
+  const picker = editor.getByLabel("Soort bijdrage")
+  await picker.click()
+  await editor.getByRole("menuitem", { name: "Werfpunt" }).click()
+  await expect(picker).toContainText("Werfpunt")
   await input.press("Enter")
   const row = page
     .locator(".journal-entry")
@@ -295,21 +293,25 @@ test("Eigen soort bewaart de actie, filter en naam na archivering", async ({
   await save.click()
   await expect(settings.getByRole("status")).toBeVisible()
   await journal()
-  await expect(row.locator(".kind-label")).toHaveText("Werfpunt")
+  await expect(row.locator(".journal-entry__label")).toHaveText("Werfpunt")
   await expect(row.locator(".markdown-content em")).toHaveText(
     "Controle na de werken",
   )
   await input.click()
-  await expect(editor.getByLabel("Eigen soort")).toHaveCount(0)
+  await picker.click()
+  const archived = editor.getByRole("menuitem", { name: "Werfpunt" })
+  await expect(archived).toHaveCount(0)
 })
 
-test("Snel schrijven met de soortknoppen en over meerdere regels in de fiche", async ({
+test("Snel schrijven met het soortmenu en over meerdere regels in de fiche", async ({
   page,
 }) => {
   const { journal } = await start(page)
   const editor = page.locator(".journal-composer").first()
   const input = editor.getByRole("textbox", { name: /Nieuwe bijdrage/ })
-  await editor.getByRole("button", { name: "Beslissing", exact: true }).click()
+  await editor.getByLabel("Soort bijdrage").click()
+  const decision = { name: "Beslissing", exact: true }
+  await editor.getByRole("menuitem", decision).click()
   await expect(input).toBeFocused()
   await page.keyboard.press("Control+b")
   await page.keyboard.type("Oplevering")
@@ -320,7 +322,7 @@ test("Snel schrijven met de soortknoppen en over meerdere regels in de fiche", a
     .locator(".journal-entry")
     .filter({ hasText: "Oplevering" })
     .first()
-  await expect(row.locator(".kind-label")).toHaveText("Beslissing")
+  await expect(row.locator(".journal-entry__label")).toHaveText("Beslissing")
   await expect(row.locator(".markdown-content strong")).toHaveText("Oplevering")
   await row.locator(".markdown-content").click()
   const panel = page.locator(".journal-properties")

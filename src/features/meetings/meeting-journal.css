@@ -522,7 +522,7 @@
   padding-block: 5px;
 }
 .meeting-continuous-journal
-  .journal-entry:not(:hover, :focus-within, .is-selected)
+  .journal-entry:not(:hover, :focus-within, .is-selected, :has(.kind-picker))
   .journal-entry__actions {
   visibility: hidden;
 }
@@ -555,7 +555,7 @@
     font-size: 12px;
   }
   .meeting-continuous-journal
-    .journal-entry:not(:focus-within, .is-selected)
+    .journal-entry:not(:focus-within, .is-selected, :has(.kind-picker))
     .journal-entry__actions {
     display: none;
   }
@@ -873,17 +873,5 @@ details.workflow[open],
 @media (min-width: 851px) {
   .meeting-open-actions li:has(.follow-fields) .follow-caption {
     display: none;
-  }
-}
-
-.meeting-continuous-journal .journal-composer > .journal-kinds {
-  grid-column: 1/-1;
-}
-.meeting-continuous-journal .journal-composer:has(> .journal-kinds) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-@media (max-width: 640px) {
-  .meeting-continuous-journal .journal-composer:has(> .journal-kinds) {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

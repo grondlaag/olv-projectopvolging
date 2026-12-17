@@ -190,10 +190,8 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   await expect(general.locator(".composer-draft")).toHaveText("Klad · lokaal")
   await input.press("Control+Enter")
   await expect(general.locator(".photo-link img")).toBeVisible()
-  await general
-    .getByRole("group", { name: "Soort bijdrage" })
-    .getByRole("button", { name: "Actie", exact: true })
-    .click()
+  await general.getByLabel("Soort bijdrage").click()
+  await general.getByRole("menuitem", { name: "Actie", exact: true }).click()
   await general.getByLabel("Tegen").fill("2026-10-30")
   await input.fill("Afstemmen met aannemer")
   await input.press("Enter")

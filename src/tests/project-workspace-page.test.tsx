@@ -78,7 +78,10 @@ describe("projectwerkruimte met actieve weergaven", () => {
       "Nieuwe bijdrage aan Toegang spoed",
     )
     const shell = composer.closest(".journal-composer") as HTMLElement
-    fireEvent.click(within(shell).getByRole("button", { name: "Actie" }))
+    fireEvent.click(
+      within(shell).getByRole("button", { name: "Soort bijdrage" }),
+    )
+    fireEvent.click(within(shell).getByRole("menuitem", { name: "Actie" }))
     fireEvent.change(composer, {
       target: { value: "Controleer branddoorgang" },
     })

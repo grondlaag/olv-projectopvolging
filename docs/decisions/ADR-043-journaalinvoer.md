@@ -6,7 +6,7 @@ Tijdens een overleg wil de gebruiker een bijdrage snel omzetten en de tekst rech
 
 ## Besluit
 
-Het journaal en het overleg gebruiken dezelfde vier soortknoppen. Elke systeemsoort heeft één bewerkbare naam. Een eigen soort krijgt bij aanmaak een eigen sleutel en een vaste systeemsoort als basis. De naam kan wijzigen. Archiveren haalt de soort uit de invoer en behoudt de koppeling met bestaande bijdragen. De filter op een systeemsoort omvat ook alle eigen soorten met die basis.
+Het journaal en het overleg gebruiken hetzelfde compacte menu voor systeemsoorten en eigen soorten. Elke systeemsoort heeft één bewerkbare naam. Een eigen soort krijgt bij aanmaak een eigen sleutel en een vaste systeemsoort als basis. De naam kan wijzigen. Archiveren haalt de soort uit de invoer en behoudt de koppeling met bestaande bijdragen. De filter op een systeemsoort omvat ook alle eigen soorten met die basis.
 
 De teksteditor is gedeeld door de invoer, het bewerken op de rij en het eigenschappenpaneel van de bijdrage. De editor vertaalt zichtbare selecties naar posities in de bestaande tekst. Opmaak blijft opgeslagen als tekst met de ondersteunde Markdown-tekens. Plakken gebruikt alleen platte tekst. Het tonen van bestaande inhoud bouwt afzonderlijke tekstelementen op en controleert het protocol van elke link.
 

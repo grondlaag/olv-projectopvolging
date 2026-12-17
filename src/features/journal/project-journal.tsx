@@ -1,6 +1,6 @@
 import { RichTextField, type TextHandle } from "./rich-text-field"
 import {
-  JournalKinds,
+  JournalKindMenu,
   KindIcon,
   useJournalLabels,
   useJournalVariants,
@@ -263,12 +263,26 @@ export function JournalEntryRow({
         <span />
       </span>
       <div className="journal-entry__content">
-        <JournalKinds
-          type={entry.type}
-          entry={entry.content}
-          variantId={entry.source.journalKindId}
-          onChange={changeType}
-        />
+        {entry.type === "action" && !meetingId ? (
+          <button
+            type="button"
+            className="journal-entry__label journal-entry__label--action"
+            onClick={complete}
+            disabled={
+              entry.status === "Afgerond" || entry.status === "Geannuleerd"
+            }
+            aria-label={`Actie ${entry.content} voltooien`}
+            title={label + " · " + entry.status}
+          >
+            {label}
+          </button>
+        ) : (
+          <span
+            className={`journal-entry__label journal-entry__label--${entry.type}`}
+          >
+            {label}
+          </span>
+        )}
         {closed && <small className="journal-closed">{statusText}</small>}
         {editing ? (
           <RichTextField
@@ -356,12 +370,22 @@ export function JournalEntryRow({
         className="journal-entry__actions"
         onClick={(event) => event.stopPropagation()}
       >
-        {entry.type === "action" && !closed ? (
+        {onSchedule && (
+          <button
+            type="button"
+            className="journal-calendar"
+            aria-label={"Agenderen: " + entry.content}
+            title="Bespreken op overleg"
+            onClick={onSchedule}
+          >
+            <KindIcon kind="calendar" />
+          </button>
+        )}
+        {meetingId && entry.type === "action" && !closed ? (
           <button
             type="button"
             onClick={complete}
             aria-label={`Actie ${entry.content} voltooien`}
-            className="journal-status"
             title="Actie voltooien"
           >
             ✓
@@ -382,17 +406,6 @@ export function JournalEntryRow({
             {closed ? "↺" : <KindIcon kind="open" />}
           </button>
         )}
-        {onSchedule && (
-          <button
-            type="button"
-            className="journal-calendar"
-            aria-label={"Agenderen: " + entry.content}
-            title="Bespreken op overleg"
-            onClick={onSchedule}
-          >
-            <KindIcon kind="calendar" />
-          </button>
-        )}
         <button
           type="button"
           aria-label={`Inhoud van ${entry.content} bewerken`}
@@ -405,6 +418,12 @@ export function JournalEntryRow({
         >
           ✎
         </button>
+        <JournalKindMenu
+          entry={entry.content}
+          type={entry.type}
+          variantId={entry.source.journalKindId}
+          onChange={(kind, _, id) => changeType(kind, id)}
+        />
       </div>
     </article>
   )
@@ -633,14 +652,6 @@ export function TopicComposer({
           }}
         />
       )}
-      <JournalKinds
-        variantId={draft.journalKindId}
-        type={doc ? "document" : type}
-        onChange={(kind, id) => {
-          chooseType(kind, false, id)
-          textareaRef.current?.focus()
-        }}
-      />
       <RichTextField
         handle={textareaRef}
         rows={Math.min(
@@ -679,20 +690,15 @@ export function TopicComposer({
         {(value || photo || reference) && <DraftStatus />}
       </RichTextField>
       <div className="journal-composer__controls">
-        {extended && (
-          <button
-            type="button"
-            aria-label="Document"
-            title="Document toevoegen"
-            aria-pressed={doc}
-            onClick={() => {
-              chooseType("update", !doc)
-              textareaRef.current?.focus()
-            }}
-          >
-            <KindIcon kind="document" />
-          </button>
-        )}
+        <JournalKindMenu
+          extended={extended}
+          type={doc ? "document" : type}
+          variantId={draft.journalKindId}
+          onChange={(kind, isDocument, id) => {
+            chooseType(kind, isDocument, id)
+            textareaRef.current?.focus()
+          }}
+        />
         {extended && <Camera photo={photo} set={(photo) => patch({ photo })} />}
         <button
           type="button"

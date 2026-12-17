@@ -968,7 +968,7 @@ Het plusje na een agendapunt opent de invoer voor een topic, actie of bestaand o
 
 ## Journaal
 
-Kies links een van de vier symbolen. De actieve soort is geel gemarkeerd en de naam staat ernaast. Rechts staan de status, de kalender en het potlood voor bewerken. In **Instellingen → Portfolio → Journaal** kun je elke naam aanpassen of een eigen soort toevoegen. Eigen soorten kies je via het pijltje naast de naam.
+De soort staat als compact label bij de tekst. Kies via het symbool rechts op de rij of in de invoerbalk een systeemsoort of eigen soort. Met de pijltoetsen navigeer je in het menu en met Escape sluit je het. In **Instellingen → Portfolio → Journaal** kun je elke naam aanpassen of een eigen soort toevoegen.
 
 Selecteer tekst en kies vet, cursief, opsomming, checklist, code of link. Dezelfde knoppen staan bij bewerken op de rij en in de fiche van een bijdrage. **Brontekst** toont de opmaaktekens. Bij een nieuwe bijdrage verzendt Enter en begint Shift+Enter een nieuwe regel. Bij het bewerken bewaart Ctrl+Enter de wijziging. Escape annuleert de tekstbewerking.
 

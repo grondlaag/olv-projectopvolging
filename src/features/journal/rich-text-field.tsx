@@ -214,7 +214,7 @@ export function RichTextField({
     ["Opsomming", "•"],
     ["Checklist", "☐"],
     ["Inline code", "</>"],
-    ["Link invoegen", "↗"],
+    ["Link invoegen", children ? "🔗" : "↗"],
   ] as const
   function apply(name: (typeof tools)[number][0]) {
     switch (name) {

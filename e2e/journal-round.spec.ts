@@ -340,3 +340,28 @@ test("Snel schrijven met het soortmenu en over meerdere regels in de fiche", asy
   await expect(row.locator(".markdown-content strong")).toHaveText("Oplevering")
   await expect(row.locator("li")).toHaveText("Na controle")
 })
+
+test("De opmaakbalk loopt onder het tekstveld en de knoppen door", async ({
+  page,
+}) => {
+  await start(page)
+  const editor = page.locator(".journal-composer").first()
+  const input = editor.getByRole("textbox", { name: /Nieuwe bijdrage/ })
+  await input.fill("Opmeting ramen")
+  const toolbar = editor.getByRole("group", { name: "Tekstopmaak" })
+  const send = editor.getByLabel("Bijdrage toevoegen")
+  const field = await input.boundingBox()
+  const bar = await toolbar.boundingBox()
+  const button = await send.boundingBox()
+  if (!field || !bar || !button) throw Error("Invoer ontbreekt")
+  expect(button.y).toBeLessThan(field.y + field.height)
+  expect(bar.y).toBeGreaterThanOrEqual(button.y + button.height - 1)
+  const right = button.x + button.width
+  expect(bar.x + bar.width).toBeGreaterThanOrEqual(right - 1)
+  await toolbar.getByRole("button", { name: "Voorbeeld" }).click()
+  const preview = editor.getByLabel("Markdownvoorbeeld")
+  await expect(preview).toHaveText("Opmeting ramen")
+  await toolbar.getByRole("button", { name: "Schrijven" }).click()
+  await expect(preview).toHaveCount(0)
+  await expect(input).toHaveValue("Opmeting ramen")
+})

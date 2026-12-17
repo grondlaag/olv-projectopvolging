@@ -96,3 +96,24 @@
   outline-offset: 0;
   border-radius: 3px;
 }
+
+.journal-composer > .journal-input {
+  display: contents;
+}
+.journal-composer > .journal-input > .rich-input {
+  min-width: 0;
+  align-self: start;
+}
+.journal-composer > .journal-input > .journal-markdown-toolbar {
+  order: 1;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+.journal-composer > .journal-input > .rich-url,
+.journal-composer > .journal-composer__preview {
+  grid-column: 1 / -1;
+  order: 2;
+}
+.journal-composer > .journal-composer__controls {
+  align-self: start;
+}

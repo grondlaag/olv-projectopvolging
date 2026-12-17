@@ -970,6 +970,8 @@ Het plusje na een agendapunt opent de invoer voor een topic, actie of bestaand o
 
 De soort staat als compact label bij de tekst. Kies via het symbool rechts op de rij of in de invoerbalk een systeemsoort of eigen soort. Met de pijltoetsen navigeer je in het menu en met Escape sluit je het. In **Instellingen → Portfolio → Journaal** kun je elke naam aanpassen of een eigen soort toevoegen.
 
+De bijlagelink staat naast de verzendknop. Onder de invoer loopt de opmaakbalk over de volledige breedte. **Voorbeeld** toont de bijdrage zoals ze in het journaal verschijnt. **Schrijven** sluit het voorbeeld.
+
 Selecteer tekst en kies vet, cursief, opsomming, checklist, code of link. Dezelfde knoppen staan bij bewerken op de rij en in de fiche van een bijdrage. **Brontekst** toont de opmaaktekens. Bij een nieuwe bijdrage verzendt Enter en begint Shift+Enter een nieuwe regel. Bij het bewerken bewaart Ctrl+Enter de wijziging. Escape annuleert de tekstbewerking.
 
 In de projecttabel volgt het geopende eigenschappenpaneel op desktop de geselecteerde projectcel. Pijltjestoetsen blijven de cel verplaatsen. Een ingeklapt paneel blijft ingeklapt totdat je het opnieuw opent.

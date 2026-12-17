@@ -477,6 +477,7 @@ export function TopicComposer({
   }
   const options = useRef<HTMLDivElement>(null)
 
+  const [preview, setPreview] = useState(false)
   const [mentionMenuOpen, setMentionMenuOpen] = useState(false)
   const textareaRef = useRef<TextHandle>(null)
   const replaceDomainState = useAppStore((state) => state.replaceDomainState)
@@ -579,6 +580,7 @@ export function TopicComposer({
         replaceDomainState(result.state, key)
       }
       setMentionMenuOpen(false)
+      setPreview(false)
       onMutation("Bijdrage toegevoegd")
       if (extended) requestAnimationFrame(() => textareaRef.current?.focus())
     } catch (error) {
@@ -591,6 +593,7 @@ export function TopicComposer({
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (extended && event.key === "Escape") {
       if ((!value && !photo && !reference) || confirm("Concept verwijderen?")) {
+        setPreview(false)
         editDraft(key, null)
         setMentionMenuOpen(false)
         textareaRef.current?.blur()
@@ -687,6 +690,14 @@ export function TopicComposer({
         }}
         onKeyDown={onKeyDown}
       >
+        <button
+          type="button"
+          onClick={() => setPreview((shown) => !shown)}
+          aria-pressed={preview}
+          title="Markdownvoorbeeld tonen"
+        >
+          {preview ? "Schrijven" : "Voorbeeld"}
+        </button>
         {(value || photo || reference) && <DraftStatus />}
       </RichTextField>
       <div className="journal-composer__controls">
@@ -715,6 +726,14 @@ export function TopicComposer({
           title="Tag toevoegen"
         >
           #
+        </button>
+        <button
+          type="button"
+          onClick={() => appendToken("[bijlage](https://)")}
+          aria-label="Bijlagelink toevoegen"
+          title="Bijlagelink toevoegen"
+        >
+          ↗
         </button>
         <button
           type="button"
@@ -817,6 +836,14 @@ export function TopicComposer({
           )}
         </div>
       )}
+      {preview ? (
+        <div
+          className="journal-composer__preview"
+          aria-label="Markdownvoorbeeld"
+        >
+          <MarkdownContent>{value || "Nog geen inhoud."}</MarkdownContent>
+        </div>
+      ) : null}
       {suggestions.length ? (
         <div
           className="journal-command-list"

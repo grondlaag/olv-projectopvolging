@@ -163,7 +163,16 @@ describe("projectwerkruimte met actieve weergaven", () => {
     expect(
       within(shell).getByRole("button", { name: "Link invoegen" }),
     ).toBeInTheDocument()
+    fireEvent.click(
+      within(shell).getByRole("button", { name: "Bijlagelink toevoegen" }),
+    )
+    expect(composer).toHaveValue("@Anna Coördinator # [bijlage](https://)")
     fireEvent.change(composer, { target: { value: "**Belangrijk**" } })
+    fireEvent.click(within(shell).getByRole("button", { name: "Voorbeeld" }))
+    expect(within(shell).getByLabelText("Markdownvoorbeeld")).toHaveTextContent(
+      "Belangrijk",
+    )
+    fireEvent.click(within(shell).getByRole("button", { name: "Schrijven" }))
     fireEvent.click(within(shell).getByRole("button", { name: "Opmaak tonen" }))
     expect(
       within(shell).getByLabelText("Nieuwe bijdrage aan Toegang spoed"),

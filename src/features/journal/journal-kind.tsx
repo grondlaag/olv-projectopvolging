@@ -135,6 +135,8 @@ export function JournalKindMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title={name + " · Soort wijzigen"}
+        // Keep the collapsed composer stable until the click opens the menu.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen(!open)}
       >
         <KindIcon kind={type} />

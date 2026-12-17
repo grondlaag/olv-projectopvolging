@@ -26,7 +26,12 @@ import {
 import { useAppStore } from "../../app/state/app-store"
 import { Camera, Photos } from "./photo"
 import { contribute } from "../../application/services/journal-board"
-import { priorities, type LocalDate, type Priority } from "../../domain"
+import {
+  journalKinds,
+  priorities,
+  type LocalDate,
+  type Priority,
+} from "../../domain"
 import type { UUID } from "../../domain"
 import { todayAsLocalDate, formatLocalDate } from "../../utils"
 import { MarkdownContent } from "./markdown-content"
@@ -69,6 +74,7 @@ export function JournalEntryRow({
   onSelect,
   onMutation,
   onSchedule,
+  onDate,
   meetingId,
 }: {
   entry: JournalEntryView
@@ -77,6 +83,7 @@ export function JournalEntryRow({
   onSelect: (selection: JournalSelection) => void
   onMutation: (message: string, error?: boolean) => void
   onSchedule?: () => void
+  onDate?: (date: LocalDate) => void
   meetingId?: UUID
 }) {
   const [dateOpen, setDateOpen] = useState(false)
@@ -222,6 +229,43 @@ export function JournalEntryRow({
     setContent(entry.content)
     setEditing(true)
   }
+  const day = (
+    <time
+      dateTime={entry.date}
+      title={
+        "Ingevoerd op " +
+        formatLocalDate(entry.createdAt.slice(0, 10)) +
+        " · " +
+        date.time
+      }
+      className="journal-entry__date"
+    >
+      {meetingId || !onDate ? (
+        <strong>{effective.day}</strong>
+      ) : (
+        <button
+          type="button"
+          className="journal-date-key"
+          aria-label={"Journaaldatum wijzigen: " + formatLocalDate(entry.date)}
+          aria-expanded={dateOpen}
+          onClick={() => setDateOpen(!dateOpen)}
+        >
+          <strong>{effective.day}</strong>
+        </button>
+      )}
+      {effective.day === date.day && <span>{date.time}</span>}
+    </time>
+  )
+  const badge = (
+    <>
+      <span
+        className={`journal-entry__label journal-entry__label--${entry.type}`}
+      >
+        {label}
+      </span>
+      {closed && <small className="journal-closed">{statusText}</small>}
+    </>
+  )
   const select = () => onSelect({ kind: "entry", entryId: entry.id, topicId })
 
   return (
@@ -274,58 +318,19 @@ export function JournalEntryRow({
         }
       }}
     >
-      <time
-        dateTime={entry.date}
-        title={
-          "Ingevoerd op " +
-          formatLocalDate(entry.createdAt.slice(0, 10)) +
-          " · " +
-          date.time
-        }
-        className="journal-entry__date"
-      >
-        {meetingId ? (
-          <strong>{effective.day}</strong>
-        ) : (
-          <button
-            type="button"
-            className="journal-date-key"
-            aria-label={
-              "Journaaldatum wijzigen: " + formatLocalDate(entry.date)
-            }
-            aria-expanded={dateOpen}
-            onClick={() => setDateOpen(!dateOpen)}
-          >
-            <strong>{effective.day}</strong>
-          </button>
-        )}
-        {effective.day === date.day && <span>{date.time}</span>}
-      </time>
+      {meetingId ? (
+        day
+      ) : (
+        <div className="journal-stamp">
+          {day}
+          {badge}
+        </div>
+      )}
       <span className="journal-entry__timeline" aria-hidden="true">
         <span />
       </span>
       <div className="journal-entry__content">
-        {entry.type === "action" && !meetingId ? (
-          <button
-            type="button"
-            className="journal-entry__label journal-entry__label--action"
-            onClick={complete}
-            disabled={
-              entry.status === "Afgerond" || entry.status === "Geannuleerd"
-            }
-            aria-label={`Actie ${entry.content} voltooien`}
-            title={label + " · " + entry.status}
-          >
-            {label}
-          </button>
-        ) : (
-          <span
-            className={`journal-entry__label journal-entry__label--${entry.type}`}
-          >
-            {label}
-          </span>
-        )}
-        {closed && <small className="journal-closed">{statusText}</small>}
+        {meetingId && badge}
         {dateOpen && (
           <form
             className="journal-date-form"
@@ -340,15 +345,8 @@ export function JournalEntryRow({
               event.preventDefault()
               const data = new FormData(event.currentTarget)
               try {
-                const state = useAppStore.getState().session!.state
-                const result = journalService.setJournalDate(
-                  state,
-                  entry.id,
-                  data.get("date") as LocalDate,
-                )
-                if (state !== result.state) replaceDomainState(result.state)
+                onDate?.(data.get("date") as LocalDate)
                 setDateOpen(false)
-                onMutation(result.message)
               } catch (error) {
                 onMutation((error as Error).message, true)
               }
@@ -465,14 +463,15 @@ export function JournalEntryRow({
             <KindIcon kind="calendar" />
           </button>
         )}
-        {meetingId && entry.type === "action" && !closed ? (
+        {entry.type === "action" && !closed ? (
           <button
             type="button"
+            className="journal-status"
             onClick={complete}
             aria-label={`Actie ${entry.content} voltooien`}
             title="Actie voltooien"
           >
-            ✓
+            {meetingId ? "✓" : <KindIcon kind="open" />}
           </button>
         ) : null}
         {entry.type !== "action" && entry.requestStatus !== "decided" && (
@@ -528,6 +527,7 @@ export function TopicComposer({
   onMutation: (message: string, error?: boolean) => void
   agendaItemId?: UUID
 }) {
+  const labels = useJournalLabels()
   const extended = !!(project || agendaItemId)
   const key = draftKey(topic.topic.id, agendaItemId)
   const draft = useAppStore((s) => s.drafts[key] ?? emptyDraft)
@@ -722,6 +722,18 @@ export function TopicComposer({
       textareaRef.current?.setSelectionRange(nextValue.length, nextValue.length)
     })
   }
+  const quick = project && !agendaItemId
+  const kindMenu = (
+    <JournalKindMenu
+      extended={extended}
+      type={doc ? "document" : type}
+      variantId={draft.journalKindId}
+      onChange={(kind, isDocument, id) => {
+        chooseType(kind, isDocument, id)
+        textareaRef.current?.focus()
+      }}
+    />
+  )
   return (
     <div className="journal-composer" data-draft={draft !== emptyDraft}>
       {askAuthor && (
@@ -737,6 +749,33 @@ export function TopicComposer({
             },
           }}
         />
+      )}
+
+      {quick && (
+        <div
+          className="journal-quick"
+          role="group"
+          aria-label="Snel soort kiezen"
+        >
+          {journalKinds.map((kind) => (
+            <button
+              type="button"
+              key={kind}
+              data-kind={kind}
+              aria-label={labels[kind] + " kiezen"}
+              title={labels[kind]}
+              aria-pressed={!draft.journalKindId && !doc && type === kind}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                chooseType(kind)
+                textareaRef.current?.focus()
+              }}
+            >
+              <KindIcon kind={kind} />
+            </button>
+          ))}
+          {kindMenu}
+        </div>
       )}
       <RichTextField
         handle={textareaRef}
@@ -784,15 +823,7 @@ export function TopicComposer({
         {(value || photo || reference) && <DraftStatus />}
       </RichTextField>
       <div className="journal-composer__controls">
-        <JournalKindMenu
-          extended={extended}
-          type={doc ? "document" : type}
-          variantId={draft.journalKindId}
-          onChange={(kind, isDocument, id) => {
-            chooseType(kind, isDocument, id)
-            textareaRef.current?.focus()
-          }}
-        />
+        {!quick && kindMenu}
         {extended && <Camera photo={photo} set={(photo) => patch({ photo })} />}
         <button
           type="button"

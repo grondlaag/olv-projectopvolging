@@ -13,6 +13,7 @@ import type {
   ProjectJournalWorkspace,
   ProjectJournalTopic,
 } from "../../application/queries/project-journal-query"
+import { formatLocalDate } from "../../utils"
 import type { UUID } from "../../domain"
 import {
   JournalEntryRow,
@@ -77,7 +78,12 @@ export function JournalBoard({
     ids: Set<UUID>
   }>()
   const [menu, setMenu] = useState<UUID>()
-  const [undo, setUndo] = useState<{ before: State; after: State }>()
+  const [undo, setUndo] = useState<{
+    before: State
+    after: State
+    dated?: UUID
+    message?: string
+  }>()
   const [drafts, setDrafts] = useState<UUID[]>([])
   const [dirty, setDirty] = useState(false)
   const { blocker } = useUnsavedFormGuard(dirty)
@@ -219,6 +225,15 @@ export function JournalBoard({
         ?.querySelector(".new-topic-bar input")
         ?.scrollIntoView?.({ block: "nearest" })
   }, [inserting])
+  function revealDate(id: UUID) {
+    requestAnimationFrame(() => {
+      const key = document
+        .getElementById("journal-entry-" + id)
+        ?.querySelector<HTMLButtonElement>(".journal-date-key")
+      key?.focus({ preventScroll: true })
+      key?.scrollIntoView?.({ block: "nearest" })
+    })
+  }
   function apply(change: () => State) {
     try {
       const after = change()
@@ -570,7 +585,13 @@ export function JournalBoard({
       return (
         <div
           key={key}
-          className={key === sourceId ? "entry-wrap is-source" : "entry-wrap"}
+          className={
+            "entry-wrap" +
+            (key === sourceId ? " is-source" : "") +
+            (undo?.after === state && undo?.dated === key
+              ? " date-updated"
+              : "")
+          }
         >
           {!closed && handle(item, title)}
           {children}
@@ -726,6 +747,27 @@ export function JournalBoard({
                   selected={
                     selection?.kind === "entry" && selection.entryId === e.id
                   }
+                  onDate={(date) => {
+                    const before = useAppStore.getState().session!.state
+                    const after = service.setJournalDate(
+                      before,
+                      e.id,
+                      date,
+                    ).state
+                    if (after !== before) {
+                      replace(after)
+                      onStatus("")
+                      setUndo({
+                        before,
+                        after,
+                        dated: e.id,
+                        message:
+                          "Journaaldatum gewijzigd naar " +
+                          formatLocalDate(date),
+                      })
+                    }
+                    revealDate(e.id)
+                  }}
                   onSelect={onSelect}
                   onMutation={onStatus}
                   {...(!(e.type === "action" && isJournalClosed(e))
@@ -770,15 +812,19 @@ export function JournalBoard({
     >
       <UnsavedFormDialog blocker={blocker} />
       {undo && undo.after === state && (
-        <button
-          className="board-undo"
-          onClick={() => {
-            replace(undo.before)
-            setUndo(undefined)
-          }}
-        >
-          Ongedaan maken
-        </button>
+        <div className="board-undo">
+          {undo.message && <span role="status">{undo.message}</span>}
+          <button
+            type="button"
+            onClick={() => {
+              replace(undo.before)
+              if (undo.dated) revealDate(undo.dated)
+              setUndo(undefined)
+            }}
+          >
+            Ongedaan maken
+          </button>
+        </div>
       )}
       <div className="board-search journal-filters">
         <div role="group" aria-label="Status filteren">

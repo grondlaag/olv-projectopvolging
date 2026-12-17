@@ -971,7 +971,9 @@ Het plusje na een agendapunt opent de invoer voor een topic, actie of bestaand o
 
 ## Journaal
 
-De soort staat als compact label bij de tekst. Kies via het symbool rechts op de rij of in de invoerbalk een systeemsoort of eigen soort. Met de pijltoetsen navigeer je in het menu en met Escape sluit je het. In **Instellingen → Portfolio → Journaal** kun je elke naam aanpassen of een eigen soort toevoegen.
+De linkerkolom toont de datum boven de soort. Op smalle schermen staan beide boven de tekst. Een lijn markeert de soort van de bijdrage. Blauw staat voor updates, oranje voor acties, paars voor beslisvragen en groen voor beslissingen. Afgesloten bijdragen tonen ook hun status in tekst. De cirkel rechts rondt een actie af.
+
+De vier symbolen links bij de invoer kiezen rechtstreeks een soort. De naam ernaast opent het menu met onder meer eigen soorten en documenten. Bij een wissel blijft de tekst staan en komen eventuele extra velden onder de opmaakbalk. Kies via het symbool rechts op de rij of in de invoerbalk een systeemsoort of eigen soort. Met de pijltoetsen navigeer je in het menu en met Escape sluit je het. In **Instellingen → Portfolio → Journaal** kun je elke naam aanpassen of een eigen soort toevoegen.
 
 De bijlagelink staat naast de verzendknop. Onder de invoer loopt de opmaakbalk over de volledige breedte. **Voorbeeld** toont de bijdrage zoals ze in het journaal verschijnt. **Schrijven** sluit het voorbeeld.
 
@@ -987,4 +989,4 @@ De tabel **Systeemvelden** toont per veld de oorsprong en het gebruik. Waar opti
 
 ### Datering in het journaal
 
-Binnen een topic staan bijdragen van oud naar nieuw. Op dezelfde dag bepaalt het aanmaakmoment de volgorde. Klik op de datum van een bijdrage om die te wijzigen. De topicdatum staat in de kernvelden. De deadline en het aanmaakmoment blijven behouden.
+Binnen een topic staan bijdragen van oud naar nieuw. Op dezelfde dag bepaalt het aanmaakmoment de volgorde. Klik op de datum van een bijdrage om die te wijzigen. De topicdatum staat in de kernvelden. De deadline en het aanmaakmoment blijven behouden. Na het opslaan komt de gewijzigde rij in beeld op haar nieuwe plaats. Je kunt de datumwijziging tien seconden lang ongedaan maken zolang er geen andere gegevenswijziging volgt.

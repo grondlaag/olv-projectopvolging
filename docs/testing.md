@@ -427,3 +427,7 @@ Controleer bij een praktijkproef ook een oud-medewerker die een verslag schreef.
 ## Projectjournaal en paneelstand
 
 De proeven in `inspector-dock.spec.ts` en `journal-round.spec.ts` controleren dat een selectie de rechterbalk dicht laat, ook bij herselectie en na tien rijwissels. Open de balk om de laatste selectie te bekijken. Bij een open paneel blijft de fiche de rij volgen. Controleer daarnaast dubbelklik, F2, het potlood op telefoon, annuleren, tekst bewaren en een bijdrage toevoegen op 1440, 1024 en 390 pixels. De ingeklapte balken delen op desktop dezelfde breedte en de pictogrammen staan op gelijke hoogte.
+
+## Tijdlijn en snelkeuze
+
+In `journal-round.spec.ts` controleert de proef voor snelkeuze alle vier de soorten, de positie van het tekstveld en het behoud van tekst en focus. Dezelfde proef verplaatst een actie naar een vroegere datum en controleert de volgorde, registratiedatum, deadline en het terugdraaien van de wijziging. Controleer daarnaast in een lang topic de uitlijning van alle soorten, ook met open eigenschappenpaneel en op 320 en 390 pixels.

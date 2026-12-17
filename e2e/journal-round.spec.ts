@@ -464,3 +464,49 @@ test("Een ingeklapt paneel blijft dicht bij selecteren, bewerken en invoeren", a
     await expect(toggle).toBeVisible()
   }
 })
+
+test("Snelkeuze behoudt de tekst en herdateren laat de deadline intact", async ({
+  page,
+}) => {
+  await start(page)
+  const topic = page
+    .locator(".journal-topic")
+    .filter({ hasText: "Toegang verleggen" })
+  const form = topic.locator(".journal-composer")
+  const input = form.getByRole("textbox", { name: /Nieuwe bijdrage/ })
+  const quick = form.getByRole("group", { name: "Snel soort kiezen" })
+  await expect(quick.locator("button[data-kind]")).toHaveCount(4)
+  await input.fill("Test de toegangscontrole")
+  const x = (await input.boundingBox())!.x
+  for (const kind of ["decision", "decision_request", "update", "action"]) {
+    const button = quick.locator('[data-kind="' + kind + '"]')
+    await button.click()
+    await expect(button).toHaveAttribute("aria-pressed", "true")
+    await expect(input).toHaveValue("Test de toegangscontrole")
+    await expect(input).toBeFocused()
+    expect((await input.boundingBox())!.x).toEqual(x)
+  }
+  await form.getByLabel("Tegen", { exact: true }).fill("2028-04-22")
+  await input.press("Enter")
+  const row = topic
+    .locator(".journal-entry")
+    .filter({ hasText: "Test de toegangscontrole" })
+  const day = row.locator(".journal-date-key")
+  const registered = await row.locator("time").getAttribute("title")
+  const deadline = await row.locator(".journal-entry__meta").innerText()
+  const initial = await day.innerText()
+  await day.click()
+  await row.getByLabel("Journaaldatum", { exact: true }).fill("2025-03-08")
+  await row.getByText("Datum opslaan").click()
+  await expect(topic.locator(".journal-entry").first()).toContainText(
+    "Test de toegangscontrole",
+  )
+  await expect(day).toBeFocused()
+  await expect(row.locator("time")).toHaveAttribute("datetime", "2025-03-08")
+  await expect(row.locator("time")).toHaveAttribute("title", registered!)
+  await expect(row.locator(".journal-entry__meta")).toHaveText(deadline)
+  await page.getByRole("button", { name: "Ongedaan maken" }).click()
+  await expect(day).toHaveText(initial)
+  await expect(row.locator(".journal-entry__meta")).toHaveText(deadline)
+  await expect(page.getByLabel("Eigenschappen tonen")).toBeVisible()
+})

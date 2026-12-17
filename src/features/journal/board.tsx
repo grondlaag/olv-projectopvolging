@@ -253,6 +253,15 @@ export function JournalBoard({
       )
     else apply(() => relocate(state, project, item.id, target))
   }
+  function dropBefore(before: UUID | "end") {
+    const item = drag.current
+    drag.current = null
+    setOver(undefined)
+    if (item?.kind !== "topic" || item.id === before) return
+    const next = before === "end" ? undefined : before
+    if (order[order.indexOf(item.id) + 1] === next) return
+    apply(() => organize(state, project, ids, item.id, next))
+  }
   function handle(item: Drag, title: string) {
     return (
       <button
@@ -287,14 +296,25 @@ export function JournalBoard({
               window.scrollBy(0, e.clientY < 90 ? -24 : 24)
           }
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
+          // Native mouse dragging cancels the pointer stream after dragstart.
+          if (e.pointerType === "mouse") return
           drag.current = null
           setOver(undefined)
         }}
         onPointerUp={(e) => {
           if (e.pointerType !== "mouse") {
-            if (over) drop(over)
-            else drag.current = null
+            const el = document.elementFromPoint(e.clientX, e.clientY)
+            const gap = el?.closest<HTMLElement>("[data-before]")
+            const to = el?.closest<HTMLElement>("[data-target]")?.dataset.target
+            if (drag.current?.kind === "topic" && gap?.dataset.before)
+              dropBefore(gap.dataset.before as UUID | "end")
+            else if (to && (to === project || order.includes(to as UUID)))
+              drop(to as UUID)
+            else {
+              drag.current = null
+              setOver(undefined)
+            }
           }
         }}
       >
@@ -466,6 +486,19 @@ export function JournalBoard({
     ) : (
       <button
         className="add-gap"
+        data-before={before}
+        onDragOver={(e) => {
+          if (drag.current?.kind === "topic") {
+            e.preventDefault()
+            setOver(undefined)
+          }
+        }}
+        onDrop={(e) => {
+          if (drag.current?.kind === "topic") {
+            e.preventDefault()
+            dropBefore(before)
+          }
+        }}
         type="button"
         aria-label={
           before === "end"

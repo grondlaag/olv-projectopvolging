@@ -375,9 +375,7 @@
   background: #f7d767;
 }
 @media (hover: hover) {
-  .entry-wrap:not(:hover, :focus-within) > .drag-key,
-  .topic-line-head:not(:hover, :focus-within)
-    :is(.drag-key, .pin-key[aria-pressed="false"]) {
+  .entry-wrap:not(:hover, :focus-within) > .drag-key {
     opacity: 0;
   }
 }

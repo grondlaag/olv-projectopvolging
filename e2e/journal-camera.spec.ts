@@ -63,6 +63,11 @@ test("foto, invoegpositie, vastzetten en verplaatsen blijven bewaard", async ({
   await page.getByRole("button", { name: "Ongedaan maken" }).click()
   await expect(general.locator(".photo-link img")).toBeVisible()
   await page.setViewportSize({ width: 1400, height: 1000 })
+  const head = topics.nth(1).locator(".topic-line-head")
+  await page.mouse.move(1, 1)
+  const keys = [".topic-status", ".journal-calendar", ".pin-key", ".drag-key"]
+  for (const key of keys)
+    await expect(head.locator(key)).toHaveCSS("opacity", "1")
   await general
     .getByLabel("Detail inkom verplaatsen")
     .dragTo(topics.nth(2).locator("header"))
@@ -83,6 +88,22 @@ test("foto, invoegpositie, vastzetten en verplaatsen blijven bewaard", async ({
     topics.nth(1).getByLabel("Losmaken Tijdelijke toegang"),
   ).toBeVisible()
   await expect(topics.nth(2).locator(".photo-link img")).toBeVisible()
+  await page.getByLabel("Losmaken Tijdelijke toegang").click()
+  await page.mouse.move(1, 1)
+  await expect(head.locator(".pin-key")).toHaveCSS("opacity", "1")
+  const grip = page.getByLabel("Buitendeuren verplaatsen", { exact: true })
+  await grip.dragTo(head)
+  await expect(topics.nth(1)).toContainText("Buitendeuren")
+  await grip.dragTo(topics.nth(2).locator(".topic-line-head"))
+  await expect(topics.nth(2)).toContainText("Buitendeuren")
+  await grip.dragTo(page.getByLabel("Nieuw topic vóór Tijdelijke toegang"))
+  await expect(topics.nth(1)).toContainText("Buitendeuren")
+  const reordered = page.waitForEvent("download")
+  await page.keyboard.press("Control+s")
+  await load(await readFile(await (await reordered).path()))
+  await expect(topics.nth(1)).toContainText("Buitendeuren")
+  await expect(topics.nth(1).locator(".photo-link img")).toBeVisible()
+  await expect(topics.nth(2)).toContainText("Tijdelijke toegang")
 })
 
 async function simulateCamera(page: Page) {

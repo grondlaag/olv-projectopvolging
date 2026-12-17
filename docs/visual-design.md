@@ -363,6 +363,8 @@ altijd zichtbaar; de gebruiker hoeft hiervoor niet eerst naar Instellingen.
 
 ## Journaal
 
+Op een open topic blijven de status, kalender, punaise en sleepgreep zichtbaar. Sleep een topic op een andere topicbalk of laat het los in de tussenruimte op de gewenste plaats.
+
 Ieder open topic toont direct één compacte verticale tijdlijn met alle entries
 op `createdAt`, nieuwste eerst. Updates, acties, beslissingsvragen en beslissingen
 worden nooit in afzonderlijke lanes gegroepeerd. Ze delen datumkolom,

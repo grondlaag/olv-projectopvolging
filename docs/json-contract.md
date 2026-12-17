@@ -370,3 +370,7 @@ Binnen `records.config[0].customization` zijn twee lijsten optioneel.
 - `actorTypes` bevat paren `key` en `label`. De zeven oorspronkelijke sleutels blijven aanwezig. Toevoegingen krijgen een UUID. Elke waarde van `records.actors[].type` moet als sleutel voorkomen. Bij afwezigheid van de lijst gelden de zeven oorspronkelijke sleutels en namen.
 
 Namen zijn 1 tot 80 tekens lang en mogen binnen hun lijst of objecttype niet dubbel voorkomen, ook niet met andere hoofdletters. Bestaande bestanden kunnen de nieuwe instellingen weglaten. De gebruikelijke download neemt ze mee. Oudere versies van de app kunnen bestanden met deze uitbreidingen weigeren.
+
+### Journaaldatum
+
+Topic en Action kunnen een optionele `journalDate` (YYYY-MM-DD) bevatten. Zonder deze waarde geldt voor acties de gekoppelde overlegdatum indien beschikbaar, anders de aanmaakdatum. Updates en beslissingsvragen gebruiken hun bestaande `date`.

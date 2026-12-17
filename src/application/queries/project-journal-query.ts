@@ -214,6 +214,7 @@ function actionEntry(
     createdAt: action.audit.createdAt,
     updatedAt: action.audit.updatedAt,
     date:
+      action.journalDate ||
       (action.sourceMeetingId &&
         state.indices.meetingById.get(action.sourceMeetingId)?.date) ||
       (action.audit.createdAt.slice(0, 10) as LocalDate),

@@ -1148,6 +1148,13 @@ export class ProjectJournalService {
         activeUpdate?.text ?? activeAction?.title ?? request!.title
       const sourceAudit =
         activeUpdate?.audit ?? activeAction?.audit ?? request!.audit
+      const meeting = activeAction?.sourceMeetingId
+      const journalDate =
+        activeUpdate?.date ??
+        activeAction?.journalDate ??
+        request?.date ??
+        (meeting ? state.indices.meetingById.get(meeting)?.date : undefined) ??
+        (sourceAudit.createdAt.slice(0, 10) as LocalDate)
       const newId = createUuid()
       let converted: Update | Action | Evidence
       if (targetType === "action") {
@@ -1157,6 +1164,7 @@ export class ProjectJournalService {
             : undefined
         converted = {
           id: newId,
+          journalDate,
           objectType,
           objectId,
           code: nextActionCode(state),
@@ -1212,7 +1220,7 @@ export class ProjectJournalService {
             requestedAt: sourceAudit.createdAt,
             status: "pending",
           } satisfies DecisionRequestPayload),
-          date: sourceAudit.createdAt.slice(0, 10) as LocalDate,
+          date: journalDate,
           authorActorId: sourceAudit.createdByActorId ?? actorId,
           audit: {
             ...sourceAudit,
@@ -1228,7 +1236,7 @@ export class ProjectJournalService {
           objectType,
           objectId,
           type: targetType === "decision" ? "Beslissing" : "Update",
-          date: sourceAudit.createdAt.slice(0, 10) as LocalDate,
+          date: journalDate,
           authorActorId:
             activeUpdate?.authorActorId ??
             sourceAudit.createdByActorId ??
@@ -1399,6 +1407,58 @@ export class ProjectJournalService {
       record: result.record,
       message: "Actie voltooid",
     }
+  }
+
+  setJournalDate(
+    state: NormalizedDomainState,
+    id: UUID,
+    date: LocalDate,
+    options: JournalMutationOptions = {},
+  ): JournalMutationResult {
+    const day = new Date(date + "T12:00:00Z")
+    const valid = Number.isFinite(day.getTime())
+    if (!valid || day.toISOString().slice(0, 10) !== date)
+      throw new Error("Ongeldige journaaldatum.")
+    const records = cloneDomainCollections(state.records)
+    const topic = records.topics.find((t) => t.id === id)
+    const action = records.actions.find((a) => a.id === id)
+    const update = records.updates.find((u) => u.id === id)
+    const request = records.evidence.find(
+      (e) => e.id === id && e.type === "DecisionRequest",
+    )
+    const item = topic ?? action ?? update ?? request
+    if (!item?.audit.active) throw new Error("Journaalitem niet gevonden.")
+    const meeting = action?.sourceMeetingId
+    const previous =
+      topic?.journalDate ??
+      action?.journalDate ??
+      update?.date ??
+      request?.date ??
+      (meeting ? state.indices.meetingById.get(meeting)?.date : undefined) ??
+      item.audit.createdAt.slice(0, 10)
+    if (previous === date) return { state, message: "Geen wijzigingen" }
+    if (topic) topic.journalDate = date
+    if (action) action.journalDate = date
+    if (update) update.date = date
+    if (request) request.date = date
+    const now = options.now ?? new Date()
+    const actor = activeActorId(state)
+    item.audit.updatedAt = now.toISOString() as DateTime
+    item.audit.updatedByActorId = actor
+    const source = update ? "Update" : "Evidence"
+    const kind = topic ? "Topic" : action ? "Action" : source
+    records.evidence.push(
+      historyEvidence(
+        kind,
+        id,
+        "Journaaldatum gewijzigd",
+        { previous, date },
+        now,
+        actor,
+        options.createUuid ?? defaultUuid,
+      ),
+    )
+    return { state: normalizeDomainState(records), message: "Datum gewijzigd" }
   }
 
   setUpdateCompleted(

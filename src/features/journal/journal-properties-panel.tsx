@@ -453,24 +453,54 @@ export function JournalPropertiesPanel({
           {entry ? (
             content
           ) : (
-            <label>
-              Titel
-              <input
-                value={topicTitle}
-                onChange={(event) => setTopicTitle(event.target.value)}
-                onBlur={() => {
-                  if (topicTitle !== topicModel.topic.title)
-                    saveTopic({ title: topicTitle })
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setTopicTitle(undefined)
+            <>
+              <label>
+                Topicdatum
+                <input
+                  type="date"
+                  key={topicModel.topic.id}
+                  defaultValue={
+                    topicModel.topic.journalDate ??
+                    topicModel.topic.audit.createdAt.slice(0, 10)
                   }
-                }}
-              />
-            </label>
+                  onBlur={(event) => {
+                    const field = event.currentTarget
+                    if (!field.value || field.value === field.defaultValue) {
+                      field.value = field.defaultValue
+                      return
+                    }
+                    const date = field.value as LocalDate
+                    const saved = run(() =>
+                      journalService.setJournalDate(
+                        useAppStore.getState().session!.state,
+                        topicModel.topic.id,
+                        date,
+                      ),
+                    )
+                    if (saved) field.defaultValue = date
+                    else field.value = field.defaultValue
+                  }}
+                />
+              </label>
+              <label>
+                Titel
+                <input
+                  value={topicTitle}
+                  onChange={(event) => setTopicTitle(event.target.value)}
+                  onBlur={() => {
+                    if (topicTitle !== topicModel.topic.title)
+                      saveTopic({ title: topicTitle })
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      setTopicTitle(undefined)
+                    }
+                  }}
+                />
+              </label>
+            </>
           )}
 
           <section className="properties-section">

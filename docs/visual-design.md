@@ -985,3 +985,7 @@ Combineer **Openstaand** of **Afgesloten** met de soort en eventueel zoektekst. 
 ## Instellingen per object
 
 De tabel **Systeemvelden** toont per veld de oorsprong en het gebruik. Waar opties instelbaar zijn, opent het onderstreepte aantal de keuzerijen. De tabel **Eigen velden** toont de instelbare standaardvelden en eigen velden van hetzelfde object. Elke groep heeft een lege invoerrij en pijlen voor de volgorde. Via **···** kun je ook zonder slepen een veld in een andere groep zetten. Op smalle schermen staan de keuzeknoppen en vinkjes onder de veldnaam.
+
+### Datering in het journaal
+
+Binnen een topic staan bijdragen van oud naar nieuw. Op dezelfde dag bepaalt het aanmaakmoment de volgorde. Klik op de datum van een bijdrage om die te wijzigen. De topicdatum staat in de kernvelden. De deadline en het aanmaakmoment blijven behouden.

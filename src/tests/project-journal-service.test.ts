@@ -457,3 +457,22 @@ it("bewaart de bron bij een naamsvariant en controleert verwijzingen en gedrag b
     ]),
   )
 })
+
+it("wijzigt journaaldatums onafhankelijk van deadline en registratie", () => {
+  const state = createPortfolioTestSession().state
+  const action = state.records.actions.find((a) => a.audit.active)!
+  const topic = state.records.topics.find((t) => t.audit.active)!
+  const date = "2025-11-05" as LocalDate
+  const options = { now, createUuid }
+  const first = service.setJournalDate(state, action.id, date, options)
+  const next = service.setJournalDate(first.state, topic.id, date, options)
+  const records = next.state.records
+  const edited = records.actions.find((a) => a.id === action.id)!
+  expect(edited.journalDate).toBe(date)
+  expect(edited.deadline).toBe(action.deadline)
+  expect(edited.audit.createdAt).toBe(action.audit.createdAt)
+  expect(records.topics.find((t) => t.id === topic.id)?.journalDate).toBe(date)
+  expect(() =>
+    service.setJournalDate(state, topic.id, "2025-02-29" as LocalDate),
+  ).toThrow("Ongeldige journaaldatum")
+})

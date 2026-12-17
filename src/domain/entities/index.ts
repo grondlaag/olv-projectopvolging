@@ -102,6 +102,7 @@ export interface Actor extends AuditedEntity {
 }
 
 export interface Topic extends AuditedEntity {
+  journalDate?: LocalDate
   parentType: TopicParentType
   projectId?: UUID
   clusterId?: UUID
@@ -127,6 +128,7 @@ export interface Update extends AuditedEntity {
 }
 
 export interface Action extends AuditedEntity {
+  journalDate?: LocalDate
   journalKindId?: UUID
   objectType: ObjectType
   objectId: UUID

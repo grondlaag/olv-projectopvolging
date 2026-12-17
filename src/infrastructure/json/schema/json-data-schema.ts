@@ -138,6 +138,7 @@ const actorSchema = z
 const topicSchema = z
   .object({
     ...audited,
+    journalDate: localDateSchema.optional(),
     parentType: z.enum(["Project", "Cluster"]),
     projectId: uuidSchema.optional(),
     clusterId: uuidSchema.optional(),
@@ -169,6 +170,7 @@ const updateSchema = z
 const actionSchema = z
   .object({
     ...audited,
+    journalDate: localDateSchema.optional(),
     journalKindId: uuidSchema.optional(),
     objectType: z.enum(objectTypes),
     objectId: uuidSchema,

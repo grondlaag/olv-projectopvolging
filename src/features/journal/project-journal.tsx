@@ -79,6 +79,7 @@ export function JournalEntryRow({
   onSchedule?: () => void
   meetingId?: UUID
 }) {
+  const [dateOpen, setDateOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const labels = useJournalLabels()
   const label =
@@ -256,7 +257,21 @@ export function JournalEntryRow({
         }
         className="journal-entry__date"
       >
-        <strong>{effective.day}</strong>
+        {meetingId ? (
+          <strong>{effective.day}</strong>
+        ) : (
+          <button
+            type="button"
+            className="journal-date-key"
+            aria-label={
+              "Journaaldatum wijzigen: " + formatLocalDate(entry.date)
+            }
+            aria-expanded={dateOpen}
+            onClick={() => setDateOpen(!dateOpen)}
+          >
+            <strong>{effective.day}</strong>
+          </button>
+        )}
         {effective.day === date.day && <span>{date.time}</span>}
       </time>
       <span className="journal-entry__timeline" aria-hidden="true">
@@ -284,6 +299,48 @@ export function JournalEntryRow({
           </span>
         )}
         {closed && <small className="journal-closed">{statusText}</small>}
+        {dateOpen && (
+          <form
+            className="journal-date-form"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation()
+                setDateOpen(false)
+              }
+            }}
+            onSubmit={(event) => {
+              event.preventDefault()
+              const data = new FormData(event.currentTarget)
+              try {
+                const state = useAppStore.getState().session!.state
+                const result = journalService.setJournalDate(
+                  state,
+                  entry.id,
+                  data.get("date") as LocalDate,
+                )
+                if (state !== result.state) replaceDomainState(result.state)
+                setDateOpen(false)
+                onMutation(result.message)
+              } catch (error) {
+                onMutation((error as Error).message, true)
+              }
+            }}
+          >
+            <input
+              type="date"
+              name="date"
+              aria-label="Journaaldatum"
+              defaultValue={entry.date}
+              autoFocus
+              required
+            />
+            <button type="submit">Datum opslaan</button>
+            <button type="button" onClick={() => setDateOpen(false)}>
+              Annuleren
+            </button>
+          </form>
+        )}
         {editing ? (
           <RichTextField
             autoFocus

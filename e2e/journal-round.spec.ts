@@ -404,3 +404,23 @@ test("Invoer en navigatie blijven stabiel", async ({ page }) => {
     expect(box.height).toBeGreaterThan(100)
   }
 })
+
+test("journaaldatum blijft bewaard na heropenen", async ({ page }) => {
+  const { journal } = await start(page)
+  const row = page
+    .locator(".journal-entry")
+    .filter({ hasText: "Pad vrijhouden" })
+  const date = row.getByRole("button", { name: /^Journaaldatum wijzigen/ })
+  await date.click()
+  await row.getByLabel("Journaaldatum", { exact: true }).fill("2025-11-05")
+  await row.getByRole("button", { name: "Datum opslaan" }).click()
+  await expect(date).toContainText("5 nov")
+  const bytes = await download(page)
+  await page.reload()
+  await open(page, bytes)
+  await journal()
+  await expect(date).toContainText("5 nov")
+  const rows = await page.locator(".journal-entry").allTextContents()
+  const index = (s: string) => rows.findIndex((r) => r.includes(s))
+  expect(index("Pad vrijhouden")).toBeLessThan(index("Toegang verleggen"))
+})

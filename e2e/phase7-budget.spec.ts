@@ -81,10 +81,9 @@ if (!budgetEnabled) {
     await expect(
       page.getByRole("link", { name: "Overleg", exact: true }),
     ).toBeVisible()
-    await page.locator(".global-more").click()
-    await expect(page.locator("#global-extra")).not.toContainText("Budget")
-    await expect(page.locator("#global-extra")).toContainText("Planning")
-    await page.keyboard.press("Escape")
+    const rail = page.getByRole("navigation", { name: "Hoofdnavigatie" })
+    await expect(rail.getByRole("link", { name: "Budget" })).toHaveCount(0)
+    await expect(rail.getByRole("link", { name: "Planning" })).toBeVisible()
     await page.setViewportSize({ width: 1440, height: 840 })
     const downloading = page.waitForEvent("download")
     await page.getByRole("button", { name: "JSON opslaan" }).click()

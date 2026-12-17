@@ -124,7 +124,7 @@ test("compacte navigatie bewaart de voorkeur en laat het bestand ongemoeid", asy
     await page.setViewportSize({ width, height: 820 })
     await expect(
       page.getByRole("button", { name: "Navigatie uitklappen" }),
-    ).toBeHidden()
+    ).toBeVisible()
     for (const link of await page
       .getByRole("navigation", { name: "Hoofdnavigatie" })
       .getByRole("link")

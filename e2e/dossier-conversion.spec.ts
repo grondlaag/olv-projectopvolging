@@ -91,6 +91,9 @@ test("gelijknamige projecten samenvoegen en de bron opruimen zonder Structuur te
     .getByRole("link", { name: "Instellingen", exact: true })
     .first()
     .click()
+  await page
+    .getByRole("link", { name: "Structuur beheren", exact: true })
+    .click()
   const row = page.locator(".org-node.project").filter({ hasText: source.code })
   await row.locator(".org-title").click()
   const url = page.url()

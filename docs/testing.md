@@ -414,3 +414,10 @@ Controleer bij een praktijkproef ook een oud-medewerker die een verslag schreef.
 - Controleer met `src/tests/field-groups.test.ts` de uitwisseling via JSON, onbekende actortypes, foutieve groepstoewijzing, behoud van veldwaarden, filters en historische overleggen.
 - Controleer met `e2e/field-groups.spec.ts` het aanpassen van een actortype, twee groepen in het eigenschappenpaneel, het verplaatsen van een ingevuld veld, de mobiele actietabel en hernoemen op een projectfiche.
 - Controleer met `e2e/custom-fields-portfolio.spec.ts` dat het sluiten en opnieuw openen van het topicpaneel de opgeslagen waarde teruggeeft.
+
+## Portfolio en structuurbeheer (F33 en F34)
+
+- In `e2e/portfolio-structure.spec.ts` vergelijkt de browser de linkerrand van korte en lange topiclinks met die van de projecttitel. Controleer ook een bredere code, horizontale scroll en het openen van een topic.
+- Maak via de plus van een ingeklapte groep een lege subgroep en daarin een project. Test ongedaan maken en op een smal scherm annuleren en toevoegen.
+- Wissel met een actieve zoekterm tussen de drie beheervormen en het overzicht. Controleer de open topics, invoer die buiten de filters valt en de waarschuwing voor onbewaarde invoer. Controleer de oude link vanuit Instellingen.
+- Test via `e2e/structure.spec.ts` ook invoer op een lege kaart, plakken, slepen en ordenen. De proeven voor projectstart, velden, eigenschappen en samenvoegen gebruiken de gedeelde beheerplek.

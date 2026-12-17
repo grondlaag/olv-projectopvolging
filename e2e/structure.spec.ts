@@ -71,14 +71,19 @@ test("structuurtabel en slepen voor en na groepen", async ({ page }) => {
   await page
     .getByRole("button", { name: "Leeg starten in Instellingen" })
     .click()
+  await page
+    .getByRole("link", { name: "Structuur beheren", exact: true })
+    .click()
   const org = page.locator(".org")
   const mode = (name: string) =>
-    org.getByRole("button", { name, exact: true }).click()
+    org
+      .getByRole("button", { name: "Structuur als " + name, exact: true })
+      .click()
   await mode("Grafisch")
   await org.getByText("＋ Groep toevoegen", { exact: true }).click()
   await expect(org.getByLabel("Groepsnaam")).toBeFocused()
   await page.keyboard.press("Escape")
-  await mode("Tabel")
+  await mode("Invoertabel")
   const entry = org.getByLabel("Snel toevoegen")
   async function paste(text: string) {
     await entry.evaluate((el, text) => {
@@ -120,6 +125,6 @@ test("structuurtabel en slepen voor en na groepen", async ({ page }) => {
   await org.getByText("Bovenaan", { exact: true }).click()
   await expect(org.locator(".org-node").last()).toContainText("Bouw")
   await expect(row("Campus")).toHaveCount(0)
-  await mode("Tabel")
+  await mode("Invoertabel")
   await expect(org.locator("tbody tr")).toHaveCount(4)
 })

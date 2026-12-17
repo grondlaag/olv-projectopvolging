@@ -779,3 +779,19 @@
   background: var(--grid-select);
   border-left: 3px solid #d9b333;
 }
+.settings-structure-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding-inline: 10px;
+  margin-left: auto;
+  border: var(--border-thin);
+  border-radius: 4px;
+  text-decoration: none;
+  color: var(--color-ink);
+  font-size: 13px;
+}
+.settings-structure-link:hover {
+  background: var(--grid-select);
+}

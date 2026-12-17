@@ -93,6 +93,7 @@
   overscroll-behavior: contain;
 }
 .sheet-scroll {
+  --topic-toggle: 22px;
   scroll-padding: 32px 0 0 var(--pinned);
 }
 .sheet-scroll table {
@@ -167,7 +168,7 @@
 .sheet-scroll .resize:hover {
   background: #c5a52d;
 }
-.sheet-scroll tr:not(.topic-line) > :first-child,
+.sheet-scroll tr > :first-child,
 .sheet-scroll [data-col="code"],
 .sheet-scroll [data-col="title"] {
   position: sticky;
@@ -229,7 +230,6 @@
   text-decoration: none;
 }
 .sheet-scroll .topic-line td {
-  padding-left: var(--code);
   background: #fafaf8;
   color: #575850;
 }
@@ -289,7 +289,7 @@
 .sheet-scroll td:has(> input:not([type="checkbox"]), > select) {
   padding: 0;
 }
-.sheet-scroll td :is(input:not([type="checkbox"]), select) {
+.sheet-scroll td > :is(input:not([type="checkbox"]), select) {
   width: 100%;
   height: calc(var(--rh) - 2px);
   padding: 0 5px;
@@ -386,4 +386,81 @@
   background: var(--color-accent);
   border: 1px solid var(--color-ink);
   font-weight: 600;
+}
+
+.sheet-scroll .topic-toggle {
+  box-sizing: border-box;
+  width: var(--topic-toggle);
+  padding: 0;
+}
+.sheet-scroll .topic-line .topic-info {
+  position: sticky;
+  z-index: 2;
+  left: calc(32px + var(--code));
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  padding: 4px 7px 4px calc(7px + var(--topic-toggle));
+}
+.sheet-scroll .group button[aria-expanded] {
+  max-width: calc(100% - 48px);
+}
+.mobile-projects .mobile-group {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+.mobile-group button[aria-expanded] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet .group-add {
+  float: right;
+  width: 24px;
+  height: 23px;
+  text-align: center;
+  padding: 0;
+  color: var(--color-ink);
+  font-size: 15px;
+  border-radius: 3px;
+}
+.mobile-projects .group-add {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.sheet .group-entry {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: var(--grid-select);
+}
+.sheet .group-entry :is(input, select, button) {
+  font: inherit;
+  background: white;
+  border: var(--border-thin);
+  border-radius: 3px;
+  height: 30px;
+  padding: 2px 4px;
+  width: auto;
+}
+.sheet .group-entry input {
+  flex: 1;
+  min-width: 60px;
+}
+.sheet .group-entry button {
+  width: 28px;
+  text-align: center;
+}
+.sheet .group-entry button[type="submit"] {
+  background: #f2d96b;
+}
+.sheet .group-entry [role="alert"] {
+  width: 100%;
+  text-align: left;
+  color: #963322;
+  white-space: normal;
 }

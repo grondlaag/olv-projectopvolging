@@ -3,6 +3,8 @@ import type { SVGProps } from "react"
 export type IconName =
   | "dashboard"
   | "portfolio"
+  | "structure"
+  | "back"
   | "actions"
   | "planning"
   | "budget"
@@ -28,6 +30,8 @@ const paths: Record<IconName, string> = {
   panel: "M3 4h18v16H3zM9 4v16",
   recent: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
   dashboard: "M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z",
+  structure: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
+  back: "M20 12H4m7-7-7 7 7 7",
   portfolio: "M3 7h18v13H3zM8 7V4h8v3M3 12h18",
   actions: "M4 12l5 5L20 6",
   planning: "M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h3M8 18h6",

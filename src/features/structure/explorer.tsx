@@ -2,7 +2,8 @@ import { revealInspector } from "../../design-system/components/reveal-inspector
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { useLocation, useNavigationType } from "react-router-dom"
 import { ProjectSelection } from "./project-selection"
-import { projectInGroup } from "../../application/services/project-start"
+import { structureModes, type StructureMode } from "./structure-mode"
+import { useUnsavedFormGuard } from "../../design-system/patterns/use-unsaved-form-guard"
 import {
   SelectionPanel,
   sharedValue,
@@ -19,7 +20,7 @@ const draftId = "draft" as UUID
 
 import { useAppStore } from "../../app/state/app-store"
 import {
-  editGroup,
+  insertStructureNode,
   orderBefore,
   renameNode,
   moveNode,
@@ -38,8 +39,6 @@ let lastVisit:
       key: string
       dataset: UUID
       id: UUID
-      graph: boolean
-      table: boolean
       fold: Set<UUID>
     }
   | undefined
@@ -140,9 +139,13 @@ function layout(
 export function StructureExplorer({
   rows,
   mode,
+  onMode,
+  onAdded,
 }: {
   rows: readonly PortfolioProjectRow[]
-  mode?: string
+  mode: StructureMode
+  onMode: (mode: StructureMode) => void
+  onAdded: (ids: UUID[]) => void
 }) {
   const state = useAppStore((s) => s.session!.state)
   const replace = useAppStore((s) => s.replaceDomainState)
@@ -158,8 +161,10 @@ export function StructureExplorer({
       ? lastVisit
       : undefined,
   )
-  const [localGraph, setGraph] = useState(restored?.graph ?? false)
-  const graph = mode ? mode === "grafisch" : localGraph
+  const graph = mode === "grafisch",
+    table = mode === "tabel"
+  const [bulkDirty, setBulkDirty] = useState(false)
+  const [groupDirty, setGroupDirty] = useState(false)
   const [panel, setPanel] = useState(!!restored)
   const [values, setValues] = useState<CustomFieldValues>({})
   const [pending, setPending] = useState<UUID>()
@@ -167,7 +172,7 @@ export function StructureExplorer({
   useEffect(() => () => clearTimeout(timer.current), [])
   const [vertical, setVertical] = useState(false)
   const [zoom, setZoom] = useState(1)
-  const [table, setTable] = useState(restored?.table ?? false)
+
   const [fold, setFold] = useState(restored?.fold ?? new Set<UUID>())
   const [query, setQuery] = useState("")
   const [selected, select] = useState<UUID | undefined>(restored?.id)
@@ -188,18 +193,29 @@ export function StructureExplorer({
   const viewport = useRef<HTMLDivElement>(null)
   const { items, children } = useMemo(() => model(state, rows), [state, rows])
   const active = selected && items.get(selected)
+  useUnsavedFormGuard(!!(panel && active && !active.project && groupDirty))
+  const previousMode = useRef(mode)
+  useEffect(() => {
+    if (previousMode.current === mode) return
+    previousMode.current = mode
+    clearTimeout(timer.current)
+    setPanel(false)
+    setEdit(undefined)
+    setError("")
+    setFocus(null)
+    setQuery("")
+    setBulkDirty(false)
+  }, [mode])
   useEffect(() => {
     if (panel && active && active.project)
       lastVisit = {
         key: location.key,
         dataset,
         id: active.id,
-        graph,
-        table,
         fold,
       }
     else if (lastVisit?.key === location.key) lastVisit = undefined
-  }, [active, panel, location.key, dataset, graph, table, fold])
+  }, [active, panel, location.key, dataset, fold])
   const root = focus && items.has(focus) ? focus : null
   const nodes = useMemo(() => {
     if (!edit || edit.id)
@@ -279,6 +295,7 @@ export function StructureExplorer({
     clearTimeout(timer.current)
     setValues(groupsOf(state.records).get(item.id)?.customFields ?? {})
     setPanel(true)
+    setGroupDirty(false)
     select(item.id)
     setDestination(item.parent)
     setError("")
@@ -317,22 +334,33 @@ export function StructureExplorer({
       setEdit(undefined)
       return
     }
-    change(() => {
-      if (edit.id) return renameNode(state, edit.id, edit.name, edit.code)
-      const result = edit.project
-        ? projectInGroup(state, edit.parent, edit.name)
-        : undefined
-      const next = result?.state ?? editGroup(state, edit.name, edit.parent)
-      const id = result?.record.id ?? next.records.chapters.at(-1)!.id
-      return orderBefore(next, id, edit.parent, edit.before)
-    })
+    const added: UUID[] = []
+    if (
+      change(() => {
+        if (edit.id) return renameNode(state, edit.id, edit.name, edit.code)
+        const result = insertStructureNode(
+          state,
+          edit.parent,
+          edit.name,
+          edit.project,
+          {
+            before: edit.before,
+          },
+        )
+        added.push(result.id)
+        return result.state
+      })
+    )
+      onAdded(added)
   }
 
+  useUnsavedFormGuard(table && bulkDirty)
   const [bulkParent, setBulkParent] = useState<UUID | null>(null)
   const [bulkType, setBulkType] = useState("Groep")
   const bulkInput = useRef<HTMLInputElement>(null)
   function addRows(raw: string) {
     if (!raw.trim()) return
+    const added: UUID[] = []
     if (
       change(() => {
         let next = state
@@ -344,14 +372,15 @@ export function StructureExplorer({
             const title = cells.pop()!,
               code = cells[0]
             if (!title) throw Error("Naam ontbreekt.")
-            const made =
-              bulkType === "Project"
-                ? projectInGroup(next, bulkParent, title)
-                : undefined
-            next = made?.state ?? editGroup(next, title, bulkParent)
-            const id = made?.record.id ?? next.records.chapters.at(-1)!.id
-            if (code) next = renameNode(next, id, title, code)
-            next = orderBefore(next, id, bulkParent)
+            const result = insertStructureNode(
+              next,
+              bulkParent,
+              title,
+              bulkType === "Project",
+              { code },
+            )
+            next = result.state
+            added.push(result.id)
           } catch (e) {
             throw Error(
               "Rij " +
@@ -366,6 +395,8 @@ export function StructureExplorer({
       })
     ) {
       if (bulkInput.current) bulkInput.current.value = ""
+      setBulkDirty(false)
+      onAdded(added)
       setFold((old) => {
         const next = new Set(old)
         for (let p = bulkParent; p; p = items.get(p)?.parent ?? null)
@@ -401,6 +432,13 @@ export function StructureExplorer({
     relocate(marked.has(id) ? marked : new Set([id]), parent, before)
   }
   const [marked, mark] = useState(new Set<UUID>())
+  // A filter must never leave hidden projects selected for a bulk move.
+  if ([...marked].some((id) => !items.has(id)))
+    mark(new Set([...marked].filter((id) => items.has(id))))
+  if (selected && !items.has(selected)) {
+    setPanel(false)
+    select(undefined)
+  }
   const [target, setTarget] = useState<UUID | null>(null)
   const lastChecked = useRef<UUID | undefined>(undefined)
   function chooseRows(n: Item, shift: boolean) {
@@ -701,43 +739,29 @@ export function StructureExplorer({
       }}
     >
       <div className="org-bar">
-        {!mode && (
-          <>
-            <strong>Structuur</strong>
-            <div className="org-modes">
-              {["Boom", "Grafisch", "Tabel"].map((label) => (
-                <button
-                  key={label}
-                  aria-pressed={
-                    label === (table ? "Tabel" : graph ? "Grafisch" : "Boom")
-                  }
-                  onClick={() => {
-                    if (!mayLeave()) return
-                    setTable(label === "Tabel")
-                    setGraph(label === "Grafisch")
-                    setPanel(false)
-                    setEdit(undefined)
-                    setError("")
-                    setFocus(null)
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <input
-              type="search"
-              placeholder="Zoek in structuur…"
-              aria-label="Zoek in structuur"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") search()
-              }}
-            />
-            {!table && <button onClick={search}>Zoek</button>}
-          </>
-        )}
+        <div className="org-modes" role="group" aria-label="Structuurweergave">
+          {structureModes.map(([key, label]) => (
+            <button
+              key={key}
+              aria-pressed={mode === key}
+              aria-label={"Structuur als " + label}
+              onClick={() => onMode(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          placeholder={table ? "Filter rijen…" : "Spring naar naam of code…"}
+          aria-label="Zoek in structuur"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (!table && e.key === "Enter") search()
+          }}
+        />
+        {!table && <button onClick={search}>Zoek</button>}
         {!table && (
           <>
             <button onClick={() => start(root)}>＋ Groep</button>
@@ -749,17 +773,15 @@ export function StructureExplorer({
             >
               {fold.size ? "Uitklappen" : "Inklappen"}
             </button>
-            {mode && (
-              <select
-                aria-label="Informatielaag"
-                value={layer}
-                onChange={(e) => setLayer(e.target.value)}
-              >
-                {["Structuur", "Eigenaar", "Acties"].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            )}
+            <select
+              aria-label="Informatielaag"
+              value={layer}
+              onChange={(e) => setLayer(e.target.value)}
+            >
+              {["Structuur", "Eigenaar", "Acties"].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
           </>
         )}
         {root && <button onClick={() => setFocus(null)}>Alle takken</button>}
@@ -870,6 +892,7 @@ export function StructureExplorer({
               key={active.id}
               onChangeCapture={(e) => {
                 e.currentTarget.dataset.dirty = "true"
+                setGroupDirty(true)
               }}
               onSubmit={(e) => {
                 e.preventDefault()
@@ -1259,6 +1282,7 @@ export function StructureExplorer({
                 <input
                   autoComplete="off"
                   ref={bulkInput}
+                  onChange={(e) => setBulkDirty(!!e.target.value.trim())}
                   aria-label="Snel toevoegen"
                   placeholder="Naam + Enter of plak Excel-rijen (nummer en naam)"
                   onPaste={(e) => {

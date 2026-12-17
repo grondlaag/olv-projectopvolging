@@ -16,7 +16,9 @@ test("nieuwe JSON-set ondersteunt instellingen en inline groepen en subgroepen",
   await expect(
     page.getByRole("heading", { name: "Instellingen", exact: true }),
   ).toBeVisible()
-  await page.getByRole("tab", { name: "Structuur" }).click()
+  await page
+    .getByRole("link", { name: "Structuur beheren", exact: true })
+    .click()
   await expect(page.locator(".org-node")).toHaveCount(0)
   await expect(page.getByText("＋ Groep toevoegen")).toBeVisible()
   await page.screenshot({

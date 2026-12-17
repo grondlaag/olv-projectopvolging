@@ -1,3 +1,4 @@
+import { useUnsavedFormGuard } from "../../design-system/patterns/use-unsaved-form-guard"
 import { useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -66,6 +67,7 @@ export function ProjectSelection({
     })),
   ]
   const changes = Object.entries(patch)
+  useUnsavedFormGuard(!!changes.length)
   return (
     <form
       className="shared-projects"

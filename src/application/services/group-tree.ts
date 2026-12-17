@@ -7,7 +7,7 @@ import { normalizeDomainState } from "./domain-state"
 import { cloneDomainCollections } from "./semantic-comparison"
 import { SettingsManagementService } from "./settings-management-service"
 import { ProjectManagementService } from "./project-management-service"
-import { projectCodeAvailable } from "./project-start"
+import { projectCodeAvailable, projectInGroup } from "./project-start"
 import { ensureInboxChapter } from "./project-inbox"
 
 import { groupsOf, groupParent, validateGroups } from "./group-validation"
@@ -263,4 +263,19 @@ export function orderBefore(
   others.splice(at < 0 ? others.length : at, 0, moved)
   others.forEach((x, i) => x.set(i + 1))
   return finish(records)
+}
+
+// All three entry points use the same parent, numbering and sibling order.
+export function insertStructureNode(
+  state: State,
+  parent: UUID | null,
+  name: string,
+  project: boolean,
+  options: { before?: UUID | undefined; code?: string | undefined } = {},
+) {
+  const result = project ? projectInGroup(state, parent, name) : undefined
+  let next = result?.state ?? editGroup(state, name, parent)
+  const id = result?.record.id ?? next.records.chapters.at(-1)!.id
+  if (options.code) next = renameNode(next, id, name, options.code)
+  return { state: orderBefore(next, id, parent, options.before), id }
 }

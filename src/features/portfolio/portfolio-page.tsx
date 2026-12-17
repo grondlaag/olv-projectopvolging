@@ -1,3 +1,4 @@
+import { structureMode } from "../structure/structure-mode"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { projectGroups } from "../../application/queries/project-groups"
 import {
@@ -14,7 +15,13 @@ import {
   selectPortfolioView,
 } from "../../application/services/customization-service"
 import { emptyPortfolioView, PortfolioViewControls } from "./portfolio-views"
-import { useDeferredValue, useEffect, useMemo, useState, useRef } from "react"
+import {
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useRef,
+} from "react"
 import { useSearchParams, useLocation } from "react-router-dom"
 import {
   buildPortfolioRows,
@@ -159,7 +166,14 @@ function PortfolioWorkspace() {
     const saved = data?.portfolioViews.find(
       (v) => v.id === data.selectedPortfolioViewId,
     )
-    if (saved) return saved
+    if (
+      saved &&
+      !(
+        structureMode(searchParameters) &&
+        searchParameters.get("weergave") === "all"
+      )
+    )
+      return saved
     const base = emptyPortfolioView()
     if (!session) return base
     const local = readLayout(
@@ -174,7 +188,7 @@ function PortfolioWorkspace() {
   })
   const [view, setView] = useState(initialView)
   const firstLoad = useRef(true)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const parameters = new URLSearchParams(parameterString)
     const hasExplicitFilters = Object.values(parameterNames).some((name) =>
       parameters.has(name),
@@ -188,6 +202,8 @@ function PortfolioWorkspace() {
       const restoredParameters = parametersFromFilters(restored)
       const record = parameters.get("record")
       if (record) restoredParameters.set("record", record)
+      const mode = structureMode(parameters)
+      if (mode) restoredParameters.set("structuur", mode)
       setSearchParameters(restoredParameters, { replace: true })
     } else
       setFilters(filtersFromParameters(new URLSearchParams(parameterString)))
@@ -279,11 +295,12 @@ function PortfolioWorkspace() {
 
   function updateFilters(patch: Partial<PortfolioFilters>) {
     const next = { ...filters, ...patch }
-    setFilters(next)
     const parameters = parametersFromFilters(next)
+    const mode = structureMode(searchParameters)
+    if (mode) parameters.set("structuur", mode)
     const selectedRecord = searchParameters.get("record")
     if (selectedRecord) parameters.set("record", selectedRecord)
-    setSearchParameters(parameters, { replace: true })
+    setSearchParameters(parameters, { replace: true, flushSync: true })
   }
 
   function chooseView(id?: UUID) {

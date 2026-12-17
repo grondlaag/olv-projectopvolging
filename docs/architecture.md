@@ -223,6 +223,8 @@ Een store-abonnement start de lokale transactie zodra een wijziging bevestigd is
 Hoofdstuk-, cluster-, actor- en keuzelijstcodes worden gevalideerd; deactivatie
 mag bestaande actieve relaties niet verbreken.
 
+Portfolio bevat één `StructureExplorer`. De parameter `structuur` kiest de beheervorm binnen de werkruimte. De vorige instellingenlink verwijst door naar de boom. De gegroepeerde lijst, de boom, de grafische weergave en de invoertabel gebruiken `insertStructureNode` om een groep of project toe te voegen. Zie [ADR 042](decisions/ADR-042-portfolio-structuur.md).
+
 Start, Portfolio en Structuur gebruiken `projectInGroup` voor de korte invoer.
 De projectfiche en het eigenschappenpaneel delen dezelfde editor en groepskeuze.
 `projectGroups` en `groupPath` lezen de zichtbare groepsboom via `groupParent`.

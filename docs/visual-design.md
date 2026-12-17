@@ -832,7 +832,11 @@ blijven buiten beeld. Persoonlijke tabelvoorkeuren blijven behouden.
 
 ## Projectstructuur
 
-Portfolio opent in de tabel. Kies Grafisch voor de kaart of Boom voor compacte invoer. Instellingen opent bij Portfolio → Structuur. Bovenaan kies je de werkruimte en het onderdeel. Op een smal scherm staan beide in één keuzelijst.
+In het gegroepeerde projectoverzicht staan topics onder de projectnaam. Een lange titel loopt door op de volgende regel. De link volgt de vaste projectkolom bij horizontaal scrollen en bij het wijzigen van de codebreedte.
+
+Klik op **+** aan het einde van een groepsnaam. Typ een projectnaam of kies **Subgroep** en typ de groepsnaam. Enter bewaart de invoer ter plaatse. Escape annuleert. De gewone knop **+ Project** opent na het aanmaken het dossier. Een lege groep blijft in het overzicht beschikbaar voor haar eerste project. Als een filter de nieuwe rij verbergt, kan je de filters via de melding wissen.
+
+Kies **Structuur beheren** in de bovenbalk. Op een smal scherm herken je de knop aan de drie verbonden vakjes. **Boom**, **Grafisch** en **Invoertabel** staan naast elkaar. **Terug naar overzicht** brengt je terug naar de projectlijst of Kanban. In **Instellingen → Portfolio** opent **Structuur beheren** dezelfde boom met alle projecten, ook afgesloten dossiers. Velden en Journaal blijven in Instellingen.
 
 Met + Groep begin je op het hoogste niveau. De plus op een groep maakt er een subgroep onder. Enter bevestigt, Escape annuleert. Selecteer een groep om een project toe te voegen, de tak te isoleren of een bestemming te kiezen. Slepen en verplaatsen gebruiken dezelfde controles. De laatste structuurwijziging kan je binnen deze weergave ongedaan maken zolang de gegevens niet opnieuw gewijzigd zijn.
 
@@ -840,7 +844,7 @@ Bij archivering gaan onderliggende groepen en actieve projecten naar de gekozen 
 
 ### Rechtstreeks bewerken
 
-De navigatie van Instellingen blijft bovenaan. In Portfolio kies je Boom of Grafisch via Weergaven. De zoekterm en filters blijven actief. De filter Groep omvat de hele tak.
+In Portfolio zijn de drie beheervormen ook bereikbaar via Weergaven. Tabel toont de vlakke projectlijst. Invoertabel laat toe de structuur in te vullen. De zoekterm en filters blijven actief. De filter Groep omvat de hele tak.
 
 Klik eenmaal voor het eigenschappenpaneel rechts. Dubbelklik op het nummer of de naam om die ter plaatse te wijzigen. Met de plus op een groep start je eronder, met de plus tussen rijen vóór de volgende rij op hetzelfde niveau. Kies Groep of Project in de nieuwe rij of kaart. Alleen de naam is nodig. Enter bevestigt, Escape annuleert. De tabel behoudt haar eigen dubbelklik om een dossier te openen.
 
@@ -858,9 +862,9 @@ Bij keuzelijsten voegt Enter een suggestie toe. Archiveren haalt de suggestie ui
 
 Sleep naar de bovenste of onderste rand van een rij of kaart om een item op hetzelfde niveau te plaatsen. Het midden van een groep verplaatst het item naar die groep. Een groep verhuist met alle onderliggende items.
 
-In Instellingen → Portfolio → Structuur → Tabel kies je onderaan de soort en de bovenliggende groep. Enter voegt een naam toe. Plak één kolom met namen of twee kolommen met nummer en naam zonder hoofding. De volledige reeks vormt één wijziging. Gebruik de pijlen voor de volgorde binnen een groep.
+In Portfolio → Structuur beheren → Invoertabel kies je onderaan de soort en de bovenliggende groep. Enter voegt een naam toe. Plak één kolom met namen of twee kolommen met nummer en naam zonder hoofding. De volledige reeks vormt één wijziging. Gebruik de pijlen voor de volgorde binnen een groep.
 
-Gebruik in Instellingen de knoppen Boom, Grafisch en Tabel. Vink een of meer rijen of kaarten aan. Kies een bestemming en Bovenaan of Onderaan, of sleep de selectie. Een onderliggende selectie reist mee met de geselecteerde groep. Bij verplaatsen openen alleen de nodige bovenliggende groepen.
+Vink een of meer rijen of kaarten aan. Kies een bestemming en Bovenaan of Onderaan, of sleep de selectie. Een onderliggende selectie reist mee met de geselecteerde groep. Bij verplaatsen openen alleen de nodige bovenliggende groepen.
 
 Controleer bij verwijderen van een actor de opvolger en het aantal koppelingen. Definitieve overleggegevens en auteurs blijven bewaard via een inactieve actor. De actieve gebruiker wordt bij verwijdering afgemeld als huidige actor. Dubbele uitnodigingen worden samengenomen. Afwijkende eigen deelnemersvelden of een actieve koppeling met capaciteit vragen eerst een correctie.
 

@@ -65,6 +65,9 @@ test("Shift selecteert projecten in de boom en past alleen gewijzigde velden toe
   page,
 }) => {
   await open(page)
+  await page
+    .getByRole("link", { name: "Structuur beheren", exact: true })
+    .click()
   const projects = page.locator(".org-node.project .org-title")
   await projects.first().click()
   await projects.last().click({ modifiers: ["Shift"] })

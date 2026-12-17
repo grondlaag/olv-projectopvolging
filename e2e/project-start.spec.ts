@@ -115,12 +115,14 @@ test("invoer in boom en tabel blijft ter plaatse, een groepspad loopt door tot d
 }) => {
   await start(page)
   await button(page, "Leeg starten in Instellingen").click()
-  await page.getByRole("tab", { name: "Structuur" }).click()
+  await page
+    .getByRole("link", { name: "Structuur beheren", exact: true })
+    .click()
   await button(page, "＋ Project").first().click()
   await page.getByLabel("Projectnaam").fill("Dak")
   await page.getByLabel("Projectnaam").press("Enter")
   await expect(page.locator(".org-list")).toContainText("P-001")
-  await button(page, "Tabel").click()
+  await button(page, "Structuur als Invoertabel").click()
   const add = page.getByLabel("Snel toevoegen", { exact: true })
   await add.fill("Campus")
   await add.press("Enter")
@@ -134,7 +136,7 @@ test("invoer in boom en tabel blijft ter plaatse, een groepspad loopt door tot d
   await expect(page.getByLabel("Naam P-002", { exact: true })).toHaveValue(
     "Isolatie",
   )
-  await expect(page).toHaveURL(/#\/settings/)
+  await expect(page).toHaveURL(/#\/portfolio\?structuur=tabel/)
   await expect(add).toBeFocused()
   await link(page, "Portfolio").click()
   await button(page, "+ Nieuw project").click()

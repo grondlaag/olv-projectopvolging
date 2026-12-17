@@ -80,7 +80,7 @@ De instellingen volgen de werkruimtes van de app.
 
 - Algemeen bevat Actoren en teams, Werkruimte, Gegevensbestand en Actorvelden.
 - Mijn werk beheert de persoonlijke actor en de standaardperiode.
-- Portfolio bevat de structuur met groepen en projecten en de velden voor dossiers en journaal.
+- Portfolio bevat de veldinstellingen, de journaalinstellingen en een rechtstreekse link naar het structuurbeheer in Portfolio.
 - Acties bevat de actievelden.
 - Planning bevat tijdschaal, capaciteitsinterval en de velden van de planning.
 - Overleg bevat overlegtypes en de velden voor overleg, deelnemers, agenda en verslag.
@@ -90,8 +90,8 @@ Groepen verplaatsen en archiveren behoudt de relaties van de projecten. De actor
 ## Een project starten
 
 Een projectnaam volstaat. De app stelt de eerste vrije code vanaf P-001 voor.
-Na aanmaak vanuit Start of Portfolio opent het journaal. In Structuur kan de
-gebruiker op dezelfde plaats verder invoeren. Via Meer gegevens of het
+Na aanmaak vanuit Start of met **+ Project** in Portfolio opent het journaal.
+Met het plusje bij een groep of vanuit **Structuur beheren** kan de gebruiker ter plaatse verder invoeren. Via Meer gegevens of het
 eigenschappenpaneel kan de gebruiker de fiche aanvullen.
 
 ## Projecten en groepen

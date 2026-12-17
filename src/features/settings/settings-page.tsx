@@ -12,8 +12,7 @@ import { useLocalStatus } from "../../design-system/components/local-status"
 import type { WorkspaceDetails } from "../../domain"
 import { personalSession } from "../../app/state/local-actor"
 import { ActorGrid, ChoiceGrid, teamNames } from "./settings-grid"
-import { StructureExplorer } from "../structure/explorer"
-import { buildPortfolioRows } from "../../application/queries"
+import { manageStructureRoute } from "../structure/structure-mode"
 import { todayAsLocalDate } from "../../utils"
 import { useRef, useEffect } from "react"
 import { ActorDetails } from "./actor-details"
@@ -27,7 +26,7 @@ import {
 } from "../../application/services/customization-service"
 import type { CustomFieldValues } from "../../domain"
 import { useMemo, useState, type ReactNode } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import {
   useForm,
   type FieldPath,
@@ -77,7 +76,6 @@ const workspaces = [
   {
     label: "Portfolio",
     pages: [
-      ["structure", "Structuur"],
       ["fields", "Velden"],
       ["journal", "Journaal"],
     ],
@@ -757,6 +755,7 @@ export function SettingsPage() {
   })
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const markSaved = useAppStore((state) => state.markSaved)
+  const navigate = useNavigate()
   const requested = searchParameters.get("tab")
   const workspace =
     workspaces.find((w) => w.pages.some(([key]) => key === requested)) ??
@@ -797,10 +796,7 @@ export function SettingsPage() {
   function selectTab(nextTab: SettingsTab) {
     if (nextTab === tab) return
     if (
-      (pending.current.size ||
-        localEditor.current?.querySelector(
-          '.org-panel [data-dirty="true"],.shared-projects[data-dirty="true"]',
-        )) &&
+      pending.current.size &&
       !window.confirm("Niet-bewaarde invoer verwerpen?")
     )
       return
@@ -810,14 +806,11 @@ export function SettingsPage() {
     localEditor.current?.closest("main")?.scrollTo?.(0, 0)
     document.scrollingElement?.scrollTo?.(0, 0)
   }
-  const showStructure = tab === "structure"
-  const portfolioRows = useMemo(
-    () =>
-      session && showStructure
-        ? buildPortfolioRows(session.state, todayAsLocalDate())
-        : [],
-    [session, showStructure],
-  )
+  function leaveFields() {
+    return (
+      !pending.current.size || window.confirm("Niet-bewaarde invoer verwerpen?")
+    )
+  }
   const resolvedEditor = useMemo(() => {
     if (!session || !editor?.id) return undefined
 
@@ -828,6 +821,8 @@ export function SettingsPage() {
     )
   }, [editor, session])
 
+  if (session && requested === "structure")
+    return <Navigate replace to={manageStructureRoute} />
   if (!session) {
     return (
       <div className="settings-page">
@@ -897,7 +892,11 @@ export function SettingsPage() {
           aria-label="Instellingencategorie"
           className="settings-picker"
           value={tab}
-          onChange={(e) => selectTab(e.target.value as SettingsTab)}
+          onChange={(e) => {
+            if (e.target.value === "structure") {
+              if (leaveFields()) navigate(manageStructureRoute)
+            } else selectTab(e.target.value as SettingsTab)
+          }}
         >
           {workspaces.map((w) => (
             <optgroup key={w.label} label={w.label}>
@@ -906,6 +905,11 @@ export function SettingsPage() {
                   {w.label} · {label}
                 </option>
               ))}
+              {w.label === "Portfolio" && (
+                <option value="structure">
+                  Portfolio · Structuur beheren ↗
+                </option>
+              )}
             </optgroup>
           ))}
         </select>
@@ -942,6 +946,17 @@ export function SettingsPage() {
                 {label}
               </button>
             ))}
+            {workspace.label === "Portfolio" && (
+              <Link
+                className="settings-structure-link"
+                to={manageStructureRoute}
+                onClick={(e) => {
+                  if (!leaveFields()) e.preventDefault()
+                }}
+              >
+                Structuur beheren <span aria-hidden="true">↗</span>
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -949,11 +964,6 @@ export function SettingsPage() {
         className={`settings-workspace${editor ? " settings-workspace--drawer" : ""}`}
       >
         <div className="settings-content">
-          {tab === "structure" && (
-            <div id="settings-structure">
-              <StructureExplorer rows={portfolioRows} />
-            </div>
-          )}
           {tab === "actors" && (
             <div id="settings-actors">
               <section

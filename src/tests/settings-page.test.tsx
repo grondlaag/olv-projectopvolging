@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -78,12 +79,8 @@ describe("volwaardige instellingenpagina", () => {
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("tab", { name: "Structuur" }))
-    expect(screen.getByRole("tab", { name: "Structuur" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    )
-    fireEvent.click(screen.getByText("＋ Groep"))
+    fireEvent.click(screen.getByRole("link", { name: "Structuur beheren" }))
+    fireEvent.click(await screen.findByText("＋ Groep", {}, { timeout: 5000 }))
     const add = (name: string) => {
       const input = screen.getByLabelText("Groepsnaam")
       fireEvent.change(input, { target: { value: name } })
@@ -94,6 +91,10 @@ describe("volwaardige instellingenpagina", () => {
       screen.getByLabelText("Subgroep onder Digitale infrastructuur"),
     )
     add("Digitale werkplek")
+    await act(async () => {
+      await router.navigate("/settings")
+    })
+    await screen.findByRole("tab", { name: "Algemeen" })
 
     fireEvent.click(screen.getByRole("tab", { name: "Algemeen" }))
     expect(window.location.hash).toContain("tab=actors")

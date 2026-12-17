@@ -270,6 +270,8 @@ test("Eigen soort bewaart de actie, filter en naam na archivering", async ({
   await expect(row).toBeVisible()
   await expect(page.locator(".journal-entry")).toHaveCount(1)
   await row.locator(".markdown-content").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   const panel = page.locator(".action-panel")
   const title = panel.getByRole("textbox", { name: "Titel", exact: true })
   await title.selectText()
@@ -325,6 +327,8 @@ test("Snel schrijven met het soortmenu en over meerdere regels in de fiche", asy
   await expect(row.locator(".journal-entry__label")).toHaveText("Beslissing")
   await expect(row.locator(".markdown-content strong")).toHaveText("Oplevering")
   await row.locator(".markdown-content").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   const panel = page.locator(".journal-properties")
   await expect(panel.getByRole("group", { name: "Tekstopmaak" })).toBeVisible()
   const content = panel.getByRole("textbox", { name: "Inhoud", exact: true })
@@ -423,4 +427,40 @@ test("journaaldatum blijft bewaard na heropenen", async ({ page }) => {
   const rows = await page.locator(".journal-entry").allTextContents()
   const index = (s: string) => rows.findIndex((r) => r.includes(s))
   expect(index("Pad vrijhouden")).toBeLessThan(index("Toegang verleggen"))
+})
+
+test("Een ingeklapt paneel blijft dicht bij selecteren, bewerken en invoeren", async ({
+  page,
+}) => {
+  await start(page)
+  const board = page.locator(".journal-board")
+  const toggle = page.getByLabel("Eigenschappen tonen")
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    const row = board
+      .locator(".journal-entry")
+      .filter({ hasText: "Toegang verleggen" })
+    await row.locator(".markdown-content").click()
+    await expect(row).toHaveAttribute("aria-pressed", "true")
+    await expect(toggle).toBeVisible()
+    if (width === 390) await row.locator(".journal-edit").click()
+    else await row.locator(".markdown-content").dblclick()
+    const editor = board.getByLabel("Inhoud bewerken", { exact: true })
+    await editor.fill("Toegang verleggen " + width)
+    await editor.press("Control+Enter")
+    await expect(row.locator(".markdown-content")).toHaveText(
+      "Toegang verleggen " + width,
+    )
+    await expect(toggle).toBeVisible()
+    const input = board
+      .locator(".journal-composer")
+      .first()
+      .getByRole("textbox", { name: /Nieuwe bijdrage/ })
+    await input.fill("Nieuwe nota " + width)
+    await input.press("Enter")
+    await expect(
+      board.getByText("Nieuwe nota " + width, { exact: true }),
+    ).toBeVisible()
+    await expect(toggle).toBeVisible()
+  }
 })

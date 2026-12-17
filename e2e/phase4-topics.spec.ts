@@ -90,6 +90,8 @@ test("projectjournaal beheert topics en bijdragen volledig lokaal", async ({
   ).toBeVisible()
 
   await topic.locator(".journal-topic__header").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   let properties = page.getByRole("complementary", {
     name: "Topiceigenschappen",
   })

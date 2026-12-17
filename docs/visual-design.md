@@ -733,8 +733,7 @@ Meer. De gekleurde stip op het OLV-menu geeft aan dat er nog een back-up
 nodig is. Via dit menu kan je het JSON-bestand downloaden.
 
 T-000 Algemene projectopvolging bevat de bijdragen op projectniveau.
-Klik op de pijl om een topic in te klappen. De titel van een gewoon topic
-opent de eigenschappen. De punaise houdt een topic boven de overige topics.
+Klik op de pijl om een topic in te klappen. Een klik op de titel van een gewoon topic of op een bijdrage selecteert de rij. Een open eigenschappenpaneel volgt de selectie. Een ingeklapt paneel blijft dicht, ook bij herselectie. Open de laatste selectie via de rechterbalk of op een klein scherm via de knop Eigenschappen. Dubbelklik op de tekst van een bijdrage of druk op F2 met de focus op de rij om de tekst ter plaatse te wijzigen. Het potlood blijft beschikbaar voor aanraakschermen. De punaise houdt een topic boven de overige topics.
 De volgorde en pinnen reizen mee met JSON. Inklappen blijft lokaal.
 
 Beweeg tussen twee topics of onder het laatste topic en klik op de plus.
@@ -891,7 +890,7 @@ in. De knop in de navigatie toont de invoer opnieuw.
 
 In het journaal identificeert de kop de geselecteerde bijdrage met soort,
 datum en topiccode. Voor een topic volstaan code en titel. De pijl klapt in
-met behoud van de selectie. Klik nogmaals op dezelfde rij om terug te keren.
+met behoud van de selectie. Open de rechterbalk om de geselecteerde rij terug te zien.
 Escape sluit de selectie als er geen menu of dialoog openstaat. Bij een
 titel of tekst in bewerking herstelt Escape eerst de vorige inhoud.
 Een kruisje in een apart formulier beëindigt die bewerking.

@@ -78,6 +78,8 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
     .locator(".journal-topic")
     .filter({ hasText: "Technische afstemming" })
   await topic.locator(".journal-topic__header").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   const properties = page.getByRole("complementary", {
     name: "Topiceigenschappen",
   })
@@ -90,6 +92,8 @@ test("eigen velden en portfolioweergave reizen mee met JSON", async ({
   await expect(properties.getByText(/Eigen velden opgeslagen/)).toBeVisible()
   await page.keyboard.press("Escape")
   await topic.locator(".journal-topic__header").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   await expect(
     properties.getByLabel("Externe referentie", { exact: true }),
   ).toHaveValue("TOP-009")

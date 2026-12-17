@@ -121,6 +121,8 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
   await composer.fill("Signalisatie werfroute plaatsen")
   await composer.press("Enter")
   await topic.locator(".journal-topic__header").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   const properties = page.getByRole("complementary", {
     name: "Topiceigenschappen",
   })

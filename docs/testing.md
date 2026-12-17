@@ -423,3 +423,7 @@ Controleer bij een praktijkproef ook een oud-medewerker die een verslag schreef.
 - Maak via de plus van een ingeklapte groep een lege subgroep en daarin een project. Test ongedaan maken en op een smal scherm annuleren en toevoegen.
 - Wissel met een actieve zoekterm tussen de drie beheervormen en het overzicht. Controleer de open topics, invoer die buiten de filters valt en de waarschuwing voor onbewaarde invoer. Controleer de oude link vanuit Instellingen.
 - Test via `e2e/structure.spec.ts` ook invoer op een lege kaart, plakken, slepen en ordenen. De proeven voor projectstart, velden, eigenschappen en samenvoegen gebruiken de gedeelde beheerplek.
+
+## Projectjournaal en paneelstand
+
+De proeven in `inspector-dock.spec.ts` en `journal-round.spec.ts` controleren dat een selectie de rechterbalk dicht laat, ook bij herselectie en na tien rijwissels. Open de balk om de laatste selectie te bekijken. Bij een open paneel blijft de fiche de rij volgen. Controleer daarnaast dubbelklik, F2, het potlood op telefoon, annuleren, tekst bewaren en een bijdrage toevoegen op 1440, 1024 en 390 pixels. De ingeklapte balken delen op desktop dezelfde breedte en de pictogrammen staan op gelijke hoogte.

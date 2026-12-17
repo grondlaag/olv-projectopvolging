@@ -158,12 +158,14 @@ test("opslaan, bestandsversies en directe topiclinks behouden context", async ({
   await expect(projectPanel.getByText("Wijzigingen toegepast")).toBeVisible()
   await projectPanel.getByRole("button", { name: "Paneel sluiten" }).click()
   await expect(page).toHaveURL(/#\/portfolio$/)
+  await expect(page.getByLabel("Eigenschappen tonen")).toBeVisible()
   await page.evaluate((hash) => {
     window.location.hash = hash
   }, `#/projects/${project.id}/topics/${topic.id}`)
   await expect(
     page.getByRole("button", { name: new RegExp(topic.title) }).first(),
   ).toBeVisible()
+  await page.getByLabel("Eigenschappen tonen").click()
   const properties = page.getByRole("complementary", {
     name: "Topiceigenschappen",
   })

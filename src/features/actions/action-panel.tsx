@@ -515,7 +515,6 @@ function ActionEditor({
                     name="title"
                     render={({ field }) => (
                       <RichTextField
-                        autoFocus
                         label="Titel"
                         rows={2}
                         value={field.value}

@@ -403,9 +403,6 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
         selectedTopicId === next.topicId &&
         (next.kind === "entry" ? next.entryId : null) === selectedEntryId
       ) {
-        revealInspector(
-          document.querySelector(".journal-workspace .record-inspector"),
-        )
         return
       }
       updated.delete("record")

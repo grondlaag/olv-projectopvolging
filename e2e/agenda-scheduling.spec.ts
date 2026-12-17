@@ -71,6 +71,8 @@ test("project en topic worden vanuit hun dossier op een overlegagenda geplaatst"
     hasText: "Tijdelijke toegang",
   })
   await topic.locator(".journal-topic__header").click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   const properties = page.getByRole("complementary", {
     name: "Topiceigenschappen",
   })

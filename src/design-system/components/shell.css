@@ -630,7 +630,7 @@
 }
 @media (min-width: 64.001rem) {
   .main-navigation[data-collapsed="true"] {
-    width: 3.75rem;
+    width: var(--rail, 40px);
   }
   .main-navigation[data-collapsed="true"]
     :is(.main-navigation__link, summary, .main-navigation__toggle) {
@@ -921,7 +921,7 @@
 }
 @media screen and (max-width: 1024px) {
   .app-shell .app-shell__body {
-    --nav-strip: 40px;
+    --nav-strip: var(--rail, 40px);
     display: grid;
     grid-template-columns: var(--nav-strip) minmax(0, 1fr);
   }
@@ -992,5 +992,23 @@
   }
   .app-shell .app-shell__main .sheet {
     height: calc(100dvh - var(--header-height));
+  }
+}
+
+@media screen and (min-width: 960px) {
+  .app-shell .main-navigation[data-collapsed="true"] {
+    padding: 0;
+  }
+  .app-shell .main-navigation[data-collapsed="true"] .main-navigation__toggle {
+    height: 38px;
+    padding: 0;
+    color: #47505a;
+    justify-content: center;
+  }
+  .app-shell
+    .main-navigation
+    .main-navigation__toggle:is(:hover, :focus-visible) {
+    background: #e9edf1;
+    color: var(--color-ink);
   }
 }

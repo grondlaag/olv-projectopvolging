@@ -1,3 +1,4 @@
+import { PanelIcon } from "./panel-icon"
 import { useAppStore } from "../../app/state/app-store"
 import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
 import { budgetEnabled } from "../../config/features"
@@ -101,7 +102,7 @@ export function MainNavigation({
         aria-expanded={!collapsed}
         aria-controls="workspace-nav"
       >
-        <Icon name="panel" />
+        <PanelIcon open={!collapsed} left />
         <span>Werkruimtes</span>
       </button>
       <nav

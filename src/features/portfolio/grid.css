@@ -3,15 +3,6 @@
   width: 100%;
   padding: 0;
 }
-.main-navigation[data-collapsed="true"] {
-  --rail: 50px;
-}
-@media (min-width: 64.001rem) {
-  .main-navigation.main-navigation[data-collapsed="true"] {
-    width: var(--rail);
-    padding-inline: 5px;
-  }
-}
 .sheet {
   display: flex;
   flex-direction: column;

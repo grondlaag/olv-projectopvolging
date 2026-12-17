@@ -218,6 +218,10 @@ export function JournalEntryRow({
       )
     }
   }
+  function editText() {
+    setContent(entry.content)
+    setEditing(true)
+  }
   const select = () => onSelect({ kind: "entry", entryId: entry.id, topicId })
 
   return (
@@ -225,19 +229,42 @@ export function JournalEntryRow({
       id={`journal-entry-${entry.id}`}
       role="button"
       aria-pressed={selected}
+      aria-keyshortcuts={meetingId ? undefined : "F2"}
+      onDoubleClick={(event) => {
+        const target = event.target as HTMLElement
+        if (
+          !meetingId &&
+          !editing &&
+          target.closest(".markdown-content") &&
+          !target.closest("a,button,input")
+        ) {
+          event.preventDefault()
+          editText()
+        }
+      }}
       aria-label={entry.content}
       className={`journal-entry journal-entry--${entry.type}${selected ? " is-selected" : ""}${closed ? " is-completed" : ""}`}
       tabIndex={0}
       onClick={(event) => {
         if (
           (event.target as HTMLElement).closest(
-            "button, a, input, select, textarea",
+            "button, a, input, select, textarea, [contenteditable]",
           )
         )
           return
         select()
       }}
       onKeyDown={(event) => {
+        if (
+          event.key === "F2" &&
+          !meetingId &&
+          !editing &&
+          event.target === event.currentTarget
+        ) {
+          event.preventDefault()
+          editText()
+          return
+        }
         if (
           (event.key === "Enter" || event.key === " ") &&
           event.target === event.currentTarget
@@ -466,12 +493,11 @@ export function JournalEntryRow({
         <button
           type="button"
           aria-label={`Inhoud van ${entry.content} bewerken`}
-          onClick={() => {
-            setContent(entry.content)
-            setEditing(true)
-          }}
+          onClick={editText}
           className="journal-edit"
-          title="Tekst bewerken"
+          title={
+            meetingId ? "Tekst bewerken" : "Tekst bewerken (dubbelklik of F2)"
+          }
         >
           ✎
         </button>

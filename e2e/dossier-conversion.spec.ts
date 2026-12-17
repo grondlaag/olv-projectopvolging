@@ -29,6 +29,8 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
     .locator(".journal-topic__header")
     .filter({ hasText: "Tijdelijke toegang" })
     .click()
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   await page.getByRole("button", { name: "Topic naar project" }).click()
   const dialog = page.locator("dialog.conversion")
   await dialog.getByLabel("Nieuwe projectcode").fill("P-420")
@@ -41,6 +43,8 @@ test("topic en project omzetten via controle, ook op mobiel", async ({
   await dialog.getByText("Voorstel bekijken").click()
   await dialog.getByText("Omzetten", { exact: true }).click()
   await expect(page.locator(".project-identity")).toContainText("P-420")
+  if (await page.getByLabel("Eigenschappen tonen").isVisible())
+    await page.getByLabel("Eigenschappen tonen").click()
   await expect(
     page.getByRole("complementary", { name: "Topiceigenschappen" }),
   ).toBeVisible()

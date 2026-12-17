@@ -106,10 +106,19 @@ test("vastgezet paneel op elke werkruimte, Nieuw blijft bereikbaar en Escape slu
   await bar.getByText("Kleiner").click()
   await toggle.click()
   await expect(bar).toBeHidden()
+  const nav = page.locator(".main-navigation")
+  if ((await nav.getAttribute("data-collapsed")) === "false")
+    await nav.locator(".main-navigation__toggle").click()
+  const rail = page.locator(".dock-rail")
+  await expect(rail).toHaveCSS("width", "40px")
+  await expect(nav).toHaveCSS("width", "40px")
   await expect(page.locator(".app-shell__body")).toHaveCSS(
     "margin-right",
-    "34px",
+    "40px",
   )
+  const left = await nav.locator(".main-navigation__toggle svg").boundingBox()
+  const right = await rail.locator("svg").boundingBox()
+  expect(Math.abs(left!.y - right!.y)).toBeLessThanOrEqual(1)
 })
 test("mobiel paneel bewaart invoer bij inklappen en wisselt terug na nieuwe actor", async ({
   page,
@@ -189,6 +198,9 @@ test("lang journaal volgt rij, herselectie en T-000 zonder een open vraag te ver
   const text = panel.getByRole("textbox", { name: "Inhoud", exact: true })
   await last.click()
   await expect(last).toBeInViewport()
+  await expect(last).toHaveAttribute("aria-pressed", "true")
+  await expect(panel).toBeHidden()
+  await page.getByLabel("Eigenschappen tonen").click()
   await expect(text).toHaveValue((await last.getAttribute("aria-label"))!)
   await expect(
     panel.locator(".side-panel__header strong, .side-panel__header button"),
@@ -199,7 +211,22 @@ test("lang journaal volgt rij, herselectie en T-000 zonder een open vraag te ver
   await expect(page.locator(".app-header .dock-toggle")).toHaveCount(0)
   await expect(panel).toBeHidden()
   await last.click()
-  await expect(text).toBeVisible()
+  for (let n = 0; n < 10; n++) {
+    const row = entries.nth(59 - n)
+    await row.click()
+    await expect(row).toHaveAttribute("aria-pressed", "true")
+    await expect(panel).toBeHidden()
+  }
+  await last.locator(".markdown-content").dblclick()
+  const editor = last.getByLabel("Inhoud bewerken", { exact: true })
+  await expect(editor).toBeFocused()
+  await editor.press("Escape")
+  await last.press("F2")
+  await expect(editor).toBeFocused()
+  await editor.press("Escape")
+  await expect(panel).toBeHidden()
+  await page.getByLabel("Eigenschappen tonen").click()
+  await expect(text).toHaveValue((await last.getAttribute("aria-label"))!)
   await next.press("Space")
   await expect(text).toHaveValue((await next.getAttribute("aria-label"))!)
   await expect(next).toHaveAttribute("aria-pressed", "true")
@@ -216,6 +243,7 @@ test("lang journaal volgt rij, herselectie en T-000 zonder een open vraag te ver
   await expect(warning).toHaveCount(1)
   await warning.getByText("Verder bewerken").click()
   await header.click()
+  await page.getByLabel("Eigenschappen tonen").click()
   await expect(question).toHaveValue("Akkoord met dit voorstel?")
   const general = page.getByRole("button", {
     name: "Bijdrage nummer 0",

@@ -2,7 +2,7 @@
   --dock: min(var(--dock-size), max(310px, 100vw - 600px));
   --dock-top: var(--header-height);
   --dock-bar: 38px;
-  --rail: 34px;
+  --rail: 40px;
 }
 .dock-controls:not([hidden]) {
   display: flex;

@@ -1,3 +1,4 @@
+import { PanelIcon } from "./panel-icon"
 import { createPortal } from "react-dom"
 import { useLayoutEffect, useEffect, useRef, useState } from "react"
 import "./inspector-dock.css"
@@ -88,10 +89,16 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
           added.at(-1) ?? (old && list.includes(old) ? old : list.at(-1)),
       )
       if (added.length) {
+        // A journal selection updates the contents, never the user's visibility choice.
+        const panel = added.at(-1)!
+        const followsJournal = panel.matches(
+          ".journal-workspace .workspace-grid__inspector :is(.journal-properties, .action-panel)",
+        )
+        const wasOpen = shell!.matches('[data-dock="open"],[data-dock="full"]')
         show(false)
-        collapse(false)
-        if (window.innerWidth < 960)
-          expand(!added.at(-1)?.classList.contains("selection-panel"))
+        collapse(followsJournal && !wasOpen)
+        if (!followsJournal && window.innerWidth < 960)
+          expand(!panel.classList.contains("selection-panel"))
       }
       if (!list.length) expand(false)
     }
@@ -215,21 +222,7 @@ export function InspectorDock({ slot }: { slot: HTMLSpanElement | null }) {
       title={open ? "Inklappen met behoud van selectie" : "Eigenschappen tonen"}
       onClick={toggle}
     >
-      <svg
-        aria-hidden="true"
-        width="18"
-        height="18"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect x="2" y="3" width="16" height="14" rx="2" />
-        <path d="M12.5 3v14" />
-        <path d={open ? "m6 7 3 3-3 3" : "m9 7-3 3 3 3"} />
-      </svg>
+      <PanelIcon open={open} />
       {!open && !small && <span aria-hidden="true">Eigenschappen</span>}
     </button>
   )

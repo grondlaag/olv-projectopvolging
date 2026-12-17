@@ -651,3 +651,92 @@
 .journal-board .journal-entry__content .journal-entry__label--action::before {
   font-size: 14px;
 }
+
+.journal-board {
+  container: journal / inline-size;
+}
+.journal-board .journal-composer .contribution-options {
+  order: 3;
+  min-width: 0;
+}
+.journal-board .contribution-options label {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.journal-board .journal-type-menu--composer > button[aria-haspopup] {
+  width: 7rem;
+}
+.journal-board .journal-input textarea {
+  field-sizing: content;
+  max-height: 45dvh;
+  overflow-y: auto;
+}
+.journal-board .journal-entry .journal-input :is(textarea, .rich-input) {
+  min-height: 5lh;
+  max-height: 45dvh;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@container journal (max-width: 720px) {
+  .journal-workspace .project-journal.journal-board .journal-composer {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: 0;
+    padding-inline: 4px;
+  }
+  .journal-board .journal-composer__controls {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 2px;
+  }
+  .journal-board .journal-composer__controls > button:last-child {
+    margin-left: auto;
+  }
+  .journal-board .entry-wrap .journal-entry:has(.journal-input) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 4px;
+  }
+  .journal-board .journal-entry:has(.journal-input) .journal-entry__timeline {
+    display: none;
+  }
+  .journal-board .journal-entry:has(.journal-input) .journal-entry__content {
+    display: contents;
+  }
+  .journal-board .journal-entry:has(.journal-input) .journal-entry__actions {
+    grid-area: 1 / 3;
+    gap: 0;
+  }
+  .journal-board .journal-entry:has(.journal-input) .journal-entry__label {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
+  .journal-board .journal-entry:has(.journal-input) .journal-entry__date {
+    grid-area: 1 / 1;
+    padding: 0;
+  }
+  .journal-board .journal-entry__content:has(.journal-input) > * {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .journal-board .journal-entry .journal-input {
+    padding: 2px;
+  }
+  .journal-board .journal-entry .journal-input :is(textarea, .rich-input) {
+    min-height: 6lh;
+  }
+}
+@container journal (max-width: 360px) {
+  .journal-board .journal-entry:has(.journal-input) .journal-entry__actions {
+    grid-column: 1/-1;
+    grid-row: auto;
+    justify-content: flex-end;
+  }
+  .journal-board .journal-type-menu--composer > button[aria-haspopup] {
+    width: 5.25rem;
+  }
+  .journal-board .journal-composer__controls > button:not(.button) {
+    width: 27px;
+    min-width: 26px;
+  }
+}

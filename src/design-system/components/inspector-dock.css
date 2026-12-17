@@ -269,7 +269,7 @@
 }
 .app-shell .dock-toggle:hover,
 .app-shell .dock-toggle:focus-visible {
-  background: var(--grid-select);
+  background: #e9edf1;
   color: var(--color-ink);
 }
 .dock-rail {
@@ -296,11 +296,6 @@
   writing-mode: vertical-rl;
   letter-spacing: 0.025em;
 }
-.dock-rail[data-selection="true"] svg {
-  background: var(--grid-select);
-  outline: 4px solid var(--grid-select);
-  border-radius: 1px;
-}
 @media (min-width: 960px) {
   .app-shell[data-dock] > .app-shell__body {
     margin-right: var(--reserved);
@@ -312,26 +307,12 @@
     --reserved: var(--dock);
   }
 }
-@media (min-width: 960px) and (max-width: 1024px) {
-  .app-shell[data-dock]:has(.sheet, .project-workspace-page) .main-navigation {
-    width: calc(100% - var(--reserved));
-  }
-}
 @media (max-width: 959px) {
-  .app-shell[data-dock] .main-navigation {
-    top: var(--header-height);
-  }
-  .app-shell[data-dock]:has(.sheet, .project-workspace-page) .main-navigation {
-    top: auto;
-  }
   .app-shell .dock-slot .dock-toggle {
     width: 36px;
     min-height: 38px;
-    border-left: 1px solid #dfe3e7;
+    border-top: 1px solid #dfe3e7;
     border-radius: 0;
-  }
-  .app-shell[data-dock="closed"] .dock-slot .dock-toggle {
-    background: var(--grid-select);
   }
 }
 .dock-controls button[aria-expanded] {

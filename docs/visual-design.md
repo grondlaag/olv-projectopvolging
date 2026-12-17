@@ -363,6 +363,8 @@ altijd zichtbaar; de gebruiker hoeft hiervoor niet eerst naar Instellingen.
 
 ## Journaal
 
+Op een smalle werkruimte krijgt de tekst tijdens het bewerken de volledige rijbreedte. Bij een nieuwe actie blijven de invoer en opmaakbalk op hun plaats. De extra velden verschijnen eronder.
+
 Op een open topic blijven de status, kalender, punaise en sleepgreep zichtbaar. Sleep een topic op een andere topicbalk of laat het los in de tussenruimte op de gewenste plaats.
 
 Ieder open topic toont direct één compacte verticale tijdlijn met alle entries
@@ -574,7 +576,7 @@ de gedeelde variabele `--workspace-top`.
 
 In Portfolio delen zoeken, Filters, Kolommen, Weergave en Project één
 werkbalk van 46 pixels. Kleine schermen gebruiken pictogrammen met toegankelijke
-namen en plaatsen de navigatie onderaan. De tabel scrolt afzonderlijk en de groepskoppen blijven
+namen en houden de navigatie in een inklapbare strook links. De tabel scrolt afzonderlijk en de groepskoppen blijven
 bij horizontaal scrollen bereikbaar. De breedteregels gelden uitsluitend
 binnen de portfoliotabel omdat de agenda dezelfde hoofdstukklassen gebruikt.
 

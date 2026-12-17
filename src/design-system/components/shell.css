@@ -910,3 +910,87 @@
   width: 100%;
   font-size: 0.8rem;
 }
+
+.app-shell .main-navigation {
+  background: var(--grid-head);
+  border-right: 1px solid #dfe3e7;
+}
+.app-shell .main-navigation .main-navigation__link--active {
+  background: #e3e8ed;
+  color: #27364a;
+}
+@media screen and (max-width: 1024px) {
+  .app-shell .app-shell__body {
+    --nav-strip: 40px;
+    display: grid;
+    grid-template-columns: var(--nav-strip) minmax(0, 1fr);
+  }
+  .app-shell .app-shell__body > .app-shell__main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app-shell .app-shell__body > .main-navigation[data-collapsed] {
+    position: fixed;
+    inset: var(--header-height) auto 0 0;
+    height: auto;
+    width: var(--nav-strip);
+    padding: 4px 1px;
+    border-block: 0;
+    background: var(--grid-head);
+    z-index: 24;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .app-shell .app-shell__body > .main-navigation[data-collapsed="false"] {
+    width: min(212px, 85vw);
+    padding-inline: 8px;
+    box-shadow: 3px 0 12px #25384c18;
+  }
+  .app-shell .main-navigation__primary {
+    flex: none;
+  }
+  .app-shell .main-navigation .main-navigation__list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .app-shell .main-navigation .main-navigation__list li[data-module],
+  .app-shell .main-navigation .main-navigation__settings {
+    display: block;
+  }
+  .app-shell .main-navigation .global-more {
+    display: none;
+  }
+  .app-shell .main-navigation :is(.main-navigation__toggle, a) {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    padding: 0;
+    min-height: 38px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .app-shell .main-navigation[data-collapsed="true"] :is(button, a) span {
+    display: none;
+  }
+  .app-shell .main-navigation[data-collapsed="false"] :is(button, a) {
+    justify-content: flex-start;
+  }
+  .app-shell .main-navigation[data-collapsed="false"] a span {
+    display: inline;
+  }
+  .app-shell .main-navigation__settings {
+    margin-top: auto;
+  }
+  .app-shell .main-navigation .dock-slot {
+    order: -1;
+  }
+  .app-shell .app-shell__main:has(.project-workspace-page) {
+    padding: 0 6px 12px;
+  }
+  .app-shell .app-shell__main .sheet {
+    height: calc(100dvh - var(--header-height));
+  }
+}

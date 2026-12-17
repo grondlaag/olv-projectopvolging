@@ -1,7 +1,7 @@
 import { useAppStore } from "../../app/state/app-store"
 import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
 import { budgetEnabled } from "../../config/features"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { NavLink } from "react-router-dom"
 import {
   toggleFavoriteWorkspaceLink,
@@ -44,7 +44,17 @@ export function MainNavigation({
     }
   }, [])
   const preferences = useWorkspacePreferences()
-  const toggleLabel = preferences.navigationCollapsed
+  const [expanded, setExpanded] = useState(false)
+  const [compact, setCompact] = useState(() => window.innerWidth <= 1024)
+  useEffect(() => {
+    function resize() {
+      setCompact(window.innerWidth <= 1024)
+    }
+    window.addEventListener("resize", resize)
+    return () => window.removeEventListener("resize", resize)
+  }, [])
+  const collapsed = compact ? !expanded : preferences.navigationCollapsed
+  const toggleLabel = collapsed
     ? "Navigatie uitklappen"
     : "Navigatie inklappen"
   const state = useAppStore((store) => store.session?.state)
@@ -72,15 +82,25 @@ export function MainNavigation({
   return (
     <div
       className="main-navigation"
-      data-collapsed={preferences.navigationCollapsed}
+      data-collapsed={collapsed}
+      onClickCapture={(event) => {
+        const target = event.target as Element
+        if (compact && target.closest("a")) setExpanded(false)
+      }}
+      onKeyDown={(event) => {
+        if (compact && event.key === "Escape") setExpanded(false)
+      }}
     >
       <button
         className="main-navigation__toggle"
         type="button"
-        onClick={toggleNavigation}
+        onClick={() => {
+          if (compact) setExpanded(!expanded)
+          else toggleNavigation()
+        }}
         aria-label={toggleLabel}
         title={toggleLabel}
-        aria-expanded={!preferences.navigationCollapsed}
+        aria-expanded={!collapsed}
         aria-controls="workspace-nav"
       >
         <Icon name="panel" />

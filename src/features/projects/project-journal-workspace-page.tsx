@@ -590,7 +590,24 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
               type="search"
               autoFocus
               aria-label="Journaal filteren"
-              placeholder="Zoek in journaal…"
+              placeholder="Zoek op topiccode, titel, tekst of persoon…"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setFind(false)
+                  setQuery("")
+                  document
+                    .querySelector<HTMLButtonElement>(".journal-lens")
+                    ?.focus()
+                }
+                if (event.key === "Enter")
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      ".journal-board .journal-topic__header",
+                    )
+                    ?.focus()
+              }}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />

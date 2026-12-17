@@ -156,8 +156,8 @@
   min-width: 0;
   border: none;
 }
-.journal-board .journal-topic.is-over {
-  outline: 2px solid #dbac25;
+.journal-board .journal-topic[data-drop="inside"] {
+  outline: 2px solid #527b9e;
 }
 .journal-board .topic-context {
   font-size: 12px;
@@ -883,5 +883,87 @@
   .journal-board .topic-line-head .journal-topic__identity b {
     word-break: normal;
     overflow-wrap: anywhere;
+  }
+}
+
+.journal-board .journal-topic[data-pinned="true"] > .topic-line-head {
+  background: #e8f0f7;
+  box-shadow: inset 3px 0 #527b9e;
+}
+.journal-board .journal-topic .pin-key[aria-pressed="true"] {
+  color: #315d85;
+}
+.journal-board .journal-topic[data-drop="before"] {
+  box-shadow: 0 -3px #386b99;
+}
+.journal-board .journal-topic[data-drop="after"] {
+  box-shadow: 0 3px #386b99;
+}
+.journal-board .journal-topic[data-drop="blocked"] .topic-line-head {
+  outline: 1px dashed #aa6340;
+  cursor: not-allowed;
+}
+.journal-board .add-gap.is-drop {
+  opacity: 1;
+  background: linear-gradient(
+    transparent 40%,
+    #386b99 40% 60%,
+    transparent 60%
+  );
+}
+.journal-board .add-gap.is-drop span {
+  visibility: hidden;
+}
+.journal-board .journal-filters button.filter-pinned {
+  color: #38546e;
+  border: 1px solid #dfe4eb;
+}
+.journal-board .journal-filters .filter-pinned[aria-pressed="true"] {
+  background: #e8f0f7;
+  border-color: #527b9e;
+  color: #214863;
+}
+.journal-filters .result-count,
+.move-box > span {
+  color: #526378;
+  font-size: 12px;
+}
+.journal-board .move-box {
+  background: #f2f6fa;
+  padding: 6px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.journal-board .move-box :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+.journal-board .move-box input {
+  flex: 1 1 11rem;
+}
+.journal-board .move-box select {
+  flex: 2 1 15rem;
+}
+.journal-board .move-box button:not(.button) {
+  border: 1px solid #dce4ec;
+  border-radius: 4px;
+  background: white;
+  padding: 6px 9px;
+}
+.journal-board .move-box button:not(.button):hover {
+  background: #e2ecf6;
+}
+.journal-board .move-box button:disabled {
+  cursor: default;
+}
+.journal-board .move-box span {
+  margin-inline: 4px auto;
+}
+@container journal (max-width:540px) {
+  .journal-board .move-box span {
+    width: 100%;
+  }
+  .journal-board .move-box button:not(.button) {
+    padding: 7px 5px;
   }
 }

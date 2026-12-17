@@ -91,3 +91,28 @@ describe("Journaal en systeemtopic", () => {
     expect(a.records.topics).toEqual(b.records.topics)
   })
 })
+
+it("houdt verborgen posities, codes en de punaise onafhankelijk van slepen", () => {
+  const service = new ProjectJournalService()
+  const first = service.createTopic(
+    createPortfolioTestSession().state,
+    p,
+    "Inkom",
+  )
+  const second = service.createTopic(first.state, p, "Tussenruimte")
+  const third = service.createTopic(second.state, p, "Liften")
+  const ids = [third.record!.id, second.record!.id, first.record!.id, t]
+  const initial = layout(third.state, p, ids).order
+  const [a, b, c, d] = initial as [typeof t, typeof t, typeof t, typeof t]
+  const ordered = organize(third.state, p, [a, c], c, a)
+  expect(layout(ordered, p, ids).order).toEqual([c, b, a, d])
+  const pinned = organize(ordered, p, ids, b, undefined, true)
+  expect(layout(pinned, p, ids).order).toEqual([b, c, a, d])
+  expect(organize(pinned, p, ids, c, b)).toBe(pinned)
+  expect(organize(pinned, p, ids, b, undefined)).toBe(pinned)
+  const both = organize(pinned, p, ids, d, undefined, true)
+  const moved = organize(both, p, ids, d, undefined)
+  expect(layout(moved, p, ids).order).toEqual([b, d, c, a])
+  expect(layout(moved, p, ids).pins).toEqual(new Set([b, d]))
+  expect(moved.records.topics).toEqual(third.state.records.topics)
+})

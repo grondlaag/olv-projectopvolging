@@ -37,8 +37,30 @@ import {
 } from "../../design-system/patterns/use-unsaved-form-guard"
 import "./board.css"
 
-type Drag = { kind: "topic" | "entry"; id: UUID }
+type Drag =
+  { kind: "topic"; id: UUID } | { kind: "entry"; id: UUID; from: UUID }
 const service = new ProjectJournalService()
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("nl")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+}
+function searchFor(value: string) {
+  const terms = normalizeSearch(value).split(/\s+/).filter(Boolean)
+  return (...fields: (string | undefined)[]) => {
+    if (!terms.length) return true
+    const text = normalizeSearch(fields.join(" "))
+    return terms.every(
+      (t) =>
+        text.includes(t) ||
+        (/\d/.test(t) && text.replaceAll(" ", "").includes(t)),
+    )
+  }
+}
 export function JournalBoard({
   w,
   selection,
@@ -69,6 +91,8 @@ export function JournalBoard({
     }
   })
   const [inserting, insert] = useState<UUID | "end" | null>(null)
+  const [pinnedOnly, setPinnedOnly] = useState(false)
+  const [destination, setDestination] = useState("")
   const [mode, setMode] = useState("")
   const [status, setStatus] = useState("")
   const labels = useJournalLabels()
@@ -83,6 +107,7 @@ export function JournalBoard({
     after: State
     dated?: UUID
     message?: string
+    moved?: { id: UUID; from: UUID; to: UUID }
   }>()
   const [drafts, setDrafts] = useState<UUID[]>([])
   const [dirty, setDirty] = useState(false)
@@ -100,9 +125,6 @@ export function JournalBoard({
   }, [focusContribution, project])
   const [params] = useSearchParams()
   const sourceId = params.get("bron")
-  const source = sourceId
-    ? state.indices.actionById.get(sourceId as UUID)
-    : undefined
   useEffect(() => {
     if (!sourceId) return
     const row = root.current?.querySelector<HTMLElement>(
@@ -110,16 +132,46 @@ export function JournalBoard({
     )
     row?.scrollIntoView?.({ block: "center" })
   }, [sourceId])
-  const drag = useRef<Drag | null>(null)
-  const [over, setOver] = useState<UUID>()
+  const [drag, setDrag] = useState<Drag>()
+  const movedByTouch = useRef(false)
+  const [gapTarget, setGapTarget] = useState<UUID | "end">()
+  const [over, setOver] = useState<{
+    target: UUID
+    position: "before" | "after" | "inside" | "blocked"
+  }>()
+  function previewDrop(item: Drag, target?: UUID) {
+    if (
+      !target ||
+      target === item.id ||
+      (item.kind === "entry" && target === item.from) ||
+      (target !== project && !topicIndex.has(target))
+    ) {
+      setOver(undefined)
+      return
+    }
+    const position =
+      item.kind === "entry"
+        ? "inside"
+        : target === project
+          ? "after"
+          : pins.has(item.id) !== pins.has(target)
+            ? "blocked"
+            : order.indexOf(item.id) < order.indexOf(target)
+              ? "after"
+              : "before"
+    if (over?.target !== target || over.position !== position)
+      setOver({ target, position })
+  }
   const ids = w.activeTopics.map((t) => t.topic.id)
   const { pins, order } = layout(state, project, ids)
   const topicIndex = new Map(w.activeTopics.map((t) => [t.topic.id, t]))
   const active = order.map((id) => topicIndex.get(id)!)
   const all = [project, ...order]
-  const q = query.toLocaleLowerCase("nl").trim()
-  const filtered = !!(q || mode || status)
-  const filterKey = JSON.stringify([q, mode, status])
+  const q = query.trim()
+  const match = searchFor(q)
+  const destinationMatch = searchFor(destination)
+  const filtered = !!(q || mode || status || pinnedOnly)
+  const filterKey = JSON.stringify([q, mode, status, pinnedOnly])
   const visibleFold = filtered
     ? filteredFold?.key === filterKey
       ? filteredFold.ids
@@ -234,48 +286,96 @@ export function JournalBoard({
       key?.scrollIntoView?.({ block: "nearest" })
     })
   }
-  function apply(change: () => State) {
+  function apply(
+    change: () => State,
+    moved?: { id: UUID; from: UUID; to: UUID },
+  ) {
     try {
       const after = change()
       if (after !== state) {
         replace(after)
-        setUndo({ before: state, after })
+        setUndo({
+          before: state,
+          after,
+          ...(moved
+            ? {
+                moved,
+                message:
+                  "Verplaatst naar " +
+                  (topicIndex.get(moved.to)?.topic.title ?? "T-000"),
+              }
+            : {}),
+        })
         onStatus("")
+        if (
+          moved &&
+          selection?.kind === "entry" &&
+          selection.entryId === moved.id
+        )
+          onSelect(
+            visibleFold.has(moved.to)
+              ? undefined
+              : { ...selection, topicId: moved.to },
+          )
       }
     } catch (e) {
       onStatus((e as Error).message, true)
     }
     setMenu(undefined)
   }
-  function drop(target: UUID) {
-    const item = drag.current
-    drag.current = null
+  function drop(target: UUID, item = drag) {
+    setDrag(undefined)
+    setGapTarget(undefined)
     setOver(undefined)
     if (!item || item.id === target) return
-    if (item.kind === "topic")
-      apply(() =>
-        organize(
-          state,
-          project,
-          ids,
-          item.id,
-          target === project
-            ? order[0]
-            : order.indexOf(item.id) < order.indexOf(target)
-              ? order[order.indexOf(target) + 1]
-              : target,
-        ),
-      )
-    else apply(() => relocate(state, project, item.id, target))
+    if (item.kind === "topic") {
+      const group = groupOf(item.id)
+      if (target !== project && !group.includes(target)) {
+        onStatus("Gebruik de punaise om een topic vast of los te maken.")
+        return
+      }
+      const at = group.indexOf(target)
+      const before =
+        target === project
+          ? group[0]
+          : group.indexOf(item.id) < at
+            ? group[at + 1]
+            : target
+      apply(() => organize(state, project, visible, item.id, before))
+    } else {
+      if (item.from !== target)
+        apply(() => relocate(state, project, item.id, target), {
+          id: item.id,
+          from: item.from,
+          to: target,
+        })
+    }
   }
   function dropBefore(before: UUID | "end") {
-    const item = drag.current
-    drag.current = null
+    const item = drag
+    setDrag(undefined)
+    setGapTarget(undefined)
     setOver(undefined)
     if (item?.kind !== "topic" || item.id === before) return
     const next = before === "end" ? undefined : before
-    if (order[order.indexOf(item.id) + 1] === next) return
-    apply(() => organize(state, project, ids, item.id, next))
+    if (
+      (next &&
+        pins.has(next) !== pins.has(item.id) &&
+        !(pins.has(item.id) && next === regular[0])) ||
+      (!next && pins.has(item.id) && regular.length)
+    ) {
+      onStatus("Gebruik de punaise om een topic vast of los te maken.")
+      return
+    }
+    apply(() =>
+      organize(
+        state,
+        project,
+        visible,
+        item.id,
+        next && pins.has(next) === pins.has(item.id) ? next : undefined,
+      ),
+    )
   }
   function handle(item: Drag, title: string) {
     return (
@@ -285,28 +385,44 @@ export function JournalBoard({
         draggable
         aria-label={title + " verplaatsen"}
         title="Verplaatsen"
-        onClick={() => setMenu(menu === item.id ? undefined : item.id)}
+        aria-expanded={menu === item.id}
+        onClick={(event) => {
+          if (movedByTouch.current && event.detail) {
+            movedByTouch.current = false
+            return
+          }
+          setDestination("")
+          setMenu(menu === item.id ? undefined : item.id)
+        }}
         onDragStart={(e) => {
-          drag.current = item
+          setDrag(item)
           e.dataTransfer.setData("application/x-olv-id", item.id)
           e.dataTransfer.effectAllowed = "move"
         }}
         onDragEnd={() => {
-          drag.current = null
+          setDrag(undefined)
+          setGapTarget(undefined)
           setOver(undefined)
         }}
         onPointerDown={(e) => {
+          movedByTouch.current = false
           if (e.pointerType !== "mouse") {
             e.currentTarget.setPointerCapture(e.pointerId)
-            drag.current = item
+            setDrag(item)
           }
         }}
         onPointerMove={(e) => {
-          if (e.pointerType !== "mouse" && drag.current) {
-            const el = document
-              .elementFromPoint(e.clientX, e.clientY)
-              ?.closest<HTMLElement>("[data-target]")
-            setOver(el?.dataset.target as UUID | undefined)
+          if (e.pointerType !== "mouse" && drag) {
+            const point = document.elementFromPoint(e.clientX, e.clientY)
+            const el = point?.closest<HTMLElement>("[data-target]")
+            const gap = point?.closest<HTMLElement>("[data-before]")
+            if (!e.currentTarget.contains(point)) movedByTouch.current = true
+            setGapTarget(
+              item.kind === "topic"
+                ? (gap?.dataset.before as UUID | "end" | undefined)
+                : undefined,
+            )
+            previewDrop(item, el?.dataset.target as UUID | undefined)
             if (e.clientY < 90 || e.clientY > innerHeight - 90)
               window.scrollBy(0, e.clientY < 90 ? -24 : 24)
           }
@@ -314,20 +430,27 @@ export function JournalBoard({
         onPointerCancel={(e) => {
           // Native mouse dragging cancels the pointer stream after dragstart.
           if (e.pointerType === "mouse") return
-          drag.current = null
+          setDrag(undefined)
+          setGapTarget(undefined)
           setOver(undefined)
         }}
         onPointerUp={(e) => {
           if (e.pointerType !== "mouse") {
             const el = document.elementFromPoint(e.clientX, e.clientY)
+            setGapTarget(undefined)
+            if (!movedByTouch.current && e.currentTarget.contains(el)) {
+              setDrag(undefined)
+              setOver(undefined)
+              return
+            }
             const gap = el?.closest<HTMLElement>("[data-before]")
             const to = el?.closest<HTMLElement>("[data-target]")?.dataset.target
-            if (drag.current?.kind === "topic" && gap?.dataset.before)
+            if (drag?.kind === "topic" && gap?.dataset.before)
               dropBefore(gap.dataset.before as UUID | "end")
             else if (to && (to === project || order.includes(to as UUID)))
               drop(to as UUID)
             else {
-              drag.current = null
+              setDrag(undefined)
               setOver(undefined)
             }
           }
@@ -369,54 +492,105 @@ export function JournalBoard({
     entry?: JournalEntryView,
   ) {
     if (menu !== item.id) return null
-    const index = order.indexOf(source)
+    const group = groupOf(source)
+    const index = group.indexOf(source)
+    const destinations =
+      item.kind === "entry"
+        ? all
+            .filter((x) => x !== source)
+            .map((x) => {
+              const topic = topicIndex.get(x)?.topic
+              const code = topic ? topicDisplayId(topic) : "T-000"
+              const title = topic?.title ?? "Algemeen"
+              return { id: x, code, title }
+            })
+            .filter((x) => destinationMatch(x.code, x.title))
+        : []
     return (
-      <div className="move-box">
+      <div
+        className="move-box"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault()
+            setMenu(undefined)
+          }
+        }}
+      >
         {item.kind === "topic" ? (
           <>
-            <button
-              disabled={index <= 0}
-              onClick={() =>
-                apply(() =>
-                  organize(state, project, ids, item.id, order[index - 1]),
-                )
-              }
-            >
-              Omhoog
-            </button>
-            <button
-              disabled={index === order.length - 1}
-              onClick={() =>
-                apply(() =>
-                  organize(state, project, ids, item.id, order[index + 2]),
-                )
-              }
-            >
-              Omlaag
-            </button>
+            <span>
+              {pins.has(source) ? "Vastgezet" : "Overige topics"} · {index + 1}{" "}
+              van {group.length}
+              {filtered ? " zichtbaar" : ""}
+            </span>
+            {[
+              { label: "Bovenaan", before: group[0], disabled: index <= 0 },
+              {
+                label: "Omhoog",
+                before: group[index - 1],
+                disabled: index <= 0,
+              },
+              {
+                label: "Omlaag",
+                before: group[index + 2],
+                disabled: index >= group.length - 1,
+              },
+              {
+                label: "Onderaan",
+                before: undefined,
+                disabled: index >= group.length - 1,
+              },
+            ].map(({ label, before, disabled }) => (
+              <button
+                key={label}
+                disabled={disabled}
+                onClick={() =>
+                  apply(() =>
+                    organize(state, project, visible, item.id, before),
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
           </>
         ) : (
-          <select
-            aria-label="Verplaatsen naar"
-            value=""
-            onChange={(e) => {
-              drag.current = item
-              drop(e.target.value as UUID)
-            }}
-          >
-            <option value="" disabled>
-              Verplaatsen naar…
-            </option>
-            {all
-              .filter((x) => x !== source)
-              .map((x) => (
-                <option key={x} value={x}>
-                  {x === project
-                    ? "T-000 · Algemeen"
-                    : state.indices.topicById.get(x)?.title}
+          <>
+            {all.length > 5 && (
+              <input
+                type="search"
+                aria-label="Bestemming zoeken"
+                placeholder="Zoek code of titel…"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+              />
+            )}
+            <select
+              aria-label="Verplaatsen naar"
+              value=""
+              disabled={!destinations.length}
+              onChange={(e) => {
+                drop(e.target.value as UUID, item)
+              }}
+            >
+              <option value="" disabled>
+                {destinations.length
+                  ? "Verplaatsen naar…"
+                  : "Geen bestemming gevonden"}
+              </option>
+              {destinations.map(({ id, code, title }) => (
+                <option key={id} value={id}>
+                  {id === project ||
+                  all.length > 5 ||
+                  destinations.some(
+                    (other) => other.id !== id && other.title === title,
+                  )
+                    ? code + " · " + title
+                    : title}
                 </option>
               ))}
-          </select>
+            </select>
+          </>
         )}
         <button
           onClick={() => {
@@ -467,9 +641,11 @@ export function JournalBoard({
                 [...ids, id],
                 id,
                 before === "end" ? undefined : before,
+                before !== "end" && pins.has(before) ? true : undefined,
               ),
             )
             insert(null)
+            if (filtered) resetFilters()
             onStatus("Topic toegevoegd")
             requestAnimationFrame(() =>
               document
@@ -493,6 +669,7 @@ export function JournalBoard({
             if (e.key === "Escape") insert(null)
           }}
         />
+        {before !== "end" && pins.has(before) && <span>Wordt vastgezet</span>}
         <button>Topic toevoegen</button>
         <button type="button" onClick={() => insert(null)}>
           Annuleren
@@ -500,16 +677,17 @@ export function JournalBoard({
       </form>
     ) : (
       <button
-        className="add-gap"
+        className={"add-gap" + (gapTarget === before ? " is-drop" : "")}
         data-before={before}
         onDragOver={(e) => {
-          if (drag.current?.kind === "topic") {
+          if (drag?.kind === "topic") {
             e.preventDefault()
+            setGapTarget(before)
             setOver(undefined)
           }
         }}
         onDrop={(e) => {
-          if (drag.current?.kind === "topic") {
+          if (drag?.kind === "topic") {
             e.preventDefault()
             dropBefore(before)
           }
@@ -520,14 +698,18 @@ export function JournalBoard({
             ? "+ Nieuw topic"
             : "Nieuw topic vóór " + state.indices.topicById.get(before)?.title
         }
-        title="Nieuw topic"
+        title={
+          before !== "end" && pins.has(before)
+            ? "Nieuw vastgezet topic"
+            : "Nieuw topic"
+        }
         onClick={() => insert(before)}
       >
         <span>＋</span>
       </button>
     )
   }
-  function block(model?: ProjectJournalTopic) {
+  function result(model?: ProjectJournalTopic) {
     const t = model?.topic ?? {
       id: project,
       title: "Algemene projectopvolging",
@@ -536,11 +718,11 @@ export function JournalBoard({
     const id = t.id,
       system = id === project,
       closed = !!model && model.topic.status !== "Open"
-    const selected = selection?.topicId === id
-    const collapsed =
-      visibleFold.has(id) && !selected && source?.objectId !== id && over !== id
     const code = model ? topicDisplayId(model.topic) : "T-000"
-    const matches = (code + " " + t.title).toLocaleLowerCase("nl").includes(q)
+    const fields = [code, model?.topic.code, t.title, model?.owner?.displayName]
+    const matches = match(...fields)
+    if (pinnedOnly && !pins.has(id) && !drafts.includes(id) && inserting !== id)
+      return null
     const topicMatch =
       matches &&
       (!mode || mode === "topics") &&
@@ -548,7 +730,17 @@ export function JournalBoard({
       (!system || !filtered || (!status && !mode))
     const entries = (model?.entries ?? w.projectEntries).filter(
       (e) =>
-        (matches || e.content.toLocaleLowerCase("nl").includes(q)) &&
+        (matches ||
+          match(
+            ...fields,
+            e.content,
+            e.owner?.displayName,
+            e.createdBy?.displayName,
+            e.date,
+            e.dueDate,
+            labels[e.type],
+            variants.find((v) => v.id === e.source.journalKindId)?.label,
+          )) &&
         (!mode || e.type === mode || e.source.journalKindId === mode) &&
         byStatus(isJournalClosed(e)),
     )
@@ -561,7 +753,7 @@ export function JournalBoard({
         f.objectId === id &&
         !mode &&
         !status &&
-        (matches || f.title.toLocaleLowerCase("nl").includes(q)),
+        (matches || match(...fields, f.title)),
     )
     if (
       !entries.length &&
@@ -574,6 +766,30 @@ export function JournalBoard({
     const count = entries.filter(
       (e) => e.type === "action" && !isJournalClosed(e),
     ).length
+    return { t, id, closed, system, code, entries, files, count, model }
+  }
+  const results = [result(), ...active.map(result)].filter((r) => r !== null)
+  const history = w.closedTopics.map(result).filter((r) => r !== null)
+  const visible = results.filter((r) => !r.system).map((r) => r.id)
+  const pinned = visible.filter((x) => pins.has(x))
+  const regular = visible.filter((x) => !pins.has(x))
+  const groupOf = (id: UUID) => (pins.has(id) ? pinned : regular)
+  function block({
+    t,
+    id,
+    closed,
+    system,
+    code,
+    entries,
+    files,
+    count,
+    model,
+  }: NonNullable<ReturnType<typeof result>>) {
+    const selected = selection?.topicId === id
+    const collapsed =
+      visibleFold.has(id) &&
+      !selected &&
+      !entries.some((e) => e.id === sourceId)
     const topicItem: Drag = { id, kind: "topic" }
     function entryWrap(
       key: UUID,
@@ -581,7 +797,7 @@ export function JournalBoard({
       children: ReactNode,
       entry?: JournalEntryView,
     ) {
-      const item: Drag = { id: key, kind: "entry" }
+      const item: Drag = { id: key, kind: "entry", from: id }
       return (
         <div
           key={key}
@@ -604,20 +820,19 @@ export function JournalBoard({
         {!closed && !system && gap(id)}
         <section
           data-target={id}
-          className={
-            "journal-topic" +
-            (over === id ? " is-over" : "") +
-            (selected ? " has-selection" : "")
-          }
+          data-pinned={pins.has(id)}
+          data-drop={over?.target === id ? over.position : undefined}
+          className={"journal-topic" + (selected ? " has-selection" : "")}
           aria-label={t.title}
           onDragOver={(e) => {
-            if (!closed && drag.current) {
+            if (!closed && drag) {
               e.preventDefault()
-              if (over !== id) setOver(id)
+              setGapTarget(undefined)
+              previewDrop(drag, id)
             }
           }}
           onDrop={(e) => {
-            if (!closed && drag.current) {
+            if (!closed && drag) {
               e.preventDefault()
               drop(id)
             }
@@ -703,6 +918,7 @@ export function JournalBoard({
               <>
                 <button
                   className="pin-key"
+                  title={pins.has(id) ? "Losmaken" : "Vastzetten"}
                   aria-label={
                     (pins.has(id) ? "Losmaken " : "Vastzetten ") + t.title
                   }
@@ -802,8 +1018,19 @@ export function JournalBoard({
       </div>
     )
   }
-  const rows = [block(), ...active.map(block)].filter(Boolean)
-  const closed = w.closedTopics.map(block).filter(Boolean)
+  function resetFilters() {
+    setStatus("")
+    setMode("")
+    setPinnedOnly(false)
+    clearSearch()
+    setFilteredFold(undefined)
+  }
+  const entryCount = [...results, ...history].reduce(
+    (n, r) => n + r.entries.length,
+    0,
+  )
+  const rows = results.map(block)
+  const closed = history.map(block)
   return (
     <main
       className="project-journal journal-board"
@@ -819,6 +1046,13 @@ export function JournalBoard({
             onClick={() => {
               replace(undo.before)
               if (undo.dated) revealDate(undo.dated)
+              if (
+                undo.moved &&
+                selection?.kind === "entry" &&
+                selection.entryId === undo.moved.id &&
+                selection.topicId === undo.moved.to
+              )
+                onSelect({ ...selection, topicId: undo.moved.from })
               setUndo(undefined)
             }}
           >
@@ -863,28 +1097,35 @@ export function JournalBoard({
             </option>
           ))}
         </select>
+        <button
+          className="filter-pinned"
+          aria-pressed={pinnedOnly}
+          onClick={() => setPinnedOnly(!pinnedOnly)}
+        >
+          Vastgezet
+        </button>
         {filtered && (
-          <button
-            className="reset-journal"
-            onClick={() => {
-              setStatus("")
-              setMode("")
-              clearSearch()
-              setFilteredFold(undefined)
-            }}
-          >
+          <span className="result-count" role="status">
+            {rows.length + closed.length}{" "}
+            {rows.length + closed.length === 1 ? "topic" : "topics"} ·{" "}
+            {entryCount} {entryCount === 1 ? "bijdrage" : "bijdragen"}
+          </span>
+        )}
+        {filtered && (
+          <button className="reset-journal" onClick={resetFilters}>
             Wis filters
           </button>
         )}
         <button
           className="fold-all"
-          onClick={() =>
+          onClick={() => {
+            if (!visibleFold.size && selection) onSelect(undefined)
             collapse(
               visibleFold.size
                 ? new Set()
-                : new Set([...all, ...w.closedTopics.map((m) => m.topic.id)]),
+                : new Set([...results, ...history].map((r) => r.id)),
             )
-          }
+          }}
         >
           {visibleFold.size ? "Alles uitklappen" : "Alles inklappen"}
         </button>
@@ -907,7 +1148,7 @@ export function JournalBoard({
                 w.closedTopics.some(
                   (m) =>
                     m.topic.id === selection?.topicId ||
-                    m.topic.id === source?.objectId,
+                    m.entries.some((entry) => entry.id === sourceId),
                 )
                   ? true
                   : undefined

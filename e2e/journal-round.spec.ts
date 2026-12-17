@@ -510,3 +510,118 @@ test("Snelkeuze behoudt de tekst en herdateren laat de deadline intact", async (
   await expect(row.locator(".journal-entry__meta")).toHaveText(deadline)
   await expect(page.getByLabel("Eigenschappen tonen")).toBeVisible()
 })
+
+test("Ordenen met filters bewaart verborgen posities, inklapstand en pinnen", async ({
+  page,
+}) => {
+  const { journal } = await start(page)
+  const board = page.locator(".journal-board")
+  const titles = board.locator(".journal-topic__identity b")
+  const topic = (name: string) =>
+    board.locator(".journal-topic").filter({
+      has: page.locator(".journal-topic__identity b").filter({ hasText: name }),
+    })
+  const first = "Tijdelijke toegang"
+  const last = "Toegang café"
+  for (const title of ["Tussenruimte", last]) {
+    await board
+      .getByRole("button", { name: "+ Nieuw topic", exact: true })
+      .click()
+    await board.getByLabel("Titel nieuw topic").fill(title)
+    await board.getByLabel("Titel nieuw topic").press("Enter")
+  }
+  await expect(titles).toHaveText([
+    "Algemene projectopvolging",
+    first,
+    "Tussenruimte",
+    last,
+  ])
+  await topic(first).getByLabel("Topic inklappen").click()
+  await page.getByLabel("Zoeken en filteren").click()
+  const field = page.getByLabel("Journaal filteren")
+  await field.fill("cafe toegang")
+  await expect(titles).toHaveText([last])
+  await field.fill("pad t001")
+  await expect(titles).toHaveText([first])
+  await expect(board.locator(".journal-entry")).toHaveCount(1)
+  await field.fill("toegang")
+  await expect(titles).toHaveText([first, last])
+  await board.getByLabel(last + " verplaatsen", { exact: true }).click()
+  await board.getByRole("button", { name: "Omhoog", exact: true }).click()
+  await expect(titles).toHaveText([last, first])
+  await board.getByText("Wis filters").click()
+  await expect(titles).toHaveText([
+    "Algemene projectopvolging",
+    last,
+    "Tussenruimte",
+    first,
+  ])
+  await expect(topic(first).getByLabel("Topic uitklappen")).toBeVisible()
+  await board.getByLabel("Vastzetten " + first).click()
+  await board
+    .getByLabel(last + " verplaatsen", { exact: true })
+    .dragTo(topic(first).locator(".topic-line-head"))
+  await expect(board.getByLabel("Vastzetten " + last)).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  )
+  await expect(topic(first).getByLabel("Topic uitklappen")).toBeVisible()
+  await board.getByRole("button", { name: "Vastgezet", exact: true }).click()
+  await expect(titles).toHaveText([first])
+  await board.getByText("Wis filters").click()
+  const bytes = await download(page)
+  await page.reload()
+  await open(page, bytes)
+  await journal()
+  await expect(titles).toHaveText([
+    "Algemene projectopvolging",
+    first,
+    last,
+    "Tussenruimte",
+  ])
+  await expect(board.getByLabel("Losmaken " + first)).toBeVisible()
+})
+
+test("Een bijdrage verplaatsen naar een ingeklapt topic en terug op telefoon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { journal } = await start(page)
+  const board = page.locator(".journal-board")
+  const general = board.locator(".journal-topic").first()
+  for (const title of ["Tuin", "Inkom", "Keuken", "Dak café"]) {
+    await board
+      .getByRole("button", { name: "+ Nieuw topic", exact: true })
+      .click()
+    await board.getByLabel("Titel nieuw topic").fill(title)
+    await board.getByLabel("Titel nieuw topic").press("Enter")
+  }
+  const target = board.locator(".journal-topic").filter({ hasText: "Dak café" })
+  await target.getByLabel("Topic inklappen").click()
+  const handle = general.getByLabel("Werfafspraken verplaatsen")
+  await handle.click()
+  await general.getByLabel("Bestemming zoeken").fill("cafe dak")
+  const picker = general.getByLabel("Verplaatsen naar")
+  await expect(picker.locator("option")).toHaveCount(2)
+  await picker.selectOption({ index: 1 })
+  await expect(target.getByLabel("Topic uitklappen")).toBeVisible()
+  await expect(target.getByText("Werfafspraken", { exact: true })).toBeHidden()
+  await expect(general.getByText("Werfafspraken", { exact: true })).toHaveCount(
+    0,
+  )
+  await board.getByText("Ongedaan maken").click()
+  await expect(
+    general.getByText("Werfafspraken", { exact: true }),
+  ).toBeVisible()
+  await handle.click()
+  await general.getByLabel("Bestemming zoeken").fill("dak")
+  await picker.selectOption({ index: 1 })
+  await target.getByLabel("Topic uitklappen").click()
+  await expect(target.getByText("Werfafspraken", { exact: true })).toBeVisible()
+  const bytes = await download(page)
+  await page.reload()
+  await open(page, bytes)
+  await journal()
+  await expect(target.getByText("Werfafspraken", { exact: true })).toBeVisible()
+  await expect(board.getByText("Werfafspraken", { exact: true })).toHaveCount(1)
+})

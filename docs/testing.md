@@ -431,3 +431,7 @@ De proeven in `inspector-dock.spec.ts` en `journal-round.spec.ts` controleren da
 ## Tijdlijn en snelkeuze
 
 In `journal-round.spec.ts` controleert de proef voor snelkeuze alle vier de soorten, de positie van het tekstveld en het behoud van tekst en focus. Dezelfde proef verplaatst een actie naar een vroegere datum en controleert de volgorde, registratiedatum, deadline en het terugdraaien van de wijziging. Controleer daarnaast in een lang topic de uitlijning van alle soorten, ook met open eigenschappenpaneel en op 320 en 390 pixels.
+
+## Topics ordenen en bijdragen verplaatsen
+
+Controleer in `journal-board.test.ts` de volgorde binnen de groepen. In `journal-round.spec.ts` worden topics verplaatst met een actieve filter. Controleer na het wissen van de filter en het heropenen van JSON de positie van verborgen topics en de punaises. De telefoonproef verplaatst een bijdrage via de zoeklijst naar een ingeklapt topic en controleert ook ongedaan maken.

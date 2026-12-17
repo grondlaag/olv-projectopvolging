@@ -55,22 +55,44 @@ function event(
 export function organize(
   state: State,
   project: UUID,
-  ids: UUID[],
+  visibleIds: UUID[],
   id: UUID,
   before: UUID | undefined,
   pin?: boolean,
 ) {
-  const { order, pins, saved } = layout(state, project, ids)
-  if (!order.includes(id) || id === before) return state
-  const rest = order.filter((x) => x !== id)
+  // Keep the slots of hidden and temporarily closed topics in the saved layout.
+  const allowed = new Set(visibleIds)
+  const projectIds = (state.indices.topicsByProject.get(project) ?? [])
+    .filter((t) => t.audit.active)
+    .sort(
+      (a, b) =>
+        b.audit.createdAt.localeCompare(a.audit.createdAt) ||
+        b.code.localeCompare(a.code, "nl"),
+    )
+    .map((t) => t.id)
+  const { order, pins, saved } = layout(state, project, projectIds)
+  if (!allowed.has(id) || !order.includes(id) || id === before) return state
+  let rest: UUID[]
   if (pin !== undefined) {
+    if (pin === pins.has(id)) return state
+    rest = order.filter((x) => x !== id)
     if (pin) pins.add(id)
     else pins.delete(id)
-  } else if (before && pins.has(before)) pins.add(id)
-  else pins.delete(id)
-  const pos =
-    pin !== undefined ? 0 : before ? rest.indexOf(before) : rest.length
-  rest.splice(pos < 0 ? rest.length : pos, 0, id)
+    const at = before && pins.has(before) === pin ? rest.indexOf(before) : -1
+    rest.splice(at < 0 ? 0 : at, 0, id)
+  } else {
+    const group = order.filter(
+      (x) => allowed.has(x) && pins.has(x) === pins.has(id),
+    )
+    if (before && !group.includes(before)) return state
+    const moved = group.filter((x) => x !== id)
+    moved.splice(before ? moved.indexOf(before) : moved.length, 0, id)
+    let index = 0
+    rest = order.map((x) =>
+      allowed.has(x) && pins.has(x) === pins.has(id) ? moved[index++]! : x,
+    )
+    if (rest.every((x, i) => x === order[i])) return state
+  }
   const records = structuredClone(state.records)
   const value = JSON.stringify({ order: rest, pins: [...pins] })
   const existing = records.evidence.find((e) => e.id === saved?.id)

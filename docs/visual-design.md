@@ -990,3 +990,9 @@ De tabel **Systeemvelden** toont per veld de oorsprong en het gebruik. Waar opti
 ### Datering in het journaal
 
 Binnen een topic staan bijdragen van oud naar nieuw. Op dezelfde dag bepaalt het aanmaakmoment de volgorde. Klik op de datum van een bijdrage om die te wijzigen. De topicdatum staat in de kernvelden. De deadline en het aanmaakmoment blijven behouden. Na het opslaan komt de gewijzigde rij in beeld op haar nieuwe plaats. Je kunt de datumwijziging tien seconden lang ongedaan maken zolang er geen andere gegevenswijziging volgt.
+
+### Topics ordenen en terugvinden
+
+Het algemene topic 000 blijft bovenaan. Daaronder staan eerst de vastgezette en dan de overige topics. Met de punaise wissel je van groep. Slepen en de verplaatsknoppen werken binnen de eigen groep. Bij een filter wisselen alleen de zichtbare topics van plaats. Wie een nieuw topic vóór een vastgezet topic invoegt, ziet vooraf dat het ook wordt vastgezet.
+
+Zoek op een combinatie van code, titel, tekst en naam. Accenten en hoofdletters maken geen verschil. Met Escape wis je de zoektekst. Via de greep van een bijdrage kun je ook zonder slepen een doel kiezen. Een ingeklapt doel blijft dicht.

@@ -1,3 +1,4 @@
+import { series } from "./meeting-calendar"
 import type { Meeting, UUID, LocalDate, ReportItem } from "../../domain"
 import {
   normalizeDomainState,
@@ -284,6 +285,38 @@ export function closeMeeting(
   source.endedAt = new Date().toISOString()
   if (date) source.nextMeetingDate = date as LocalDate
   let next = normalizeDomainState(records)
+  const openPoints = new Set(
+    (state.indices.agendaItemsByMeeting.get(id) ?? [])
+      .filter((row) => {
+        if (
+          !row.audit.active ||
+          row.discussionStatus === "Geannuleerd" ||
+          !row.objectId
+        )
+          return false
+        const topic =
+          row.objectType === "Topic"
+            ? state.indices.topicById.get(row.objectId)
+            : undefined
+        const projectId =
+          row.objectType === "Project" ? row.objectId : topic?.projectId
+        const project = projectId
+          ? state.indices.projectById.get(projectId)
+          : undefined
+        if (
+          project &&
+          (!project.audit.active ||
+            ["Afgesloten", "Geannuleerd"].includes(project.status))
+        )
+          return false
+        return (
+          row.objectType === "Project" ||
+          !!(topic?.audit.active && topic.status === "Open")
+        )
+      })
+      .map((row) => row.id),
+  )
+  const carryIds = carry ? openPoints : undefined
   if (date) {
     const number = followingNumber(m.number, m.date, date)
     const result = service.createMeeting(
@@ -315,30 +348,22 @@ export function closeMeeting(
             ...(p.role ? { role: p.role } : {}),
           })),
       },
-      carry
-        ? {
-            carryPointIds: new Set(
-              pendingPoints(state, id).map((item) => item.id),
-            ),
-          }
-        : {},
+      carryIds ? { carryPointIds: carryIds } : {},
     )
     next = result.state
   } else {
-    const child = state.records.meetings.find(
-      (x) => x.audit.active && x.sourceMeetingId === id,
-    )
+    const sequence = series(state, id)
+    if (sequence.invalid) throw Error("Controleer eerst de overlegreeks.")
+    const child = sequence.list
+      .slice(sequence.list.findIndex((row) => row.id === id) + 1)
+      .find((row) => !row.extraSession)
     if (child?.status === "Concept" && !child.endedAt) {
       const ids = new Set(
         (state.indices.agendaItemsByMeeting.get(child.id) ?? [])
           .filter((p) => p.audit.active)
           .map((p) => p.objectId),
       )
-      for (const row of carriedAgenda(
-        state,
-        m,
-        carry ? new Set(pendingPoints(state, id).map((p) => p.id)) : undefined,
-      )) {
+      for (const row of carriedAgenda(state, m, carryIds)) {
         if (
           !row.objectId ||
           ids.has(row.objectId) ||
@@ -384,4 +409,42 @@ export function progressNote(
     type: "Update",
   })
   return result.state
+}
+
+export function followSeriesAction(
+  state: State,
+  id: UUID,
+  action: UUID,
+  selected: boolean,
+) {
+  const m = draft(state, id)
+  const { list, invalid } = series(state, id)
+  if (invalid) throw Error("Controleer eerst de reeks.")
+  const records = cloneDomainCollections(state.records)
+  const targets = new Set(
+    list.slice(list.findIndex((row) => row.id === m.id)).map((row) => row.id),
+  )
+  const modify = (items: readonly UUID[] | undefined, include: boolean) => [
+    ...(items ?? []).filter((x) => x !== action),
+    ...(include ? [action] : []),
+  ]
+  const actor = records.config[0]?.currentActorId
+  for (const row of records.meetings) {
+    if (!targets.has(row.id) || row.status !== "Concept" || row.endedAt)
+      continue
+    if (
+      selected &&
+      !service.isAgendaObjectRelevant(state, row.id, "Action", action) &&
+      row.id !== id
+    )
+      continue
+    row.followActions = modify(row.followActions, selected)
+    row.ignoreActions = modify(row.ignoreActions, !selected)
+    row.audit = {
+      ...row.audit,
+      updatedAt: new Date().toISOString() as typeof row.audit.updatedAt,
+      ...(actor ? { updatedByActorId: actor } : {}),
+    }
+  }
+  return normalizeDomainState(records)
 }

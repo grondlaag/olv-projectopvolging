@@ -139,6 +139,7 @@ export function buildGlobalSearchResults(
   state: NormalizedDomainState,
   rawQuery: string,
   limit = 18,
+  preferMeetings = false,
 ): readonly GlobalSearchResult[] {
   const query = normalized(rawQuery.trim())
   if (query.length < 2) return []
@@ -147,6 +148,22 @@ export function buildGlobalSearchResults(
   const add = (result: GlobalSearchResult) => {
     if (normalized(result.searchableText).includes(query)) results.push(result)
   }
+  function addMeetings() {
+    for (const meeting of state.records.meetings) {
+      if (results.length >= limit) return
+      if (!meeting.audit.active) continue
+      const context = meetingContext(state, meeting)
+      add({
+        id: `meeting:${meeting.id}`,
+        type: "Overleg",
+        title: meeting.title,
+        context: `${context} · ${meeting.date}`,
+        route: `/meetings/${meeting.id}`,
+        searchableText: `${meeting.number ?? ""} ${meeting.title} ${meeting.type} ${meeting.date} ${context}`,
+      })
+    }
+  }
+  if (preferMeetings) addMeetings()
   // Veel bijdragen delen dezelfde projectnaam. Houd de cache lokaal bij deze zoekopdracht.
   const contexts = new Map<string, string>()
   function matchesWithContext(text: string, context: string) {
@@ -249,20 +266,7 @@ export function buildGlobalSearchResults(
       searchableText: `${text} ${context.context}`,
     })
   }
-  for (const meeting of state.records.meetings) {
-    if (results.length >= limit) return results
-    if (!meeting.audit.active) continue
-    const context = meetingContext(state, meeting)
-    add({
-      id: `meeting:${meeting.id}`,
-      type: "Overleg",
-      title: meeting.title,
-      context: `${context} · ${meeting.date}`,
-      route: `/meetings/${meeting.id}`,
-      searchableText: `${meeting.number ?? ""} ${meeting.title} ${meeting.type} ${context}`,
-    })
-  }
-
+  if (!preferMeetings) addMeetings()
   for (const actor of state.records.actors) {
     if (results.length >= limit) return results
     const typeLabel = actorTypeLabel(state.records, actor.type)

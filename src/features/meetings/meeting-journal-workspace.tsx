@@ -63,9 +63,7 @@ export function MeetingProcessingWorkspace({
     }
     return index
   }, [state])
-  const previous = model.meeting.sourceMeetingId
-    ? state.indices.meetingById.get(model.meeting.sourceMeetingId)
-    : undefined
+  const [full, setFull] = useState(false)
   const [focus, setFocus] = useState(startAt === "focus")
   const [selection, setSelection] = useState<JournalSelection>()
   const [ownerFilter, setOwnerId] = useState("")
@@ -166,12 +164,18 @@ export function MeetingProcessingWorkspace({
         setFocus={setFocus}
         agenda={journal.blocks.map((block) => block.item)}
       />
-      {previous && (
-        <small className="live-since">
-          Sinds {formatLocalDate(previous.date)} · {previous.title} · open
-          punten en laatste context
-        </small>
-      )}
+      <div role="group" aria-label="Journaalhistoriek" className="point-tabs">
+        <button
+          type="button"
+          aria-pressed={!full}
+          onClick={() => setFull(false)}
+        >
+          Compact
+        </button>
+        <button type="button" aria-pressed={full} onClick={() => setFull(true)}>
+          Volledige historiek
+        </button>
+      </div>
       <section
         ref={root}
         className="meeting-continuous-journal project-journal"
@@ -283,6 +287,7 @@ export function MeetingProcessingWorkspace({
                 >
                   <h3>T-000 · Algemeen</h3>
                   <LiveEntries
+                    full={full}
                     meeting={model.meeting}
                     agendaId={item.id}
                     project={context.project.id}
@@ -342,6 +347,7 @@ export function MeetingProcessingWorkspace({
                     <MarkdownContent>{topic.topic.context}</MarkdownContent>
                   )}
                   <LiveEntries
+                    full={full}
                     meeting={model.meeting}
                     agendaId={item.id}
                     project={topic.topic.projectId}

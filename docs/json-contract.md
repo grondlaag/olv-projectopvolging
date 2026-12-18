@@ -374,3 +374,7 @@ Namen zijn 1 tot 80 tekens lang en mogen binnen hun lijst of objecttype niet dub
 ### Journaaldatum
 
 Topic en Action kunnen een optionele `journalDate` (YYYY-MM-DD) bevatten. Zonder deze waarde geldt voor acties de gekoppelde overlegdatum indien beschikbaar, anders de aanmaakdatum. Updates en beslissingsvragen gebruiken hun bestaande `date`.
+
+### Extra overleg binnen een reeks
+
+Het optionele booleaanse veld `meetings[].extraSession` markeert een ingevoegd extra overleg. Ontbreekt het veld, dan geldt het bestaande gedrag voor een regulier overleg. De chronologische koppeling blijft `sourceMeetingId`. Nummer en titel bepalen de koppeling niet. Oudere exports bevatten geen betrouwbare aanduiding voor vroeger ingevoegde extra momenten. Deze worden daarom niet automatisch heringedeeld.

@@ -266,6 +266,7 @@ export interface Meeting extends AuditedEntity {
   omittedEntries?: UUID[]
   includedEntries?: UUID[]
   followActions?: UUID[]
+  extraSession?: boolean
   ignoreActions?: UUID[]
   agendaVersions?: { id: UUID; createdAt: string; text: string }[]
   edits?: {

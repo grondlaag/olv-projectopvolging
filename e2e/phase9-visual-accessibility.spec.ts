@@ -182,7 +182,7 @@ test("fase 9 productiepreview blijft rustig, responsive en toetsenbordbruikbaar"
       } else if (surface.name === "meetings") {
         await expect(page.locator(".kpi-strip")).toHaveCount(0)
         await expect(
-          page.getByRole("button", { name: "+ Ad hoc" }),
+          page.getByRole("button", { name: "Reeksen" }),
         ).toBeVisible()
         await expect(
           page.getByRole("button", { name: "Nieuw", exact: true }),

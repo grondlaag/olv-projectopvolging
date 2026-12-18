@@ -11,6 +11,7 @@ import {
   deleteMeeting,
   hasMeetingHistory,
   planMeeting,
+  prependMeeting,
   series,
   shiftMeeting,
 } from "../../application/services/meeting-calendar"
@@ -159,12 +160,32 @@ export function CalendarControls({
             >
               {formatLocalDate(x.date)}{" "}
               <small>
+                {x.extraSession ? "Extra · " : ""}
                 {x.number} · {x.status}
               </small>
             </button>
           ))}
         </div>
       </details>
+      {editable && !invalid && i === 0 && (m.cadence || next) && (
+        <details>
+          <summary>Eerder overleg toevoegen</summary>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const date = String(new FormData(e.currentTarget).get("date"))
+              if (commit((s) => prependMeeting(s, m.id, date)))
+                tell("Eerder overleg toegevoegd.")
+            }}
+          >
+            <label>
+              Datum vóór {formatLocalDate(m.date)}
+              <input name="date" type="date" required />
+            </label>
+            <Button type="submit">Vooraan toevoegen</Button>
+          </form>
+        </details>
+      )}
       {editable && !invalid && (
         <details>
           <summary>Datum wijzigen</summary>

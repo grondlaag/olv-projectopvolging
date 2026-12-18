@@ -1,4 +1,4 @@
-import { revealInspector } from "../../design-system/components/reveal-inspector"
+import { series } from "../../application/services/meeting-calendar"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { AdHoc, History, CalendarControls } from "./calendar-controls"
 import { useMemo, useState } from "react"
@@ -71,7 +71,12 @@ export function MeetingsPage() {
   )
   const view = searchParameters.get("weergave") ?? "Overleggen"
   const archived = view === "Archief"
-  const [quick, showQuick] = useState(false)
+  const quick = searchParameters.has("adhoc")
+  function closeQuick() {
+    const params = new URLSearchParams(searchParameters)
+    params.delete("adhoc")
+    setSearchParameters(params, { replace: true })
+  }
   const items = useMemo(
     () => (session ? buildMeetingListItems(session.state, archived) : []),
     [session, archived],
@@ -108,6 +113,19 @@ export function MeetingsPage() {
         .sort((a, b) => b.meeting.date.localeCompare(a.meeting.date)),
     [filtered, archived, today],
   )
+  const sequences = useMemo(() => {
+    if (!session || view !== "Reeksen") return []
+    const seen = new Set<string>()
+    const byId = new Map(items.map((item) => [item.meeting.id, item]))
+    return filtered.flatMap(({ meeting }) => {
+      if (seen.has(meeting.id)) return []
+      const { list, invalid } = series(session.state, meeting.id)
+      list.forEach((m) => seen.add(m.id))
+      if (!meeting.cadence && list.length < 2 && !invalid) return []
+      const moments = list.flatMap((m) => byId.get(m.id) ?? [])
+      return moments.length ? [{ moments, invalid }] : []
+    })
+  }, [filtered, items, view, session])
   const [picked, pick] = useState<string>()
   const selection = items.find((item) => item.meeting.id === picked)
   const openMeeting = (meeting: (typeof items)[number]["meeting"]) =>
@@ -228,12 +246,16 @@ export function MeetingsPage() {
     <div className="meetings-page workspace-page">
       <ModuleHeading className="meeting-line" title="Overleg">
         <small>
-          {view === "Overleggen" ? filtered.length : history.length}
+          {view === "Reeksen"
+            ? sequences.length
+            : view === "Overleggen"
+              ? filtered.length
+              : history.length}
         </small>
       </ModuleHeading>
       <div className="calendar-top">
         <div className="point-tabs" role="group" aria-label="Overlegweergave">
-          {["Overleggen", "Verslagen", "Archief"].map((v) => (
+          {["Overleggen", "Reeksen", "Verslagen", "Archief"].map((v) => (
             <button
               type="button"
               key={v}
@@ -243,7 +265,7 @@ export function MeetingsPage() {
                 if (v === "Overleggen") params.delete("weergave")
                 else params.set("weergave", v)
                 pick(undefined)
-                showQuick(false)
+                params.delete("adhoc")
                 setSearchParameters(params)
               }}
             >
@@ -251,30 +273,8 @@ export function MeetingsPage() {
             </button>
           ))}
         </div>
-        {view === "Overleggen" && (
-          <div className="point-tools">
-            <button
-              type="button"
-              className="point-free"
-              onClick={() => navigate("/meetings/new")}
-            >
-              + Nieuw overleg
-            </button>
-            <button
-              type="button"
-              className="point-free"
-              title="Start met een titel en kies wanneer het overleg plaatsvond"
-              onClick={() => {
-                pick(undefined)
-                showQuick(true)
-              }}
-            >
-              + Ad hoc
-            </button>
-          </div>
-        )}
       </div>
-      {quick && <AdHoc close={() => showQuick(false)} />}
+      {quick && <AdHoc close={closeQuick} />}
       <FilterPanel
         quick={
           <label>
@@ -363,7 +363,76 @@ export function MeetingsPage() {
         </label>
       </FilterPanel>
 
-      {view === "Verslagen" || archived ? (
+      {view === "Reeksen" ? (
+        <section className="series-register" aria-label="Overlegreeksen">
+          {!sequences.length && (
+            <p>
+              Geen reeksen gevonden. Kies bij Nieuw → Overleg een herhaling.
+            </p>
+          )}
+          {sequences.map(({ moments, invalid }) => {
+            const first = moments[0]!.meeting
+            const next = moments.find(
+              ({ meeting: m }) =>
+                m.date >= today && m.status === "Concept" && !m.endedAt,
+            )
+            const cadence = moments.find((x) => x.meeting.cadence)?.meeting
+              .cadence
+            return (
+              <details key={first.id}>
+                <summary>
+                  <strong>{first.title}</strong>
+                  <span>
+                    {cadence
+                      ? {
+                          week: "Wekelijks",
+                          fortnight: "Tweewekelijks",
+                          month: "Maandelijks",
+                        }[cadence]
+                      : "Vervolg"}{" "}
+                    · {moments.length} momenten
+                  </span>
+                  <span>
+                    {next
+                      ? "Volgende " + formatLocalDate(next.meeting.date)
+                      : "Geen volgend moment"}
+                  </span>
+                </summary>
+                {invalid && <p>Controleer de bronkoppelingen in deze reeks.</p>}
+                {moments.map(({ meeting: m, reportCount }) => (
+                  <div key={m.id}>
+                    <button type="button" onClick={() => openMeeting(m)}>
+                      {formatLocalDate(m.date)} · {m.number && m.number + " · "}
+                      {m.title}
+                    </button>
+                    <small>
+                      {m.extraSession ? "Extra · " : ""}
+                      {m.status}
+                    </small>
+                    {!!reportCount && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate("/meetings/" + m.id + "?modus=report")
+                        }
+                      >
+                        Verslag
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={picked === m.id}
+                      onClick={() => pick(m.id)}
+                    >
+                      Beheren
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )
+          })}
+        </section>
+      ) : view === "Verslagen" || archived ? (
         <History key={view} items={history} archive={archived} />
       ) : filtered.length ? (
         <div className="meeting-table-wrap">
@@ -414,12 +483,7 @@ export function MeetingsPage() {
                   key={item.meeting.id}
                   aria-selected={picked === item.meeting.id}
                   onClick={() => {
-                    showQuick(false)
-                    if (picked === item.meeting.id)
-                      revealInspector(
-                        document.querySelector(".meeting-preview"),
-                      )
-                    else pick(item.meeting.id)
+                    if (!quick) pick(item.meeting.id)
                   }}
                   onDoubleClick={() => openMeeting(item.meeting)}
                 >
@@ -446,6 +510,7 @@ export function MeetingsPage() {
                       <small>
                         {item.meeting.number ? `${item.meeting.number} · ` : ""}
                         {item.meeting.type}
+                        {item.meeting.extraSession ? " · Extra" : ""}
                         {item.meeting.cadence ? " · ↻" : ""}
                         {item.meeting.nextAgenda?.length
                           ? " · " + item.meeting.nextAgenda.length + " wachtend"
@@ -498,13 +563,12 @@ export function MeetingsPage() {
           description={
             items.length
               ? "Verruim de filters om andere overlegmomenten te zien."
-              : "Kies Nieuw overleg voor een eenmalig overleg of een reeks. Via Ad hoc kun je ook een eerder overleg invoeren en een verslag maken."
+              : "Kies Nieuw → Overleg voor een eenmalig overleg of een reeks. Via Nieuw → Ad hoc kun je ook een eerder overleg invoeren en een verslag maken."
           }
         />
       )}
-      {view === "Overleggen" && selection && (
+      {!quick && (view === "Overleggen" || view === "Reeksen") && selection && (
         <aside
-          key={selection.meeting.id}
           role="dialog"
           aria-label="Overlegeigenschappen"
           className="record-inspector meeting-preview"
@@ -553,7 +617,11 @@ export function MeetingsPage() {
               </Button>
             )}
           </footer>
-          <CalendarControls meeting={selection.meeting} select={pick} />
+          <CalendarControls
+            key={selection.meeting.id}
+            meeting={selection.meeting}
+            select={pick}
+          />
         </aside>
       )}
     </div>

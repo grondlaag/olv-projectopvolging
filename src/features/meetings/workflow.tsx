@@ -1,3 +1,4 @@
+import { series } from "../../application/services/meeting-calendar"
 import { AddPoint, ConnectPoint } from "./point-controls"
 import { Link } from "react-router-dom"
 import { FollowUpFields } from "../actions/follow-up-fields"
@@ -15,12 +16,14 @@ import {
   isNewMeetingEntry,
 } from "../../application/queries/meeting-journal-query"
 import {
+  earlierMeetings,
   followingDate,
   followingNumber,
   nextDay,
 } from "../../application/queries/meeting-series"
 import { MeetingManagementService } from "../../application/services/meeting-management-service"
 import {
+  followSeriesAction,
   archiveAgenda,
   closeMeeting,
   editMinutes,
@@ -82,9 +85,11 @@ const toggle = (ids: readonly UUID[] | undefined, id: UUID, on: boolean) => [
 export function QuickSubject({
   model,
   prepare = false,
+  onAdvanced,
 }: {
   model: MeetingDetailModel
   prepare?: boolean
+  onAdvanced?: () => void
 }) {
   const { state, run, warning } = useWorkflow()
   const { meeting: m, agenda } = model
@@ -92,13 +97,31 @@ export function QuickSubject({
   const [open, show] = useState(false)
   const [title, setTitle] = useState("")
   const [after, position] = useState("")
+  const [staged, stage] = useState<string[]>([])
+  const [closed, showClosed] = useState(false)
+  const [pastOnly, setPastOnly] = useState(false)
+  const [skipped, skip] = useState<UUID[]>([])
   const [limit, setLimit] = useState(8)
   const [added, setAdded] = useState("")
   const portfolio = m.scopeType === "Portfolio"
   const matches = searchFor(query)
   const subjects = model.agendaGroups.flatMap((group) => group.items)
   const existing = new Set(agenda.map((a) => a.objectType + ":" + a.objectId))
+  const past = open ? earlierMeetings(state, m) : []
+  const last = new Map<string, string>()
+  for (const session of past)
+    for (const item of state.indices.agendaItemsByMeeting.get(session.id) ??
+      []) {
+      const key = item.objectType + ":" + item.objectId
+      if (item.audit.active && !last.has(key)) last.set(key, session.date)
+    }
+  const base = past.find((row) => !row.extraSession) ?? past[0]
   const results: {
+    closed: boolean
+    created: string
+    groupId: string
+    parent: string
+    group: string
     rank: number
     source: string
     label: string
@@ -114,29 +137,53 @@ export function QuickSubject({
       )
         continue
       const project = p.code + " · " + p.title
-      if (matches(project))
-        results.push({
-          rank: 0,
-          source: "Project:" + p.id,
-          label: project,
-          context: "Project",
-          title: p.title,
-          create: "new:" + p.id,
-        })
+      const group = [
+        state.indices.chapterById.get(p.chapterId)?.title,
+        p.clusterId && state.indices.clusterById.get(p.clusterId)?.title,
+      ]
+        .filter(Boolean)
+        .join(" › ")
+
+      results.push({
+        closed: ["Geannuleerd", "Afgesloten"].includes(p.status),
+        created: p.audit.createdAt,
+        groupId: p.clusterId ?? p.chapterId,
+        parent: p.id,
+        group,
+        rank: 0,
+        source: "Project:" + p.id,
+        label: project,
+        context: "Project",
+        title: p.title,
+        create: "new:" + p.id,
+      })
     }
     for (const t of state.records.topics) {
       if (!t.audit.active) continue
       const p = t.projectId
         ? state.indices.projectById.get(t.projectId)
         : undefined
-      const project = p ? p.code + " · " + p.title : "Clustertopic"
+      const cluster = p?.clusterId ?? t.clusterId
+      const group = [
+        p && state.indices.chapterById.get(p.chapterId)?.title,
+        cluster && state.indices.clusterById.get(cluster)?.title,
+      ]
+        .filter(Boolean)
+        .join(" › ")
+      const project = p ? p.code + " · " + p.title : group || "Clustertopic"
       if (
         (p && !p.audit.active) ||
-        !matches(t.code, t.title, project) ||
         !service.isAgendaObjectRelevant(state, m.id, "Topic", t.id)
       )
         continue
       results.push({
+        closed:
+          t.status !== "Open" ||
+          !!(p && ["Geannuleerd", "Afgesloten"].includes(p.status)),
+        created: t.audit.createdAt,
+        groupId: cluster ?? p?.chapterId ?? "other",
+        parent: p?.id ?? "c:" + cluster,
+        group,
         rank: matches(t.title, t.code) ? 0 : 1,
         source: "Topic:" + t.id,
         label: t.code + " · " + t.title,
@@ -144,8 +191,44 @@ export function QuickSubject({
         title: t.title,
       })
     }
-    if (query.trim()) results.sort((a, b) => a.rank - b.rank)
   }
+  const visible = results
+    .filter(
+      (row) =>
+        (closed || !row.closed) &&
+        (!pastOnly || (last.has(row.source) && !existing.has(row.source))) &&
+        matches(row.label, row.context, row.group),
+    )
+    .sort((a, b) => a.rank - b.rank)
+  const tree = new Map<string, typeof results>()
+  for (const row of visible) {
+    const branch = tree.get(row.parent)
+    if (branch) branch.push(row)
+    else tree.set(row.parent, [row])
+  }
+  const groups = new Map<string, (typeof results)[]>()
+  for (const branch of tree.values()) {
+    const key = branch[0]!.groupId
+    const list = groups.get(key)
+    if (list) list.push(branch)
+    else groups.set(key, [branch])
+  }
+  const sources = new Set(results.filter((r) => !r.closed).map((r) => r.source))
+  const previous =
+    base && !query.trim() && !pastOnly
+      ? (state.indices.agendaItemsByMeeting.get(base.id) ?? [])
+          .filter((a) => {
+            const key = a.objectType + ":" + a.objectId
+            return (
+              a.audit.active &&
+              a.discussionStatus !== "Geannuleerd" &&
+              sources.has(key) &&
+              !existing.has(key)
+            )
+          })
+          .sort((a, b) => a.order - b.order)
+      : []
+  const checked = previous.filter((a) => !skipped.includes(a.id))
   function add(source: string, fallback: string) {
     const text = title.trim() || fallback
     if (!text) return
@@ -166,29 +249,163 @@ export function QuickSubject({
       position("")
     }
   }
+  const pending = results.filter(
+    (row) => staged.includes(row.source) && !existing.has(row.source),
+  )
+  function check(rows: typeof results, label: string) {
+    const choices = rows.filter((r) => !r.create && !existing.has(r.source))
+    if (!choices.length) return null
+    const count = choices.filter((r) => staged.includes(r.source)).length
+    return (
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={count === choices.length}
+        ref={(el) => {
+          if (el) el.indeterminate = count > 0 && count < choices.length
+        }}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => {
+          const ids = new Set(choices.map((r) => r.source))
+          stage(
+            e.target.checked
+              ? [...new Set([...staged, ...ids])]
+              : staged.filter((id) => !ids.has(id)),
+          )
+        }}
+      />
+    )
+  }
+  function renderRow(r: (typeof results)[number]) {
+    const present = existing.has(r.source)
+    return (
+      <div key={r.source} className="source-row">
+        {!r.create && check([r], "Selecteer " + r.label)}
+        <button
+          type="button"
+          disabled={present}
+          onClick={() => add(r.source, r.title)}
+        >
+          <span>
+            {present ? "✓ Op agenda" : "＋"} {r.label}
+            {last.has(r.source) ? (
+              <small
+                title={
+                  "Laatst geagendeerd op " + formatLocalDate(last.get(r.source))
+                }
+              >
+                {" "}
+                ↻ {formatLocalDate(last.get(r.source))}
+              </small>
+            ) : base && r.created.slice(0, 10) > base.date ? (
+              <small className="new-source"> ● Nieuw</small>
+            ) : null}
+            {r.closed && " · Afgesloten"}
+          </span>
+          <small>
+            {r.create
+              ? "Volledig project inclusief toekomstige topics"
+              : query.trim()
+                ? r.context
+                : ""}
+          </small>
+        </button>
+        {r.create && (
+          <button
+            type="button"
+            disabled={!title.trim()}
+            title={
+              title.trim()
+                ? "Nieuw topic in " + r.label
+                : "Vul eerst een nieuw onderwerp in"
+            }
+            onClick={() => add(r.create!, "")}
+          >
+            ＋ Nieuw topic
+          </button>
+        )}
+      </div>
+    )
+  }
   const versions = m.agendaVersions ?? []
   const total = agenda.reduce((sum, a) => sum + (a.minutes ?? 0), 0)
   return (
     <div className="workflow">
-      {!prepare && <AddPoint meetingId={m.id} />}
       <details
         className="subject-picker"
-        data-draft={!!title.trim()}
+        data-draft={!!title.trim() || pending.length > 0}
         onToggle={(e) => {
           show(e.currentTarget.open)
           if (!e.currentTarget.open) {
+            stage([])
+            setPastOnly(false)
             search("")
             setAdded("")
             setLimit(8)
           }
         }}
       >
-        <summary>＋ Snel invoegen</summary>
+        <summary>
+          {prepare ? "＋ Projectboom en agendapunten" : "＋ Snel invoegen"}
+        </summary>
+        {open && (
+          <div className="source-actions">
+            <AddPoint meetingId={m.id} />
+            {onAdvanced && (
+              <button type="button" onClick={onAdvanced}>
+                Punt met extra velden
+              </button>
+            )}
+          </div>
+        )}
+        {!!previous.length && (
+          <fieldset className="previous-selection">
+            <legend>Vorige agenda · {formatLocalDate(base?.date)}</legend>
+            {previous.map((a) => (
+              <label key={a.id}>
+                <input
+                  type="checkbox"
+                  checked={!skipped.includes(a.id)}
+                  onChange={(e) =>
+                    skip(toggle(skipped, a.id, !e.target.checked))
+                  }
+                />
+                {a.title}
+              </label>
+            ))}
+            <button
+              type="button"
+              disabled={!checked.length}
+              onClick={() => {
+                if (
+                  run((s) =>
+                    checked.reduce(
+                      (current, a) =>
+                        service.saveAgendaItem(current, m.id, {
+                          objectType:
+                            a.objectType === "Topic" ? "Topic" : "Project",
+                          objectId: a.objectId!,
+                          title: a.title,
+                          discussionStatus: "Te bespreken",
+                          ...(a.purpose ? { purpose: a.purpose } : {}),
+                          ...(a.section ? { section: a.section } : {}),
+                        }).state,
+                      s,
+                    ),
+                  )
+                )
+                  setAdded(checked.length + " uit de vorige agenda")
+              }}
+            >
+              Selectie overnemen ({checked.length})
+            </button>
+          </fieldset>
+        )}
         {open && (
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (portfolio && title.trim()) add("new:", "")
+              if (!prepare && portfolio && title.trim()) add("new:", "")
             }}
           >
             <div className="subject-line">
@@ -206,7 +423,7 @@ export function QuickSubject({
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault()
-                    const available = results.filter(
+                    const available = visible.filter(
                       (r) => !existing.has(r.source),
                     )
                     if (available.length === 1)
@@ -233,11 +450,15 @@ export function QuickSubject({
             <div className="subject-line">
               <input
                 aria-label="Onderwerp"
-                placeholder="Eigen titel of nieuw onderwerp"
+                placeholder={
+                  prepare
+                    ? "Andere titel of nieuw projecttopic (optioneel)"
+                    : "Eigen titel of nieuw onderwerp"
+                }
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
-              {portfolio && (
+              {!prepare && portfolio && (
                 <button
                   type="submit"
                   disabled={!title.trim()}
@@ -248,51 +469,108 @@ export function QuickSubject({
               )}
             </div>
             <small>
-              {portfolio ? "Invoegen maakt een vrij topic in P-000. " : ""}Klik
-              op een resultaat om het toe te voegen
+              {!prepare && portfolio
+                ? "Invoegen maakt een topic in P-000. "
+                : ""}
+              Vink topics aan voor een selectie of klik om één punt toe te
+              voegen
               {title.trim() ? " met je eigen titel" : ""}.
             </small>
+            <div className="source-actions">
+              {!query.trim() &&
+                check(visible, "Alle zichtbare topics selecteren")}
+              {!query.trim() && <span>Alle topics</span>}
+              {past.length > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={pastOnly}
+                  onClick={() => setPastOnly(!pastOnly)}
+                >
+                  Niet geagendeerd
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={closed}
+                onClick={() => showClosed(!closed)}
+              >
+                {closed ? "Verberg afgesloten" : "Toon afgesloten"}
+              </button>
+              {!!pending.length && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        run((s) =>
+                          service.addTopics(
+                            s,
+                            m.id,
+                            pending.map((row) => row.source.slice(6) as UUID),
+                          ),
+                        )
+                      ) {
+                        setAdded(pending.length + " topics")
+                        stage([])
+                      }
+                    }}
+                  >
+                    Onderaan toevoegen ({pending.length})
+                  </button>
+                  <button type="button" onClick={() => stage([])}>
+                    Wis selectie
+                  </button>
+                </>
+              )}
+            </div>
             <div className="subject-list">
-              {results.slice(0, limit).map((r) => {
-                const present = existing.has(r.source)
-                return (
-                  <div key={r.source}>
-                    <button
-                      type="button"
-                      disabled={present}
-                      onClick={() => add(r.source, r.title)}
-                    >
-                      <span>
-                        {present ? "✓ Op agenda" : "＋"} {r.label}
-                      </span>
-                      <small>{r.context}</small>
-                    </button>
-                    {r.create && (
-                      <button
-                        type="button"
-                        disabled={!title.trim()}
-                        title={
-                          title.trim()
-                            ? "Nieuw topic in " + r.label
-                            : "Vul eerst een nieuw onderwerp in"
-                        }
-                        onClick={() => add(r.create!, "")}
-                      >
-                        ＋ Nieuw topic
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
-              {!results.length && (
+              {query.trim()
+                ? visible.slice(0, limit).map(renderRow)
+                : Array.from(groups, ([groupId, branches]) => (
+                    <details open className="source-group" key={groupId}>
+                      <summary>
+                        {check(
+                          branches.flat(),
+                          "Alle topics in " + branches[0]![0]!.group,
+                        )}
+                        {branches[0]![0]!.group || "Overige"}
+                      </summary>
+                      {branches.map((branch) => {
+                        const key = branch[0]!.parent
+                        const first = branch[0]!
+                        return (
+                          <details key={key} className="source-branch">
+                            <summary>
+                              {check(
+                                branch,
+                                "Alle topics van " +
+                                  (first.create ? first.label : first.context),
+                              )}
+                              <strong>
+                                {first.create ? first.label : first.context}
+                              </strong>{" "}
+                              ·{" "}
+                              {
+                                branch.filter((r) => existing.has(r.source))
+                                  .length
+                              }
+                              /{branch.length}
+                            </summary>
+                            {branch.map(renderRow)}
+                          </details>
+                        )
+                      })}
+                    </details>
+                  ))}
+              {!visible.length && (
                 <p role="status">
                   Geen project of topic gevonden. Probeer een andere naam of
                   code.
                 </p>
               )}
-              {results.length > limit && (
+              {query.trim() && visible.length > limit && (
                 <button type="button" onClick={() => setLimit(limit + 20)}>
-                  Meer tonen ({results.length - limit})
+                  Meer tonen ({visible.length - limit})
                 </button>
               )}
             </div>
@@ -357,6 +635,7 @@ export function ActionSelection({
   const selected = new Set(
     followUpGroups.flatMap((g) => g.actions.map((x) => x.action.id)),
   )
+  const matchAction = searchFor(q)
   const groups = open
     ? groupActionListItemsByOwner(
         buildActionListItems(
@@ -372,10 +651,7 @@ export function ActionSelection({
         .map((g) => ({
           ...g,
           actions: g.actions.filter(({ action: a, contextLabel }) =>
-            [a.code, a.title, g.owner?.displayName, contextLabel]
-              .join(" ")
-              .toLowerCase()
-              .includes(q.trim().toLowerCase()),
+            matchAction(a.code, a.title, g.owner?.displayName, contextLabel),
           ),
         }))
         .filter((g) => g.actions.length)
@@ -434,18 +710,7 @@ export function ActionSelection({
                       checked={selected.has(a.id)}
                       onChange={(e) =>
                         run((s) =>
-                          reviseMeeting(s, id, {
-                            followActions: toggle(
-                              m.followActions,
-                              a.id,
-                              e.target.checked,
-                            ),
-                            ignoreActions: toggle(
-                              m.ignoreActions,
-                              a.id,
-                              !e.target.checked,
-                            ),
-                          }),
+                          followSeriesAction(s, id, a.id, e.target.checked),
                         )
                       }
                     />
@@ -648,6 +913,10 @@ export function Review({ model }: { model: MeetingDetailModel }) {
   const { state, run, warning } = useWorkflow()
   const { meeting: m } = model
   const [picking, pick] = useState(false)
+  const chain = series(state, m.id).list
+  const regular = chain
+    .slice(chain.findIndex((row) => row.id === m.id) + 1)
+    .find((row) => !row.extraSession)
   const [date, setDate] = useState(() => followingDate(m))
   const number = date ? followingNumber(m.number, m.date, date) : ""
   const journal = buildMeetingJournal(state, m.id)
@@ -778,8 +1047,8 @@ export function Review({ model }: { model: MeetingDetailModel }) {
                 {date && (
                   <>
                     <label>
-                      <input name="carry" type="checkbox" defaultChecked />{" "}
-                      Punten met open vragen meenemen
+                      <input name="carry" type="checkbox" defaultChecked /> Open
+                      topics en projecten meenemen
                     </label>
                     <small>
                       {number && "Nummer " + number + " · "}Vaste en
@@ -795,10 +1064,11 @@ export function Review({ model }: { model: MeetingDetailModel }) {
                 )}
               </>
             )}
-            {next && next.status === "Concept" && !next.endedAt && (
+            {regular && regular.status === "Concept" && !regular.endedAt && (
               <label>
                 <input name="carry" type="checkbox" defaultChecked /> Open
-                vragen meenemen naar {formatLocalDate(next.date)}
+                topics en projecten meenemen naar{" "}
+                {formatLocalDate(regular.date)}
               </label>
             )}
             <button>Vergadering afronden</button>

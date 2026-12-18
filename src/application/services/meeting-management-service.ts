@@ -539,7 +539,7 @@ function reportSnapshots(
       [
         item.purpose ?? "",
         item.reason ? `Aanleiding: ${item.reason}` : "",
-        `Afhandeling: ${block.automatic ?? item.discussionStatus}`,
+        `Afhandeling: ${block.automatic ?? (item.discussionStatus === "Te bespreken" ? "Niet besproken" : item.discussionStatus)}`,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -768,10 +768,45 @@ export class MeetingManagementService {
     return normalizeDomainState(records)
   }
 
+  addTopics(state: NormalizedDomainState, meetingId: UUID, ids: UUID[]) {
+    const meeting = ensureConceptMeeting(state, meetingId)
+    const refs = scopeReferences(state)
+    const siblings = state.indices.agendaItemsByMeeting.get(meetingId) ?? []
+    const existing = new Set(
+      siblings
+        .filter((i) => i.audit.active && i.objectType === "Topic")
+        .map((i) => i.objectId),
+    )
+    const records = cloneDomainCollections(state.records)
+    let order = Math.max(0, ...siblings.map((i) => i.order))
+    const now = new Date()
+    for (const id of new Set(ids)) {
+      if (existing.has(id)) continue
+      const topic = state.indices.topicById.get(id)
+      if (
+        !topic?.audit.active ||
+        validateAgendaObjectScope(meeting, "Topic", id, refs).length
+      )
+        throw Error("Controleer het bereik van de geselecteerde topics.")
+      records.agendaItems.push({
+        id: defaultUuid(),
+        meetingId,
+        order: ++order,
+        title: topic.title,
+        objectType: "Topic",
+        objectId: id,
+        discussionStatus: "Te bespreken",
+        audit: auditFields(now, state.records.config[0]?.currentActorId),
+      })
+    }
+    return normalizeDomainState(records)
+  }
+
   createMeeting(
     state: NormalizedDomainState,
     input: MeetingInput,
     options: MeetingMutationOptions & {
+      extraSession?: boolean
       carryPointIds?: ReadonlySet<UUID>
     } = {},
   ): MeetingMutationResult<Meeting> {
@@ -803,8 +838,11 @@ export class MeetingManagementService {
         meeting.ignoreActions = [...source.ignoreActions]
       if (source.followActions)
         meeting.followActions = [...source.followActions]
-      const items = carriedAgenda(state, source, options.carryPointIds)
-      delete source.nextAgenda
+      if (options.extraSession) meeting.extraSession = true
+      const items = options.extraSession
+        ? []
+        : carriedAgenda(state, source, options.carryPointIds)
+      if (!options.extraSession) delete source.nextAgenda
       records.agendaItems.push(
         ...items.map((item, index): AgendaItem => ({
           id: createUuid(),

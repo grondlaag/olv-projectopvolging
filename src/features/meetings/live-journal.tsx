@@ -1,3 +1,4 @@
+import { lastDiscussion } from "../../application/queries/meeting-series"
 import { Outcome } from "./workflow"
 import { useEffect, useRef, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
@@ -24,6 +25,7 @@ import "../journal/board.css"
 
 export function LiveEntries({
   meeting,
+  full,
   agendaId,
   project,
   topic,
@@ -34,6 +36,7 @@ export function LiveEntries({
   onMessage,
 }: {
   meeting: Meeting
+  full: boolean
   agendaId: UUID
   project: UUID | undefined
   topic: React.ComponentProps<typeof TopicComposer>["topic"]["topic"]
@@ -45,8 +48,8 @@ export function LiveEntries({
 }) {
   const [expanded, setExpanded] = useState(false)
   const previous = useAppStore((s) =>
-    meeting.sourceMeetingId
-      ? s.session?.state.indices.meetingById.get(meeting.sourceMeetingId)
+    s.session
+      ? lastDiscussion(s.session.state, meeting, topic.id, project)
       : undefined,
   )
   const compact = compactMeetingEntries(entries, meeting.id, previous)
@@ -54,7 +57,12 @@ export function LiveEntries({
   const frozen = meeting.status === "Definitief"
   return (
     <>
-      {hidden > 0 && (
+      {previous && (
+        <small className="live-since">
+          Laatst besproken · {formatLocalDate(previous.date)}
+        </small>
+      )}
+      {!full && hidden > 0 && (
         <button
           type="button"
           className="past-toggle"
@@ -66,7 +74,7 @@ export function LiveEntries({
             : "Toon historiek (+" + hidden + ")"}
         </button>
       )}
-      {(expanded ? entries : compact).map((entry) => {
+      {(full || expanded ? entries : compact).map((entry) => {
         const fresh = isNewMeetingEntry(entry, meeting.id)
         const resolution = meeting.outcomes?.find(
           (x) => x.requestId === entry.id,

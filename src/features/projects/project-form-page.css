@@ -393,3 +393,35 @@
 .project-start small[role="alert"] {
   color: var(--color-danger, #9b2b21);
 }
+
+.project-form-page .project-form-page__workspace {
+  gap: 12px;
+  margin-top: 12px;
+}
+.project-form-page .project-form-page__header {
+  padding-bottom: 10px;
+  gap: 12px;
+}
+.project-form-page .project-form-page__header h1 {
+  font-size: 19px;
+}
+.project-form-page .project-form-page__breadcrumb {
+  margin-bottom: 8px;
+}
+.project-form-page .project-form {
+  gap: 12px;
+}
+.project-form-page .project-form > section {
+  padding: 12px;
+  border-top-width: 1px;
+}
+.project-form-page .project-form__section-heading {
+  margin-bottom: 10px;
+  gap: 6px;
+}
+.project-form-page .project-form__section-heading h2 {
+  font-size: 15px;
+}
+.project-form-page .project-form__grid {
+  gap: 8px 12px;
+}

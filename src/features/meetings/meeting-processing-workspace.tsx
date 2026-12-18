@@ -1,3 +1,4 @@
+import { sortTopics } from "../../application/services/meeting-calendar"
 import { AddPoint, PointControl, ConnectPoint } from "./point-controls"
 import { useState } from "react"
 import type { MeetingDetailModel } from "../../application/queries"
@@ -13,7 +14,6 @@ interface MeetingAgendaPreparationProps {
   model: MeetingDetailModel
   frozen: boolean
   canCreateTopic: boolean
-  onAdd: () => void
   onNewTopic: () => void
   onEdit: (item: AgendaItem) => void
   onMove: (item: AgendaItem, direction: "up" | "down") => void
@@ -33,13 +33,13 @@ export function MeetingAgendaPreparation({
   model,
   frozen,
   canCreateTopic,
-  onAdd,
   onNewTopic,
   onEdit,
   onMove,
 }: MeetingAgendaPreparationProps) {
   const [draggedId, setDraggedId] = useState<UUID>()
   const [dropId, setDropId] = useState<UUID>()
+  const state = useAppStore((store) => store.session!.state)
   const visible = model.agendaGroups.flatMap((group) => group.items)
   const [error, setError] = useState("")
   function drop(targetId: UUID) {
@@ -67,10 +67,36 @@ export function MeetingAgendaPreparation({
         </div>
         {!frozen ? (
           <div>
-            <AddPoint meetingId={model.meeting.id} />
-            <Button variant="secondary" onClick={onAdd}>
-              + Project of topic
-            </Button>
+            {visible.filter((row) => row.objectType === "Topic").length > 1 && (
+              <select
+                aria-label="Topics sorteren"
+                value=""
+                onChange={(event) => {
+                  try {
+                    const store = useAppStore.getState()
+                    store.replaceDomainState(
+                      sortTopics(
+                        store.session!.state,
+                        model.meeting.id,
+                        visible.map((row) => row.id),
+                        event.target.value === "recent",
+                      ),
+                    )
+                    setError("")
+                  } catch (e) {
+                    setError(
+                      e instanceof Error ? e.message : "Sorteren mislukt.",
+                    )
+                  }
+                }}
+              >
+                <option value="" disabled>
+                  Topics sorteren
+                </option>
+                <option value="recent">Nieuwste eerst</option>
+                <option value="old">Oudste eerst</option>
+              </select>
+            )}
             {canCreateTopic ? (
               <Button variant="tertiary" onClick={onNewTopic}>
                 + Nieuw topic
@@ -183,6 +209,12 @@ export function MeetingAgendaPreparation({
                                   <strong>{item.title}</strong>
                                   <small>
                                     {[
+                                      item.objectType === "Topic" &&
+                                      item.objectId
+                                        ? state.indices.topicById.get(
+                                            item.objectId,
+                                          )?.code
+                                        : "",
                                       item.section,
                                       frozen ? item.purpose : "",
                                       item.minutes ? item.minutes + " min" : "",
@@ -241,12 +273,7 @@ export function MeetingAgendaPreparation({
       ) : model.followUpGroups.length ? null : (
         <EmptyState
           title="Agenda is nog leeg"
-          description="Start met een vrij punt of kies een project of topic."
-          action={
-            !frozen ? (
-              <Button onClick={onAdd}>Eerste project of topic toevoegen</Button>
-            ) : undefined
-          }
+          description="Open de projectboom hierboven of voeg een vrij punt toe."
         />
       )}
     </section>

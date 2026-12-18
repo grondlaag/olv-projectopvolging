@@ -83,24 +83,22 @@ async function open(page: Page, secondAction = false) {
   return { meetingId, projectId: base.projectId, topicTitle: base.title }
 }
 
-test("beperkte suggesties, zoeken, Focus en gerichte controle op deelnemers en eigenaars", async ({
+test("projectboom, zoeken, Focus en gerichte controle op deelnemers en eigenaars", async ({
   page,
 }) => {
   await open(page)
-  const suggestions = page.locator(".meeting-suggestions")
-  await expect(suggestions.locator("li")).toHaveCount(5)
+  await expect(page.locator(".meeting-suggestions")).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(button(page, "Zoeken (15)")).toBeInViewport()
-  await button(page, "Zoeken (15)").click()
-  await button(page, "Volgende suggesties").click()
-  await expect(suggestions.getByRole("status")).toHaveText("6–10 van 15")
-  await page.getByLabel("Zoek in suggesties").fill("Plan 16")
-  await expect(suggestions.locator("li")).toHaveCount(1)
-  await suggestions.getByRole("button", { name: /Toevoegen · T-16/ }).click()
-  await expect(suggestions.getByRole("status")).toContainText("Geen suggesties")
+  await page.getByText("＋ Projectboom en agendapunten").click()
+  const tree = page
+    .locator(".source-branch")
+    .filter({ hasText: "Synthetisch renovatieproject" })
+    .first()
+  await tree.locator("summary").click()
+  await tree.getByRole("button", { name: /T-16 · Plan 16/ }).click()
   await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(2)
   await expect(page.locator(".agenda-follow-up li")).toHaveCount(1)
-  await suggestions.getByRole("button", { name: "Sluiten" }).click()
+  await page.getByText("＋ Projectboom en agendapunten").click()
   const checks = page.locator(".meeting-checks")
   await expect(checks).toContainText(
     "Geen deelnemers · 1 actie zonder eigenaar",
@@ -307,12 +305,16 @@ test("overlegeigenschappen en agendapunt delen het paneel", async ({
   await expect(preview).toContainText("Agendapunten")
   await preview.getByText("Agenda openen").click()
   await expect(page).toHaveURL(new RegExp(meetingId))
-  await button(page, "+ Project of topic").click()
+  if (!(await page.locator(".subject-picker[open]").count()))
+    await page.getByText("＋ Projectboom en agendapunten").click()
+  await button(page, "Punt met extra velden").click()
   const panel = page.getByRole("dialog", { name: "Agendapunt toevoegen" })
   await panel.getByLabel("Titel").fill("Planning nakijken")
   await page.getByLabel("Eigenschappen inklappen").click()
   await expect(panel).toBeHidden()
-  await button(page, "+ Project of topic").click()
+  if (!(await page.locator(".subject-picker[open]").count()))
+    await page.getByText("＋ Projectboom en agendapunten").click()
+  await button(page, "Punt met extra velden").click()
   await expect(panel.getByLabel("Titel")).toHaveValue("Planning nakijken")
   await expect(
     page.locator(".record-inspector[data-current=true]"),
@@ -329,7 +331,9 @@ test("overlegeigenschappen en agendapunt delen het paneel", async ({
   ).toBeVisible()
   await expect(panel).toHaveCount(0)
   await page.getByRole("button", { name: /^Agenda \d/ }).click()
-  await button(page, "+ Project of topic").click()
+  if (!(await page.locator(".subject-picker[open]").count()))
+    await page.getByText("＋ Projectboom en agendapunten").click()
+  await button(page, "Punt met extra velden").click()
   await expect(panel.getByLabel("Titel")).toHaveValue("")
 })
 
@@ -367,6 +371,7 @@ test("vrij topic invoegen, doel wijzigen, koppelen en historische PDF ophalen", 
 }) => {
   await page.clock.setFixedTime(new Date("2026-12-17T10:00:00Z"))
   const { projectId } = await open(page)
+  await page.getByText("＋ Projectboom en agendapunten").click()
   await button(page, "Vrij agendapunt").click()
   const panel = page.getByRole("dialog", { name: "Agendapunt invoegen" })
   await panel.getByLabel("Titel").fill("Vrij onderwerp")
@@ -400,7 +405,8 @@ test("ad hoc starten en een leeg overleg bevestigd verwijderen", async ({
 }) => {
   await open(page)
   await page.getByRole("link", { name: /Terug naar overleg/i }).click()
-  await button(page, "+ Ad hoc").click()
+  await button(page, "Nieuw").click()
+  await page.getByRole("menuitem", { name: /Ad hoc/ }).click()
   await page.getByPlaceholder("Waarover gaat het?").fill("Eenmalig testoverleg")
   await button(page, "Agenda openen").click()
   await expect(page.getByText("Eenmalig testoverleg").first()).toBeVisible()
@@ -418,8 +424,9 @@ test("Eerder overleg invoeren, punten op positie aanklikken en een verslag maken
   await page.clock.setFixedTime(new Date("2026-12-17T10:00:00Z"))
   await open(page)
   await page.getByRole("link", { name: /Terug naar overleg/i }).click()
-  await expect(button(page, "+ Nieuw overleg")).toBeVisible()
-  await button(page, "+ Ad hoc").click()
+  await expect(button(page, "Nieuw")).toHaveCount(1)
+  await button(page, "Nieuw").click()
+  await page.getByRole("menuitem", { name: /Ad hoc/ }).click()
   await page
     .getByPlaceholder("Waarover gaat het?")
     .fill("Historisch werfoverleg")
@@ -427,7 +434,7 @@ test("Eerder overleg invoeren, punten op positie aanklikken en een verslag maken
   await button(page, "Agenda openen").click()
   await expect(page.locator(".meeting-line")).toContainText(/12 .*2026/)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByText("＋ Snel invoegen").click()
+  await page.getByText("＋ Projectboom en agendapunten").click()
   const picker = page.locator(".subject-picker")
   const position = picker.getByLabel("Invoegpositie")
   await expect(position).toHaveCount(0)
@@ -468,4 +475,52 @@ test("Eerder overleg invoeren, punten op positie aanklikken en een verslag maken
   const download = page.waitForEvent("download")
   await button(page, "Verslag PDF").click()
   await expect((await download).suggestedFilename()).toContain(".pdf")
+})
+
+test("Reeksen op half scherm met drie selectiestanden en een extra overleg", async ({
+  page,
+}) => {
+  await open(page)
+  await page.setViewportSize({ width: 860, height: 850 })
+  await page.getByRole("link", { name: /Terug naar overleg/i }).click()
+  await button(page, "Nieuw").click()
+  await page.getByRole("menuitem", { name: /Nieuw overlegmoment/ }).click()
+  await page.locator('[name="title"]').fill("Bouwteam")
+  await page.locator('[name="number"]').fill("BO-025")
+  await page.locator('[name="date"]').fill("2026-12-04")
+  await page.locator('[name="scopeType"]').selectOption("Portfolio")
+  await page.locator('[name="cadence"]').selectOption("fortnight")
+  await page.getByLabel("Aantal momenten").fill("3")
+  await expect(page.getByText(/Volgend nummer BO-026/)).toBeVisible()
+  await button(page, "Overleg opslaan").click()
+  await page.getByText("＋ Projectboom en agendapunten").click()
+  const branch = page
+    .locator(".source-branch")
+    .filter({ hasText: "Synthetisch renovatieproject" })
+    .first()
+  await branch.locator("summary").click()
+  const all = branch.locator("summary input")
+  await all.check()
+  await branch.getByLabel(/Selecteer T-16 ·/).uncheck()
+  await expect(all).toHaveJSProperty("indeterminate", true)
+  await page.getByRole("button", { name: /Onderaan toevoegen/ }).click()
+  await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(15)
+  await expect(page.locator(".meeting-agenda-groups")).not.toContainText(
+    "Plan 16",
+  )
+  await page.getByRole("link", { name: /Terug naar overleg/i }).click()
+  await button(page, "Reeksen").click()
+  await page.locator(".series-register summary").first().click()
+  await button(page, "Beheren").first().click()
+  await page.getByText("Extra overleg tussenvoegen").click()
+  const insert = page
+    .locator(".calendar-controls details")
+    .filter({ hasText: "Extra overleg tussenvoegen" })
+  await insert.locator("input[name=date]").fill("2026-12-11")
+  await insert.locator("button[type=submit]").click()
+  await expect(page.locator(".series-register")).toContainText("BO-025A")
+  await expect(page.locator(".series-register")).toContainText("BO-026")
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(860)
 })

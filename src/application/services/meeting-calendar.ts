@@ -142,9 +142,20 @@ export function planMeeting(state: State, id: UUID, date: string, count = 1) {
     delete next.sourceMeetingId
   }
   // An extra session must not consume the next session's agenda or reminders.
-  const parent = records.meetings.find((m) => m.id === id)!
-  if (child && parent.nextAgenda?.length)
-    throw Error("Verwerk eerst de wachtende punten van het bronoverleg.")
+  const anchor =
+    list
+      .slice(0, list.findIndex((row) => row.id === id) + 1)
+      .reverse()
+      .find((row) => !row.extraSession) ?? source
+  const numbers = new Set(list.map((row) => row.number?.toUpperCase()))
+  function extraNumber() {
+    if (!anchor.number) return undefined
+    for (let i = 0; i < 26; i++) {
+      const candidate = anchor.number + String.fromCharCode(65 + i)
+      if (!numbers.has(candidate.toUpperCase())) return candidate
+    }
+    return undefined
+  }
   let current = normalizeDomainState(records)
   const monthDay = Number(
     (date === followingDate(source) ? source.date : date).slice(-2),
@@ -152,34 +163,38 @@ export function planMeeting(state: State, id: UUID, date: string, count = 1) {
   let previous = source
   for (let i = 0; i < count; i++) {
     const number = child
-      ? undefined
+      ? extraNumber()
       : followingNumber(previous.number, previous.date, date)
     const chair = assignableMeetingActor(current, previous.chairActorId)
     const reporter = assignableMeetingActor(current, previous.reporterActorId)
-    const result = service.createMeeting(current, {
-      sourceMeetingId: previous.id,
-      title: followingTitle(previous, date),
-      date: day(date),
-      type: previous.type,
-      scopeType: previous.scopeType,
-      ...(previous.scopeId ? { scopeId: previous.scopeId } : {}),
-      ...(number ? { number } : {}),
-      ...(previous.cadence ? { cadence: previous.cadence } : {}),
-      ...(chair ? { chairActorId: chair } : {}),
-      ...(reporter ? { reporterActorId: reporter } : {}),
-      status: "Concept",
-      participants: (
-        current.indices.meetingParticipantsByMeeting.get(previous.id) ?? []
-      )
-        .filter(
-          (p) => p.audit.active && assignableMeetingActor(current, p.actorId),
+    const result = service.createMeeting(
+      current,
+      {
+        sourceMeetingId: previous.id,
+        title: followingTitle(previous, date),
+        date: day(date),
+        type: previous.type,
+        scopeType: previous.scopeType,
+        ...(previous.scopeId ? { scopeId: previous.scopeId } : {}),
+        ...(number ? { number } : {}),
+        ...(previous.cadence ? { cadence: previous.cadence } : {}),
+        ...(chair ? { chairActorId: chair } : {}),
+        ...(reporter ? { reporterActorId: reporter } : {}),
+        status: "Concept",
+        participants: (
+          current.indices.meetingParticipantsByMeeting.get(previous.id) ?? []
         )
-        .map((p) => ({
-          actorId: p.actorId,
-          attended: false,
-          ...(p.role ? { role: p.role } : {}),
-        })),
-    })
+          .filter(
+            (p) => p.audit.active && assignableMeetingActor(current, p.actorId),
+          )
+          .map((p) => ({
+            actorId: p.actorId,
+            attended: false,
+            ...(p.role ? { role: p.role } : {}),
+          })),
+      },
+      { extraSession: !!child },
+    )
     current = result.state
     previous = result.record
     date = followingDate(previous, monthDay)
@@ -286,5 +301,74 @@ export function archiveMeeting(state: State, id: UUID, archived: boolean) {
   }
   m.audit = { ...m.audit, active: !archived }
   touch(m, state)
+  return changed(records)
+}
+
+// Add an earlier meeting without renumbering existing sessions or copying attendance.
+export function prependMeeting(state: State, id: UUID, date: string) {
+  const first = active(state, id)
+  editable(first)
+  if (
+    first.sourceMeetingId ||
+    chain(state, id)[0]?.id !== id ||
+    day(date) >= first.date
+  )
+    throw Error("Kies een datum vóór het eerste overleg.")
+  const chair = assignableMeetingActor(state, first.chairActorId)
+  const reporter = assignableMeetingActor(state, first.reporterActorId)
+  const created = service.createMeeting(state, {
+    title: followingTitle(first, date),
+    type: first.type,
+    status: "Concept",
+    date: day(date),
+    nextMeetingDate: first.date,
+    scopeType: first.scopeType,
+    ...(first.scopeId ? { scopeId: first.scopeId } : {}),
+    ...(first.cadence ? { cadence: first.cadence } : {}),
+    ...(chair ? { chairActorId: chair } : {}),
+    ...(reporter ? { reporterActorId: reporter } : {}),
+    participants: (state.indices.meetingParticipantsByMeeting.get(id) ?? [])
+      .filter((p) => p.audit.active && assignableMeetingActor(state, p.actorId))
+      .map((p) => ({
+        actorId: p.actorId,
+        attended: false,
+        ...(p.role ? { role: p.role } : {}),
+      })),
+  })
+  const records = cloneDomainCollections(created.state.records)
+  const next = records.meetings.find((row) => row.id === id)!
+  next.sourceMeetingId = created.record.id
+  touch(next, state)
+  return changed(records)
+}
+
+export function sortTopics(
+  state: State,
+  id: UUID,
+  ids: UUID[],
+  recent: boolean,
+) {
+  const m = active(state, id)
+  if (m.status !== "Concept") throw Error("Dit overleg is definitief.")
+  const chosen = new Set(ids)
+  const records = cloneDomainCollections(state.records)
+  const rows = records.agendaItems
+    .filter(
+      (row) =>
+        row.meetingId === id &&
+        row.audit.active &&
+        chosen.has(row.id) &&
+        row.objectType === "Topic",
+    )
+    .sort((a, b) => a.order - b.order)
+  const date = (row: (typeof rows)[number]) => {
+    const topic = row.objectId && state.indices.topicById.get(row.objectId)
+    return topic?.journalDate ?? topic?.audit.createdAt.slice(0, 10) ?? ""
+  }
+  const slots = rows.map((row) => row.order)
+  rows.sort((a, b) => date(a).localeCompare(date(b)) * (recent ? -1 : 1))
+  rows.forEach((row, i) => {
+    row.order = slots[i]!
+  })
   return changed(records)
 }

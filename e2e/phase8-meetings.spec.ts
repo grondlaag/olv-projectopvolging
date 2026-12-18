@@ -47,7 +47,9 @@ test("fase-8-hoofdflow verwerkt overleg en bewaart een historisch verslag via JS
     reason: string
     sourceType: "Project" | "Topic"
   }) => {
-    await page.getByRole("button", { name: "+ Project of topic" }).click()
+    if (!(await page.locator(".subject-picker[open]").count()))
+      await page.getByText("＋ Projectboom en agendapunten").click()
+    await page.getByRole("button", { name: "Punt met extra velden" }).click()
     const panel = page.getByRole("dialog", { name: "Agendapunt toevoegen" })
     await panel.getByLabel("Brontype").selectOption(input.sourceType)
     await panel.getByLabel("Bronrecord").selectOption({ index: 1 })

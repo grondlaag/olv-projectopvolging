@@ -29,7 +29,7 @@ import {
   Button,
   EmptyState,
   ErrorState,
-  PageHeader,
+  ModuleHeading,
   SearchableSelect,
 } from "../../design-system/components"
 import {
@@ -43,7 +43,7 @@ import {
   type MeetingScopeType,
   type UUID,
 } from "../../domain"
-import { todayAsLocalDate, formatLocalDate } from "../../utils"
+import { todayAsLocalDate, formatLocalDate, searchFor } from "../../utils"
 import { InlineActorPanel } from "../projects/inline-actor-panel"
 import {
   meetingFormSchema,
@@ -231,8 +231,17 @@ export function MeetingFormPage() {
   const { blocker, allowNextNavigation } = useUnsavedFormGuard(
     isDirty || customDirty,
   )
+  const number = useWatch({ control, name: "number" })
   const cadence = useWatch({ control, name: "cadence" })
   const date = useWatch({ control, name: "date" })
+  const nextNumber =
+    number && date && cadence
+      ? followingNumber(
+          number,
+          date,
+          followingDate({ date, cadence } as Meeting),
+        )
+      : ""
   const scopeType = useWatch({ control, name: "scopeType" })
   const participantIds = useWatch({
     control,
@@ -292,10 +301,13 @@ export function MeetingFormPage() {
     .sort((left, right) =>
       left.displayName.localeCompare(right.displayName, "nl"),
     )
-  const visibleActors = activeActors.filter((actor) =>
-    `${actor.displayName} ${actor.organization ?? ""} ${actorTypeLabel(session.state.records, actor.type)}`
-      .toLocaleLowerCase("nl")
-      .includes(participantSearch.trim().toLocaleLowerCase("nl")),
+  const matchActor = searchFor(participantSearch)
+  const visibleActors = activeActors.filter((a) =>
+    matchActor(
+      a.displayName,
+      a.organization,
+      actorTypeLabel(session.state.records, a.type),
+    ),
   )
   const scopeOptions =
     scopeType === "Hoofdstuk"
@@ -408,19 +420,7 @@ export function MeetingFormPage() {
 
   return (
     <article className="meeting-form-page">
-      <nav className="meeting-breadcrumb" aria-label="Kruimelpad">
-        <Link to="/meetings">Overleg</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">
-          {meeting
-            ? "Overleg bewerken"
-            : followUpSource
-              ? "Vervolgoverleg"
-              : "Nieuw overleg"}
-        </span>
-      </nav>
-      <PageHeader
-        eyebrow="Voorbereiding"
+      <ModuleHeading
         title={
           meeting
             ? "Overleg bewerken"
@@ -428,13 +428,11 @@ export function MeetingFormPage() {
               ? "Vervolgoverleg maken"
               : "Nieuw overleg"
         }
-        description={
-          followUpSource
-            ? "Scope, deelnemers, doorgeschoven en wachtende punten worden overgenomen."
-            : "Leg context en deelnemers rustig vast. De agenda wordt daarna in het overlegdossier opgebouwd."
-        }
-      />
-
+      >
+        <Link to="/meetings" aria-label="Terug naar overleg">
+          ← Overleg
+        </Link>
+      </ModuleHeading>
       {followUpSource ? (
         <aside className="meeting-follow-up-context">
           <span>Vervolg op</span>
@@ -460,7 +458,10 @@ export function MeetingFormPage() {
             <span>01</span>
             <div>
               <h2>Identiteit en moment</h2>
-              <p>Een herkenbare titel en vaste kalenderdatum.</p>
+              <p>
+                Type groepeert gelijkaardige overleggen, zoals werfoverleg of
+                bouwoverleg.
+              </p>
             </div>
           </header>
           <div className="meeting-form__grid">
@@ -485,7 +486,18 @@ export function MeetingFormPage() {
                 <span>
                   Nummer <em>optioneel</em>
                 </span>
-                <input {...register("number")} aria-invalid={!!errors.number} />
+                <input
+                  placeholder="bv. BO-001"
+                  {...register("number")}
+                  aria-invalid={!!errors.number}
+                />
+                {cadence && !meeting && (
+                  <small>
+                    {nextNumber
+                      ? "Volgend nummer " + nextNumber
+                      : "Met BO-001 telt de reeks automatisch door."}
+                  </small>
+                )}
                 {errors.number && (
                   <small role="alert">{errors.number.message}</small>
                 )}
@@ -520,9 +532,7 @@ export function MeetingFormPage() {
                   max="53"
                   onChange={(e) => setCount(e.target.value)}
                 />
-                <small>
-                  Inclusief dit overleg. De reeks kan later worden verlengd.
-                </small>
+                <small>Inclusief dit overleg.</small>
               </label>
             )}
             <label>
@@ -642,10 +652,7 @@ export function MeetingFormPage() {
             <span>03</span>
             <div>
               <h2>Rollen en deelnemers</h2>
-              <p>
-                Alle personen verwijzen naar Actor-records; vrije namen worden
-                niet opgeslagen.
-              </p>
+              <p>Zoek op naam of organisatie en vink de deelnemers aan.</p>
             </div>
           </header>
           <div className="meeting-form__grid">
@@ -680,7 +687,7 @@ export function MeetingFormPage() {
               </Button>
             </div>
             <label className="meeting-participant-picker__search">
-              <span>Deelnemers zoeken</span>
+              <span>Deelnemers zoeken · {participantIds.length} gekozen</span>
               <input
                 type="search"
                 autoFocus={searchParameters.get("deelnemers") === "1"}
@@ -689,6 +696,26 @@ export function MeetingFormPage() {
                 onChange={(event) => setParticipantSearch(event.target.value)}
               />
             </label>
+            <div className="attendees-picked">
+              {activeActors
+                .filter((a) => participantIds.includes(a.id))
+                .map((a) => (
+                  <button
+                    type="button"
+                    key={a.id}
+                    aria-label={"Verwijder deelnemer " + a.displayName}
+                    onClick={() =>
+                      setValue(
+                        "participantActorIds",
+                        participantIds.filter((id) => id !== a.id),
+                        { shouldDirty: true },
+                      )
+                    }
+                  >
+                    {a.displayName} ×
+                  </button>
+                ))}
+            </div>
             {!!archived.length && (
               <p>
                 Historische deelnemers blijven bewaard ·{" "}

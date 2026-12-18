@@ -64,7 +64,7 @@ export function AppHeader({
   const session = useAppStore((state) => state.session)
   const modulePage =
     !!session &&
-    /^\/(dashboard|actions|planning|budget|meetings|settings)\/?$/.test(
+    /^\/(dashboard|actions|planning|budget|meetings|settings|meetings\/new|meetings\/[0-9a-f-]+\/edit)\/?$/.test(
       location.pathname,
     )
   const compact =
@@ -96,8 +96,15 @@ export function AppHeader({
       : undefined
   const searchResults = useMemo(
     () =>
-      session ? buildGlobalSearchResults(session.state, deferredSearch) : [],
-    [deferredSearch, session],
+      session
+        ? buildGlobalSearchResults(
+            session.state,
+            deferredSearch,
+            18,
+            location.pathname.startsWith("/meetings"),
+          )
+        : [],
+    [deferredSearch, session, location.pathname],
   )
   const quickCreateItems = useMemo<readonly QuickCreateItem[]>(() => {
     const fallback: QuickCreateItem[] = [
@@ -113,6 +120,16 @@ export function AppHeader({
       },
     ]
     if (!session) return fallback
+    if (location.pathname.replace(/\/$/, "") === "/meetings")
+      return [
+        fallback[1]!,
+        {
+          title: "Ad hoc",
+          description: "Eenmalig of achteraf invoeren",
+          route: "/meetings?adhoc=1",
+        },
+        fallback[0]!,
+      ]
 
     const returnTo = currentAppRoute(location)
     const topicMatch = location.pathname.match(

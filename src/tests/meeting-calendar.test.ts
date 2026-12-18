@@ -191,3 +191,50 @@ it("herstelt de dag van een maandreeks na februari", () => {
     "2027-03-31",
   ])
 })
+
+it("houdt een extra overleg apart en vult een voorbereide reguliere agenda aan zonder dubbels", async () => {
+  const { state, record: m } = setup()
+  const planned = planMeeting(state, m.id, "2026-09-15", 2)
+  const next = series(planned, m.id).list[1]!
+  const ready = freePoint(planned, next.id, "Al voorbereid")
+  const original = freePoint(ready, m.id, "Regulier onderwerp")
+  const added = planMeeting(original, m.id, "2026-09-08")
+  const extra = series(added, m.id).list[1]!
+  expect(extra.extraSession).toBe(true)
+  expect(series(added, m.id).list.map((x) => x.number)).toEqual([
+    "T-01",
+    "T-01A",
+    "T-02",
+    "T-03",
+  ])
+  expect(added.indices.agendaItemsByMeeting.get(extra.id) ?? []).toHaveLength(0)
+  const done = closeMeeting(added, m.id, "", true)
+  expect(done.indices.agendaItemsByMeeting.get(extra.id) ?? []).toHaveLength(0)
+  const first = done.indices.agendaItemsByMeeting.get(m.id)![0]!
+  const overlapping = service.saveAgendaItem(done, extra.id, {
+    objectType: "Topic",
+    objectId: first.objectId!,
+    title: first.title,
+    discussionStatus: "Besproken",
+  }).state
+  const result = closeMeeting(
+    freePoint(overlapping, extra.id, "Extra onderwerp"),
+    extra.id,
+    "",
+    true,
+  )
+  expect(
+    result.indices.agendaItemsByMeeting.get(next.id)?.map((x) => x.title),
+  ).toEqual(["Al voorbereid", "Regulier onderwerp", "Extra onderwerp"])
+  const gateway = new JsonDataFileGateway()
+  const file = await gateway.export(result)
+  expect(
+    JSON.parse(file.text).records.meetings.find(
+      (x: { id: string }) => x.id === extra.id,
+    ).extraSession,
+  ).toBe(true)
+  const imported = await gateway.importText(file.text, "reeks.json")
+  expect(imported.hasBlockingIssues, JSON.stringify(imported.issues)).toBe(
+    false,
+  )
+})

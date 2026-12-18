@@ -3,7 +3,7 @@ import { useInspectorDraft } from "../../design-system/patterns/use-inspector-dr
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { ChoiceIcons, RemovePoint } from "./point-controls"
 import { inboxPoint } from "../../application/services/meeting-points"
-import { AgendaSuggestions, MeetingChecks } from "./agenda-tools"
+import { MeetingChecks } from "./agenda-tools"
 import { isActionOpen } from "../../application/queries/action-query"
 import { WorkspaceBar } from "../../design-system/components/workspace-bar"
 import { ActionSelection, QuickSubject, Review } from "./workflow"
@@ -549,32 +549,6 @@ export function MeetingDetailPage() {
     }
   }
 
-  function addSuggestion(
-    objectType: Extract<AgendaObjectType, "Project" | "Topic">,
-    objectId: UUID,
-    title: string,
-    reason: string,
-  ) {
-    try {
-      const latest = useAppStore.getState().session!.state
-      const result = meetingService.saveAgendaItem(latest, meeting.id, {
-        title,
-        reason,
-        discussionStatus: "Te bespreken",
-        objectType,
-        objectId,
-      })
-      replaceDomainState(result.state)
-      setStatusMessage("Suggestie aan de agenda toegevoegd · back-up nodig")
-    } catch (error) {
-      setStatusMessage(
-        error instanceof Error
-          ? error.message
-          : "Suggestie toevoegen is mislukt.",
-      )
-    }
-  }
-
   function saveDraft() {
     const unfinished = document.querySelector<HTMLElement>(
       '.record-inspector:has([data-dirty="true"])',
@@ -852,7 +826,14 @@ export function MeetingDetailPage() {
       {mode === "prepare" ? (
         <div className="meeting-workspace">
           <main>
-            {!frozen && <QuickSubject model={model} prepare />}{" "}
+            {!frozen && (
+              <QuickSubject
+                key={meeting.id}
+                model={model}
+                prepare
+                onAdvanced={() => setPanel({ type: "agenda" })}
+              />
+            )}{" "}
             <details className="meeting-meta">
               <summary>
                 Details · {model.participants.length} deelnemers
@@ -937,7 +918,6 @@ export function MeetingDetailPage() {
               model={model}
               frozen={frozen}
               canCreateTopic={canCreateTopic}
-              onAdd={() => setPanel({ type: "agenda" })}
               onNewTopic={() => setPanel({ type: "topic" })}
               onEdit={(item) => setPanel({ type: "agenda", item })}
               onMove={move}
@@ -949,18 +929,6 @@ export function MeetingDetailPage() {
               onEdit={(item) => setPanel({ type: "agenda", item })}
             />
           </main>
-          <AgendaSuggestions
-            key={meeting.id}
-            items={model.suggestions}
-            add={(item) =>
-              addSuggestion(
-                item.objectType,
-                item.objectId,
-                item.title,
-                item.reason,
-              )
-            }
-          />
         </div>
       ) : mode === "process" ? (
         <MeetingProcessingWorkspace

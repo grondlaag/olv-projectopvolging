@@ -331,3 +331,212 @@
   font-weight: 400;
   font-size: 13px;
 }
+
+.series-register {
+  margin: 8px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.series-register > details {
+  border-block-end: var(--border-thin);
+}
+.series-register > details > summary {
+  cursor: pointer;
+  background: var(--grid-head);
+  padding: 10px 8px;
+}
+.series-register summary span {
+  display: inline-block;
+  margin-inline-start: 12px;
+  color: var(--color-ink-muted);
+}
+.series-register details > div,
+.source-actions,
+.attendees-picked,
+.source-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.source-actions,
+.attendees-picked,
+.series-register details > div {
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.series-register details > div {
+  border-top: var(--border-thin);
+  padding-inline-start: 12px;
+}
+.series-register button,
+.attendees-picked button,
+.meeting-agenda header select {
+  background: var(--color-surface);
+  border: var(--border-thin);
+  cursor: pointer;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font: inherit;
+  color: var(--color-brand-deep);
+  max-width: 100%;
+}
+.series-register button:first-child {
+  flex: 1 1 190px;
+  text-align: left;
+  border-color: transparent;
+  overflow-wrap: anywhere;
+}
+.series-register button:hover,
+.series-register button[aria-pressed="true"],
+.source-actions button[aria-pressed="true"] {
+  background: var(--grid-select);
+}
+.workflow .source-branch {
+  border-bottom: var(--border-thin);
+  margin: 0;
+}
+.workflow .source-branch summary {
+  padding: 7px 3px;
+  color: var(--color-ink-strong);
+  overflow-wrap: anywhere;
+}
+.workflow .source-branch summary small,
+.workflow .source-row span small {
+  display: inline;
+  font-size: 11px;
+  font-weight: 400;
+}
+.workflow .source-row span .new-source {
+  color: var(--color-brand-primary);
+  font-weight: 600;
+}
+.workflow .source-branch .source-row {
+  margin-left: 18px;
+  border-left: var(--border-thin);
+  padding-left: 6px;
+}
+.workflow .source-row button:first-of-type {
+  text-align: left;
+  flex: 1;
+  overflow-wrap: anywhere;
+  border-color: transparent;
+}
+.workflow .source-row button:last-child:not(:first-of-type) {
+  max-width: 34%;
+}
+.workflow .subject-picker input[type="checkbox"] {
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+  accent-color: var(--color-brand-primary);
+}
+.previous-selection {
+  border: var(--border-thin);
+  max-height: 180px;
+  overflow: auto;
+  min-width: 0;
+}
+.previous-selection label {
+  display: block;
+  padding: 4px;
+}
+.meeting-form-page.meeting-form-page {
+  padding: 12px 16px 48px;
+  max-width: 1020px;
+  margin: 0;
+  font-size: 13px;
+}
+.meeting-form-page .meeting-breadcrumb,
+.meeting-form-page .page-header {
+  margin: 0 0 8px;
+  padding: 0;
+}
+.meeting-form-page .page-header__title {
+  font-size: 19px;
+}
+.meeting-form-page .page-header__description,
+.meeting-form-page .page-header__eyebrow,
+.meeting-form > section > header > span {
+  display: none;
+}
+.meeting-form-page .meeting-form {
+  max-width: none;
+  margin: 0;
+}
+.meeting-form-page .meeting-form > section {
+  padding: 10px 0;
+}
+.meeting-form-page .meeting-form > section > header {
+  display: block;
+  margin: 0 0 8px;
+}
+.meeting-form-page .meeting-form h2 {
+  font-size: 14px;
+}
+.meeting-form-page .meeting-form header p {
+  font-size: 12px;
+  margin: 2px 0;
+}
+.meeting-form-page .meeting-form__grid {
+  gap: 7px 12px;
+  padding: 0;
+}
+.meeting-form-page .meeting-form label {
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+}
+.meeting-form-page .meeting-form :is(input:not([type="checkbox"]), select) {
+  padding: 5px 8px;
+  font-size: 13px;
+  min-height: 32px;
+  height: 32px;
+  min-width: 0;
+}
+@media (min-width: 660px) {
+  .meeting-form-page .meeting-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .meeting-form-page .meeting-form > section:first-child .meeting-form__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .meeting-form-page .meeting-form > section:first-child .meeting-form__wide {
+    grid-column: span 1;
+    order: -1;
+  }
+}
+@media (max-width: 659px) {
+  .meeting-form-page.meeting-form-page {
+    padding: 8px;
+  }
+  .meeting-form-page .meeting-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow .source-branch .source-row {
+    margin-left: 5px;
+  }
+}
+.workflow .source-group > summary {
+  padding: 7px;
+  background: var(--grid-head);
+  font-weight: 600;
+  cursor: pointer;
+}
+.workflow .source-group > .source-branch {
+  margin-inline-start: 12px;
+}
+.meeting-form-page .meeting-participant-picker {
+  margin: 10px 0 0;
+  padding: 10px;
+}
+.meeting-participant-picker__search input[type="search"] {
+  width: 100%;
+}
+.meeting-participant-picker__options {
+  max-height: 240px;
+  overflow: auto;
+}
+.meeting-participant-picker__options span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

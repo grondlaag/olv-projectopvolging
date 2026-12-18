@@ -354,6 +354,7 @@ const meetingSchema = z
     omittedEntries: z.array(uuidSchema).optional(),
     includedEntries: z.array(uuidSchema).optional(),
     followActions: z.array(uuidSchema).optional(),
+    extraSession: z.boolean().optional(),
     ignoreActions: z.array(uuidSchema).optional(),
     agendaVersions: z
       .array(

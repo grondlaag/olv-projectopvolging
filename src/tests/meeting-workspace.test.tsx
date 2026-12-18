@@ -204,18 +204,16 @@ describe("overlegwerkruimte", () => {
         { timeout: 10_000 },
       ),
     ).toBeInTheDocument()
-    const suggestion = screen
-      .getByText("TOP-001 · Toegang spoed")
-      .closest("li")!
+    fireEvent.click(screen.getByText("＋ Projectboom en agendapunten"))
+    fireEvent.change(await screen.findByLabelText("Zoek project of topic"), {
+      target: { value: "TOP-001" },
+    })
     fireEvent.click(
-      within(suggestion).getByRole("button", { name: /Toevoegen · TOP-001/ }),
+      screen.getByRole("button", { name: /TOP-001 · Toegang spoed/ }),
     )
     expect(
-      await screen.findByText(
-        "Suggestie aan de agenda toegevoegd · back-up nodig",
-      ),
+      await screen.findByText("Toegevoegd · Toegang spoed"),
     ).toBeInTheDocument()
-
     fireEvent.click(screen.getByRole("button", { name: /^Overleg \d/ }))
     expect(window.location.hash).toContain("modus=process")
     fireEvent.click(screen.getByLabelText(/Anna/, { selector: "input" }))

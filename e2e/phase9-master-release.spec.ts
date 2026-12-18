@@ -177,7 +177,9 @@ test("fase 9 masterflow bewaart alle relaties na export en herimport", async ({
     page.getByRole("heading", { name: "Release werfoverleg" }),
   ).toBeVisible()
 
-  await page.getByRole("button", { name: "+ Project of topic" }).click()
+  if (!(await page.locator(".subject-picker[open]").count()))
+    await page.getByText("＋ Projectboom en agendapunten").click()
+  await page.getByRole("button", { name: "Punt met extra velden" }).click()
   panel = page.getByRole("dialog", { name: "Agendapunt toevoegen" })
   await panel.getByLabel("Titel").fill("Toegangsroute definitief vastleggen")
   await panel.getByLabel("Aanleiding").fill("Open topic uit de projectscope")

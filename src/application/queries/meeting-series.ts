@@ -120,3 +120,45 @@ export function carriedAgenda(
   }
   return [...unique.values()]
 }
+
+export function earlierMeetings(
+  state: NormalizedDomainState,
+  meeting: Meeting,
+) {
+  const rows: Meeting[] = []
+  const seen = new Set([meeting.id])
+  let id = meeting.sourceMeetingId
+  while (id && !seen.has(id)) {
+    seen.add(id)
+    const row = state.indices.meetingById.get(id)
+    if (!row?.audit.active) break
+    rows.push(row)
+    id = row.sourceMeetingId
+  }
+  return rows
+}
+export function lastDiscussion(
+  state: NormalizedDomainState,
+  meeting: Meeting,
+  topic: UUID,
+  project?: UUID,
+) {
+  return earlierMeetings(state, meeting).find(
+    (row) =>
+      (state.indices.agendaItemsByMeeting.get(row.id) ?? []).some(
+        (a) =>
+          a.audit.active &&
+          a.discussionStatus === "Besproken" &&
+          ((a.objectType === "Topic" && a.objectId === topic) ||
+            (a.objectType === "Project" &&
+              a.objectId === project &&
+              topic === project)),
+      ) ||
+      (state.indices.updatesByMeeting.get(row.id) ?? []).some(
+        (u) => u.audit.active && u.objectId === topic,
+      ) ||
+      (state.indices.actionsByMeeting.get(row.id) ?? []).some(
+        (a) => a.audit.active && a.objectId === topic,
+      ),
+  )
+}

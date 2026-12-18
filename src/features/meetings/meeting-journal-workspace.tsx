@@ -4,7 +4,9 @@ import { PointControl, ConnectPoint, AddPoint } from "./point-controls"
 import { ActionPanel } from "../actions/action-panel"
 import { FollowUpFields } from "../actions/follow-up-fields"
 import { Link } from "react-router-dom"
-import { QuickSubject, ActionFollow } from "./workflow"
+import { completeDuringMeeting } from "../../application/services/meeting-workflow"
+import { minutesActions } from "../../application/queries/meeting-query"
+import { PreviousReports, QuickSubject, ActionFollow } from "./workflow"
 import { LiveEntries, MeetingNavigator } from "./live-journal"
 import { useMemo, useRef, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
@@ -137,27 +139,47 @@ export function MeetingProcessingWorkspace({
           </summary>
           <div>
             {model.participants.map(({ participant, actor }) => (
-              <label key={participant.id}>
-                <input
-                  type="checkbox"
-                  checked={participant.attended}
+              <div key={participant.id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={participant.attended}
+                    disabled={frozen || !actor?.active || !actor.audit.active}
+                    onChange={(event) =>
+                      mutate(() =>
+                        service.setParticipantAttendance(
+                          useAppStore.getState().session!.state,
+                          participant.id,
+                          event.target.checked,
+                        ),
+                      )
+                    }
+                  />
+                  {actor?.displayName ?? "Onbekende actor"}
+                </label>
+                <button
+                  type="button"
+                  className="minutes-toggle"
                   disabled={frozen || !actor?.active || !actor.audit.active}
-                  onChange={(event) =>
+                  aria-pressed={!!participant.excused}
+                  onClick={() =>
                     mutate(() =>
                       service.setParticipantAttendance(
                         useAppStore.getState().session!.state,
                         participant.id,
-                        event.target.checked,
+                        participant.excused ? false : "excused",
                       ),
                     )
                   }
-                />
-                {actor?.displayName ?? "Onbekende actor"}
-              </label>
+                >
+                  {participant.excused ? "✓ " : ""}Verontschuldigd
+                </button>
+              </div>
             ))}
           </div>
         </details>
       )}
+      {!frozen && <PreviousReports meeting={model.meeting} />}
       {!frozen && <QuickSubject model={model} />}
       <MeetingNavigator
         focus={focus}
@@ -471,6 +493,23 @@ export function MeetingProcessingWorkspace({
                       )}
                     </div>
                     <span className="meeting-action-progress">
+                      {!frozen && (
+                        <button
+                          type="button"
+                          aria-label={"Afvinken · " + action.title}
+                          onClick={() =>
+                            mutate(() =>
+                              completeDuringMeeting(
+                                useAppStore.getState().session!.state,
+                                model.meeting.id,
+                                action.id,
+                              ),
+                            )
+                          }
+                        >
+                          Afvinken
+                        </button>
+                      )}
                       <small>
                         {action.status}
                         {action.deadline &&
@@ -494,6 +533,21 @@ export function MeetingProcessingWorkspace({
               </ul>
             </section>
           ))}
+        {!frozen &&
+          minutesActions(state, model.meeting)
+            .filter((g) => !ownerId || ownerId === g.ownerActorId)
+            .flatMap((g) =>
+              g.actions
+                .filter((x) =>
+                  ["Afgerond", "Geannuleerd"].includes(x.action.status),
+                )
+                .map(({ action }) => (
+                  <p key={action.id}>
+                    {g.owner?.displayName} · {action.status} · {action.code} ·{" "}
+                    {action.title}
+                  </p>
+                )),
+            )}
         {!journal.actionOwnerGroups.length && (
           <p>Geen openstaande acties voor deze agenda.</p>
         )}

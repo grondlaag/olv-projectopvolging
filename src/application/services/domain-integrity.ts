@@ -274,6 +274,11 @@ export function validateDomainIntegrity(
   const projects = new Map(records.projects.map((item) => [item.id, item]))
   const topics = new Map(records.topics.map((item) => [item.id, item]))
   const updates = new Map(records.updates.map((item) => [item.id, item]))
+  const completions = new Set(
+    records.actionHistory
+      .filter((h) => h.field === "status" && h.newValue === "Afgerond")
+      .map((h) => h.id),
+  )
   const actions = new Map(records.actions.map((item) => [item.id, item]))
   const actors = new Map(records.actors.map((item) => [item.id, item]))
   const planning = new Map(records.planning.map((item) => [item.id, item]))
@@ -867,7 +872,48 @@ export function validateDomainIntegrity(
         "Alleen één actief systeemproject P-000 is toegestaan.",
         p.id,
       )
+  const reportOfItem = new Map(
+    records.reportItems.map((item) => [item.id, item.reportId]),
+  )
   for (const meeting of records.meetings) {
+    if (meeting.completionHistoryIds?.some((key) => !completions.has(key)))
+      add(
+        "meetings",
+        "data.meeting.completions",
+        "Controleer de actiehistoriek van dit overleg.",
+        meeting.id,
+      )
+    if (meeting.reviews?.length) {
+      const seen = new Set<UUID>()
+      const ancestors = new Set<UUID>()
+      let parent = meeting.sourceMeetingId
+      while (parent && !ancestors.has(parent)) {
+        ancestors.add(parent)
+        parent = meetings.get(parent)?.sourceMeetingId
+      }
+      for (const check of meeting.reviews) {
+        const report = reports.get(check.reportId)
+        if (
+          !report ||
+          (check.decision === "Goedgekeurd met opmerkingen" &&
+            !check.comments.length) ||
+          report.status === "Concept" ||
+          !ancestors.has(report.meetingId) ||
+          seen.has(check.reportId) ||
+          check.comments.some(
+            (note) =>
+              note.itemId && reportOfItem.get(note.itemId) !== check.reportId,
+          )
+        )
+          add(
+            "meetings",
+            "data.meeting.reviews",
+            "Controleer de verwijzing naar het vorige verslag en het verslagpunt.",
+            meeting.id,
+          )
+        seen.add(check.reportId)
+      }
+    }
     if (
       meeting.followActions?.some(
         (id) => !actions.has(id) || meeting.ignoreActions?.includes(id),

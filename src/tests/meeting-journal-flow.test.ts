@@ -1,4 +1,9 @@
 // @vitest-environment node
+import { planMeeting } from "../application/services/meeting-calendar"
+import {
+  previousMinutes,
+  minutesActions,
+} from "../application/queries/meeting-query"
 import { describe, expect, it } from "vitest"
 import {
   MeetingManagementService,
@@ -27,6 +32,9 @@ import type { LocalDate, UUID } from "../domain"
 
 import {
   archiveAgenda,
+  completeDuringMeeting,
+  reviewMinutes,
+  sourceFingerprint,
   closeMeeting,
   editMinutes,
   insertSubject,
@@ -361,7 +369,10 @@ describe("vrije overlegagenda en doorlopend journaal", () => {
     expect(model.followUpGroups).toHaveLength(2)
     for (const kind of ["agenda", "report"] as const) {
       const doc = buildMeetingDocument(model, kind)
-      const heading = "Openstaande acties per verantwoordelijke"
+      const heading =
+        kind === "report"
+          ? "4. Actieoverzicht"
+          : "Openstaande acties per verantwoordelijke"
       expect(doc.plainText.indexOf(heading)).toBeGreaterThan(
         doc.plainText.indexOf("Punt 3"),
       )
@@ -679,4 +690,94 @@ describe("overleg van voorbereiding tot opvolging", () => {
       expect(read.hasBlockingIssues, JSON.stringify(read.issues)).toBe(false)
     },
   )
+})
+
+it("bewaart de eerdere tekst, corrigeert de bron en vermeldt afgewerkte acties eenmaal", async () => {
+  const { service, state, meeting, agenda } = setup()
+  const journal = new ProjectJournalService()
+  const a = journal.executeMeetingComposer(
+    state,
+    agenda[0]!.id,
+    "Deur naar links",
+  ).state
+  const b = journal.executeMeetingComposer(
+    a,
+    agenda[0]!.id,
+    "/actie Deur controleren",
+  ).state
+  const task = b.records.actions.find((x) => x.title === "Deur controleren")!
+  const final = service.finalizeReport(
+    service.saveDraftReport(b, meeting.id).state,
+    meeting.id,
+  )
+  const c = planMeeting(final.state, meeting.id, "2026-09-22")
+  const next = c.records.meetings.find((x) => x.sourceMeetingId === meeting.id)!
+  const previous = previousMinutes(c, next)[0]!
+  const item = previous.items.find((i) => i.textSnapshot === "Deur naar links")!
+  const correction = {
+    itemId: item.id,
+    text: "Deur naar rechts",
+    expected: sourceFingerprint(c, item.entryId!),
+  }
+  const d = reviewMinutes(
+    c,
+    next.id,
+    previous.report.id,
+    "Goedgekeurd",
+    undefined,
+    correction,
+  )
+  expect(d.indices.updateById.get(item.entryId!)?.text).toBe("Deur naar rechts")
+  expect(() =>
+    reviewMinutes(
+      d,
+      next.id,
+      previous.report.id,
+      "Goedgekeurd",
+      undefined,
+      correction,
+    ),
+  ).toThrow(/Bron gewijzigd/)
+  const closed = completeDuringMeeting(d, next.id, task.id).state
+  expect(closed.indices.actionById.get(task.id)?.completedAt).toBe(next.date)
+  const snapshot = service.saveDraftReport(closed, next.id)
+  const model = buildMeetingDetailModel(snapshot.state, next.id, next.date)!
+  const doc = buildMeetingDocument(model, "report")
+  for (const label of [
+    "1. Aanwezigheden",
+    "2. Vorige verslagen",
+    "Goedgekeurd met opmerkingen",
+    "Deur naar rechts",
+    "3. Agendajournaal",
+    "4. Actieoverzicht",
+    "Afgevinkt tijdens dit overleg",
+    "Status: Afgerond",
+  ]) {
+    expect(doc.plainText).toContain(label)
+    expect(doc.html).toContain(label)
+  }
+  expect((await createMeetingPdfBytes(doc)).length).toBeGreaterThan(500)
+  const result = service.finalizeReport(snapshot.state, next.id)
+  const last = planMeeting(result.state, next.id, "2026-10-06")
+  const third = last.records.meetings.find(
+    (x) => x.sourceMeetingId === next.id,
+  )!
+  expect(previousMinutes(last, third).map((x) => x.report.id)).toEqual([
+    result.record.id,
+  ])
+  expect(
+    minutesActions(last, third).flatMap((g) =>
+      g.actions.map((x) => x.action.id),
+    ),
+  ).not.toContain(task.id)
+  const gateway = new JsonDataFileGateway()
+  const file = await gateway.export(last)
+  const read = await gateway.importText(file.text, "reeks.json")
+  expect(read.hasBlockingIssues, JSON.stringify(read.issues)).toBe(false)
+  expect(read.state.indices.reportItemsByReport.get(final.record.id)).toEqual(
+    previous.items,
+  )
+  expect(
+    read.state.indices.meetingById.get(next.id)?.reviews?.[0]?.decision,
+  ).toBe("Goedgekeurd met opmerkingen")
 })

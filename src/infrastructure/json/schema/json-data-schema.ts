@@ -1,3 +1,4 @@
+import { reviewDecisions } from "../../../domain"
 import { z } from "zod"
 import {
   workspaceDetailsSchema,
@@ -354,6 +355,21 @@ const meetingSchema = z
     omittedEntries: z.array(uuidSchema).optional(),
     includedEntries: z.array(uuidSchema).optional(),
     followActions: z.array(uuidSchema).optional(),
+    completionHistoryIds: z.array(uuidSchema).optional(),
+    reviews: z
+      .array(
+        z.object({
+          reportId: uuidSchema,
+          decision: z.enum(reviewDecisions),
+          comments: z.array(
+            z.object({
+              itemId: uuidSchema.optional(),
+              text: z.string().trim().min(1),
+            }),
+          ),
+        }),
+      )
+      .optional(),
     extraSession: z.boolean().optional(),
     ignoreActions: z.array(uuidSchema).optional(),
     agendaVersions: z
@@ -412,6 +428,7 @@ const meetingParticipantSchema = z
     meetingId: uuidSchema,
     actorId: uuidSchema,
     role: z.string().optional(),
+    excused: z.boolean().optional(),
     attended: z.boolean(),
   })
   .passthrough()

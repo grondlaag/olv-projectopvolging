@@ -1,3 +1,6 @@
+import { todayAsLocalDate } from "../../utils"
+import { previousMinutes } from "../queries/meeting-query"
+import type { MinutesReview } from "../../domain"
 import { series } from "./meeting-calendar"
 import type { Meeting, UUID, LocalDate, ReportItem } from "../../domain"
 import {
@@ -32,6 +35,8 @@ function draft(state: State, id: UUID) {
 
 type Options = Pick<
   Meeting,
+  | "completionHistoryIds"
+  | "reviews"
   | "includedEntries"
   | "omittedEntries"
   | "ignoreActions"
@@ -447,4 +452,128 @@ export function followSeriesAction(
     }
   }
   return normalizeDomainState(records)
+}
+
+export function reviewMinutes(
+  state: State,
+  id: UUID,
+  reportId: UUID,
+  decision: MinutesReview["decision"],
+  comment?: { itemId?: UUID; text: string },
+  correction?: {
+    itemId: UUID
+    text: string
+    owner?: UUID
+    deadline?: LocalDate
+    expected: string
+  },
+) {
+  const m = draft(state, id)
+  const source = previousMinutes(state, m).find((x) => x.report.id === reportId)
+  if (!source) throw Error("Controleer de gekozen verslagversie.")
+  const old = m.reviews?.find((r) => r.reportId === reportId)
+  const comments = [...(old?.comments ?? [])]
+  if (comment) {
+    if (
+      !comment.text.trim() ||
+      (comment.itemId && !source.items.some((i) => i.id === comment.itemId))
+    )
+      throw Error("Kies een geldig verslagpunt en vul een opmerking in.")
+    comments.push({ ...comment, text: comment.text.trim() })
+  }
+  if (correction) {
+    const item = source.items.find((i) => i.id === correction.itemId)
+    const key = item?.entryId
+    if (!key || !item) throw Error("Deze bron kan niet worden aangepast.")
+    const current = sourceText(state, key)
+    const actorId = state.records.config[0]?.currentActorId
+    if (
+      !actorId ||
+      !current ||
+      correction.expected !== sourceFingerprint(state, key)
+    )
+      throw Error("Bron gewijzigd. Open de correctie opnieuw.")
+    const action = state.indices.actionById.get(key)
+    const display = (text: string, owner?: UUID, date?: string) =>
+      action
+        ? [
+            text,
+            owner && state.indices.actorById.get(owner)?.displayName,
+            date || "zonder deadline",
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : text
+    const before = display(current, action?.ownerActorId, action?.deadline)
+    const owner = correction.owner ?? action?.ownerActorId
+    const due = correction.deadline ?? action?.deadline
+    const after = display(correction.text.trim(), owner, due)
+    if (before === after) throw Error("De bron is ongewijzigd.")
+    const result = journal.editEntry(state, key, {
+      content: correction.text,
+      ...(owner ? { ownerActorId: owner } : {}),
+      ...(due ? { dueDate: due } : {}),
+    })
+    state = reviseMeeting(result.state, id, {
+      edits: [
+        ...(m.edits ?? []),
+        {
+          id: uuid(),
+          sourceId: key,
+          before,
+          after,
+          actorId,
+          at: new Date().toISOString(),
+        },
+      ],
+    })
+    comments.push({
+      itemId: item.id,
+      text: "Rechtzetting · " + before + " → " + after,
+    })
+  }
+  if (comments.length && decision === "Goedgekeurd")
+    decision = "Goedgekeurd met opmerkingen"
+  if (decision === "Goedgekeurd met opmerkingen" && !comments.length)
+    throw Error("Voeg eerst een opmerking of een correctie toe.")
+  const reviews = [
+    ...(m.reviews ?? []).filter((r) => r.reportId !== reportId),
+    { reportId, decision, comments },
+  ]
+  return reviseMeeting(state, id, { reviews })
+}
+export function sourceFingerprint(state: State, key: UUID) {
+  const action = state.indices.actionById.get(key)
+  return JSON.stringify([
+    sourceText(state, key),
+    action?.ownerActorId,
+    action?.deadline,
+    action?.audit.updatedAt,
+  ])
+}
+
+export function completeDuringMeeting(state: State, id: UUID, key: UUID) {
+  const meeting = draft(state, id)
+  const action = state.indices.actionById.get(key)
+  if (
+    !action ||
+    action.status === "Geannuleerd" ||
+    action.status === "Afgerond"
+  )
+    throw Error("Deze actie is niet meer open.")
+  const today = todayAsLocalDate() as LocalDate
+  const result = new ActionManagementService().updateAction(state, key, {
+    ...action,
+    status: "Afgerond",
+    completedAt: meeting.date < today ? meeting.date : today,
+  })
+  const history = result.history.find((h) => h.field === "status")!
+  return {
+    state: reviseMeeting(result.state, id, {
+      completionHistoryIds: [
+        ...(meeting.completionHistoryIds ?? []),
+        history.id,
+      ],
+    }),
+  }
 }

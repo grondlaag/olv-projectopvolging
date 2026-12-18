@@ -1,5 +1,5 @@
 import { lastDiscussion } from "../../application/queries/meeting-series"
-import { Outcome } from "./workflow"
+import { Outcome, ReportToggle } from "./workflow"
 import { useEffect, useRef, useState } from "react"
 import { useAppStore } from "../../app/state/app-store"
 import {
@@ -81,6 +81,14 @@ export function LiveEntries({
         )
         return (
           <div key={entry.id} className={fresh ? "meeting-entry-new" : ""}>
+            {!frozen && entry.type !== "action" && (
+              <ReportToggle
+                meeting={meeting}
+                id={entry.id}
+                fresh={fresh}
+                label={entry.content}
+              />
+            )}
             {fresh && (
               <strong className="meeting-entry-new__label">
                 Nieuw in dit overleg

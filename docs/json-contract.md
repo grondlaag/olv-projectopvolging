@@ -378,3 +378,10 @@ Topic en Action kunnen een optionele `journalDate` (YYYY-MM-DD) bevatten. Zonder
 ### Extra overleg binnen een reeks
 
 Het optionele booleaanse veld `meetings[].extraSession` markeert een ingevoegd extra overleg. Ontbreekt het veld, dan geldt het bestaande gedrag voor een regulier overleg. De chronologische koppeling blijft `sourceMeetingId`. Nummer en titel bepalen de koppeling niet. Oudere exports bevatten geen betrouwbare aanduiding voor vroeger ingevoegde extra momenten. Deze worden daarom niet automatisch heringedeeld.
+
+### Overleg en verslaggeving (ronde 3)
+
+- Een deelnemer kan `excused` hebben. Bij aanwezigheid wordt deze vlag gewist.
+- `meetings[].reviews` is optioneel. Elke beoordeling verwijst via `reportId` naar één definitieve of gereviseerde versie uit een eerder overleg in dezelfde keten. `decision` bewaart de behandeling. `comments` bevat tekst met optioneel een `itemId` uit die versie. Een rechtzetting werkt de bron bij en bewaart de oude en nieuwe waarde in de correctiehistoriek.
+- `completionHistoryIds` verwijst naar de statuswijzigingen naar Afgerond via Afvinken in dit overleg. De afwerkingsdatum is de overlegdatum, begrensd tot vandaag. De wijzigingshistoriek bewaart het echte registratiemoment.
+- Nieuwe verslagen gebruiken vier opeenvolgende rapportitems van type Rubriek als hoofdstuktitels, telkens gevolgd door hun inhoud. Definitieve oudere versies behouden hun opgeslagen indeling. Bij import worden geen eerdere goedkeuringen of afvinkmomenten verondersteld.

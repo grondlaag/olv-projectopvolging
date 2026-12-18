@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
 import type { MeetingDetailModel } from "../../application/queries"
 import {
   buildMeetingAgendaHierarchy,
+  minutesDetail,
   reportDateNote,
 } from "../../application/queries/meeting-query"
 import { formatLocalDate } from "../../utils"
@@ -103,10 +104,20 @@ function reportLines(model: MeetingDetailModel) {
   ]
   const note = reportDateNote(model)
   if (note) lines.unshift({ text: note, level: 0 })
+  const structured = model.selectedReportItems.some(
+    (i) => i.section === "Rubriek",
+  )
   let section = ""
   let owner = ""
   for (const [index, item] of model.selectedReportItems.entries()) {
+    if (item.section === "Rubriek") {
+      lines.push({ text: item.titleSnapshot, level: 1 })
+      if (item.textSnapshot) lines.push({ text: item.textSnapshot, level: 0 })
+      continue
+    }
+    const detail = structured ? minutesDetail(item) : item.textSnapshot
     if (
+      !(structured && item.section === "Acties") &&
       item.section !== section &&
       ["Deelnemers", "Acties", "Revisie"].includes(item.section)
     ) {
@@ -125,7 +136,7 @@ function reportLines(model: MeetingDetailModel) {
     }
     if (model.meeting.reportStyle === "table" && item.entryId) {
       lines.push({
-        text: [item.titleSnapshot, item.textSnapshot].join("  |  "),
+        text: [item.titleSnapshot, detail].join("  |  "),
         level: 0,
         bold: !!item.isNewInMeeting,
       })
@@ -145,9 +156,9 @@ function reportLines(model: MeetingDetailModel) {
         level: item.contentType === "Hoofdstuk" ? 1 : 2,
         bold: Boolean(item.isNewInMeeting),
       })
-    if (item.textSnapshot)
+    if (detail)
       lines.push({
-        text: item.textSnapshot,
+        text: detail,
         level: 0,
         bold: Boolean(item.isNewInMeeting),
       })
@@ -199,6 +210,7 @@ export function buildMeetingDocument(
 
 function pdfSafe(value: string): string {
   return value
+    .replaceAll("→", "->")
     .replaceAll("·", "-")
     .replaceAll("—", "-")
     .replaceAll("…", "...")

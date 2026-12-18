@@ -262,7 +262,20 @@ export interface BudgetMutation extends AuditedEntity {
   authorActorId: UUID
 }
 
+export const reviewDecisions = [
+  "Nog niet behandeld",
+  "Goedgekeurd",
+  "Goedgekeurd met opmerkingen",
+  "Uitgesteld",
+] as const
+export interface MinutesReview {
+  reportId: UUID
+  decision: (typeof reviewDecisions)[number]
+  comments: { itemId?: UUID; text: string }[]
+}
 export interface Meeting extends AuditedEntity {
+  completionHistoryIds?: UUID[]
+  reviews?: MinutesReview[]
   omittedEntries?: UUID[]
   includedEntries?: UUID[]
   followActions?: UUID[]
@@ -311,6 +324,7 @@ export interface MeetingParticipant extends AuditedEntity {
   meetingId: UUID
   actorId: UUID
   role?: string
+  excused?: boolean
   attended: boolean
 }
 

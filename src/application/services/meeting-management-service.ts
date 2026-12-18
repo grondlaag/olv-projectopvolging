@@ -1,3 +1,8 @@
+import {
+  checkedHere,
+  previousMinutes,
+  minutesActions,
+} from "../queries/meeting-query"
 import { localDateSchema } from "../../validation"
 import { carriedAgenda, seriesHasNumber } from "../queries/meeting-series"
 import { isActionOpen } from "../queries/action-query"
@@ -21,7 +26,7 @@ import {
   type Update,
   type UUID,
 } from "../../domain"
-import { todayAsLocalDate } from "../../utils"
+import { todayAsLocalDate, formatLocalDate } from "../../utils"
 import {
   normalizeDomainState,
   type NormalizedDomainState,
@@ -367,6 +372,7 @@ function replaceParticipants(
     const role = optionalText(input.role)
     const prior = previous && { ...previous }
     if (prior) delete prior.role
+    if (prior && input.attended) delete prior.excused
     records.meetingParticipants.push({
       ...prior,
       id: previous?.id ?? createUuid(),
@@ -435,6 +441,10 @@ function reportSnapshots(
     })
   }
 
+  function chapter(title: string, empty = "") {
+    add("Rubriek", "Rubriek", title, empty)
+  }
+  chapter("1. Aanwezigheden")
   const participants = [
     ...(state.indices.meetingParticipantsByMeeting.get(meeting.id) ?? []),
   ].sort((left, right) => {
@@ -452,24 +462,77 @@ function reportSnapshots(
       ? participants
           .map((participant) => {
             const actor = state.indices.actorById.get(participant.actorId)
-            return `${actor?.displayName ?? "Onbekende actor"}${participant.role ? ` — ${participant.role}` : ""} — ${participant.attended ? "aanwezig" : "afwezig"}`
+            return `${actor?.displayName ?? "Onbekende actor"}${participant.role ? ` — ${participant.role}` : ""} — ${participant.attended ? "aanwezig" : participant.excused ? "verontschuldigd" : "afwezig"}`
           })
           .join("\n")
       : "Geen deelnemers geregistreerd.",
   )
 
+  const previous = previousMinutes(state, meeting)
+  chapter(
+    "2. Vorige verslagen",
+    previous.length ? "" : "Geen eerdere verslagen te behandelen.",
+  )
+  for (const entry of previous) {
+    const review = meeting.reviews?.find((x) => x.reportId === entry.report.id)
+    const title = [
+      entry.meeting.number,
+      entry.meeting.title,
+      formatLocalDate(entry.meeting.date),
+      "versie " + entry.report.version,
+    ]
+      .filter(Boolean)
+      .join(" · ")
+    const comments = (review?.comments ?? []).map((note) => {
+      const point = entry.items.find((i) => i.id === note.itemId)
+      if (!point) return "Algemeen — " + note.text
+      const context =
+        point.entryId && point.section !== "Acties"
+          ? entry.items
+              .slice(0, entry.items.indexOf(point))
+              .reverse()
+              .find(
+                (x) =>
+                  x.contentType === "Agendapunt" || x.contentType === "Topic",
+              )
+          : undefined
+      return (
+        [context?.titleSnapshot, point.titleSnapshot]
+          .filter(Boolean)
+          .join(" · ") +
+        " — " +
+        note.text
+      )
+    })
+    add(
+      "Goedkeuring",
+      "Goedkeuring",
+      title,
+      [review?.decision ?? "Nog niet behandeld", ...comments].join("\n"),
+    )
+  }
+  chapter("3. Agendajournaal")
   const journal = buildMeetingJournal(state, meeting.id)
+  const groups = minutesActions(state, meeting)
   const excluded = new Set([
     ...(meeting.omittedEntries ?? []),
     ...(meeting.ignoreActions ?? []),
   ])
   const included = new Set(meeting.includedEntries)
   const followUpIds = new Set(
-    journal.actionOwnerGroups.flatMap((group) =>
-      group.actions.map(({ action }) => action.id),
-    ),
+    groups.flatMap((group) => group.actions.map(({ action }) => action.id)),
   )
   const emitted = new Set<UUID>()
+  const listedActions = groups
+    .flatMap((g) => g.actions.map((x) => x.action))
+    .filter((a) => !excluded.has(a.id))
+  const newActions = new Map<UUID, string[]>()
+  for (const action of listedActions) {
+    if (action.sourceMeetingId !== meeting.id) continue
+    const refs = newActions.get(action.objectId) ?? []
+    refs.push(action.code)
+    newActions.set(action.objectId, refs)
+  }
   const newTopics = new Set(
     state.records.evidence
       .filter(
@@ -530,16 +593,35 @@ function reportSnapshots(
       context.project &&
       (clusterChanged || previousContext?.project?.id !== context.project.id)
     )
-      add("Agenda", "Project", context.project.title, "")
+      add(
+        "Agenda",
+        "Project",
+        context.project.code + " · " + context.project.title,
+        "",
+      )
     previousContext = context
+    const contributions = [
+      ...block.projectEntries,
+      ...block.topics.flatMap((t) => t.entries),
+    ]
+    const status =
+      block.automatic ??
+      (item.discussionStatus !== "Te bespreken"
+        ? item.discussionStatus
+        : contributions.some((e) => isNewMeetingEntry(e, meeting.id))
+          ? "Besproken · afhandeling open"
+          : "Niet besproken")
     add(
       "Agenda",
       "Agendapunt",
-      `${item.order}. ${item.section ? item.section + " · " : ""}${item.title}`,
+      `3.${item.order}  ${item.section ? item.section + " · " : ""}${context.topic && !item.title.startsWith(context.topic.code + " · ") ? context.topic.code + " · " : ""}${item.title}`,
       [
         item.purpose ?? "",
+        item.objectId && newActions.has(item.objectId)
+          ? "Nieuwe actie · " + newActions.get(item.objectId)!.join(", ")
+          : "",
         item.reason ? `Aanleiding: ${item.reason}` : "",
-        `Afhandeling: ${block.automatic ?? (item.discussionStatus === "Te bespreken" ? "Niet besproken" : item.discussionStatus)}`,
+        `Afhandeling: ${status}`,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -553,6 +635,7 @@ function reportSnapshots(
       if (
         item.objectType === "Project" &&
         !newTopics.has(topic.topic.id) &&
+        !newActions.has(topic.topic.id) &&
         !topic.entries.some(
           (entry) =>
             !followUpIds.has(entry.id) &&
@@ -566,7 +649,9 @@ function reportSnapshots(
         "Journaal",
         "Topic",
         `${topic.topic.code} · ${topic.topic.title}`,
-        "",
+        item.objectType === "Project" && newActions.has(topic.topic.id)
+          ? "Nieuwe actie · " + newActions.get(topic.topic.id)!.join(", ")
+          : "",
         source,
       )
       snapshots.at(-1)!.isNewInMeeting = newTopics.has(topic.topic.id)
@@ -605,7 +690,25 @@ function reportSnapshots(
     snapshots.at(-1)!.entryId = update.id
     snapshots.at(-1)!.isNewInMeeting = true
   }
-  for (const group of journal.actionOwnerGroups) {
+  const done = listedActions.filter((a) => a.status === "Afgerond").length
+  const cancelled = listedActions.filter(
+    (a) => a.status === "Geannuleerd",
+  ).length
+  chapter(
+    "4. Actieoverzicht",
+    listedActions.length
+      ? [
+          String(listedActions.length - done - cancelled) + " open",
+          done + " afgerond",
+          cancelled ? cancelled + " geannuleerd" : "",
+          listedActions.filter((a) => a.sourceMeetingId === meeting.id).length +
+            " nieuw",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "Geen acties voor dit overleg.",
+  )
+  for (const group of groups) {
     for (const { action, contextLabel } of group.actions) {
       if (excluded.has(action.id)) continue
       const scheduled = journal.actionAgenda.get(action.id)
@@ -620,6 +723,10 @@ function reportSnapshots(
           `Verantwoordelijke: ${group.owner?.displayName ?? "Onbekende actor"}`,
           `Deadline: ${action.deadline ?? "niet bepaald"}`,
           `Status: ${action.status}`,
+          checkedHere(state, meeting, action) &&
+            "Afgevinkt tijdens dit overleg",
+          action.completedAt &&
+            "Afgerond op " + formatLocalDate(action.completedAt),
           action.description,
         ]
           .filter(Boolean)
@@ -925,7 +1032,7 @@ export class MeetingManagementService {
     const historical = records.meetingParticipants.filter(
       (p) =>
         p.meetingId === meetingId &&
-        (p.attended || existing.endedAt) &&
+        (p.attended || p.excused || existing.endedAt) &&
         !assignableMeetingActor(state, p.actorId),
     )
     if (existing.endedAt) {
@@ -1102,7 +1209,7 @@ export class MeetingManagementService {
   setParticipantAttendance(
     state: NormalizedDomainState,
     participantId: UUID,
-    attended: boolean,
+    attended: boolean | "excused",
     options: MeetingMutationOptions = {},
   ): MeetingMutationResult<MeetingParticipant> {
     const participant = state.indices.meetingParticipantById.get(participantId)
@@ -1123,7 +1230,8 @@ export class MeetingManagementService {
     const actorId = state.records.config[0]?.currentActorId
     const record: MeetingParticipant = {
       ...participant,
-      attended,
+      attended: attended === true,
+      excused: attended === "excused",
       audit: updateAudit(participant.audit, now, actorId),
     }
     const records = cloneDomainCollections(state.records)

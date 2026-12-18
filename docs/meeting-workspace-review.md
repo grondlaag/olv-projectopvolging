@@ -107,3 +107,12 @@ De proef voor een eerder overleg in `e2e/meeting-cycle.spec.ts` controleert het 
 - De laatst beschikbare reguliere agenda dient als vertrekpunt. Ontbrekende punten zijn vooraf aangevinkt. Een eerdere agendering is herkenbaar aan de datum met een pijl. **Niet geagendeerd** toont eerdere bronnen die nu ontbreken. Afgesloten bronnen zijn opvraagbaar. Sorteren op topicdatum behoudt de positie van andere soorten punten. Handmatig ordenen blijft mogelijk.
 - Bij **Overleg afronden** vult de standaardkeuze de eerstvolgende bewerkbare reguliere agenda aan zonder bestaande punten te vervangen. De extra vergadering blijft apart. Vaste en doorgeschoven punten volgen hun eigen regels. De actieselectie werkt ook door naar al geplande concepten in dezelfde reeks. De compacte historiek houdt rekening met de vorige bespreking van het topic. Bekijk alle bijdragen via **Volledige historiek**.
 - De browserproef in `meeting-cycle.spec.ts` oefent de selectie op 860 pixels breed en het tussenvoegen van een vergadering. De test in `meeting-calendar.test.ts` controleert zowel de voorbereide agenda als de extra vergadering, de nummering en de uitwisseling via JSON.
+
+## Overleg ronde 3 · verslaggeving
+
+1. Open Overleg en registreer de aanwezigen. Gebruik Verontschuldigd voor afgemelde deelnemers. De overige deelnemers staan als afwezig in het verslag.
+2. Open Vorige verslagen. Behandel per versie de algemene opmerkingen en opmerkingen bij afzonderlijke punten. Bron corrigeren vertrekt van de actuele tekst en werkt die bij in het hele project. Het vorige verslag blijft leesbaar zoals het was. Een uitgestelde beoordeling komt terug. Een goedkeuring geldt na het definitief maken van dit verslag. Een nieuwe revisie vraagt opnieuw een beoordeling.
+3. In het agendajournaal volgen de punten de vrije agendavolgorde. De topiccode blijft herkenbaar. Gebruik de knop bij een bijdrage om historiek toe te voegen of tekst weg te laten. Gebruik In verslag om de volledige selectie, inclusief acties, te controleren. Een onbehandeld punt blijft zichtbaar als Niet besproken.
+4. Afvinken werkt de actie meteen bij. Open acties van de agenda en de gekoppelde opvolging staan per verantwoordelijke onderaan. Recente afrondingen en gekende annuleringen komen eenmaal mee. Een afzonderlijke vermelding toont wat via Afvinken in dit overleg is afgewerkt. De actiestand bij latere opmaak is de gekende stand bij opmaak.
+
+Controleer het concept voor je het definitief maakt. Het scherm, de Outlook-kopie en de pdf gebruiken dezelfde opgeslagen hoofdstukken.

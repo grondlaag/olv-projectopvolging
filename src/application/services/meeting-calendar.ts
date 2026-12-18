@@ -225,6 +225,8 @@ export function planMeeting(state: State, id: UUID, date: string, count = 1) {
 export function hasMeetingHistory(state: State, m: Meeting) {
   return !!(
     m.status !== "Concept" ||
+    m.completionHistoryIds?.length ||
+    m.reviews?.length ||
     m.endedAt ||
     m.agendaVersions?.length ||
     m.outcomes?.length ||

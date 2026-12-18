@@ -1,3 +1,8 @@
+import {
+  previousMinutes,
+  minutesActions,
+} from "../../application/queries/meeting-query"
+import { reviewDecisions, type Meeting, type MinutesReview } from "../../domain"
 import { series } from "../../application/services/meeting-calendar"
 import { AddPoint, ConnectPoint } from "./point-controls"
 import { Link } from "react-router-dom"
@@ -33,6 +38,8 @@ import {
   requestOutcome,
   reviseMeeting,
   sourceText,
+  reviewMinutes,
+  sourceFingerprint,
 } from "../../application/services/meeting-workflow"
 import { buildMeetingDocument } from "../../infrastructure/files/meeting-document-service"
 import type { Action, UUID, LocalDate, ReportItem } from "../../domain"
@@ -932,7 +939,7 @@ export function Review({ model }: { model: MeetingDetailModel }) {
           " · " +
           e.content,
       )
-  for (const group of journal.actionOwnerGroups)
+  for (const group of minutesActions(state, m))
     for (const { action } of group.actions)
       entries.set(action.id, action.code + " · " + action.title)
   for (const u of state.indices.updatesByMeeting.get(m.id) ?? [])
@@ -1078,5 +1085,233 @@ export function Review({ model }: { model: MeetingDetailModel }) {
       {next && <a href={"#/meetings/" + next.id}>Vervolg · {next.date}</a>}
       {warning}
     </div>
+  )
+}
+
+export function PreviousReports({ meeting }: { meeting: Meeting }) {
+  const state = useAppStore((s) => s.session!.state)
+  const previous = previousMinutes(state, meeting)
+  if (!previous.length) return null
+  return (
+    <details className="minutes-review">
+      <summary>
+        Vorige verslagen ({previous.length}) ·{" "}
+        {
+          previous.filter((x) =>
+            meeting.reviews?.some(
+              (r) =>
+                r.reportId === x.report.id &&
+                r.decision.startsWith("Goedgekeurd"),
+            ),
+          ).length
+        }{" "}
+        goedgekeurd
+      </summary>
+      {previous.map((entry) => (
+        <PreviousReport key={entry.report.id} meeting={meeting} entry={entry} />
+      ))}
+    </details>
+  )
+}
+function PreviousReport({
+  meeting,
+  entry,
+}: {
+  meeting: Meeting
+  entry: ReturnType<typeof previousMinutes>[number]
+}) {
+  const { state, run, warning } = useWorkflow()
+  const [editor, set] = useState<{ item?: ReportItem; expected?: string }>()
+  const { items, report } = entry
+  const review = meeting.reviews?.find((x) => x.reportId === report.id)
+  const decision = review?.decision ?? "Nog niet behandeld"
+  const title = [
+    entry.meeting.number,
+    entry.meeting.title,
+    formatLocalDate(entry.meeting.date),
+    "versie " + report.version,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  function form(item?: ReportItem) {
+    if (!editor || editor.item?.id !== item?.id) return null
+    const expected = editor.expected
+    const key = item?.entryId
+    const action =
+      expected && key ? state.indices.actionById.get(key) : undefined
+    return (
+      <form
+        className="workflow"
+        data-source-editor="true"
+        onSubmit={(e) => {
+          const get = fields(e)
+          const text = get("text")
+          if (
+            run((s) =>
+              expected && item
+                ? reviewMinutes(s, meeting.id, report.id, decision, undefined, {
+                    expected,
+                    itemId: item.id,
+                    text,
+                    ...(get("owner") ? { owner: get("owner") as UUID } : {}),
+                    ...(get("date")
+                      ? { deadline: get("date") as LocalDate }
+                      : {}),
+                  })
+                : reviewMinutes(s, meeting.id, report.id, decision, {
+                    text,
+                    ...(item ? { itemId: item.id } : {}),
+                  }),
+            )
+          )
+            set(undefined)
+        }}
+      >
+        <EditGuard />
+        {expected && (
+          <small>
+            Je wijzigt de actuele bron in het projectjournaal. De
+            oorspronkelijke verslagversie blijft bewaard.
+          </small>
+        )}
+        <textarea
+          name="text"
+          required
+          aria-label={expected ? "Actuele bron" : "Opmerking bij verslag"}
+          defaultValue={expected && key ? sourceText(state, key) : ""}
+        />
+        {action && (
+          <>
+            <Owners owner={action.ownerActorId} />
+            <input
+              aria-label="Deadline"
+              type="date"
+              name="date"
+              required={!!action.deadline}
+              defaultValue={action.deadline}
+            />
+          </>
+        )}
+        <button type="submit">
+          {expected ? "Bronwijziging opslaan" : "Opmerking opslaan"}
+        </button>
+        <button type="button" onClick={() => set(undefined)}>
+          Annuleren
+        </button>
+        {warning}
+      </form>
+    )
+  }
+  return (
+    <details>
+      <summary>
+        {title} · {decision}
+      </summary>
+      <div className="workflow">
+        <select
+          aria-label={"Beoordeling " + title}
+          value={decision}
+          onChange={(e) =>
+            run((s) =>
+              reviewMinutes(
+                s,
+                meeting.id,
+                report.id,
+                e.target.value as MinutesReview["decision"],
+              ),
+            )
+          }
+        >
+          {reviewDecisions.map((v) => (
+            <option
+              key={v}
+              disabled={
+                v === "Goedgekeurd met opmerkingen" && !review?.comments.length
+              }
+            >
+              {v}
+            </option>
+          ))}
+        </select>
+        <button type="button" disabled={!!editor} onClick={() => set({})}>
+          Algemene opmerking
+        </button>
+      </div>
+      {!editor && warning}
+      {form()}
+      {review?.comments.map((c, i) => (
+        <p key={i}>
+          <strong>
+            {items.find((x) => x.id === c.itemId)?.titleSnapshot ?? "Algemeen"}
+          </strong>{" "}
+          — {c.text}
+        </p>
+      ))}
+      {items.map((item) => (
+        <div key={item.id} className="minutes-point">
+          <strong>{item.titleSnapshot}</strong>
+          {item.textSnapshot && <p>{item.textSnapshot}</p>}
+          {item.section !== "Rubriek" && (
+            <button
+              type="button"
+              disabled={!!editor}
+              onClick={() => set({ item })}
+            >
+              Opmerking
+            </button>
+          )}
+          {item.entryId && sourceText(state, item.entryId) && (
+            <button
+              type="button"
+              disabled={!!editor}
+              onClick={() =>
+                set({ item, expected: sourceFingerprint(state, item.entryId!) })
+              }
+            >
+              Bron corrigeren
+            </button>
+          )}
+          {form(item)}
+        </div>
+      ))}
+    </details>
+  )
+}
+export function ReportToggle({
+  meeting: m,
+  id,
+  fresh,
+  label,
+}: {
+  meeting: Meeting
+  id: UUID
+  fresh: boolean
+  label: string
+}) {
+  const { run, warning } = useWorkflow()
+  const selected =
+    !!(fresh || m.includedEntries?.includes(id)) &&
+    !m.omittedEntries?.includes(id)
+  return (
+    <>
+      <button
+        type="button"
+        className="minutes-toggle"
+        aria-pressed={selected}
+        aria-label={"In verslag · " + label}
+        title={selected ? "Uit verslag laten" : "In verslag opnemen"}
+        onClick={() =>
+          run((s) =>
+            reviseMeeting(s, m.id, {
+              omittedEntries: toggle(m.omittedEntries, id, selected),
+              includedEntries: toggle(m.includedEntries, id, !selected),
+            }),
+          )
+        }
+      >
+        {selected ? "✓ In verslag" : "+ Verslag"}
+      </button>
+      {warning}
+    </>
   )
 }

@@ -127,7 +127,13 @@ test("projectboom, zoeken, Focus en gerichte controle op deelnemers en eigenaars
   await expect(checks).toContainText("Geen aanwezigen aangeduid")
   await checks.locator("summary").click()
   await button(page, "Aanwezigheid invullen").click()
+  const excused = page
+    .locator(".meeting-process-attendance button")
+    .filter({ hasText: "Verontschuldigd" })
+  await excused.click()
+  await expect(excused).toHaveAttribute("aria-pressed", "true")
   await page.locator(".meeting-process-attendance input").check()
+  await expect(excused).toHaveAttribute("aria-pressed", "false")
   await expect(
     page.locator(".meeting-process-attendance summary"),
   ).toContainText("1/1")
@@ -523,4 +529,41 @@ test("Reeksen op half scherm met drie selectiestanden en een extra overleg", asy
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(860)
+})
+
+test("verslagpunt rechtzetten in het volgende overleg", async ({ page }) => {
+  const { topicTitle } = await open(page)
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
+  const composer = page.getByLabel("Nieuwe bijdrage aan " + topicTitle)
+  await composer.fill("Ramen aan de noordkant")
+  await composer.press("Enter")
+  const toggle = page.getByLabel("In verslag · Ramen aan de noordkant")
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await toggle.click()
+  await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  await page.getByText("Overleg afronden", { exact: true }).click()
+  await page.getByLabel("Vervolg plannen").fill("2027-01-06")
+  await button(page, "Vergadering afronden").click()
+  await button(page, "Definitief maken").click()
+  await button(page, "Ja, definitief maken").click()
+  await button(page, "Vervolg").click()
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
+  await page.locator(".minutes-review > summary").click()
+  await page.locator(".minutes-review details > summary").first().click()
+  const point = page
+    .locator(".minutes-point")
+    .filter({ hasText: "Ramen aan de noordkant" })
+  await point.getByText("Bron corrigeren").click()
+  await page.getByLabel("Actuele bron").fill("Ramen aan de zuidkant")
+  await button(page, "Bronwijziging opslaan").click()
+  await page.getByLabel(/^Beoordeling /).selectOption("Goedgekeurd")
+  await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  const view = page.locator(".meeting-report-stream")
+  await expect(view.locator(".minutes-chapter")).toHaveCount(4)
+  await expect(view).toContainText("Goedgekeurd met opmerkingen")
+  await expect(view).toContainText(
+    "Ramen aan de noordkant → Ramen aan de zuidkant",
+  )
 })

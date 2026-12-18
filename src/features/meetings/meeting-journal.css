@@ -921,3 +921,40 @@ details.workflow[open],
 .subject-list > div + div {
   border-top: var(--border-thin);
 }
+
+.meeting-report-stream > .minutes-chapter,
+.minutes-review {
+  border-top: var(--border-strong);
+  padding: var(--space-3);
+  background: var(--color-brand-pale);
+}
+.minutes-review details,
+.minutes-point {
+  padding: var(--space-2);
+  border-bottom: var(--border-thin);
+  overflow-wrap: anywhere;
+}
+.minutes-review summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-bold);
+}
+.minutes-point p {
+  white-space: pre-line;
+  margin-block: var(--space-1);
+}
+.minutes-toggle,
+.minutes-point button {
+  font-size: var(--font-size-sm);
+  margin-inline: var(--space-1);
+}
+.minutes-toggle[aria-pressed="true"] {
+  color: var(--color-brand-primary);
+  background: var(--color-brand-pale);
+  font-weight: bold;
+}
+.meeting-report-stream > [data-section="Acties"] {
+  padding-block: var(--space-1);
+}
+.meeting-report-stream > [data-section="Acties"] p {
+  margin: 0;
+}

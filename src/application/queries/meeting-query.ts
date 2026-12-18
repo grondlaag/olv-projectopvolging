@@ -1,4 +1,5 @@
-import { formatLocalDate } from "../../utils"
+import { earlierMeetings } from "./meeting-series"
+import { formatLocalDate, todayAsLocalDate } from "../../utils"
 import {
   isAgendaObjectInMeetingScope,
   type Action,
@@ -477,15 +478,51 @@ export function buildAgendaItemContext(
   }
 }
 
+// Only finalized reviews clear a version from later meetings in the same chain.
+export function previousMinutes(
+  state: NormalizedDomainState,
+  meeting: Meeting,
+) {
+  const reviewed = new Set<UUID>()
+  const result: { meeting: Meeting; report: Report; items: ReportItem[] }[] = []
+  for (const earlier of earlierMeetings(state, meeting)) {
+    const reports = state.indices.reportsByMeeting.get(earlier.id) ?? []
+    const latest = reports
+      .filter((r) => r.audit.active && r.status !== "Concept")
+      .sort((a, b) => b.version - a.version)[0]
+    if (latest) {
+      for (const check of earlier.reviews ?? [])
+        if (check.decision.startsWith("Goedgekeurd"))
+          reviewed.add(check.reportId)
+      for (const report of reports) {
+        if (report.status === "Concept" || !report.audit.active) continue
+        const recorded = meeting.reviews?.some((x) => x.reportId === report.id)
+        if (!recorded && (report !== latest || reviewed.has(report.id)))
+          continue
+        const items = [
+          ...(state.indices.reportItemsByReport.get(report.id) ?? []),
+        ].sort((a, b) => a.order - b.order)
+        result.push({ meeting: earlier, report, items })
+      }
+    }
+  }
+  return result.reverse()
+}
+
 function actionsForAgenda(
   state: NormalizedDomainState,
   meeting: Meeting,
   agenda: readonly AgendaItem[],
+  includeClosed = false,
 ) {
   const ignored = new Set(meeting.ignoreActions)
   const open = new Map<UUID, Action>()
   function add(action?: Action) {
-    if (action && !ignored.has(action.id) && isActionOpen(action))
+    if (
+      action?.audit.active &&
+      !ignored.has(action.id) &&
+      (includeClosed || isActionOpen(action))
+    )
       open.set(action.id, action)
   }
   function includeSource(key: string) {
@@ -795,4 +832,78 @@ export function reportDateNote(model: MeetingDetailModel) {
       ? " De actielijst toont de stand bij opmaak."
       : "")
   )
+}
+
+function latestStatus(state: NormalizedDomainState, action: Action) {
+  return (state.indices.actionHistoryByAction.get(action.id) ?? [])
+    .filter((h) => h.field === "status" && h.newValue === action.status)
+    .sort((a, b) => a.changedAt.localeCompare(b.changedAt))
+    .at(-1)
+}
+export function checkedHere(
+  state: NormalizedDomainState,
+  meeting: Meeting,
+  action: Action,
+) {
+  if (action.status !== "Afgerond" || !meeting.completionHistoryIds?.length)
+    return false
+  const change = latestStatus(state, action)
+  return !!change && meeting.completionHistoryIds.includes(change.id)
+}
+
+// Finished tasks stay out of the open register. A prior snapshot is the boundary for each task.
+export function minutesActions(state: NormalizedDomainState, meeting: Meeting) {
+  const agenda = state.indices.agendaItemsByMeeting.get(meeting.id) ?? []
+  const candidates = actionsForAgenda(state, meeting, agenda, true)
+  const earlier = earlierMeetings(state, meeting)
+  const prior = new Map<UUID, { date: string; closed: boolean; at: string }>()
+  for (const row of earlier) {
+    const report = (state.indices.reportsByMeeting.get(row.id) ?? []).find(
+      (r) => r.status === "Definitief" && r.audit.active,
+    )
+    if (!report) continue
+    for (const item of state.indices.reportItemsByReport.get(report.id) ?? []) {
+      if (
+        item.section !== "Acties" ||
+        !item.entryId ||
+        item.objectId !== item.entryId ||
+        prior.has(item.entryId)
+      )
+        continue
+      prior.set(item.entryId, {
+        date: row.date,
+        closed: /^Status: (Afgerond|Geannuleerd)$/m.test(item.textSnapshot),
+        at: report.audit.updatedAt,
+      })
+    }
+  }
+  const actions = candidates.filter((a) => {
+    if (isActionOpen(a)) return true
+    const cancelled = a.status === "Geannuleerd"
+    if (checkedHere(state, meeting, a)) return true
+    const lastChange = latestStatus(state, a)
+    const end = cancelled
+      ? lastChange && todayAsLocalDate(new Date(lastChange.changedAt))
+      : a.completedAt
+    if (!end || end > meeting.date) return false
+    const prev = prior.get(a.id)
+    if (prev?.closed && (!lastChange || lastChange.changedAt <= prev.at))
+      return false
+    return (
+      a.sourceMeetingId === meeting.id ||
+      end >= (prev?.date ?? earlier[0]?.date ?? meeting.date)
+    )
+  })
+  return groupActionListItemsByOwner(buildActionListItems(state, actions))
+}
+
+export function minutesDetail(item: ReportItem) {
+  return item.section === "Acties" &&
+    item.entryId &&
+    item.entryId === item.objectId
+    ? item.textSnapshot
+        .split("\n")
+        .filter((line) => !line.startsWith("Verantwoordelijke:"))
+        .join(" · ")
+    : item.textSnapshot
 }

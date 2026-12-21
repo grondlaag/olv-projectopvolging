@@ -1,0 +1,106 @@
+.phone-create .journal-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  background: white;
+  padding: 8px 0;
+}
+.phone-create .journal-quick,
+.phone-create .journal-composer__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.phone-create
+  .journal-composer
+  :is(.journal-quick, .journal-composer__controls)
+  > button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px;
+  border: none;
+  border-radius: 6px;
+  background: #f0f3f6;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: inherit;
+}
+.phone-create .journal-quick > button[data-kind]:after {
+  content: attr(title);
+  font-size: 13px;
+}
+.phone-create .journal-composer .journal-quick > button[aria-pressed="true"],
+.phone-create
+  .journal-composer
+  .journal-composer__controls
+  > button:last-child {
+  background: #f2d568;
+}
+.phone-create .camera-key:after {
+  content: "Foto";
+  font-size: 13px;
+}
+.phone-create
+  .journal-composer
+  .journal-composer__controls
+  > button:last-child {
+  margin-left: auto;
+}
+.phone-create
+  .journal-composer
+  .journal-composer__controls
+  > button:last-child:before {
+  content: "Toevoegen";
+  font-size: 14px;
+}
+.phone-create .journal-input :is(textarea, .rich-input) {
+  font-size: 16px;
+  min-height: 84px;
+  max-width: 100%;
+  width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+}
+.phone-create .new-topic-bar,
+.phone-create .journal-composer .contribution-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.phone-create .new-topic-bar label,
+.phone-create .contribution-options label {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.phone-create .phone-option {
+  border-top: 1px solid #eaedf0;
+}
+.phone-create .journal-composer .journal-composer__controls > button {
+  width: auto;
+  flex: none;
+  max-width: none;
+}
+.phone-create
+  .journal-composer
+  .journal-composer__controls
+  > button:last-child {
+  width: auto;
+  padding-inline: 12px;
+}
+.phone-create .journal-composer .journal-quick .journal-type-menu > button {
+  min-height: 40px;
+  border: 0;
+  background: #f0f3f6;
+  border-radius: 6px;
+}
+.phone-create .journal-composer .contribution-options :is(select, input) {
+  max-width: 100%;
+}
+.phone-create .new-topic-bar label {
+  flex-basis: 100%;
+}

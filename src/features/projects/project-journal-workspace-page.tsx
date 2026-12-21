@@ -5,7 +5,7 @@ import { budgetEnabled } from "../../config/features"
 import { ProjectEntry } from "./project-entry"
 import { Register, Documents } from "./project-register"
 import { CustomFieldDetails } from "../custom-fields/custom-field-inputs"
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { JournalBoard } from "../journal/board"
 import {
   Link,
@@ -20,7 +20,7 @@ import { buildProjectJournalWorkspace } from "../../application/queries"
 import { buildProjectBudgetModel } from "../../application/queries/budget-query"
 import { formatEuroCents } from "../../domain"
 import { RecordInspectorTrigger } from "../record-inspector/record-inspector-controller"
-import { ProjectJournalService } from "../../application/services"
+import { NewTopicBar } from "./new-topic-bar"
 import { useAppStore } from "../../app/state/app-store"
 import {
   Button,
@@ -46,7 +46,6 @@ import "./project-workspace-page.css"
 import "./project-daily.css"
 
 type WorkspaceView = "dashboard" | "journal" | "actions" | "documents"
-const journalService = new ProjectJournalService()
 
 function Dashboard({
   workspace,
@@ -306,59 +305,6 @@ function Dashboard({
         </div>
       </Collapsible>
     </div>
-  )
-}
-
-function NewTopicBar({
-  projectId,
-  onClose,
-  onStatus,
-}: {
-  projectId: UUID
-  onClose: () => void
-  onStatus: (message: string, error?: boolean) => void
-}) {
-  const [title, setTitle] = useState("")
-  const replaceDomainState = useAppStore((state) => state.replaceDomainState)
-  return (
-    <form
-      className="new-topic-bar"
-      onSubmit={(event: FormEvent) => {
-        event.preventDefault()
-        try {
-          const result = journalService.createTopic(
-            useAppStore.getState().session!.state,
-            projectId,
-            title,
-          )
-          replaceDomainState(result.state)
-          onStatus(result.message)
-          onClose()
-        } catch (error) {
-          onStatus(
-            error instanceof Error ? error.message : "Topic toevoegen mislukt",
-            true,
-          )
-        }
-      }}
-    >
-      <label>
-        <span className="sr-only">Titel nieuw topic</span>
-        <input
-          autoFocus
-          value={title}
-          placeholder="Titel van het nieuwe topic"
-          onChange={(event) => setTitle(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") onClose()
-          }}
-        />
-      </label>
-      <Button type="submit">Topic toevoegen</Button>
-      <Button type="button" variant="tertiary" onClick={onClose}>
-        Annuleren
-      </Button>
-    </form>
   )
 }
 

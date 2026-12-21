@@ -249,10 +249,15 @@ test("overlegactie zonder deadline via Mijn werk afronden en opnieuw openen", as
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390)
+  await page
+    .getByRole("dialog", { name: "Actie", exact: true })
+    .getByRole("button", { name: "Sluiten" })
+    .click()
   await work.getByLabel("Afronden van " + title).click()
   await expect(work).not.toContainText(title)
+  await work.getByRole("button", { name: "Filters" }).click()
   await expect(
-    work.getByRole("button", { name: "Te bespreken 0" }),
+    page.getByRole("button", { name: "Te bespreken 0" }),
   ).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 840 })
   await go("actions?overleg=" + meetingId)

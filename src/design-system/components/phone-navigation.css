@@ -1,0 +1,128 @@
+@media screen and (max-width: 600px) {
+  html:has(.phone-nav) {
+    scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .app-shell:has(.phone-nav) {
+    --phone-nav-height: calc(56px + env(safe-area-inset-bottom));
+    --module-pad: 8px;
+  }
+  .app-shell:has(.phone-nav) .app-shell__body {
+    --nav-strip: 0px;
+    padding-bottom: var(--phone-nav-height);
+  }
+  .app-shell:has(.phone-nav)[data-dock="open"] .app-shell__body {
+    padding-bottom: 64dvh;
+  }
+  .app-shell:has(.phone-nav) .app-shell__main .sheet {
+    height: calc(100dvh - var(--header-height) - var(--phone-nav-height));
+  }
+  .app-shell
+    .app-header
+    .app-header__session
+    .app-header__quick-create:not(.creating),
+  .app-shell
+    .module-bar
+    .app-header__session
+    > button[aria-label="JSON openen"] {
+    display: none;
+  }
+  .app-shell
+    .module-bar
+    .app-header__session
+    > button[aria-label="JSON opslaan"] {
+    background: transparent;
+    border: none;
+    position: relative;
+    color: #354356;
+  }
+  .app-shell
+    .module-bar
+    .app-header__session
+    > button[aria-label="JSON opslaan"].button--primary:after {
+    content: "";
+    position: absolute;
+    right: 1px;
+    top: 0;
+    width: 9px;
+    height: 9px;
+    background: #c66c00;
+    border-radius: 50%;
+  }
+  .phone-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 24;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--phone-nav-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: border-box;
+    background: #fff;
+    border-top: 1px solid #dfe3e7;
+  }
+  .phone-nav :is(button, a) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #485566;
+    background: transparent;
+    text-decoration: none;
+    font: 500 11px/1.1 var(--font-family-sans);
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+  }
+  .phone-nav :is(svg, span) {
+    height: 21px;
+    width: 21px;
+    line-height: 21px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .phone-nav :is([aria-current="page"], [data-project="true"]) {
+    color: #17212a;
+    font-weight: 700;
+    box-shadow: inset 0 3px #f1ce4f;
+    background: #fffae9;
+  }
+  .phone-nav .phone-add {
+    align-self: center;
+    justify-self: center;
+    height: 44px;
+    width: 48px;
+    color: #20242a;
+    background: #f2d568;
+    border-radius: 12px;
+  }
+  .phone-nav .phone-add svg {
+    width: 24px;
+    height: 24px;
+  }
+  .app-shell .phone-dock:not(:empty) {
+    position: fixed;
+    bottom: calc(var(--phone-nav-height) + 6px);
+    right: 6px;
+    z-index: 25;
+    background: white;
+    border-radius: 7px;
+    box-shadow: 0 1px 5px #12243526;
+  }
+  .app-shell .phone-dock .dock-toggle {
+    border: none;
+  }
+  .app-shell[data-dock="off"]:has(.dashboard-page, .actions-page) .phone-dock {
+    display: none;
+  }
+  .phone-option svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media print {
+  .phone-nav,
+  .phone-dock {
+    display: none;
+  }
+}

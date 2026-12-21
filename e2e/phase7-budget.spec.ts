@@ -78,10 +78,14 @@ if (!budgetEnabled) {
       page.getByText(/Budgetfeiten|Budget en mutatiehistoriek/),
     ).toHaveCount(0)
     await page.setViewportSize({ width: 320, height: 820 })
+    await page
+      .getByRole("navigation", { name: "Hoofdnavigatie" })
+      .getByRole("button", { name: "Meer" })
+      .click()
     await expect(
       page.getByRole("link", { name: "Overleg", exact: true }),
     ).toBeVisible()
-    const rail = page.getByRole("navigation", { name: "Hoofdnavigatie" })
+    const rail = page.getByRole("dialog", { name: "Meer" })
     await expect(rail.getByRole("link", { name: "Budget" })).toHaveCount(0)
     await expect(rail.getByRole("link", { name: "Planning" })).toBeVisible()
     await page.setViewportSize({ width: 1440, height: 840 })

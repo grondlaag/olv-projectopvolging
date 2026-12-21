@@ -996,3 +996,13 @@ Binnen een topic staan bijdragen van oud naar nieuw. Op dezelfde dag bepaalt het
 Het algemene topic 000 blijft bovenaan. Daaronder staan eerst de vastgezette en dan de overige topics. Met de punaise wissel je van groep. Slepen en de verplaatsknoppen werken binnen de eigen groep. Bij een filter wisselen alleen de zichtbare topics van plaats. Wie een nieuw topic vóór een vastgezet topic invoegt, ziet vooraf dat het ook wordt vastgezet.
 
 Zoek op een combinatie van code, titel, tekst en naam. Accenten en hoofdletters maken geen verschil. Met Escape wis je de zoektekst. Via de greep van een bijdrage kun je ook zonder slepen een doel kiezen. Een ingeklapt doel blijft dicht.
+
+## Mijn werk en navigatie op de telefoon
+
+Tot en met 600 CSS-pixels vervangt de onderbalk de smalle navigatiekolom. Mijn werk, Projecten, Nieuw, Acties en Meer blijven binnen duimbereik. Via Meer open je Overleg, Planning en Instellingen. OLV opent het bestandsmenu. Het oranje punt op de downloadknop betekent dat er wijzigingen zijn sinds de laatste download. Een ingeklapt eigenschappenpaneel met inhoud blijft bereikbaar.
+
+Mijn werk groepeert alle open acties van de gekozen persoon standaard per project. De projectkop toont het aantal acties in de selectie. Tik op de titel om de groep in of uit te klappen, op de aktetas voor het dossier of op de plus voor een actie binnen dat project. Acties zonder gekoppeld project staan onderaan bij Zonder project. De snelle filters en het filtervenster laten ook één project of één periode kiezen. Alles wist beide filters.
+
+Tik op een actietitel of veeg naar links voor details, opvolging en agenderen. Afvinken rondt af. Ongedaan maken herstelt gedurende zeven seconden de vorige status met een nieuwe historiekregel. De ster blijft voor de dagkeuze. Lang indrukken of Selecteren start een meervoudige selectie. De centrale plus opent de bestaande journaalinvoer bij het gekozen project, met onder meer actie, update, beslissing, vraag en foto.
+
+Het actieregister opent eveneens per project en behoudt de paginagrootte van 50 en de selectievakjes voor groepsbewerkingen. De aantallen in de groepskoppen gelden daar voor de huidige pagina. Een expliciete groepering in een link heeft voorrang. De laatst gekozen groepering wordt voor Mijn werk en het register afzonderlijk onthouden op het toestel, per gegevensset en persoon. Boven 600 pixels blijven de bestaande navigatie, de eerste acht acties en de standaardlijst in het register gelden.

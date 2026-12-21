@@ -1,3 +1,5 @@
+import { usePhone } from "./use-phone"
+import { PhoneNavigation } from "./phone-navigation"
 import { PanelIcon } from "./panel-icon"
 import { useAppStore } from "../../app/state/app-store"
 import { workspaceLinkForPath } from "../../app/preferences/workspace-link"
@@ -26,6 +28,7 @@ export function MainNavigation({
 }: {
   onDockSlot?: (node: HTMLSpanElement | null) => void
 }) {
+  const phone = usePhone()
   const quickLinksRef = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     function closeLinks(event: Event) {
@@ -78,6 +81,7 @@ export function MainNavigation({
     ...visibleLinks.filter((item) => !item.favorite),
   ].slice(0, 5)
 
+  if (phone) return <PhoneNavigation slot={onDockSlot} key={dataSetId} />
   return (
     <div
       className="main-navigation"

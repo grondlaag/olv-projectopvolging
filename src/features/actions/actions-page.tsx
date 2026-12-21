@@ -1,3 +1,7 @@
+import { usePhone } from "../../design-system/components/use-phone"
+import { groupRows, views, type ViewMode } from "./action-groups"
+import { useActionGrouping } from "./use-action-grouping"
+import { PhoneGroups } from "./phone-groups"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { OptionalField } from "../custom-fields/native-fields"
 import {
@@ -17,7 +21,6 @@ import {
   addLocalDateDays,
   buildActionListItems,
   filterActionListItems,
-  groupActionListItemsByOwner,
   personalPeriods,
   upcomingActionMeetings,
   isActionOpen,
@@ -53,55 +56,6 @@ import { ActionField } from "./action-field"
 import { ActionPanel } from "./action-panel"
 import "./actions-page.css"
 
-const views = {
-  list: "Lijst",
-  eigenaar: "Per eigenaar",
-  project: "Per project",
-  deadline: "Per datum",
-} as const
-type ViewMode = keyof typeof views
-
-function groupRows(items: readonly ActionListItem[], view: ViewMode) {
-  if (view === "eigenaar")
-    return groupActionListItemsByOwner(items).map((g) => ({
-      id: g.ownerActorId as string,
-      title: g.owner?.displayName ?? "Onbekende actor",
-      actions: g.actions,
-    }))
-  const groups = new Map<
-    string,
-    { id: string; title: string; actions: ActionListItem[] }
-  >()
-  for (const item of items) {
-    const id =
-      view === "project"
-        ? (item.project?.id ?? "~")
-        : (item.action.deadline ?? "~")
-    let group = groups.get(id)
-    if (!group) {
-      const title =
-        view === "project"
-          ? item.project
-            ? item.projectLabel
-            : "Zonder project"
-          : item.action.deadline
-            ? formatLocalDate(item.action.deadline)
-            : "Zonder datum"
-      group = { id, title, actions: [] }
-      groups.set(id, group)
-    }
-    group.actions.push(item)
-  }
-  return [...groups.values()].sort((a, b) =>
-    a.id === "~"
-      ? 1
-      : b.id === "~"
-        ? -1
-        : view === "project"
-          ? a.title.localeCompare(b.title, "nl", { numeric: true })
-          : a.id.localeCompare(b.id),
-  )
-}
 type OperationalView = "all" | "mine" | "open" | "overdue" | "week" | "waiting"
 
 const scopes = {
@@ -400,9 +354,18 @@ export function ActionsPage() {
         : "",
     }
   }, [searchParameters])
+  const phone = usePhone()
+  const [preferred, remember] = useActionGrouping("register")
+  const modes = phone
+    ? { ...views, deadline: "Per deadline", priority: "Per prioriteit" }
+    : views
   const groupBy = searchParameters.get("groep")
   const view: ViewMode =
-    groupBy && Object.hasOwn(views, groupBy) ? (groupBy as ViewMode) : "list"
+    groupBy && Object.hasOwn(modes, groupBy)
+      ? (groupBy as ViewMode)
+      : phone
+        ? preferred
+        : "list"
   const requestedOperationalView = searchParameters.get("scope")
   const operationalView: OperationalView =
     requestedOperationalView && Object.hasOwn(scopes, requestedOperationalView)
@@ -620,7 +583,8 @@ export function ActionsPage() {
   function selectView(nextView: ViewMode) {
     const parameters = new URLSearchParams(searchParameters)
     parameters.delete("pagina")
-    if (nextView !== "list") parameters.set("groep", nextView)
+    if (phone) remember(nextView)
+    if (phone || nextView !== "list") parameters.set("groep", nextView)
     else parameters.delete("groep")
     setSearchParameters(parameters, { replace: true })
   }
@@ -819,6 +783,29 @@ export function ActionsPage() {
     }
   }
 
+  function groupTable(group: (typeof groups)[number]) {
+    return (
+      <ActionTable
+        items={group.actions}
+        onEdit={openAction}
+        onSaved={setStatusMessage}
+        selectedIds={visibleSelectedIds}
+        onToggleSelected={toggleSelected}
+        onToggleAll={(selected) =>
+          setSelectedIds((current) => {
+            const next = new Set(current)
+            for (const item of group.actions) {
+              if (selected) next.add(item.action.id)
+              else next.delete(item.action.id)
+            }
+            return next
+          })
+        }
+        hiddenColumns={hiddenColumns}
+        density={tablePreference.density}
+      />
+    )
+  }
   return (
     <div className="actions-page workspace-page">
       <ModuleHeading title="Acties" />
@@ -876,14 +863,14 @@ export function ActionsPage() {
           <div className="actions-toolbar">
             <fieldset>
               <legend>Weergave</legend>
-              {(Object.keys(views) as ViewMode[]).map((key) => (
+              {(Object.keys(modes) as ViewMode[]).map((key) => (
                 <Button
                   key={key}
                   aria-pressed={view === key}
                   variant={view === key ? "secondary" : "tertiary"}
                   onClick={() => selectView(key)}
                 >
-                  {views[key]}
+                  {key === "priority" ? "Per prioriteit" : modes[key]}
                 </Button>
               ))}
             </fieldset>
@@ -1123,7 +1110,15 @@ export function ActionsPage() {
         </SelectionPanel>
       ) : null}
 
-      {visible.length ? (
+      {phone && visible.length > 0 && view !== "list" ? (
+        <PhoneGroups
+          key={view + page + searchParameters.toString()}
+          groups={groups}
+          view={view}
+        >
+          {groupTable}
+        </PhoneGroups>
+      ) : visible.length ? (
         view !== "list" ? (
           <div className="action-owner-groups">
             {groups.map((group) => (
@@ -1135,25 +1130,7 @@ export function ActionsPage() {
                     {group.actions.length === 1 ? "actie" : "acties"}
                   </span>
                 </header>
-                <ActionTable
-                  items={group.actions}
-                  onEdit={openAction}
-                  onSaved={setStatusMessage}
-                  selectedIds={visibleSelectedIds}
-                  onToggleSelected={toggleSelected}
-                  onToggleAll={(selected) =>
-                    setSelectedIds((current) => {
-                      const next = new Set(current)
-                      for (const item of group.actions) {
-                        if (selected) next.add(item.action.id)
-                        else next.delete(item.action.id)
-                      }
-                      return next
-                    })
-                  }
-                  hiddenColumns={hiddenColumns}
-                  density={tablePreference.density}
-                />
+                {groupTable(group)}
               </section>
             ))}
           </div>
@@ -1198,6 +1175,11 @@ export function ActionsPage() {
             ? {
                 objectType: newActionContext.objectType,
                 objectId: newActionContext.objectId,
+                ...(phone &&
+                currentActorId &&
+                searchParameters.get("returnTo")?.split("?")[0] === "/dashboard"
+                  ? { initialOwner: currentActorId }
+                  : {}),
               }
             : {})}
           contextLabel={newActionContextLabel ?? "Globale actielijst"}

@@ -90,11 +90,15 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
     ["Wacht op beslissing", "Offertes vergelijken"],
     ["Vandaag", "Offertes vergelijken"],
   ]) {
-    await work.getByRole("button", { name: key + " 1" }).click()
+    await work.getByRole("button", { name: "Filters", exact: true }).click()
+    await page
+      .getByRole("dialog", { name: "Filters" })
+      .getByRole("button", { name: key + " 1" })
+      .click()
     await expect(work.locator("li")).toHaveCount(1)
     await expect(work.locator("li")).toContainText(title)
   }
-  await work.getByRole("link", { name: "1 actie bekijken" }).click()
+  await work.getByRole("link", { name: "Actieregister" }).click()
   await expect(page.locator(".actions-table tbody tr")).toHaveCount(1)
   await page.getByLabel("Agenderen · ACT-002").click()
   const panel = page.getByRole("dialog", { name: "Bespreken op overleg" })
@@ -110,7 +114,11 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
     work.getByRole("button", { name: /Dagkeuze 2\/3/ }),
   ).toBeVisible()
   await expect(work.locator("li")).toHaveCount(1)
-  await work.getByLabel("Agenderen · ACT-002").click()
+  await work.getByLabel("Details van Offertes vergelijken").click()
+  await page
+    .getByRole("dialog", { name: "Actie", exact: true })
+    .getByRole("button", { name: "Agenderen" })
+    .click()
   await expect(panel.getByText("Reeds ingepland")).toBeVisible()
   await expect(panel.getByRole("radio")).toHaveCount(0)
   await panel.getByLabel("Overlegpaneel sluiten").click()

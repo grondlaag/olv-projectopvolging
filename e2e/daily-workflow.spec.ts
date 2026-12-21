@@ -106,7 +106,11 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
       (item: { actionId: string }) => item.actionId === action.id,
     ),
   ).toBe(true)
-  const chooser2 = await chooseJson(page)
+  await page.getByLabel("Bestandsmenu").click()
+  const [chooser2] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Ander bestand openen" }).click(),
+  ])
   await chooser2.setFiles({
     name: "dagelijkse-opvolging.json",
     mimeType: "application/json",
@@ -115,9 +119,14 @@ test("van project en actuele stand naar een actie op Mijn werk en JSON-heropenin
   await expect(importer.getByText("Geen blokkerende fouten")).toBeVisible()
   await importer.getByRole("button", { name: "Bestand openen" }).click()
   await expect(importer).toBeHidden()
+  await work.getByLabel("Details van Controleer vrije doorgang").click()
   await expect(
-    work.getByLabel("Status van Controleer vrije doorgang"),
+    page.getByLabel("Status van Controleer vrije doorgang"),
   ).toHaveValue("Bezig")
+  await page
+    .getByRole("dialog", { name: "Actie", exact: true })
+    .getByRole("button", { name: "Sluiten" })
+    .click()
   await page.evaluate((hash) => {
     location.hash = hash
   }, new URL(projectUrl).hash)

@@ -398,12 +398,20 @@ test("Invoer en navigatie blijven stabiel", async ({ page }) => {
   await edit.fill("Controle van de ramen en deuren. ".repeat(18))
   for (const width of [620, 390, 320]) {
     await page.setViewportSize({ width, height: 800 })
-    const rail = await nav.boundingBox()
+    const rail = await (
+      width <= 600 ? page.locator(".phone-nav") : nav
+    ).boundingBox()
     const area = await editing.boundingBox()
     const box = await edit.boundingBox()
     if (!rail || !area || !box) throw Error("Journaal ontbreekt")
-    expect(rail.x + rail.width).toBeLessThanOrEqual(area.x)
-    expect(rail.height).toBeGreaterThan(rail.width)
+    if (width <= 600) {
+      expect(rail.width).toBe(width)
+      expect(rail.y + rail.height).toBe(800)
+      expect(area.width).toBeGreaterThan(width * 0.8)
+    } else {
+      expect(rail.x + rail.width).toBeLessThanOrEqual(area.x)
+      expect(rail.height).toBeGreaterThan(rail.width)
+    }
     expect(box.width).toBeGreaterThan(area.width * 0.85)
     expect(box.height).toBeGreaterThan(100)
   }

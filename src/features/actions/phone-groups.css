@@ -1,0 +1,104 @@
+.phone-groups {
+  min-width: 0;
+  color: var(--color-ink-strong);
+}
+.phone-group + .phone-group {
+  margin-top: 5px;
+}
+.phone-group-head,
+.phone-tools,
+.phone-group-head h2 button,
+.phone-group-head a {
+  display: flex;
+  align-items: center;
+}
+.phone-tools {
+  justify-content: space-between;
+}
+.phone-group-head {
+  background: #f0f3f6;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.phone-group-head h2 {
+  min-width: 0;
+  flex: 1;
+}
+.phone-group-head button,
+.phone-tools button,
+.phone-group-head a {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  min-height: 44px;
+}
+.phone-group-head h2 button {
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.28;
+  padding: 8px 7px 8px 13px;
+  overflow-wrap: anywhere;
+}
+.phone-group-head b {
+  flex: none;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #485566;
+  font-size: 13px;
+  margin-left: auto;
+}
+.phone-caret {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.7px 1.7px 0;
+  transform: rotate(-45deg);
+}
+.phone-group-head [aria-expanded="true"] .phone-caret {
+  transform: translateY(-2px) rotate(45deg);
+}
+.phone-group-head a {
+  flex: none;
+  width: 40px;
+  justify-content: center;
+}
+.phone-group-head svg {
+  width: 18px;
+  height: 18px;
+}
+.phone-group-head a:last-child svg {
+  width: 22px;
+  height: 22px;
+}
+.phone-tools button {
+  padding: 0 6px;
+  font-size: 13px;
+  color: #425569;
+  min-height: 39px;
+}
+.phone-group-head :is(button, a):active,
+.phone-tools button:active {
+  background: #fff1b7;
+}
+@media (max-width: 600px) {
+  .actions-page .module-views .actions-toolbar fieldset {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .actions-page .module-views .actions-toolbar fieldset button[aria-pressed] {
+    padding: 2px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 42px;
+  }
+  .actions-page .phone-groups .phone-tools {
+    justify-content: flex-end;
+  }
+}

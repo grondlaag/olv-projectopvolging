@@ -108,7 +108,11 @@ test("persoonlijke acties, bron, inline wijzigingen en historiek blijven gekoppe
       (x: { actionId: string }) => x.actionId === r.actions[1].id,
     ),
   ).toHaveLength(2)
-  const chooser2 = await chooseJson(page)
+  await page.getByLabel("Bestandsmenu").click()
+  const [chooser2] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Ander bestand openen" }).click(),
+  ])
   const dialog = page.getByRole("dialog", { name: "JSON-gegevensbestand" })
   await chooser2.setFiles(file)
   await expect(dialog.getByText("Geen blokkerende fouten")).toBeVisible()

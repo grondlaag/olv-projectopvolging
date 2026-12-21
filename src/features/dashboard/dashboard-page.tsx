@@ -1,3 +1,5 @@
+import { usePhone } from "../../design-system/components/use-phone"
+import { PhoneWork } from "./phone-work"
 import { workPeriod } from "../../app/state/local-actor"
 import { FollowUpFields } from "../actions/follow-up-fields"
 import type { Actor, UUID } from "../../domain"
@@ -44,8 +46,9 @@ export function DashboardPage() {
     currentActorId,
   )
   const period = personalPeriod(params.get("timing") ?? preference)
-  function selectPeriod(value: PersonalPeriod | "") {
+  function selectPeriod(value: PersonalPeriod | "", clearProject = false) {
     const next = new URLSearchParams(params)
+    if (clearProject) next.delete("project")
     if (value) next.set("timing", value)
     else if (preference) next.set("timing", "all")
     else next.delete("timing")
@@ -197,9 +200,10 @@ function MyWork({
   today: string
   model: ReturnType<typeof buildDashboardModel>
   period: PersonalPeriod | ""
-  selectPeriod: (value: PersonalPeriod | "") => void
+  selectPeriod: (value: PersonalPeriod | "", clearProject?: boolean) => void
   setStatusMessage: (message: string) => void
 }) {
+  const phone = usePhone()
   const key = "olv:dagkeuze:" + dataset + ":" + currentActor?.id
   const [saved, setSaved] = useState<string[]>(() => {
     if (!currentActor) return []
@@ -249,14 +253,44 @@ function MyWork({
           : model.agenda.nextByAction.has(a.id)
             ? 3
             : 4
-  const preview = [...matching]
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, limit)
-  function filter(value: PersonalPeriod | "") {
+  const ranked = [...matching].sort((a, b) => rank(a) - rank(b))
+  const preview = ranked.slice(0, limit)
+  function filter(value: PersonalPeriod | "", clearProject = false) {
     showPicks(false)
     setLimit(8)
-    selectPeriod(value)
+    selectPeriod(value, clearProject)
   }
+  if (phone && currentActor)
+    return (
+      <PhoneWork
+        model={model}
+        today={today}
+        items={ranked}
+        picks={picks}
+        togglePick={togglePick}
+        focused={focused}
+        showPicks={showPicks}
+        period={current}
+        filter={filter}
+        onSaved={setStatusMessage}
+        upcoming={
+          upcoming && (
+            <>
+              <Link to={"/meetings/" + upcoming.id}>
+                Volgend overleg · {meetingCaption(upcoming)}
+              </Link>
+              {count > 0 && (
+                <Link
+                  to={"/actions?overleg=" + upcoming.id + "&groep=eigenaar"}
+                >
+                  {count} {count === 1 ? "actie" : "acties"} per eigenaar →
+                </Link>
+              )}
+            </>
+          )
+        }
+      />
+    )
   return (
     <section
       className="dashboard-section dashboard-my-work"

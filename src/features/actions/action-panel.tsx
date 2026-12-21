@@ -49,11 +49,11 @@ const actionService = new ActionManagementService()
 const projectService = new ProjectManagementService()
 const journalService = new ProjectJournalService()
 
-function actionValues(action?: Action): ActionFormValues {
+function actionValues(action?: Action, initialOwner?: UUID): ActionFormValues {
   return {
     title: action?.title ?? "",
     description: action?.description ?? "",
-    ownerActorId: action?.ownerActorId ?? "",
+    ownerActorId: action?.ownerActorId ?? initialOwner ?? "",
     deadline: action?.deadline ?? "",
     followUpDate: action?.followUpDate ?? "",
     status: action?.status ?? "Open",
@@ -194,6 +194,7 @@ function InlineActorForm({ onBack, onSaved }: InlineActorFormProps) {
 }
 
 export interface ActionPanelProps {
+  initialOwner?: UUID
   journalTitle?: boolean
   objectType?: ActionContextType
   objectId?: UUID
@@ -209,6 +210,7 @@ export function ActionPanel(props: ActionPanelProps) {
 }
 
 function ActionEditor({
+  initialOwner,
   journalTitle,
   objectType,
   objectId,
@@ -313,7 +315,7 @@ function ActionEditor({
     control,
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<ActionFormValues>({
-    values: actionValues(action),
+    values: actionValues(action, initialOwner),
     resetOptions: { keepDirtyValues: true },
   })
   const status = useWatch({ control, name: "status" })

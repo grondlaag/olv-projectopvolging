@@ -221,13 +221,13 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   await expect(
     general.getByText("Opstelling goedkeuren?", { exact: true }),
   ).toBeVisible()
-  await page.getByRole("button", { name: "Focus", exact: true }).click()
+  await expect(page.locator(".meeting-journal-point")).toHaveCount(1)
   await expect(page.locator(".meeting-journal-point").nth(1)).toBeHidden()
   await page.getByLabel("Volgend agendapunt").click()
-  await expect(page.locator(".meeting-journal-point").nth(1)).toBeFocused()
+  await expect(page.locator(".meeting-journal-point")).toBeFocused()
   await page.keyboard.press("Alt+ArrowUp")
   await expect(page.locator(".meeting-journal-point").first()).toBeFocused()
-  await page.getByRole("button", { name: "Alles", exact: true }).click()
+  await expect(general).toBeVisible()
   await input.fill("/b Inkom blijft bereikbaar")
   await input.press("Enter")
   await expect(
@@ -237,15 +237,16 @@ test("live overleg · algemeen, navigatie, camera en terugkeer naar project", as
   await general.getByPlaceholder("Wat is afgesproken?").fill("Ja, akkoord")
   await general.getByRole("button", { name: "Vraag afronden" }).click()
   await expect(general.getByText("Ja, akkoord", { exact: true })).toBeVisible()
+  await page.locator(".mc-nav").getByText("Meer").click()
   await page.getByText("＋ Snel invoegen").click()
+  await page.getByRole("button", { name: "Vrij punt", exact: true }).click()
   await page.getByLabel("Onderwerp", { exact: true }).fill("Los aandachtspunt")
   await page.getByRole("button", { name: "Invoegen", exact: true }).click()
   await expect(
     page.getByRole("link", { name: /P-000 · Algemeen/ }),
   ).toHaveAttribute("href", /journal\?topicId=/)
-  await expect(page.locator(".meeting-journal-point").last()).toContainText(
-    "P-000",
-  )
+  await expect(page.locator(".mc-focus")).toContainText("P-000")
+  await page.locator(".mc-nav").getByText("Meer").click()
   await page.getByRole("button", { name: "Conceptverslag opbouwen" }).click()
   const report = page.locator(".meeting-report-stream")
   await expect(report).toContainText("Inkom blijft bereikbaar")

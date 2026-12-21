@@ -89,7 +89,7 @@ test("projectboom, zoeken, Focus en gerichte controle op deelnemers en eigenaars
   await open(page)
   await expect(page.locator(".meeting-suggestions")).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByText("＋ Projectboom en agendapunten").click()
+  await page.locator(".mc-bottom").click()
   const tree = page
     .locator(".source-branch")
     .filter({ hasText: "Synthetisch renovatieproject" })
@@ -98,7 +98,7 @@ test("projectboom, zoeken, Focus en gerichte controle op deelnemers en eigenaars
   await tree.getByRole("button", { name: /T-16 · Plan 16/ }).click()
   await expect(page.locator(".meeting-agenda-groups li")).toHaveCount(2)
   await expect(page.locator(".agenda-follow-up li")).toHaveCount(1)
-  await page.getByText("＋ Projectboom en agendapunten").click()
+  await page.locator(".phone-sheet-heading button").click()
   const checks = page.locator(".meeting-checks")
   await expect(checks).toContainText(
     "Geen deelnemers · 1 actie zonder eigenaar",
@@ -115,14 +115,16 @@ test("projectboom, zoeken, Focus en gerichte controle op deelnemers en eigenaars
   await page.getByRole("checkbox", { name: /Testcoördinator/ }).check()
   await button(page, "Wijzigingen opslaan").click()
   await expect(checks).toHaveCount(0)
-  await button(page, "Focus").click()
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
   await expect(page.locator(".meeting-journal-point:visible")).toHaveCount(1)
   await button(page, "Volgend agendapunt").click()
   await expect(page.locator(".meeting-journal-point:visible")).toContainText(
     "Plan 16",
   )
-  await button(page, "Alles").click()
-  await expect(page.locator(".meeting-journal-point:visible")).toHaveCount(2)
+  await button(page, "Agenda tijdens overleg").click()
+  const index = page.getByRole("dialog", { name: "Agenda", exact: true })
+  await expect(index.locator(".phone-option")).toHaveCount(2)
+  await index.locator(".phone-option").first().click()
   await page.getByRole("button", { name: /^Verslag \d/ }).click()
   await expect(checks).toContainText("Geen aanwezigen aangeduid")
   await checks.locator("summary").click()
@@ -445,7 +447,7 @@ test("Eerder overleg invoeren, punten op positie aanklikken en een verslag maken
   await button(page, "Agenda openen").click()
   await expect(page.locator(".meeting-line")).toContainText(/12 .*2026/)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByText("＋ Projectboom en agendapunten").click()
+  await page.locator(".mc-bottom").click()
   const picker = page.locator(".subject-picker")
   const position = picker.getByLabel("Invoegpositie")
   await expect(position).toHaveCount(0)
@@ -473,10 +475,12 @@ test("Eerder overleg invoeren, punten op positie aanklikken en een verslag maken
   await expect
     .poll(() => picker.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1)
+  await page.locator(".phone-sheet-heading button").click()
   await page.getByRole("button", { name: /^Verslag \d/ }).click()
   await expect(
     page.getByText(/Conceptverslag versie 1 opgebouwd/),
   ).toBeVisible()
+  await page.getByLabel("Overlegacties").click()
   await button(page, "Definitief maken").click()
   await button(page, "Ja, definitief maken").click()
   await expect(page.getByText("Historisch vastgelegd")).toBeVisible()
@@ -571,4 +575,135 @@ test("verslagpunt rechtzetten in het volgende overleg", async ({ page }) => {
   await expect(view).toContainText(
     "Ramen aan de noordkant → Ramen aan de zuidkant",
   )
+})
+
+test("mobiel van kalender tot verslag met meerdere topics en afhandeling", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-14T10:00:00Z"))
+  await open(page)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole("link", { name: /Terug naar overleg/ }).click()
+  await expect(page.locator('.mc-row[data-next="true"]')).toContainText(
+    "Afstemming",
+  )
+  await button(page, "Zoek overleg").click()
+  await page.getByRole("searchbox", { name: "Zoek overleg" }).fill("Afstemming")
+  await button(page, "Zoeken sluiten").click()
+  await button(page, "Filters").click()
+  await page.getByRole("button", { name: /Toon resultaten/ }).click()
+  await button(page, "Afstemming 16/12/2026 openen").click()
+  const agenda = page.locator(".mc-agenda")
+  await expect(page.locator(".subject-list")).toHaveCount(0)
+  await agenda.locator(".mc-point").first().click()
+  const inspector = page.getByRole("dialog", { name: "Agendapunt bewerken" })
+  await expect(inspector).toBeVisible()
+  await page.locator(".dock-toggle").click()
+  await expect(inspector).toBeHidden()
+  await expect(page.locator(".mc-bottom")).toBeVisible()
+  await expect(page.locator(".dock-toggle")).toBeVisible()
+  await page.locator(".dock-toggle").click()
+  await expect(inspector.getByLabel("Titel")).toHaveValue("Toegang bespreken")
+  await page.keyboard.press("Escape")
+  await expect(inspector).toBeHidden()
+  await agenda.locator(".mc-choice").first().click()
+  await button(page, "Afstemming").click()
+  await expect(agenda.locator(".mc-choice")).toContainText("Afstemming")
+  await page.locator(".mc-bottom").click()
+  await page.getByLabel("Zoek project of topic").fill("Plan 1")
+  for (const n of [10, 11])
+    await page
+      .getByRole("checkbox", { name: new RegExp("Selecteer .*Plan " + n) })
+      .check()
+  await page.locator(".mc-multi").click()
+  await expect(agenda.locator("li")).toHaveCount(3)
+  await page.locator(".mc-order button").click()
+  await button(page, "Plan 11 omhoog").click()
+  await expect(agenda.locator("li").nth(1)).toContainText("Plan 11")
+  await page.locator(".mc-order button").click()
+  await page.locator(".mc-bottom").click()
+  await page.locator(".mc-tabs").getByText("Nieuw topic").click()
+  await page
+    .getByLabel("Onderwerp", { exact: true })
+    .fill("Controle op de werf")
+  await button(page, "Invoegen").click()
+  await expect(agenda.locator("li")).toHaveCount(4)
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
+  await expect(page.locator(".mc-nav")).toBeVisible()
+  await expect(page.locator(".phone-nav")).toBeHidden()
+  await page
+    .locator(".mc-action")
+    .getByLabel("Afvinken · Terrein opmeten")
+    .click()
+  await expect(page.locator(".mc-action")).toHaveCount(0)
+  await page
+    .locator(".mc-handling")
+    .getByText(/Besproken/)
+    .click()
+  await expect(page.locator(".mc-focus h2")).toHaveText("Plan 11")
+  await page
+    .locator(".mc-handling")
+    .getByText(/Doorschuiven/)
+    .click()
+  await expect(page.locator(".mc-focus h2")).toHaveText("Plan 10")
+  await page.locator(".journal-quick [data-kind=decision]").click()
+  await page
+    .locator(".mc-focus .journal-composer textarea")
+    .fill("Akkoord met het plan")
+  await button(page, "Bijdrage toevoegen").click()
+  await expect(page.locator(".mc-focus")).toContainText("Akkoord met het plan")
+  await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  const report = page.locator(".mc-minutes")
+  await expect(report).toContainText("Beslissingen · 1")
+  await expect(report).toContainText("Doorgeschoven punten · 1")
+  await report.getByText("Doorgeschoven punten · 1").click()
+  await report.getByRole("button", { name: /Plan 11/ }).click()
+  await expect(page.getByLabel("Verslag PDF")).toBeVisible()
+})
+
+test("vegen en lang indrukken op een telefoon behouden de agendapunten", async ({
+  page,
+}) => {
+  await open(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator(".mc-bottom").click()
+  const picker = page.locator(".mc-picker")
+  await picker.getByLabel("Zoek project of topic").fill("Plan 16")
+  await picker.getByRole("button", { name: /Plan 16/ }).click()
+  await page.locator(".phone-sheet-heading button").click()
+  const first = page.locator(".mc-point").first()
+  const box = await first.boundingBox()
+  await page.mouse.move(box!.x + 100, box!.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + 10, box!.y + 12, { steps: 5 })
+  await page.mouse.up()
+  await button(page, "Van agenda verwijderen").click()
+  await button(page, "Behouden").click()
+  await page.locator(".phone-sheet-heading button").click()
+  await first.hover()
+  await page.mouse.down()
+  await expect(page.locator(".mc-grip").first()).toBeVisible()
+  await page.mouse.up()
+  await page.locator(".mc-grip").last().dragTo(first)
+  await expect(first).toContainText("Plan 16")
+  await page.getByRole("button", { name: /^Overleg \d/ }).click()
+  const title = page.locator(".mc-focus h2")
+  await expect(title).toHaveText("Plan 16")
+  await title.evaluate((el) => {
+    const point = (clientX: number) =>
+      new Touch({ identifier: 1, target: el, clientX, clientY: 120 })
+    el.dispatchEvent(
+      new TouchEvent("touchstart", { bubbles: true, touches: [point(230)] }),
+    )
+    el.dispatchEvent(
+      new TouchEvent("touchend", {
+        bubbles: true,
+        changedTouches: [point(60)],
+      }),
+    )
+  })
+  await expect(title).toHaveText("Toegang bespreken")
+  await page.locator(".mc-nav").getByText("Meer").click()
+  await button(page, "Acties per eigenaar").click()
+  await expect(page.locator(".mc-owners")).toHaveAttribute("open", "")
 })

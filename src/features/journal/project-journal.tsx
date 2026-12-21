@@ -512,11 +512,13 @@ export function JournalEntryRow({
 }
 
 export function TopicComposer({
+  phoneMeeting = false,
   topic,
   onMutation,
   agendaItemId,
   project,
 }: {
+  phoneMeeting?: boolean
   project?: UUID
   topic: {
     topic: Pick<
@@ -665,7 +667,16 @@ export function TopicComposer({
       setMentionMenuOpen(false)
       setPreview(false)
       onMutation("Bijdrage toegevoegd")
-      if (extended) requestAnimationFrame(() => textareaRef.current?.focus())
+      if (phoneMeeting) {
+        textareaRef.current?.blur()
+        requestAnimationFrame(() =>
+          options.current
+            ?.closest(".mc-focus")
+            ?.querySelector(".mc-handling")
+            ?.scrollIntoView({ block: "nearest" }),
+        )
+      } else if (extended)
+        requestAnimationFrame(() => textareaRef.current?.focus())
     } catch (error) {
       onMutation(
         error instanceof Error ? error.message : "Toevoegen mislukt",
@@ -722,7 +733,7 @@ export function TopicComposer({
       textareaRef.current?.setSelectionRange(nextValue.length, nextValue.length)
     })
   }
-  const quick = project && !agendaItemId
+  const quick = phoneMeeting || (project && !agendaItemId)
   const kindMenu = (
     <JournalKindMenu
       extended={extended}
@@ -772,6 +783,11 @@ export function TopicComposer({
               }}
             >
               <KindIcon kind={kind} />
+              {phoneMeeting && (
+                <span>
+                  {kind === "decision_request" ? "Vraag" : labels[kind]}
+                </span>
+              )}
             </button>
           ))}
           {kindMenu}

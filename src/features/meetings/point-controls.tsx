@@ -1,3 +1,4 @@
+import { PhoneSheet } from "../../design-system/components/phone-sheet"
 import { searchFor } from "../../utils"
 import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
@@ -38,7 +39,9 @@ export function ChoiceIcons({
   label,
   finish = false,
   automatic,
+  names = false,
 }: {
+  names?: boolean
   value: string
   onChange: (value: string) => void
   label: string
@@ -57,6 +60,7 @@ export function ChoiceIcons({
           onClick={() => onChange(text === value && !finish ? "" : text)}
         >
           {symbol}
+          {names ? " " + text : ""}
         </button>
       ))}
       <span aria-live="polite">
@@ -69,48 +73,86 @@ export function ChoiceIcons({
 export function PointControl({
   item,
   process = false,
+  compact = false,
+  onHandled,
   automatic,
 }: {
   item: AgendaItem
+  compact?: boolean
+  onHandled?: (status: string) => void
   process?: boolean
   automatic?: string | undefined
 }) {
   const [error, warn] = useState("")
+  const [open, show] = useState(false)
   if (!item.objectId || item.objectType === "Cluster") return null
+  const control = (
+    <ChoiceIcons
+      names={compact}
+      label={(process ? "Afhandeling van " : "Doel van ") + item.title}
+      finish={process}
+      value={
+        process ? automatic || item.discussionStatus : (item.purpose ?? "")
+      }
+      {...(automatic ? { automatic } : {})}
+      onChange={(value) => {
+        try {
+          const store = useAppStore.getState()
+          store.replaceDomainState(
+            setPoint(
+              store.session!.state,
+              item.id,
+              process
+                ? {
+                    discussionStatus: value as AgendaItem["discussionStatus"],
+                  }
+                : { purpose: value },
+            ),
+          )
+          warn("")
+          show(false)
+          onHandled?.(value)
+        } catch (e) {
+          warn((e as Error).message)
+        }
+      }}
+    />
+  )
+  if (!compact)
+    return (
+      <>
+        {control}
+        {error && <small role="alert">{error}</small>}
+      </>
+    )
+  const value = process ? automatic || item.discussionStatus : item.purpose
+  const choices = process ? handling : goals
+  const label = process ? "Afhandeling" : "Doel"
   return (
     <>
-      <ChoiceIcons
-        label={(process ? "Afhandeling van " : "Doel van ") + item.title}
-        finish={process}
-        value={
-          process ? automatic || item.discussionStatus : (item.purpose ?? "")
+      <button
+        className="mc-choice"
+        aria-label={
+          label + " van " + item.title + " · " + (value || "Kies doel")
         }
-        {...(automatic ? { automatic } : {})}
-        onChange={(value) => {
-          try {
-            const store = useAppStore.getState()
-            store.replaceDomainState(
-              setPoint(
-                store.session!.state,
-                item.id,
-                process
-                  ? {
-                      discussionStatus: value as AgendaItem["discussionStatus"],
-                    }
-                  : { purpose: value },
-              ),
-            )
-            warn("")
-          } catch (e) {
-            warn((e as Error).message)
-          }
-        }}
-      />
-      {error && <small role="alert">{error}</small>}
+        onClick={() => show(true)}
+      >
+        <span aria-hidden="true">
+          {choices.find((c) => c[1] === value)?.[0] ?? "◇"}
+        </span>{" "}
+        {value || "Doel"}
+        {automatic ? " · auto" : ""}
+      </button>
+      {open && (
+        <PhoneSheet title={label} close={() => show(false)}>
+          <strong>{item.title}</strong>
+          {control}
+          {error && <p role="alert">{error}</p>}
+        </PhoneSheet>
+      )}
     </>
   )
 }
-
 const service = new MeetingManagementService()
 export function AddPoint({
   meetingId,
@@ -161,7 +203,8 @@ export function ConnectPoint({ item }: { item: AgendaItem }) {
   )
 }
 
-function PointEditor({
+export function PointEditor({
+  initialAction = false,
   meetingId,
   after,
   link,
@@ -169,12 +212,13 @@ function PointEditor({
 }: {
   meetingId: UUID
   after?: AgendaItem
+  initialAction?: boolean
   link?: AgendaItem
   close: () => void
 }) {
   const draft = useInspectorDraft(close)
   const state = useAppStore((s) => s.session!.state)
-  const [mode, setMode] = useState("Topic")
+  const [mode, setMode] = useState(initialAction ? "Actie" : "Topic")
   const [project, setProject] = useState("")
   const [search, find] = useState("")
   const [error, warn] = useState("")

@@ -1,0 +1,788 @@
+@media screen and (max-width: 600px) {
+  .meeting-detail,
+  .meetings-page,
+  .mobile-calendar-title {
+    --mc-bg: #f0f3f5;
+    --mc-line: 1px solid #e1e6ea;
+    --mc-accent: #f2d568;
+    --mc-ink: #34506a;
+  }
+  .module-bar:has(.mobile-calendar-title) button.module-search:not(.button),
+  .module-bar .mobile-calendar-title:has(input) h1,
+  .app-shell[data-dock="off"]:has(.meeting-detail) .phone-dock {
+    display: none;
+  }
+  .module-bar .mobile-calendar-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .mobile-calendar-title span {
+    color: #586473;
+  }
+  .mobile-calendar-title input {
+    font-size: 16px;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+  }
+  .mobile-calendar-title button {
+    margin-left: auto;
+    min-width: 38px;
+    min-height: 40px;
+  }
+  .meetings-page .calendar-top .point-tabs,
+  .mc-picker .mc-tabs,
+  .meeting-detail .meeting-controls .meeting-mode-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    align-items: stretch;
+    width: 100%;
+    border-bottom: var(--mc-line);
+  }
+  .meetings-page .calendar-top {
+    padding: 0;
+    border: 0;
+  }
+  .meetings-page .calendar-top .point-tabs {
+    grid-template-columns: 1fr 1fr 1.15fr 0.9fr 38px;
+  }
+  .meetings-page .calendar-top .point-tabs button,
+  .meeting-detail .meeting-mode-nav button,
+  .workflow .mc-picker .mc-tabs button {
+    color: #556270;
+    font: 500 clamp(12px, 3.55vw, 14px)/1.2 var(--font-family-sans);
+    border: 0;
+    border-radius: 0;
+    background: white;
+    min-height: 41px;
+    padding: 0;
+    justify-content: center;
+  }
+  .meetings-page .calendar-top .point-tabs button[aria-pressed="true"],
+  .meeting-detail .meeting-mode-nav button.is-active,
+  .workflow .mc-picker .mc-tabs button[aria-pressed="true"] {
+    color: #1e242a;
+    font-weight: 700;
+    box-shadow: inset 0 -3px var(--mc-accent);
+  }
+  .mc-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .mc-filters button {
+    background: #fff1b7;
+    border: 0;
+    border-radius: 6px;
+    padding: 8px;
+  }
+  .mc-months details,
+  .meeting-detail .mc-agenda .meeting-agenda-groups > details,
+  .mc-minutes details {
+    border: 0;
+    margin: 6px 0;
+  }
+  .mc-months summary,
+  .meeting-detail .mc-agenda .meeting-agenda-groups > details > summary,
+  .mc-minutes summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 6px;
+    padding: 9px 10px;
+    min-height: 42px;
+    background: var(--mc-bg);
+    font: 650 14px/1.35 var(--font-family-sans);
+    color: #1e242a;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .mc-months summary {
+    text-transform: capitalize;
+  }
+  :is(.mc-months, .mc-agenda, .mc-minutes) summary::-webkit-details-marker {
+    display: none;
+  }
+  :is(.mc-months, .mc-agenda, .mc-minutes) summary:before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+    flex: none;
+    margin: 0 3px 0 1px;
+  }
+  :is(.mc-months, .mc-agenda, .mc-minutes) details[open] > summary:before {
+    transform: rotate(45deg);
+    margin-bottom: 3px;
+  }
+  :is(.mc-months, .mc-agenda) summary b {
+    margin-left: auto;
+    color: #475668;
+  }
+  .mc-row,
+  .mc-action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    border-bottom: var(--mc-line);
+  }
+  .mc-row[data-next="true"] {
+    background: #fff7d6;
+    border-radius: 6px;
+  }
+  .mc-row button,
+  .mc-agenda li button,
+  .mc-order button,
+  .mc-action button,
+  .mc-minutes button {
+    border: 0;
+    background: none;
+    text-align: left;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    padding: 6px 3px;
+    min-height: 42px;
+    color: inherit;
+    font: 500 15px/1.35 var(--font-family-sans);
+  }
+  .mc-row button:first-child {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    padding: 11px 9px;
+  }
+  .mc-row time {
+    font-weight: 550;
+    font-size: 14px;
+  }
+  .mc-row button + button,
+  .mc-agenda li button[aria-label^="Opties"] {
+    text-align: center;
+    color: var(--mc-ink);
+    font-weight: bold;
+  }
+  :is(.mc-row, .mc-action, .mc-point) small {
+    display: block;
+    color: #546473;
+    font-size: 12px;
+    font-weight: 400;
+    margin-top: 3px;
+  }
+  .meeting-detail {
+    padding: 4px 10px 0;
+  }
+  .meeting-detail:has(.mc-bottom) {
+    padding-bottom: 72px;
+  }
+  .meeting-detail:has(.mc-focus .journal-composer) {
+    padding-bottom: 154px;
+  }
+  .meeting-detail .mc-agenda,
+  .meeting-detail .meeting-report-area,
+  .meeting-detail .meeting-report-document,
+  .meeting-detail .mc-focus .meeting-journal-point,
+  .mc-focus .meeting-continuous-journal.project-journal {
+    background: white;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    min-width: 0;
+  }
+  .meeting-detail .mc-agenda .meeting-agenda-groups {
+    display: block;
+    border: 0;
+  }
+  .mc-order {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .mc-order button,
+  .mc-minutes button {
+    color: var(--mc-ink);
+    font-size: 14px;
+  }
+  .meeting-meta:not([open]):has(+ .mc-agenda .mc-order > button:only-child) {
+    max-width: 60%;
+  }
+  .meeting-meta:not([open]) + .mc-agenda .mc-order:has(> button:only-child) {
+    margin-top: -41px;
+    pointer-events: none;
+  }
+  .mc-order button {
+    pointer-events: auto;
+  }
+  .meeting-detail .mc-agenda .meeting-agenda-groups li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
+    gap: 3px;
+    align-items: center;
+    padding: 3px 0;
+    border: 0;
+    border-bottom: var(--mc-line);
+    background: white;
+  }
+  .mc-agenda li > span:first-child {
+    font-size: 13px;
+    color: #516174;
+    text-align: center;
+  }
+  .mc-agenda li .mc-point {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    opacity: 1;
+  }
+  .mc-agenda .mc-point strong {
+    font-weight: 550;
+  }
+  .mc-agenda li .mc-choice,
+  .mc-status .mc-choice {
+    color: var(--mc-ink);
+    font-size: 12px;
+    text-align: center;
+    min-width: 48px;
+    max-width: 90px;
+    padding: 4px;
+  }
+  .mc-choice span {
+    font-size: 17px;
+  }
+  .mc-agenda .mc-choice span {
+    display: block;
+  }
+  .mc-agenda li button[aria-label^="Opties"] {
+    width: 36px;
+    font-size: 19px;
+  }
+  .mc-agenda li .point-link {
+    grid-column: 2/-1;
+  }
+  .mc-move {
+    grid-column: 3/-1;
+    display: flex;
+  }
+  .mc-agenda li .mc-move button {
+    width: 37px;
+    text-align: center;
+    font-size: 19px;
+  }
+  .mc-agenda .mc-grip {
+    touch-action: none;
+    user-select: none;
+  }
+  .meeting-detail .mc-agenda .meeting-agenda-groups li[data-target="true"] {
+    background: #fff1b7;
+  }
+  .meeting-detail .phone-sheet .point-choice {
+    display: grid;
+    gap: 3px;
+  }
+  .meeting-detail .phone-sheet .point-choice button {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    text-align: left;
+    padding: 8px;
+    font-size: 15px;
+    justify-content: flex-start;
+  }
+  .phone-sheet .point-choice > span {
+    display: none;
+  }
+  .meeting-detail button.mc-primary,
+  .meetings-page button.mc-primary {
+    background: var(--mc-accent);
+    color: #19242c;
+    border: 0;
+    border-radius: 9px;
+    min-height: 44px;
+    width: 100%;
+    padding: 8px;
+    font: 650 15px/1.35 var(--font-family-sans);
+  }
+  .meeting-detail button.mc-bottom {
+    position: fixed;
+    inset: auto 10px calc(var(--phone-nav-height, 56px) + 8px);
+    width: calc(100% - 20px);
+    z-index: 20;
+    box-shadow: 0 0 0 8px white;
+  }
+  .meeting-detail .mc-picker.subject-picker {
+    border: 0;
+    background: white;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .workflow .mc-picker .subject-list {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
+  .workflow .mc-picker :is(input:not([type="checkbox"]), select) {
+    font-size: 16px;
+    min-height: 42px;
+  }
+  .workflow .mc-picker .source-branch summary,
+  .workflow .mc-picker .source-row {
+    min-height: 40px;
+    overflow-wrap: anywhere;
+  }
+  .workflow .mc-picker .mc-multi {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  .meeting-detail .phone-sheet .phone-option {
+    text-align: left;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    min-height: 44px;
+    border: 0;
+    background-color: transparent;
+  }
+  .meeting-detail .phone-sheet .phone-option[aria-pressed="true"] {
+    background: #fff1b7;
+  }
+  .mc-focus {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .mc-position,
+  .mc-status,
+  .mc-handling {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .mc-position {
+    background: var(--mc-bg);
+    border-radius: 7px;
+    font: 550 14px/1.35 var(--font-family-sans);
+    padding-right: 7px;
+  }
+  .mc-position button,
+  .mc-status button,
+  .mc-handling button {
+    flex: none;
+    min-height: 42px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    padding: 5px 10px;
+    color: var(--mc-ink);
+    font: 600 14px/1.3 var(--font-family-sans);
+  }
+  .mc-position button,
+  .mc-status button {
+    background: #fff3bf;
+    color: #232b35;
+  }
+  .meeting-detail .mc-focus .meeting-journal-point {
+    touch-action: pan-y pinch-zoom;
+    outline: none;
+  }
+  .mc-focus .meeting-journal-point > h2 {
+    font-size: 20px;
+    line-height: 1.28;
+    margin: 14px 0 5px;
+  }
+  .mc-status {
+    justify-content: space-between;
+    font-size: 12px;
+    color: #566576;
+    margin-bottom: 8px;
+  }
+  .mc-status .mc-choice {
+    min-height: 38px;
+    max-width: 55%;
+  }
+  .mc-topic {
+    display: grid;
+    margin: 10px 0;
+    gap: 4px;
+  }
+  .mc-topic select {
+    width: 100%;
+    font-size: 16px;
+    min-height: 40px;
+  }
+  .mc-focus .meeting-journal-point .journal-topic {
+    border: 0;
+    background: white;
+    padding: 0;
+    margin: 0;
+    display: block;
+  }
+  .mc-focus .meeting-journal-point h3,
+  .mc-history summary {
+    font-size: 14px;
+    font-weight: 650;
+    margin: 12px 0 0;
+    padding: 8px 0;
+    border-top: var(--mc-line);
+  }
+  .mc-action {
+    grid-template-columns: 40px minmax(0, 1fr);
+    border: 0;
+  }
+  .mc-action label {
+    display: grid;
+    place-items: center;
+  }
+  .mc-action input {
+    width: 20px;
+    height: 20px;
+  }
+  .mc-empty {
+    color: #546473;
+    font-size: 14px;
+    margin: 0;
+  }
+  .mc-handling {
+    margin: 14px 0;
+  }
+  .mc-handling button {
+    flex: 1;
+    background: var(--mc-bg);
+  }
+  .mc-handling button[aria-pressed="true"] {
+    background: #fff1b7;
+  }
+  .app-shell:has(.mc-focus) .phone-nav,
+  .mc-focus[data-keyboard] .mc-nav {
+    display: none;
+  }
+  .mc-nav {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: white;
+    z-index: 24;
+    height: var(--phone-nav-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: var(--mc-line);
+  }
+  .mc-nav button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    color: #485566;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font: 500 11px/1.1 var(--font-family-sans);
+  }
+  .mc-nav :is(svg, span) {
+    height: 21px;
+    width: 21px;
+    line-height: 21px;
+  }
+  .mc-nav button:nth-child(4) svg {
+    transform: rotate(180deg);
+  }
+  .mc-nav button:nth-child(3) {
+    place-self: center;
+    border-radius: 12px;
+    height: 44px;
+    width: 48px;
+    background: var(--mc-accent);
+    color: #19242c;
+  }
+  .app-shell[data-dock="open"] :is(.mc-bottom, .mc-focus .journal-composer),
+  .app-shell[data-dock="full"] :is(.mc-bottom, .mc-focus .journal-composer) {
+    visibility: hidden;
+  }
+  .app-shell[data-dock="closed"] .meeting-detail button.mc-bottom {
+    right: 60px;
+    width: calc(100% - 70px);
+  }
+  .app-shell[data-dock="closed"]:has(.mc-focus) .phone-dock:not(:empty) {
+    top: calc(var(--header-height, 46px) + 52px);
+    bottom: auto;
+  }
+  .meeting-detail .mc-focus .journal-topic .journal-composer {
+    position: fixed;
+    inset: auto 0 max(var(--phone-nav-height), var(--mc-keyboard, 0px));
+    z-index: 21;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px;
+    background: white;
+    border: 0;
+    border-top: var(--mc-line);
+    border-radius: 0;
+    box-shadow: 0 -4px 10px #142b440b;
+    padding: 6px 10px;
+    margin: 0;
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+  .mc-focus
+    .journal-composer
+    > :not(.journal-input, .journal-composer__controls) {
+    grid-column: 1/-1;
+  }
+  .mc-focus .journal-composer .journal-quick {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  .mc-focus
+    .journal-quick
+    .journal-type-menu--composer
+    > button[aria-haspopup] {
+    font-size: 0;
+    width: 38px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: var(--mc-bg);
+  }
+  .mc-focus
+    .journal-quick
+    .journal-type-menu--composer
+    > button[aria-haspopup]
+    > * {
+    display: none;
+  }
+  .mc-focus
+    .journal-quick
+    .journal-type-menu--composer
+    > button[aria-haspopup]:after {
+    content: "•••";
+    font-size: 14px;
+  }
+  .mc-focus .journal-quick > button {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    white-space: nowrap;
+    background: var(--mc-bg);
+    padding: 3px;
+    border: 0;
+    min-width: 0;
+    min-height: 37px;
+    width: auto;
+    font-size: 12px;
+  }
+  .mc-focus .journal-quick > button[aria-pressed="true"] {
+    background: #fff1b7;
+  }
+  .mc-focus .journal-quick > button svg {
+    width: 14px;
+  }
+  .mc-focus .journal-quick > button[data-kind="decision"] {
+    order: 1;
+  }
+  .mc-focus .journal-quick > button[data-kind="decision_request"] {
+    order: 2;
+  }
+  .mc-focus .journal-quick .journal-type-menu {
+    order: 3;
+  }
+  .mc-focus .journal-composer .journal-input {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .mc-focus .journal-input textarea {
+    font-size: 16px;
+    min-height: 40px;
+    padding: 7px;
+    max-height: 15dvh;
+  }
+  .mc-focus .journal-composer .journal-composer__controls {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .mc-focus .journal-composer .journal-composer__controls button {
+    min-width: 38px;
+    min-height: 40px;
+  }
+  .mc-focus
+    .journal-composer__controls
+    > button:not(.camera-key, [aria-label="Bijdrage toevoegen"]) {
+    display: none;
+  }
+  .mc-focus .journal-composer .contribution-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .mc-focus .contribution-options label {
+    flex: 1;
+    min-width: 90px;
+  }
+  .mc-focus .contribution-options :is(select, input) {
+    display: block;
+    font-size: 16px;
+    max-width: 100%;
+    min-height: 38px;
+  }
+  .mc-review > summary {
+    padding: 10px 2px;
+    font-size: 14px;
+    color: var(--mc-ink);
+  }
+  .meeting-detail .meeting-report-document > dl {
+    gap: 4px 10px;
+    margin-block: 8px;
+  }
+  .mc-minutes {
+    overflow-wrap: anywhere;
+  }
+  .mc-minutes summary {
+    font-size: 15px;
+  }
+  .mc-minutes details > div {
+    padding: 6px 4px;
+  }
+  .mc-minutes section[data-content-type="Agendapunt"] {
+    border-top: var(--mc-line);
+    padding-top: 8px;
+  }
+  .mc-minutes section[data-content-type="Agendapunt"] h4 {
+    font-size: 16px;
+    font-weight: 650;
+  }
+  .mc-minutes button {
+    display: block;
+  }
+  .mc-minutes
+    section:is(
+      [data-content-type="Hoofdstuk"],
+      [data-content-type="Cluster"],
+      [data-content-type="Project"]
+    )
+    h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #516174;
+  }
+  .mc-minutes
+    details
+    > div:has(
+      section:is(
+        [data-content-type="Hoofdstuk"],
+        [data-content-type="Cluster"],
+        [data-content-type="Project"]
+      )
+    ) {
+    padding-block: 1px;
+  }
+  .mc-minutes details > div:has(section[data-content-type="Hoofdstuk"]) {
+    padding-top: 10px;
+  }
+  .mc-owners summary,
+  .mc-previous summary,
+  .mc-report-info summary {
+    padding: 10px 0;
+    font: 550 14px/1.35 var(--font-family-sans);
+    color: var(--mc-ink);
+  }
+  .meeting-detail .meeting-open-actions:has(.mc-owners) {
+    padding: 0;
+    background: white;
+    scroll-margin-top: 55px;
+  }
+  .meeting-detail .meeting-open-actions .mc-owners h2 {
+    display: none;
+  }
+  .mc-report-info header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mc-report-info dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    overflow-wrap: anywhere;
+  }
+  .mc-report-info dd {
+    margin: 0;
+  }
+  .meeting-detail .meeting-report-stream > p {
+    font-size: 13px;
+    color: #516174;
+  }
+  .mc-focus .journal-quick .journal-type-menu {
+    min-width: 0;
+    flex: 0 0 38px;
+  }
+  .mc-focus .journal-quick > button {
+    border-radius: 5px;
+  }
+  .mc-focus .journal-composer .journal-input textarea {
+    font-size: 16px;
+  }
+  .mc-focus .journal-composer .journal-input textarea::placeholder {
+    font-size: 14px;
+  }
+  .mc-focus .journal-composer .contribution-options:empty {
+    display: none;
+  }
+  .mc-focus .journal-composer .contribution-options label {
+    min-width: 0;
+  }
+  .mc-focus
+    .journal-composer
+    .contribution-options
+    label:has(input[type="date"]) {
+    min-width: 110px;
+  }
+  .mc-focus .journal-composer .contribution-options :is(select, input) {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-inline: 3px;
+  }
+  .mc-focus .journal-entry,
+  .mc-handling,
+  .mc-focus [role="alert"] {
+    scroll-margin-bottom: 210px;
+  }
+  .mc-picker fieldset.previous-selection label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mc-picker .source-branch summary input,
+  .mc-picker .source-row input,
+  .mc-picker .source-group summary input {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+  @media (max-width: 370px) {
+    .mc-focus .journal-quick > button svg {
+      display: none;
+    }
+    .mc-agenda li .mc-choice {
+      font-size: 0;
+      min-width: 36px;
+    }
+  }
+}

@@ -1,3 +1,7 @@
+import { usePhone } from "../../design-system/components/use-phone"
+import { PhoneSheet } from "../../design-system/components/phone-sheet"
+import { Icon } from "../../design-system/components/icon"
+import "./phone-meetings.css"
 import { series } from "../../application/services/meeting-calendar"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { AdHoc, History, CalendarControls } from "./calendar-controls"
@@ -35,6 +39,9 @@ const meetingTableColumns = [
 ] as const
 
 export function MeetingsPage() {
+  const phone = usePhone()
+  const [searching, setSearching] = useState(false)
+  const [filtering, setFiltering] = useState(false)
   const navigate = useNavigate()
   const [searchParameters, setSearchParameters] = useSearchParams()
   const session = useAppStore((state) => state.session)
@@ -242,17 +249,124 @@ export function MeetingsPage() {
       : []),
   ]
 
+  const fields = (
+    <>
+      {" "}
+      <label>
+        <span>Type</span>
+        <select
+          value={filters.type}
+          onChange={(event) => setFilter("type", event.target.value)}
+        >
+          <option value="">Alle types</option>
+          {types.map((type) => (
+            <option key={type}>{type}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Scope</span>
+        <select
+          value={filters.scopeType}
+          onChange={(event) =>
+            setFilter(
+              "scopeType",
+              event.target.value as MeetingFilters["scopeType"],
+            )
+          }
+        >
+          <option value="">Alle scopes</option>
+          {meetingScopeTypes.map((type) => (
+            <option key={type}>{type}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Status</span>
+        <select
+          value={filters.status}
+          onChange={(event) =>
+            setFilter("status", event.target.value as MeetingFilters["status"])
+          }
+        >
+          <option value="">Alle statussen</option>
+          {meetingStatuses.map((status) => (
+            <option key={status}>{status}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Vanaf</span>
+        <input
+          type="date"
+          value={filters.dateFrom}
+          onChange={(event) => setFilter("dateFrom", event.target.value)}
+        />
+      </label>
+      <label>
+        <span>Tot en met</span>
+        <input
+          type="date"
+          value={filters.dateTo}
+          onChange={(event) => setFilter("dateTo", event.target.value)}
+        />
+      </label>
+    </>
+  )
+  const count =
+    view === "Reeksen"
+      ? sequences.length
+      : view === "Overleggen"
+        ? filtered.length
+        : history.length
+  function stopSearch() {
+    setSearching(false)
+    setFilter("search", "")
+  }
   return (
     <div className="meetings-page workspace-page">
-      <ModuleHeading className="meeting-line" title="Overleg">
-        <small>
-          {view === "Reeksen"
-            ? sequences.length
-            : view === "Overleggen"
-              ? filtered.length
-              : history.length}
-        </small>
-      </ModuleHeading>
+      {phone ? (
+        <ModuleHeading title="Overleg" className="mobile-calendar-title">
+          {searching || filters.search ? (
+            <>
+              <input
+                type="search"
+                aria-label="Zoek overleg"
+                placeholder="Zoek overleg…"
+                autoFocus={searching}
+                value={filters.search}
+                onChange={(e) => setFilter("search", e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") stopSearch()
+                }}
+              />
+              <button aria-label="Zoeken sluiten" onClick={stopSearch}>
+                ×
+              </button>
+            </>
+          ) : (
+            <>
+              <span>{count}</span>
+              <button
+                aria-label="Zoek overleg"
+                onClick={() => setSearching(true)}
+              >
+                <Icon name="search" />
+              </button>
+            </>
+          )}
+        </ModuleHeading>
+      ) : (
+        <ModuleHeading className="meeting-line" title="Overleg">
+          <small>
+            {view === "Reeksen"
+              ? sequences.length
+              : view === "Overleggen"
+                ? filtered.length
+                : history.length}
+          </small>
+        </ModuleHeading>
+      )}
       <div className="calendar-top">
         <div className="point-tabs" role="group" aria-label="Overlegweergave">
           {["Overleggen", "Reeksen", "Verslagen", "Archief"].map((v) => (
@@ -269,99 +383,85 @@ export function MeetingsPage() {
                 setSearchParameters(params)
               }}
             >
-              {v}
+              {phone && v === "Overleggen" ? "Komend" : v}
             </button>
           ))}
+          {phone && (
+            <button
+              aria-label="Filters"
+              aria-pressed={activeFilters.some((f) => f.id !== "search")}
+              onClick={() => setFiltering(true)}
+            >
+              <Icon name="filter" />
+            </button>
+          )}
         </div>
       </div>
       {quick && <AdHoc close={closeQuick} />}
-      <FilterPanel
-        quick={
-          <label>
-            <span>Zoeken</span>
-            <input
-              type="search"
-              value={filters.search}
-              onChange={(event) => setFilter("search", event.target.value)}
-              placeholder="Zoek overleg…"
-            />
-          </label>
-        }
-        activeFilters={activeFilters}
-        onClear={resetFilters}
-        actions={
-          <>
-            <SavedViewsControl page="meetings" />
-            <TableDisplayControl
-              table="meetings"
-              columns={meetingTableColumns}
-            />
-          </>
-        }
-      >
-        <label>
-          <span>Type</span>
-          <select
-            value={filters.type}
-            onChange={(event) => setFilter("type", event.target.value)}
-          >
-            <option value="">Alle types</option>
-            {types.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Scope</span>
-          <select
-            value={filters.scopeType}
-            onChange={(event) =>
-              setFilter(
-                "scopeType",
-                event.target.value as MeetingFilters["scopeType"],
-              )
-            }
-          >
-            <option value="">Alle scopes</option>
-            {meetingScopeTypes.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Status</span>
-          <select
-            value={filters.status}
-            onChange={(event) =>
-              setFilter(
-                "status",
-                event.target.value as MeetingFilters["status"],
-              )
-            }
-          >
-            <option value="">Alle statussen</option>
-            {meetingStatuses.map((status) => (
-              <option key={status}>{status}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Vanaf</span>
-          <input
-            type="date"
-            value={filters.dateFrom}
-            onChange={(event) => setFilter("dateFrom", event.target.value)}
-          />
-        </label>
-        <label>
-          <span>Tot en met</span>
-          <input
-            type="date"
-            value={filters.dateTo}
-            onChange={(event) => setFilter("dateTo", event.target.value)}
-          />
-        </label>
-      </FilterPanel>
+      {phone ? (
+        <>
+          {activeFilters.some((f) => f.id !== "search") && (
+            <div className="mc-filters">
+              {activeFilters
+                .filter((f) => f.id !== "search")
+                .map((f) => (
+                  <button key={f.id} onClick={f.onRemove}>
+                    {f.label} ×
+                  </button>
+                ))}
+            </div>
+          )}
+          {filtering && (
+            <PhoneSheet title="Filters" close={() => setFiltering(false)}>
+              <button
+                className="phone-option"
+                onClick={() => {
+                  resetFilters()
+                  setSearching(false)
+                  setFiltering(false)
+                }}
+              >
+                Alle filters wissen
+              </button>
+              {fields}
+              <SavedViewsControl page="meetings" />
+              <button
+                className="mc-primary"
+                onClick={() => setFiltering(false)}
+              >
+                Toon resultaten ({count})
+              </button>
+            </PhoneSheet>
+          )}
+        </>
+      ) : (
+        <FilterPanel
+          quick={
+            <label>
+              <span>Zoeken</span>
+              <input
+                type="search"
+                value={filters.search}
+                onChange={(event) => setFilter("search", event.target.value)}
+                placeholder="Zoek overleg…"
+              />
+            </label>
+          }
+          activeFilters={activeFilters}
+          onClear={resetFilters}
+          actions={
+            <>
+              <SavedViewsControl page="meetings" />
+              <TableDisplayControl
+                table="meetings"
+                columns={meetingTableColumns}
+              />
+            </>
+          }
+        >
+          {fields}{" "}
+        </FilterPanel>
+      )}
 
       {view === "Reeksen" ? (
         <section className="series-register" aria-label="Overlegreeksen">
@@ -434,6 +534,14 @@ export function MeetingsPage() {
         </section>
       ) : view === "Verslagen" || archived ? (
         <History key={view} items={history} archive={archived} />
+      ) : phone && filtered.length ? (
+        <PhoneCalendar
+          items={filtered}
+          today={today}
+          openMeeting={openMeeting}
+          pick={pick}
+          searching={activeFilters.length > 0}
+        />
       ) : filtered.length ? (
         <div className="meeting-table-wrap">
           <table
@@ -625,5 +733,94 @@ export function MeetingsPage() {
         </aside>
       )}
     </div>
+  )
+}
+
+type CalendarItem = ReturnType<typeof buildMeetingListItems>[number]
+function PhoneCalendar({
+  items,
+  today,
+  openMeeting,
+  pick,
+  searching,
+}: {
+  items: readonly CalendarItem[]
+  today: string
+  openMeeting: (meeting: CalendarItem["meeting"]) => void
+  pick: (id: string) => void
+  searching: boolean
+}) {
+  const months = new Map<string, CalendarItem[]>()
+  const past: CalendarItem[] = []
+  for (const item of items) {
+    const { meeting: m } = item
+    if (m.date < today || m.endedAt || m.status !== "Concept") {
+      past.push(item)
+      continue
+    }
+    const month = m.date.slice(0, 7)
+    const list = months.get(month) ?? []
+    list.push(item)
+    months.set(month, list)
+  }
+  const next = months.values().next().value?.[0]
+  const row = ({ meeting: m, agendaCount, participantCount }: CalendarItem) => (
+    <div className="mc-row" key={m.id} data-next={next?.meeting.id === m.id}>
+      <button aria-label={m.title + " openen"} onClick={() => openMeeting(m)}>
+        <time dateTime={m.date}>
+          {formatLocalDate(m.date).replace(/ [0-9]{4}$/, "")}
+        </time>
+        <span>
+          <strong>{m.title}</strong>
+          <small>
+            {agendaCount
+              ? agendaCount + (agendaCount === 1 ? " punt" : " punten")
+              : "Geen punten"}{" "}
+            · {participantCount}{" "}
+            {participantCount === 1 ? "deelnemer" : "deelnemers"}
+            {m.extraSession ? " · Extra" : ""}
+          </small>
+          {(next?.meeting.id === m.id ||
+            m.status !== "Concept" ||
+            m.date < today) && (
+            <small>
+              {m.date < today ? m.date.slice(0, 4) + " · " : ""}
+              {m.status}
+            </small>
+          )}
+        </span>
+      </button>
+      <button
+        aria-label={"Beheer " + m.title + " " + formatLocalDate(m.date)}
+        onClick={() => pick(m.id)}
+      >
+        •••
+      </button>
+    </div>
+  )
+  return (
+    <section className="mc-months" aria-label="Overleg per maand">
+      {Array.from(months, ([key, list], index) => (
+        <details key={key} open={searching || index === 0}>
+          <summary>
+            {new Date(key + "-01T12:00:00").toLocaleDateString("nl-BE", {
+              month: "long",
+              year: "numeric",
+            })}
+            <b>{list.length}</b>
+          </summary>
+          {list.map(row)}
+        </details>
+      ))}
+      {!months.size && <p>Geen gepland overleg in deze selectie.</p>}
+      {!!past.length && (
+        <details open={searching || !months.size}>
+          <summary>
+            Eerder en afgewerkt<b>{past.length}</b>
+          </summary>
+          {past.map(row)}
+        </details>
+      )}
+    </section>
   )
 }

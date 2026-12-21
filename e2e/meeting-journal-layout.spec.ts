@@ -187,6 +187,8 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
     await page.setViewportSize({ width, height: 900 })
     for (const mode of ["prepare", "process", "report"]) {
       if (mode === "report") {
+        if (width <= 600)
+          await page.locator(".mc-nav").getByText("Meer").click()
         await page
           .getByRole("button", { name: "Conceptverslag opbouwen" })
           .click()
@@ -262,9 +264,11 @@ test("vrije agenda, doorlopend journaal en nieuw-markering blijven responsive", 
   await composer.fill("Laatste inhoudelijke correctie")
   await composer.press("Enter")
   await page.getByRole("button", { name: /^Verslag \d/ }).click()
+  await page.getByLabel("Overlegacties").click()
   await expect(
     page.getByRole("button", { name: "Definitief maken" }),
   ).toBeDisabled()
+  await page.keyboard.press("Escape")
   await expect(page.getByRole("button", { name: "Verslag PDF" })).toHaveCount(0)
   await page.getByRole("button", { name: "Concept actualiseren" }).click()
   await expect(page.locator(".meeting-report-stream")).toContainText(

@@ -1,3 +1,6 @@
+import { PointEditor } from "./point-controls"
+import { PhoneSheet } from "../../design-system/components/phone-sheet"
+import { usePhone } from "../../design-system/components/use-phone"
 import {
   previousMinutes,
   minutesActions,
@@ -93,13 +96,19 @@ export function QuickSubject({
   model,
   prepare = false,
   onAdvanced,
+  onInserted,
 }: {
   model: MeetingDetailModel
   prepare?: boolean
   onAdvanced?: () => void
+  onInserted?: (id: UUID) => void
 }) {
   const { state, run, warning } = useWorkflow()
   const { meeting: m, agenda } = model
+  const phone = usePhone()
+  const [freeAction, setFreeAction] = useState(false)
+  const [tab, choose] = useState("Bestaand")
+  const [project, setProject] = useState("")
   const [query, search] = useState("")
   const [open, show] = useState(false)
   const [title, setTitle] = useState("")
@@ -239,26 +248,71 @@ export function QuickSubject({
   function add(source: string, fallback: string) {
     const text = title.trim() || fallback
     if (!text) return
+    let inserted: UUID | undefined
     if (
-      run(
-        (s) =>
-          insertSubject(
-            s,
-            m.id,
-            text,
-            source,
-            after === "first" ? "first" : (after as UUID),
-          ).state,
-      )
+      run((s) => {
+        const result = insertSubject(
+          s,
+          m.id,
+          text,
+          source,
+          after === "first" ? "first" : (after as UUID),
+        )
+        inserted = result.id
+        return result.state
+      })
     ) {
       setTitle("")
       setAdded(text)
       position("")
+      if (phone && inserted && (onInserted || tab !== "Bestaand")) {
+        show(false)
+        choose("Bestaand")
+        search("")
+        stage([])
+        onInserted?.(inserted)
+      }
     }
   }
   const pending = results.filter(
     (row) => staged.includes(row.source) && !existing.has(row.source),
   )
+  function addMany() {
+    if (
+      run((s) =>
+        service.addTopics(
+          s,
+          m.id,
+          pending.map((row) => row.source.slice(6) as UUID),
+        ),
+      )
+    ) {
+      setAdded(pending.length + " topics")
+      stage([])
+      if (phone) {
+        show(false)
+        search("")
+        position("")
+        setTitle("")
+      }
+    }
+  }
+  function dismiss() {
+    if (
+      (pending.length || title.trim()) &&
+      !window.confirm("De huidige selectie of invoer verwerpen?")
+    )
+      return
+    show(false)
+    search("")
+    stage([])
+    setTitle("")
+    setAdded("")
+    position("")
+    setPastOnly(false)
+    setLimit(8)
+    choose("Bestaand")
+  }
   function check(rows: typeof results, label: string) {
     const choices = rows.filter((r) => !r.create && !existing.has(r.source))
     if (!choices.length) return null
@@ -317,7 +371,7 @@ export function QuickSubject({
                 : ""}
           </small>
         </button>
-        {r.create && (
+        {!phone && r.create && (
           <button
             type="button"
             disabled={!title.trim()}
@@ -336,255 +390,412 @@ export function QuickSubject({
   }
   const versions = m.agendaVersions ?? []
   const total = agenda.reduce((sum, a) => sum + (a.minutes ?? 0), 0)
-  return (
-    <div className="workflow">
-      <details
-        className="subject-picker"
-        data-draft={!!title.trim() || pending.length > 0}
-        onToggle={(e) => {
-          show(e.currentTarget.open)
-          if (!e.currentTarget.open) {
-            stage([])
-            setPastOnly(false)
-            search("")
-            setAdded("")
-            setLimit(8)
-          }
+  const previousPoints = !!previous.length && (
+    <fieldset className="previous-selection">
+      <legend>Vorige agenda · {formatLocalDate(base?.date)}</legend>
+      {previous.map((a) => (
+        <label key={a.id}>
+          <input
+            type="checkbox"
+            checked={!skipped.includes(a.id)}
+            onChange={(e) => skip(toggle(skipped, a.id, !e.target.checked))}
+          />
+          {a.title}
+        </label>
+      ))}
+      <button
+        type="button"
+        disabled={!checked.length}
+        onClick={() => {
+          if (
+            run((s) =>
+              checked.reduce(
+                (current, a) =>
+                  service.saveAgendaItem(current, m.id, {
+                    objectType: a.objectType === "Topic" ? "Topic" : "Project",
+                    objectId: a.objectId!,
+                    title: a.title,
+                    discussionStatus: "Te bespreken",
+                    ...(a.purpose ? { purpose: a.purpose } : {}),
+                    ...(a.section ? { section: a.section } : {}),
+                  }).state,
+                s,
+              ),
+            )
+          )
+            setAdded(checked.length + " uit de vorige agenda")
         }}
       >
-        <summary>
-          {prepare ? "＋ Projectboom en agendapunten" : "＋ Snel invoegen"}
-        </summary>
-        {open && (
-          <div className="source-actions">
-            <AddPoint meetingId={m.id} />
-            {onAdvanced && (
-              <button type="button" onClick={onAdvanced}>
-                Punt met extra velden
+        Selectie overnemen ({checked.length})
+      </button>
+    </fieldset>
+  )
+  const contents = (
+    <>
+      {" "}
+      {open && !phone && (
+        <div className="source-actions">
+          <AddPoint meetingId={m.id} />
+          {onAdvanced && (
+            <button type="button" onClick={onAdvanced}>
+              Punt met extra velden
+            </button>
+          )}
+        </div>
+      )}
+      {phone && previousPoints ? (
+        <details className="mc-previous">
+          <summary>Vorige agenda · {previous.length} beschikbaar</summary>
+          {previousPoints}
+        </details>
+      ) : (
+        previousPoints
+      )}
+      {open && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!phone && !prepare && portfolio && title.trim()) add("new:", "")
+          }}
+        >
+          <div className="subject-line">
+            <input
+              autoFocus={!phone}
+              type="search"
+              aria-label="Zoek project of topic"
+              placeholder="Zoek op project, topic of code…"
+              value={query}
+              onChange={(e) => {
+                search(e.target.value)
+                setLimit(8)
+                setAdded("")
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault()
+                  const available = visible.filter(
+                    (r) => !existing.has(r.source),
+                  )
+                  if (available.length === 1)
+                    add(available[0]!.source, available[0]!.title)
+                }
+              }}
+            />
+            {subjects.length > 0 && (
+              <select
+                aria-label="Invoegpositie"
+                value={after}
+                onChange={(e) => position(e.target.value)}
+              >
+                <option value="">Onderaan</option>
+                <option value="first">Bovenaan</option>
+                {subjects.slice(0, -1).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    Na {a.order}. {a.title}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="subject-line">
+            <input
+              aria-label="Onderwerp"
+              placeholder={
+                phone
+                  ? "Andere titel (optioneel)"
+                  : prepare
+                    ? "Andere titel of nieuw projecttopic (optioneel)"
+                    : "Eigen titel of nieuw onderwerp"
+              }
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            {!phone && !prepare && portfolio && (
+              <button
+                type="submit"
+                disabled={!title.trim()}
+                title="Nieuw topic zonder project"
+              >
+                Invoegen
               </button>
             )}
           </div>
-        )}
-        {!!previous.length && (
-          <fieldset className="previous-selection">
-            <legend>Vorige agenda · {formatLocalDate(base?.date)}</legend>
-            {previous.map((a) => (
-              <label key={a.id}>
-                <input
-                  type="checkbox"
-                  checked={!skipped.includes(a.id)}
-                  onChange={(e) =>
-                    skip(toggle(skipped, a.id, !e.target.checked))
-                  }
-                />
-                {a.title}
-              </label>
-            ))}
-            <button
-              type="button"
-              disabled={!checked.length}
-              onClick={() => {
-                if (
-                  run((s) =>
-                    checked.reduce(
-                      (current, a) =>
-                        service.saveAgendaItem(current, m.id, {
-                          objectType:
-                            a.objectType === "Topic" ? "Topic" : "Project",
-                          objectId: a.objectId!,
-                          title: a.title,
-                          discussionStatus: "Te bespreken",
-                          ...(a.purpose ? { purpose: a.purpose } : {}),
-                          ...(a.section ? { section: a.section } : {}),
-                        }).state,
-                      s,
-                    ),
-                  )
-                )
-                  setAdded(checked.length + " uit de vorige agenda")
-              }}
-            >
-              Selectie overnemen ({checked.length})
-            </button>
-          </fieldset>
-        )}
-        {open && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!prepare && portfolio && title.trim()) add("new:", "")
-            }}
-          >
-            <div className="subject-line">
-              <input
-                autoFocus
-                type="search"
-                aria-label="Zoek project of topic"
-                placeholder="Zoek op project, topic of code…"
-                value={query}
-                onChange={(e) => {
-                  search(e.target.value)
-                  setLimit(8)
-                  setAdded("")
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault()
-                    const available = visible.filter(
-                      (r) => !existing.has(r.source),
-                    )
-                    if (available.length === 1)
-                      add(available[0]!.source, available[0]!.title)
-                  }
-                }}
-              />
-              {subjects.length > 0 && (
-                <select
-                  aria-label="Invoegpositie"
-                  value={after}
-                  onChange={(e) => position(e.target.value)}
-                >
-                  <option value="">Onderaan</option>
-                  <option value="first">Bovenaan</option>
-                  {subjects.slice(0, -1).map((a) => (
-                    <option key={a.id} value={a.id}>
-                      Na {a.order}. {a.title}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div className="subject-line">
-              <input
-                aria-label="Onderwerp"
-                placeholder={
-                  prepare
-                    ? "Andere titel of nieuw projecttopic (optioneel)"
-                    : "Eigen titel of nieuw onderwerp"
-                }
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              {!prepare && portfolio && (
-                <button
-                  type="submit"
-                  disabled={!title.trim()}
-                  title="Nieuw topic zonder project"
-                >
-                  Invoegen
-                </button>
-              )}
-            </div>
-            <small>
-              {!prepare && portfolio
-                ? "Invoegen maakt een topic in P-000. "
-                : ""}
-              Vink topics aan voor een selectie of klik om één punt toe te
-              voegen
-              {title.trim() ? " met je eigen titel" : ""}.
-            </small>
-            <div className="source-actions">
-              {!query.trim() &&
-                check(visible, "Alle zichtbare topics selecteren")}
-              {!query.trim() && <span>Alle topics</span>}
-              {past.length > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={pastOnly}
-                  onClick={() => setPastOnly(!pastOnly)}
-                >
-                  Niet geagendeerd
-                </button>
-              )}
+          <small>
+            {!phone && !prepare && portfolio
+              ? "Invoegen maakt een topic in P-000. "
+              : ""}
+            Vink topics aan voor een selectie of klik om één punt toe te voegen
+            {title.trim() ? " met je eigen titel" : ""}.
+          </small>
+          <div className="source-actions">
+            {!query.trim() &&
+              check(visible, "Alle zichtbare topics selecteren")}
+            {!query.trim() && <span>Alle topics</span>}
+            {past.length > 0 && (
               <button
                 type="button"
-                aria-pressed={closed}
-                onClick={() => showClosed(!closed)}
+                aria-pressed={pastOnly}
+                onClick={() => setPastOnly(!pastOnly)}
               >
-                {closed ? "Verberg afgesloten" : "Toon afgesloten"}
+                Niet geagendeerd
               </button>
-              {!!pending.length && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        run((s) =>
-                          service.addTopics(
-                            s,
-                            m.id,
-                            pending.map((row) => row.source.slice(6) as UUID),
-                          ),
-                        )
-                      ) {
-                        setAdded(pending.length + " topics")
-                        stage([])
-                      }
-                    }}
-                  >
+            )}
+            <button
+              type="button"
+              aria-pressed={closed}
+              onClick={() => showClosed(!closed)}
+            >
+              {closed ? "Verberg afgesloten" : "Toon afgesloten"}
+            </button>
+            {!!pending.length && (
+              <>
+                {!phone && (
+                  <button type="button" onClick={addMany}>
                     Onderaan toevoegen ({pending.length})
                   </button>
-                  <button type="button" onClick={() => stage([])}>
-                    Wis selectie
-                  </button>
-                </>
-              )}
-            </div>
-            <div className="subject-list">
-              {query.trim()
-                ? visible.slice(0, limit).map(renderRow)
-                : Array.from(groups, ([groupId, branches]) => (
-                    <details open className="source-group" key={groupId}>
-                      <summary>
-                        {check(
-                          branches.flat(),
-                          "Alle topics in " + branches[0]![0]!.group,
-                        )}
-                        {branches[0]![0]!.group || "Overige"}
-                      </summary>
-                      {branches.map((branch) => {
-                        const key = branch[0]!.parent
-                        const first = branch[0]!
-                        return (
-                          <details key={key} className="source-branch">
-                            <summary>
-                              {check(
-                                branch,
-                                "Alle topics van " +
-                                  (first.create ? first.label : first.context),
-                              )}
-                              <strong>
-                                {first.create ? first.label : first.context}
-                              </strong>{" "}
-                              ·{" "}
-                              {
-                                branch.filter((r) => existing.has(r.source))
-                                  .length
-                              }
-                              /{branch.length}
-                            </summary>
-                            {branch.map(renderRow)}
-                          </details>
-                        )
-                      })}
-                    </details>
-                  ))}
-              {!visible.length && (
-                <p role="status">
-                  Geen project of topic gevonden. Probeer een andere naam of
-                  code.
-                </p>
-              )}
-              {query.trim() && visible.length > limit && (
-                <button type="button" onClick={() => setLimit(limit + 20)}>
-                  Meer tonen ({visible.length - limit})
+                )}
+                <button type="button" onClick={() => stage([])}>
+                  Wis selectie
                 </button>
-              )}
-            </div>
-            {added && <small role="status">Toegevoegd · {added}</small>}
-          </form>
-        )}
-      </details>
+              </>
+            )}
+          </div>
+          <div className="subject-list">
+            {query.trim()
+              ? visible.slice(0, limit).map(renderRow)
+              : Array.from(groups, ([groupId, branches]) => (
+                  <details open className="source-group" key={groupId}>
+                    <summary>
+                      {check(
+                        branches.flat(),
+                        "Alle topics in " + branches[0]![0]!.group,
+                      )}
+                      {branches[0]![0]!.group || "Overige"}
+                    </summary>
+                    {branches.map((branch) => {
+                      const key = branch[0]!.parent
+                      const first = branch[0]!
+                      return (
+                        <details key={key} className="source-branch">
+                          <summary>
+                            {check(
+                              branch,
+                              "Alle topics van " +
+                                (first.create ? first.label : first.context),
+                            )}
+                            <strong>
+                              {first.create ? first.label : first.context}
+                            </strong>{" "}
+                            ·{" "}
+                            {
+                              branch.filter((r) => existing.has(r.source))
+                                .length
+                            }
+                            /{branch.length}
+                          </summary>
+                          {branch.map(renderRow)}
+                        </details>
+                      )
+                    })}
+                  </details>
+                ))}
+            {!visible.length && (
+              <p role="status">
+                Geen project of topic gevonden. Probeer een andere naam of code.
+              </p>
+            )}
+            {query.trim() && visible.length > limit && (
+              <button type="button" onClick={() => setLimit(limit + 20)}>
+                Meer tonen ({visible.length - limit})
+              </button>
+            )}
+          </div>
+          {added && <small role="status">Toegevoegd · {added}</small>}
+        </form>
+      )}
+    </>
+  )
+  const available = results.filter((r) => r.create && !r.closed)
+  const chosen =
+    available.find((r) => r.parent === project) ??
+    available.find((r) => r.parent === m.scopeId) ??
+    available[0]
+  return (
+    <div className="workflow">
+      {phone ? (
+        <>
+          {freeAction && (
+            <PointEditor
+              initialAction
+              meetingId={m.id}
+              close={() => setFreeAction(false)}
+            />
+          )}
+          <button
+            type="button"
+            className={prepare ? "mc-primary mc-bottom" : "phone-option"}
+            onClick={() => show(true)}
+          >
+            {prepare ? "＋ Agendapunt" : "＋ Snel invoegen"}
+          </button>
+          {open && (
+            <PhoneSheet title="Agendapunt toevoegen" close={dismiss}>
+              <div
+                className="mc-picker subject-picker"
+                data-draft={!!title.trim() || pending.length > 0}
+              >
+                <div className="mc-tabs">
+                  {["Bestaand", "Nieuw topic", "Vrij punt"].map((mode) => (
+                    <button
+                      type="button"
+                      key={mode}
+                      aria-pressed={tab === mode}
+                      onClick={() => {
+                        if (
+                          pending.length &&
+                          tab !== mode &&
+                          !window.confirm("Huidige selectie wissen?")
+                        )
+                          return
+                        if (tab !== mode) stage([])
+                        choose(mode)
+                      }}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+                {tab === "Bestaand" ? (
+                  <>
+                    {contents}
+                    {!!pending.length && (
+                      <button
+                        type="button"
+                        className="mc-primary mc-multi"
+                        onClick={addMany}
+                      >
+                        Voeg {pending.length}{" "}
+                        {pending.length === 1 ? "punt" : "punten"} onderaan toe
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (tab === "Vrij punt") add("new:", "")
+                      else if (chosen) add(chosen.create!, "")
+                    }}
+                  >
+                    {tab === "Nieuw topic" && (
+                      <label>
+                        Project
+                        <select
+                          value={chosen?.parent ?? ""}
+                          onChange={(e) => setProject(e.target.value)}
+                        >
+                          {available.map((r) => (
+                            <option key={r.parent} value={r.parent}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {tab === "Vrij punt" && (
+                      <p>
+                        Een vrij punt komt in P-000. U kunt het later aan een
+                        project koppelen.
+                      </p>
+                    )}
+                    <label>
+                      Onderwerp
+                      <input
+                        aria-label="Onderwerp"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="Waarover gaat het?"
+                      />
+                    </label>
+                    <button
+                      className="mc-primary"
+                      type="submit"
+                      disabled={
+                        !title.trim() || (!chosen && tab === "Nieuw topic")
+                      }
+                    >
+                      Invoegen
+                    </button>
+                  </form>
+                )}
+                {tab === "Vrij punt" && prepare && (
+                  <button
+                    type="button"
+                    className="phone-option"
+                    onClick={() => {
+                      if (
+                        title.trim() &&
+                        !window.confirm(
+                          "Invoer verwerpen en een losse actie maken?",
+                        )
+                      )
+                        return
+                      setTitle("")
+                      show(false)
+                      setFreeAction(true)
+                    }}
+                  >
+                    Losse actie met verantwoordelijke
+                  </button>
+                )}
+                {onAdvanced && (
+                  <button
+                    className="phone-option"
+                    type="button"
+                    onClick={() => {
+                      if (title.trim() || pending.length) {
+                        if (
+                          !confirm(
+                            "Invoer verwerpen en het uitgebreide formulier openen?",
+                          )
+                        )
+                          return
+                        setTitle("")
+                        stage([])
+                      }
+                      show(false)
+                      onAdvanced()
+                    }}
+                  >
+                    Punt met extra velden
+                  </button>
+                )}
+                {warning}
+              </div>
+            </PhoneSheet>
+          )}
+        </>
+      ) : (
+        <details
+          className="subject-picker"
+          data-draft={!!title.trim() || pending.length > 0}
+          onToggle={(e) => {
+            show(e.currentTarget.open)
+            if (!e.currentTarget.open) {
+              stage([])
+              setPastOnly(false)
+              search("")
+              setAdded("")
+              setLimit(8)
+            }
+          }}
+        >
+          <summary>
+            {prepare ? "＋ Projectboom en agendapunten" : "＋ Snel invoegen"}
+          </summary>
+          {contents}
+        </details>
+      )}
       {prepare && (
         <>
           {total > 0 && <small>{total} min gepland</small>}
@@ -618,7 +829,7 @@ export function QuickSubject({
           )}
         </>
       )}
-      {warning}
+      {!open || !phone ? warning : null}
     </div>
   )
 }

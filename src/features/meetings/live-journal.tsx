@@ -1,3 +1,4 @@
+import { completeDuringMeeting } from "../../application/services/meeting-workflow"
 import { lastDiscussion } from "../../application/queries/meeting-series"
 import { Outcome, ReportToggle } from "./workflow"
 import { useEffect, useRef, useState } from "react"
@@ -24,6 +25,7 @@ import {
 import "../journal/board.css"
 
 export function LiveEntries({
+  phone = false,
   meeting,
   full,
   agendaId,
@@ -35,6 +37,7 @@ export function LiveEntries({
   onSelect,
   onMessage,
 }: {
+  phone?: boolean
   meeting: Meeting
   full: boolean
   agendaId: UUID
@@ -55,6 +58,76 @@ export function LiveEntries({
   const compact = compactMeetingEntries(entries, meeting.id, previous)
   const hidden = entries.length - compact.length
   const frozen = meeting.status === "Definitief"
+  const actions =
+    phone && !frozen
+      ? entries.filter(
+          (e) =>
+            e.type === "action" &&
+            e.status !== "Afgerond" &&
+            e.status !== "Geannuleerd",
+        )
+      : []
+  const remaining = phone
+    ? entries.filter(
+        (e) =>
+          e.type !== "action" ||
+          frozen ||
+          e.status === "Afgerond" ||
+          e.status === "Geannuleerd",
+      )
+    : []
+  const now = remaining.filter((e) => isNewMeetingEntry(e, meeting.id))
+  const earlier = remaining.filter((e) => !isNewMeetingEntry(e, meeting.id))
+  const pending = earlier.filter((e) => e.requestStatus === "pending")
+  const past = earlier.filter((e) => e.requestStatus !== "pending")
+  function renderEntry(entry: JournalEntryView) {
+    const fresh = isNewMeetingEntry(entry, meeting.id)
+    const resolution = meeting.outcomes?.find((x) => x.requestId === entry.id)
+    return (
+      <div key={entry.id} className={fresh ? "meeting-entry-new" : ""}>
+        {!frozen && entry.type !== "action" && (
+          <ReportToggle
+            meeting={meeting}
+            id={entry.id}
+            fresh={fresh}
+            label={entry.content}
+          />
+        )}
+        {fresh && (
+          <strong className="meeting-entry-new__label">
+            Nieuw in dit overleg
+          </strong>
+        )}
+        {frozen ? (
+          <article className="meeting-readonly-entry">
+            <small>{formatLocalDate(entry.date)}</small>
+            <MarkdownContent>{entry.content}</MarkdownContent>
+            <Photos id={entry.id} />
+          </article>
+        ) : (
+          <JournalEntryRow
+            entry={entry}
+            meetingId={meeting.id}
+            topicId={topic.id}
+            selected={
+              selection?.kind === "entry" && selection.entryId === entry.id
+            }
+            onSelect={onSelect}
+            onMutation={onMessage}
+          />
+        )}
+        {!frozen && entry.requestStatus === "pending" && (
+          <Outcome agendaId={agendaId} requestId={entry.id} />
+        )}
+        {resolution && (
+          <small>
+            {resolution.kind === "answer" ? "Beantwoord" : "Beslist"}
+            {resolution.actionId ? " · vervolgactie aangemaakt" : ""}
+          </small>
+        )}
+      </div>
+    )
+  }
   return (
     <>
       {previous && (
@@ -62,7 +135,7 @@ export function LiveEntries({
           Laatst besproken · {formatLocalDate(previous.date)}
         </small>
       )}
-      {!full && hidden > 0 && (
+      {!phone && !full && hidden > 0 && (
         <button
           type="button"
           className="past-toggle"
@@ -74,56 +147,44 @@ export function LiveEntries({
             : "Toon historiek (+" + hidden + ")"}
         </button>
       )}
-      {(full || expanded ? entries : compact).map((entry) => {
-        const fresh = isNewMeetingEntry(entry, meeting.id)
-        const resolution = meeting.outcomes?.find(
-          (x) => x.requestId === entry.id,
-        )
-        return (
-          <div key={entry.id} className={fresh ? "meeting-entry-new" : ""}>
-            {!frozen && entry.type !== "action" && (
-              <ReportToggle
-                meeting={meeting}
-                id={entry.id}
-                fresh={fresh}
-                label={entry.content}
-              />
-            )}
-            {fresh && (
-              <strong className="meeting-entry-new__label">
-                Nieuw in dit overleg
-              </strong>
-            )}
-            {frozen ? (
-              <article className="meeting-readonly-entry">
-                <small>{formatLocalDate(entry.date)}</small>
-                <MarkdownContent>{entry.content}</MarkdownContent>
-                <Photos id={entry.id} />
-              </article>
-            ) : (
-              <JournalEntryRow
-                entry={entry}
-                meetingId={meeting.id}
-                topicId={topic.id}
-                selected={
-                  selection?.kind === "entry" && selection.entryId === entry.id
-                }
-                onSelect={onSelect}
-                onMutation={onMessage}
-              />
-            )}
-            {!frozen && entry.requestStatus === "pending" && (
-              <Outcome agendaId={agendaId} requestId={entry.id} />
-            )}
-            {resolution && (
-              <small>
-                {resolution.kind === "answer" ? "Beantwoord" : "Beslist"}
-                {resolution.actionId ? " · vervolgactie aangemaakt" : ""}
-              </small>
-            )}
-          </div>
-        )
-      })}
+      {phone ? (
+        <>
+          {!!actions.length && (
+            <div className="mc-open">
+              <h3>Open acties · {actions.length}</h3>
+              {actions.map((entry) => (
+                <PhoneMeetingAction
+                  key={entry.id}
+                  entry={entry}
+                  meetingId={meeting.id}
+                  select={() =>
+                    onSelect({
+                      kind: "entry",
+                      entryId: entry.id,
+                      topicId: topic.id,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+          {pending.map(renderEntry)}
+          {!!past.length && (
+            <details className="mc-history">
+              <summary>Historiek · {past.length}</summary>
+              {past.map(renderEntry)}
+            </details>
+          )}
+          <h3>Dit overleg</h3>
+          {now.length ? (
+            now.map(renderEntry)
+          ) : (
+            <p className="mc-empty">Nog geen bijdragen.</p>
+          )}
+        </>
+      ) : (
+        (full || expanded ? entries : compact).map(renderEntry)
+      )}
       {files.map((file) => (
         <div key={file.id} className="general-detail">
           <RecordInspectorTrigger type="evidence" id={file.id}>
@@ -134,6 +195,7 @@ export function LiveEntries({
       ))}
       {!frozen && (
         <TopicComposer
+          phoneMeeting={phone}
           {...(project ? { project } : {})}
           topic={{ topic }}
           agendaItemId={agendaId}
@@ -294,5 +356,52 @@ export function MeetingNavigator({
         </button>
       </div>
     </>
+  )
+}
+
+function PhoneMeetingAction({
+  entry,
+  meetingId,
+  select,
+}: {
+  entry: JournalEntryView
+  meetingId: UUID
+  select: () => void
+}) {
+  const [error, warn] = useState("")
+  return (
+    <div className="mc-action">
+      <label>
+        <input
+          type="checkbox"
+          checked={false}
+          aria-label={"Afvinken · " + entry.content}
+          onChange={() => {
+            try {
+              const store = useAppStore.getState()
+              store.replaceDomainState(
+                completeDuringMeeting(store.session!.state, meetingId, entry.id)
+                  .state,
+              )
+            } catch (e) {
+              warn((e as Error).message)
+            }
+          }}
+        />
+      </label>
+      <button onClick={select}>
+        {entry.content}
+        <small>
+          {[
+            entry.owner?.displayName,
+            entry.dueDate && formatLocalDate(entry.dueDate),
+            entry.status !== "Open" && entry.status,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+      </button>
+      {error && <small role="alert">{error}</small>}
+    </div>
   )
 }

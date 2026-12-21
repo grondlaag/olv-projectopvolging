@@ -130,7 +130,7 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
   await expect(prep).not.toContainText("Bestek nalezen")
   await check(390)
   await prep.getByRole("link", { name: /Agenda bewerken/ }).click()
-  await expect(page.locator(".meeting-agenda--grouped")).not.toContainText(
+  await expect(page.locator(".meeting-agenda")).not.toContainText(
     "Offertes vergelijken",
   )
   await expect(page.locator(".agenda-follow-up")).toContainText(

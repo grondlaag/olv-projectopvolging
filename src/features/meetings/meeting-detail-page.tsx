@@ -1,3 +1,4 @@
+import { usePhone } from "../../design-system/components/use-phone"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
@@ -50,6 +51,7 @@ import {
 } from "./meeting-form-schema"
 import "./meetings.css"
 import "./meeting-journal.css"
+import "./phone-meetings.css"
 
 const meetingService = new MeetingManagementService()
 
@@ -390,6 +392,7 @@ function RevisionPanel({ meetingId, onClose, onSaved }: RevisionPanelProps) {
 }
 
 export function MeetingDetailPage() {
+  const phone = usePhone()
   const { meetingId } = useParams<{ meetingId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
@@ -626,6 +629,58 @@ export function MeetingDetailPage() {
   const canCreateTopic =
     meeting.scopeType === "Project" || meeting.scopeType === "Cluster"
 
+  const reportInfo = model.selectedReport && (
+    <>
+      <header>
+        <div>
+          <span>
+            {meeting.type}
+            {meeting.number ? ` · ${meeting.number}` : ""}
+          </span>
+          <h2>{meeting.title}</h2>
+          <p>
+            {formatLocalDate(meeting.date)} · {model.scopeLabel}
+          </p>
+        </div>
+        <Badge
+          tone={model.selectedReport.status === "Concept" ? "info" : "success"}
+        >
+          {model.selectedReport.status}
+        </Badge>
+      </header>
+      <dl>
+        <div>
+          <dt>Voorzitter</dt>
+          <dd>{model.chair?.displayName ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>Verslaggever</dt>
+          <dd>{model.reporter?.displayName ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>Versie</dt>
+          <dd>{model.selectedReport.version}</dd>
+        </div>
+        <div>
+          <dt>Volgend overleg</dt>
+          <dd>{formatLocalDate(meeting.nextMeetingDate)}</dd>
+        </div>
+      </dl>
+    </>
+  )
+  const quickPicker = (
+    <>
+      {" "}
+      {!frozen && (
+        <QuickSubject
+          key={meeting.id}
+          model={model}
+          prepare
+          onAdvanced={() => setPanel({ type: "agenda" })}
+        />
+      )}
+    </>
+  )
   return (
     <article className={`meeting-detail meeting-detail--${mode}`}>
       <WorkspaceBar>
@@ -636,9 +691,11 @@ export function MeetingDetailPage() {
           <div>
             <h1>{meeting.title}</h1>
             <small>
-              {meeting.number && meeting.number + " · "}
-              {formatLocalDate(meeting.date)} · {model.scopeLabel}
-              {meeting.cadence &&
+              {!phone && meeting.number && meeting.number + " · "}
+              {formatLocalDate(meeting.date)}
+              {!phone && " · " + model.scopeLabel}
+              {!phone &&
+                meeting.cadence &&
                 " · " +
                   {
                     week: "Wekelijks",
@@ -648,15 +705,18 @@ export function MeetingDetailPage() {
             </small>
           </div>
 
-          {mode === "prepare" && !frozen && model.agendaGroups.length > 0 && (
-            <Button
-              variant="secondary"
-              className="agenda-focus"
-              onClick={() => selectMode("process", "focus")}
-            >
-              Focus
-            </Button>
-          )}
+          {!phone &&
+            mode === "prepare" &&
+            !frozen &&
+            model.agendaGroups.length > 0 && (
+              <Button
+                variant="secondary"
+                className="agenda-focus"
+                onClick={() => selectMode("process", "focus")}
+              >
+                Focus
+              </Button>
+            )}
           {mode === "report" && frozen && (
             <Button
               variant="secondary"
@@ -672,6 +732,43 @@ export function MeetingDetailPage() {
             </Button>
           )}
           <OverflowMenu label="Overlegacties">
+            {phone && (
+              <>
+                {mode === "prepare" && (
+                  <Button
+                    variant="tertiary"
+                    onClick={() => void exportDocument("agenda", "pdf")}
+                  >
+                    Agenda PDF
+                  </Button>
+                )}
+                {(mode === "prepare" ||
+                  (mode === "report" && model.selectedReport && !stale)) && (
+                  <Button
+                    variant="tertiary"
+                    onClick={() =>
+                      void exportDocument(
+                        mode === "prepare" ? "agenda" : "report",
+                        "copy",
+                      )
+                    }
+                  >
+                    Kopieer voor Outlook
+                  </Button>
+                )}
+                {mode === "report" && !frozen && (
+                  <Button
+                    disabled={!!stale || !model.selectedReport}
+                    onClick={() => {
+                      setConfirmFinalize(true)
+                      window.scrollTo(0, 0)
+                    }}
+                  >
+                    Definitief maken
+                  </Button>
+                )}
+              </>
+            )}
             {!frozen && (
               <Button
                 variant="tertiary"
@@ -746,8 +843,9 @@ export function MeetingDetailPage() {
             Verslag <span>{model.reports.length}</span>
           </button>
         </nav>
-        {mode === "prepare" ||
-        (mode === "report" && model.selectedReport && !stale) ? (
+        {!phone &&
+        (mode === "prepare" ||
+          (mode === "report" && model.selectedReport && !stale)) ? (
           <div
             className="meeting-document-actions"
             aria-label="Documentuitvoer"
@@ -826,17 +924,14 @@ export function MeetingDetailPage() {
       {mode === "prepare" ? (
         <div className="meeting-workspace">
           <main>
-            {!frozen && (
-              <QuickSubject
-                key={meeting.id}
-                model={model}
-                prepare
-                onAdvanced={() => setPanel({ type: "agenda" })}
-              />
-            )}{" "}
+            {!phone && quickPicker}{" "}
             <details className="meeting-meta">
               <summary>
-                Details · {model.participants.length} deelnemers
+                {phone ? "" : "Details · "}
+                {model.participants.length}{" "}
+                {phone && model.participants.length === 1
+                  ? "deelnemer"
+                  : "deelnemers"}
                 {meeting.nextAgenda?.length
                   ? " · " + meeting.nextAgenda.length + " in wachtrij"
                   : ""}
@@ -922,6 +1017,7 @@ export function MeetingDetailPage() {
               onEdit={(item) => setPanel({ type: "agenda", item })}
               onMove={move}
             />
+            {phone && quickPicker}
             <ActionSelection
               onSaved={setStatusMessage}
               model={model}
@@ -973,12 +1069,14 @@ export function MeetingDetailPage() {
                         : "Conceptverslag maken"}
                     </Button>
                   )}
-                  <Button
-                    disabled={!!stale || !model.selectedReport}
-                    onClick={() => setConfirmFinalize(true)}
-                  >
-                    Definitief maken
-                  </Button>
+                  {!phone && (
+                    <Button
+                      disabled={!!stale || !model.selectedReport}
+                      onClick={() => setConfirmFinalize(true)}
+                    >
+                      Definitief maken
+                    </Button>
+                  )}
                 </>
               ) : (
                 <Button
@@ -990,9 +1088,17 @@ export function MeetingDetailPage() {
               )}
             </div>
           </header>
-          {!frozen && !stale && model.selectedReport?.status === "Concept" && (
-            <Review key={meeting.id} model={model} />
-          )}{" "}
+          {!frozen &&
+            !stale &&
+            model.selectedReport?.status === "Concept" &&
+            (phone ? (
+              <details className="mc-review">
+                <summary>Verslag instellen en controleren</summary>
+                <Review key={meeting.id} model={model} />
+              </details>
+            ) : (
+              <Review key={meeting.id} model={model} />
+            ))}{" "}
           {confirmFinalize && !frozen && !stale ? (
             <div className="meeting-inline-confirm" role="alert">
               <div>
@@ -1033,47 +1139,25 @@ export function MeetingDetailPage() {
               ))}
             </nav>
           ) : null}
+          {phone && model.selectedReport && !stale && (
+            <button
+              className="mc-primary mc-bottom"
+              aria-label="Verslag PDF"
+              onClick={() => void exportDocument("report", "pdf")}
+            >
+              PDF genereren
+            </button>
+          )}
           {model.selectedReport ? (
             <article className="meeting-report-document">
-              <header>
-                <div>
-                  <span>
-                    {meeting.type}
-                    {meeting.number ? ` · ${meeting.number}` : ""}
-                  </span>
-                  <h2>{meeting.title}</h2>
-                  <p>
-                    {formatLocalDate(meeting.date)} · {model.scopeLabel}
-                  </p>
-                </div>
-                <Badge
-                  tone={
-                    model.selectedReport.status === "Concept"
-                      ? "info"
-                      : "success"
-                  }
-                >
-                  {model.selectedReport.status}
-                </Badge>
-              </header>
-              <dl>
-                <div>
-                  <dt>Voorzitter</dt>
-                  <dd>{model.chair?.displayName ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Verslaggever</dt>
-                  <dd>{model.reporter?.displayName ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Versie</dt>
-                  <dd>{model.selectedReport.version}</dd>
-                </div>
-                <div>
-                  <dt>Volgend overleg</dt>
-                  <dd>{formatLocalDate(meeting.nextMeetingDate)}</dd>
-                </div>
-              </dl>
+              {phone ? (
+                <details className="mc-report-info">
+                  <summary>Gegevens · {model.selectedReport.status}</summary>
+                  {reportInfo}
+                </details>
+              ) : (
+                reportInfo
+              )}
               {model.selectedReportItems.length ? (
                 <MeetingReportHierarchy
                   model={model}

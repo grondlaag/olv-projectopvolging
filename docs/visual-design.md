@@ -1012,3 +1012,15 @@ Mijn werk toont de projectgroepen open. Via Filters bereik je Selecteren, de kop
 Acties start met gesloten projectgroepen. Elke groep telt alle passende acties, ook boven 50. Zoeken en filteren openen de resultaten. Open, Achterstallig en Beslissing kiezen een snelle selectie. De initialen openen de eigenaarskeuze. Bij groepering per eigenaar staat de naam al boven de groep. Via Filters zijn ook Lijst, Selecteren, opgeslagen weergaven en de andere filters beschikbaar. Kies Alles onder Snelle selectie om ook afgesloten acties te zien. De bron is bereikbaar via de actietitel.
 
 Een expliciete groepering in een link heeft voorrang. De laatst gekozen groepering wordt voor Mijn werk en het register afzonderlijk onthouden op het toestel, per gegevensset en persoon. Boven 600 pixels blijven de bestaande navigatie, de eerste acht acties en de standaardlijst met pagina’s van 50 acties gelden.
+
+### Overleg op de telefoon
+
+Tot en met 600 pixels staan komende overlegmomenten per maand. De eerstvolgende afspraak is geel gemarkeerd. Via het vergrootglas zoek je binnen de huidige weergave. Filters, reeksen, verslagen, het archief en eerdere overlegmomenten blijven bereikbaar.
+
+De agenda opent met de punten per project. Tik op de titel om te bewerken en op het doelsymbool om het doel te wijzigen. Met Ordenen of lang indrukken verschijnen de pijlen en de sleepgreep. Veeg de titel naar links of tik op de drie puntjes voor onder meer doorschuiven en verwijderen. Verwijderen vraagt bevestiging. Via + Agendapunt kies je bestaande topics, maak je een nieuw topic of voeg je een vrij punt toe. Vrije punten in P-000 kun je later koppelen.
+
+Tijdens het overleg staat één punt centraal. De teller opent de agenda. Veeg horizontaal of gebruik Vorige en Volgende. Besproken en Doorschuiven gaan door naar het volgende punt. Een bijdrage toevoegen laat het huidige punt open. Een project heeft een keuze tussen het algemene journaal en de onderliggende topics. De invoer en camera staan boven de overlegbediening. Historiek en acties per eigenaar zijn uitklapbaar.
+
+Het verslag gebruikt de geselecteerde verslagversie. Het agendajournaal staat open. Beslissingen en doorgeschoven punten verwijzen naar de bijbehorende passage. Een actuele versie heeft een vaste PDF-knop. Kopiëren en definitief maken staan in het menu bovenaan.
+
+Boven 600 pixels blijft de bestaande weergave met doorlopend journaal beschikbaar. Beide weergaven werken met dezelfde gegevens en verslagversies.

@@ -1,3 +1,5 @@
+import { PhoneAgenda } from "./phone-agenda"
+import { usePhone } from "../../design-system/components/use-phone"
 import { sortTopics } from "../../application/services/meeting-calendar"
 import { AddPoint, PointControl, ConnectPoint } from "./point-controls"
 import { useState } from "react"
@@ -37,17 +39,18 @@ export function MeetingAgendaPreparation({
   onEdit,
   onMove,
 }: MeetingAgendaPreparationProps) {
+  const phone = usePhone()
   const [draggedId, setDraggedId] = useState<UUID>()
   const [dropId, setDropId] = useState<UUID>()
   const state = useAppStore((store) => store.session!.state)
   const visible = model.agendaGroups.flatMap((group) => group.items)
   const [error, setError] = useState("")
-  function drop(targetId: UUID) {
-    if (!draggedId || frozen) return
+  function drop(targetId: UUID, from = draggedId) {
+    if (!from || frozen) return
     try {
       const result = meetingService.reorderAgendaItem(
         useAppStore.getState().session!.state,
-        draggedId,
+        from,
         targetId,
       )
       useAppStore.getState().replaceDomainState(result.state)
@@ -58,6 +61,53 @@ export function MeetingAgendaPreparation({
     setDraggedId(undefined)
     setDropId(undefined)
   }
+  const sort = (
+    <>
+      {" "}
+      {visible.filter((row) => row.objectType === "Topic").length > 1 && (
+        <select
+          aria-label="Topics sorteren"
+          value=""
+          onChange={(event) => {
+            try {
+              const store = useAppStore.getState()
+              store.replaceDomainState(
+                sortTopics(
+                  store.session!.state,
+                  model.meeting.id,
+                  visible.map((row) => row.id),
+                  event.target.value === "recent",
+                ),
+              )
+              setError("")
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Sorteren mislukt.")
+            }
+          }}
+        >
+          <option value="" disabled>
+            Topics sorteren
+          </option>
+          <option value="recent">Nieuwste eerst</option>
+          <option value="old">Oudste eerst</option>
+        </select>
+      )}
+    </>
+  )
+  if (phone)
+    return (
+      <>
+        {error && <p role="alert">{error}</p>}
+        <PhoneAgenda
+          model={model}
+          frozen={frozen}
+          move={onMove}
+          edit={onEdit}
+          sort={sort}
+          reorder={(from, to) => drop(to, from)}
+        />
+      </>
+    )
   return (
     <section className="meeting-section meeting-agenda meeting-agenda--grouped">
       <header>
@@ -67,36 +117,7 @@ export function MeetingAgendaPreparation({
         </div>
         {!frozen ? (
           <div>
-            {visible.filter((row) => row.objectType === "Topic").length > 1 && (
-              <select
-                aria-label="Topics sorteren"
-                value=""
-                onChange={(event) => {
-                  try {
-                    const store = useAppStore.getState()
-                    store.replaceDomainState(
-                      sortTopics(
-                        store.session!.state,
-                        model.meeting.id,
-                        visible.map((row) => row.id),
-                        event.target.value === "recent",
-                      ),
-                    )
-                    setError("")
-                  } catch (e) {
-                    setError(
-                      e instanceof Error ? e.message : "Sorteren mislukt.",
-                    )
-                  }
-                }}
-              >
-                <option value="" disabled>
-                  Topics sorteren
-                </option>
-                <option value="recent">Nieuwste eerst</option>
-                <option value="old">Oudste eerst</option>
-              </select>
-            )}
+            {sort}
             {canCreateTopic ? (
               <Button variant="tertiary" onClick={onNewTopic}>
                 + Nieuw topic

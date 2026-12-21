@@ -1,3 +1,6 @@
+import { usePhone } from "../../design-system/components/use-phone"
+import { useWorkspacePreferences } from "../../app/preferences/workspace-preferences"
+import { PhoneProject } from "./phone-project"
 import { projectGroups } from "../../application/queries/project-groups"
 import { FieldTypes } from "../custom-fields/field-types"
 import type { ProjectField } from "../../application/services/project-fields"
@@ -293,7 +296,27 @@ export function PortfolioGrid({
     }
     setLayout(next)
   }
-  const filtered = useMemo(
+  const narrow = usePhone()
+  const [phoneTab, setTab] = useState(back?.phoneTab ?? "Alle projecten")
+  const [selectMode, setSelectMode] = useState(false)
+  const personal =
+    narrow && !kanban && !structureMode(new URLSearchParams(location.search))
+  const tab = personal ? phoneTab : "Alle projecten"
+  const links = useWorkspacePreferences().links
+  const recent = useMemo(
+    () =>
+      new Map(
+        links
+          .filter((l) => l.kind === "Project" && l.dataSetId === dataset)
+          .sort((a, b) => b.visitedAt.localeCompare(a.visitedAt))
+          .map((l, i) => [
+            l.route.split("/")[2],
+            { favorite: l.favorite, index: i },
+          ]),
+      ),
+    [links, dataset],
+  )
+  const baseRows = useMemo(
     () =>
       rows.filter((r) =>
         Object.entries(fieldFilter).every(
@@ -302,6 +325,19 @@ export function PortfolioGrid({
       ),
     [rows, fieldFilter],
   )
+  const filtered =
+    tab === "Favorieten"
+      ? baseRows.filter((r) => recent.get(r.project.id)?.favorite)
+      : tab === "Recent"
+        ? baseRows
+            .filter((r) => recent.has(r.project.id))
+            .sort(
+              (a, b) =>
+                recent.get(a.project.id)!.index -
+                recent.get(b.project.id)!.index,
+            )
+            .slice(0, 12)
+        : baseRows
   const expanded = (id: string, min: number) =>
     level >= min !== exceptions.has(id)
   function toggle(id: string) {
@@ -319,7 +355,7 @@ export function PortfolioGrid({
   function projects(items: readonly Row[]) {
     for (const row of items) lines.push({ kind: "project", row })
   }
-  if (view.grouping === "none") projects(filtered)
+  if (tab === "Recent" || view.grouping === "none") projects(filtered)
   else {
     const groups = groupsOf(state.records)
     const parentOf = (id: UUID) => {
@@ -351,7 +387,7 @@ export function PortfolioGrid({
       }
     }
     // Empty groups remain available for the first project, except in filtered results.
-    if (!restricted) {
+    if (!restricted && tab !== "Favorieten") {
       for (const g of groups.values()) {
         if (!g.audit.active || g.code === "H-000" || totals.has(g.id)) continue
         include(g.id)
@@ -401,6 +437,7 @@ export function PortfolioGrid({
       level,
       exceptions: [...exceptions],
       kanban,
+      ...(personal ? { phoneTab } : {}),
       filters: fieldFilter,
     }
     return portfolio
@@ -918,13 +955,13 @@ export function PortfolioGrid({
     >
       <h1 className="sr-only">Portfolio</h1>
       <WorkspaceBar>
-        <div className="work-tools">
+        <div className={"work-tools" + (personal ? " pp-tools" : "")}>
           <button
             className="switch-view"
             popoverTarget="view-list"
             aria-label="Portfolio weergaven"
           >
-            Portfolio{" "}
+            {personal ? "Projecten" : "Portfolio"}{" "}
             <span>
               {canvas
                 ? structureModes.find(([key]) => key === canvas)?.[1]
@@ -933,6 +970,33 @@ export function PortfolioGrid({
             ⌄
           </button>
           <div id="view-list" className="work-panel" popover="auto">
+            {personal && (
+              <>
+                <button
+                  onClick={() => {
+                    setSelectMode(!selectMode && !selected.size)
+                    setSelected(new Set())
+                    closePanel("view-list")
+                  }}
+                >
+                  {selectMode || selected.size
+                    ? "Selectie wissen"
+                    : "Projecten selecteren"}
+                </button>
+                <button popoverTarget="column-menu">Kolommen</button>
+                <button popoverTarget="view-settings">
+                  Weergave instellen
+                </button>
+                <button
+                  onClick={() => {
+                    closePanel("view-list")
+                    switchMode("boom")
+                  }}
+                >
+                  Structuur beheren
+                </button>
+              </>
+            )}
             <strong>Weergaven</strong>
             <div className="mode-buttons">
               {[
@@ -1042,7 +1106,9 @@ export function PortfolioGrid({
                   e.currentTarget.blur()
                 }
               }}
-              placeholder="Zoek in portfolio…"
+              placeholder={
+                personal ? "Project, code of locatie…" : "Zoek in portfolio…"
+              }
               value={search}
               onChange={(e) => onSearch(e.target.value)}
             />
@@ -1203,6 +1269,34 @@ export function PortfolioGrid({
         </div>
       </WorkspaceBar>
 
+      {personal && (
+        <div className="pp-tabs">
+          {["Alle projecten", "Recent", "Favorieten"].map((label) => (
+            <button
+              key={label}
+              aria-pressed={tab === label}
+              onClick={() => {
+                setTab(label)
+                setSelected(new Set())
+                setSelectMode(false)
+                mobileList.current?.scrollTo(0, 0)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          {(selectMode || !!selected.size) && (
+            <button
+              onClick={() => {
+                setSelectMode(false)
+                setSelected(new Set())
+              }}
+            >
+              Klaar
+            </button>
+          )}
+        </div>
+      )}
       {menu && (
         <div className="grid-context" style={{ left: menu.x, top: menu.y }}>
           <button
@@ -1421,6 +1515,15 @@ export function PortfolioGrid({
             Eerste project aanmaken
           </button>
         </div>
+      ) : personal && !filtered.length && tab !== "Alle projecten" ? (
+        <div className="sheet-edit">
+          {tab === "Favorieten"
+            ? "Geen favorieten in deze selectie. Tik op een ster bij Alle projecten."
+            : "Geen recent geopende projecten in deze selectie."}
+          <button onClick={() => setTab("Alle projecten")}>
+            Alle projecten
+          </button>
+        </div>
       ) : !filtered.length && (!lines.length || kanban) ? (
         <div className="sheet-edit">
           Geen projecten binnen deze selectie{" "}
@@ -1490,7 +1593,10 @@ export function PortfolioGrid({
           })}
         </div>
       ) : small ? (
-        <div ref={mobileList} className="mobile-projects">
+        <div
+          ref={mobileList}
+          className={personal ? "mobile-projects pp-list" : "mobile-projects"}
+        >
           {lines.map((line) =>
             line.kind !== "project" ? (
               <Fragment key={line.id}>
@@ -1507,6 +1613,22 @@ export function PortfolioGrid({
                 </div>
                 {entry === line.id && quickEntry(line)}
               </Fragment>
+            ) : personal ? (
+              <PhoneProject
+                key={line.row.project.id}
+                row={line.row}
+                dataSetId={dataset}
+                fields={phone
+                  .filter((k) => k !== "actions" && k !== "overdue")
+                  .map((k) => text(line.row, k))
+                  .filter(Boolean)}
+                favorite={!!recent.get(line.row.project.id)?.favorite}
+                selecting={selectMode || !!selected.size}
+                selected={selected.has(line.row.project.id)}
+                open={() => inspect(line.row.project.id, true)}
+                inspect={() => inspect(line.row.project.id)}
+                toggle={() => select(line.row.project.id, false, true)}
+              />
             ) : (
               <div className="mobile-selection" key={line.row.project.id}>
                 <input

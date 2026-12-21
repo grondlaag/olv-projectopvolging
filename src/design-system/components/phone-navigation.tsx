@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type Ref } from "react"
-import { NavLink, useLocation } from "react-router-dom"
+import { NavLink, useLocation, useNavigate } from "react-router-dom"
 import { Icon } from "./icon"
 import { PhoneSheet } from "./phone-sheet"
 import "./phone-navigation.css"
@@ -15,7 +15,37 @@ export function PhoneNavigation({
 }: {
   slot: Ref<HTMLSpanElement> | undefined
 }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  function create() {
+    if (pathname === "/portfolio") {
+      const button = document.querySelector<HTMLButtonElement>(
+        ".work-tools .add-project",
+      )
+      if (button) button.click()
+      else navigate("/projects/new")
+      return
+    }
+    const match = pathname.match(/^\/projects\/([^/]+)\/actions\/?$/)
+    if (match) {
+      const params = new URLSearchParams({
+        nieuw: "1",
+        objectType: "Project",
+        objectId: match[1]!,
+        returnTo: pathname + search,
+      })
+      navigate("/actions?" + params)
+      return
+    }
+    const field = document.querySelector<HTMLElement>(
+      ".pj-detail .journal-composer .journal-input :is(textarea,[contenteditable])",
+    )
+    if (field) {
+      field.focus({ preventScroll: true })
+      return
+    }
+    setMenu("new")
+  }
   const [menu, setMenu] = useState<"more" | "new">()
   const close = () => setMenu(undefined)
   return (
@@ -38,7 +68,7 @@ export function PhoneNavigation({
           aria-label="Nieuw"
           aria-haspopup="dialog"
           className="phone-add"
-          onClick={() => setMenu("new")}
+          onClick={create}
         >
           <Icon name="plus" />
         </button>

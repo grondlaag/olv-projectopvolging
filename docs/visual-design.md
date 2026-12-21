@@ -1024,3 +1024,15 @@ Tijdens het overleg staat één punt centraal. De teller opent de agenda. Veeg h
 Het verslag gebruikt de geselecteerde verslagversie. Het agendajournaal staat open. Beslissingen en doorgeschoven punten verwijzen naar de bijbehorende passage. Een actuele versie heeft een vaste PDF-knop. Kopiëren en definitief maken staan in het menu bovenaan.
 
 Boven 600 pixels blijft de bestaande weergave met doorlopend journaal beschikbaar. Beide weergaven werken met dezelfde gegevens en verslagversies.
+
+## Projecten en projectjournaal op telefoon
+
+Tot en met 600 pixels staan Alle projecten, Recent en Favorieten boven de projectlijst. De ster wijzigt de bestaande lokale favorieten. Recent toont tot twaalf projecten uit de beschikbare geschiedenis. Tik op een rij voor het journaal, veeg naar links voor de eigenschappen of druk lang voor selectie. Via het menu Projecten blijven ook de kolommen, selectiemodus en weergaven bereikbaar.
+
+Het journaal opent met Topics. T-000 bevat de algemene opvolging. Daarna volgen de vastgezette en overige topics. Afgesloten topics staan onderaan in een uitklapbare lijst. De laatste bijdrage is optioneel zichtbaar. Met Ordenen of lang indrukken verschijnen de pijlen en sleepgrepen. De volgorde geldt binnen de eigen groep.
+
+Een geopend topic toont de context, de open acties en de bijdragen met de recentste bovenaan. Gebruik de pijlen of veeg horizontaal om van topic te wisselen. Tik op een bijdrage om tekst te wijzigen. Het menu met de drie punten bevat de eigenschappen en de opties voor het topic. Gebruik de vaste invoerbalk voor een update, actie, beslissing, vraag of foto.
+
+Tijdlijn bundelt dezelfde bijdragen per journaaldatum. Filter op soort, foto of koppeling met overleg. Eén tik opent de bijdrage in het oorspronkelijke topic. De terugknop Journaal brengt je terug bij de lijst. De keuze Topics of Tijdlijn blijft lokaal bewaard per gegevensset en gebruiker.
+
+De centrale plus maakt in de projectlijst een project aan. In Topics en Tijdlijn kies je een nieuw topic of een bijdrage aan een bestaand topic, met T-000 als standaard. In een geopend actief topic gaat de cursor naar de invoerbalk. In de projecttab Acties opent de plus een nieuwe actie met het project ingevuld. Boven 600 pixels blijft het bestaande doorlopende journaal behouden.

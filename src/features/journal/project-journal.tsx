@@ -296,6 +296,14 @@ export function JournalEntryRow({
           )
         )
           return
+        if (
+          (event.target as Element).closest(".pj-detail") &&
+          (event.target as Element).closest(".markdown-content") &&
+          !editing
+        ) {
+          editText()
+          return
+        }
         select()
       }}
       onKeyDown={(event) => {
@@ -513,12 +521,14 @@ export function JournalEntryRow({
 
 export function TopicComposer({
   phoneMeeting = false,
+  phoneTopic = false,
   topic,
   onMutation,
   agendaItemId,
   project,
 }: {
   phoneMeeting?: boolean
+  phoneTopic?: boolean
   project?: UUID
   topic: {
     topic: Pick<
@@ -675,6 +685,14 @@ export function TopicComposer({
             ?.querySelector(".mc-handling")
             ?.scrollIntoView({ block: "nearest" }),
         )
+      } else if (phoneTopic) {
+        textareaRef.current?.blur()
+        requestAnimationFrame(() =>
+          options.current
+            ?.closest(".journal-topic")
+            ?.querySelector(".entry-wrap")
+            ?.scrollIntoView({ block: "center" }),
+        )
       } else if (extended)
         requestAnimationFrame(() => textareaRef.current?.focus())
     } catch (error) {
@@ -783,7 +801,7 @@ export function TopicComposer({
               }}
             >
               <KindIcon kind={kind} />
-              {phoneMeeting && (
+              {(phoneMeeting || phoneTopic) && (
                 <span>
                   {kind === "decision_request" ? "Vraag" : labels[kind]}
                 </span>

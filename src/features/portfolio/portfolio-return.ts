@@ -8,6 +8,7 @@ export interface PortfolioReturn {
   view: PortfolioView
   top: number
   left: number
+  phoneTab?: string
   level: number
   exceptions: string[]
   kanban: boolean

@@ -1,6 +1,17 @@
+import { revealInspector } from "../../design-system/components/reveal-inspector"
+import { usePhone } from "../../design-system/components/use-phone"
+import { PhoneSheet } from "../../design-system/components/phone-sheet"
+import { PhoneIndex, PhoneTopicHeader } from "./phone-journal"
+import { MarkdownContent } from "./markdown-content"
 import { useComposerLayout } from "./use-composer-layout"
-import { useLocation, useSearchParams } from "react-router-dom"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { useAppStore } from "../../app/state/app-store"
 import {
   layout,
@@ -94,7 +105,8 @@ export function JournalBoard({
   const { blocker } = useUnsavedFormGuard(dirty)
   const root = useRef<HTMLElement>(null)
   useComposerLayout(root)
-  const focusContribution = useLocation().state?.focusContribution
+  const { state: routeState, pathname } = useLocation()
+  const focusContribution = routeState?.focusContribution
   useEffect(() => {
     if (focusContribution)
       root.current
@@ -104,6 +116,35 @@ export function JournalBoard({
         ?.focus()
   }, [focusContribution, project])
   const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const phone = usePhone()
+  const pref =
+    "olv.phone.journal." +
+    state.records.config[0]?.dataSetId +
+    "." +
+    (state.records.config[0]?.currentActorId ?? "local")
+  const [choice, chooseView] = useState<{ key: string; timeline: boolean }>()
+  let timeline = choice?.key === pref && choice.timeline
+  if (choice?.key !== pref) {
+    try {
+      timeline = localStorage.getItem(pref) === "Tijdlijn"
+    } catch {
+      /* Private browser */
+    }
+  }
+  const [preview, show] = useState(false)
+  const [expanded, expand] = useState(false)
+  const [kind, pick] = useState("")
+  const scroll = useRef<number | undefined>(undefined)
+  const [editingTopic, setEditingTopic] = useState<UUID>()
+  function changeView(next: boolean) {
+    chooseView({ key: pref, timeline: next })
+    try {
+      localStorage.setItem(pref, next ? "Tijdlijn" : "Topics")
+    } catch {
+      /* Session only */
+    }
+  }
   const sourceId = params.get("bron")
   useEffect(() => {
     if (!sourceId) return
@@ -147,18 +188,98 @@ export function JournalBoard({
   const topicIndex = new Map(w.activeTopics.map((t) => [t.topic.id, t]))
   const active = order.map((id) => topicIndex.get(id)!)
   const all = [project, ...order]
-  const q = query.trim()
+  const sourceTopic =
+    sourceId &&
+    [...active, ...w.closedTopics].find((m) =>
+      m.entries.some((e) => e.id === sourceId),
+    )
+  const requested = phone
+    ? editingTopic ||
+      params.get("lezen") ||
+      (sourceId
+        ? sourceTopic
+          ? sourceTopic.topic.id
+          : project
+        : selection?.topicId) ||
+      (focusContribution ? project : undefined)
+    : undefined
+  const focused =
+    requested &&
+    (requested === project ||
+      topicIndex.has(requested as UUID) ||
+      w.closedTopics.some((m) => m.topic.id === requested))
+      ? (requested as UUID)
+      : undefined
+  const q = focused ? "" : query.trim()
   const match = searchFor(q)
   const destinationMatch = searchFor(destination)
-  const filtered = !!(q || mode || status || pinnedOnly)
+  const filtered = !!(q || (!phone && (mode || status || pinnedOnly)))
   const filterKey = JSON.stringify([q, mode, status, pinnedOnly])
   const visibleFold = filtered
     ? filteredFold?.key === filterKey
       ? filteredFold.ids
       : new Set<UUID>()
     : fold
+  // Only an explicit request to edit should open a folded properties panel.
+  const [reveal, requestPanel] = useState<JournalSelection>()
+  function inspect(next: JournalSelection) {
+    requestPanel(next)
+    onSelect(next)
+  }
+  useEffect(() => {
+    const next = reveal
+    if (
+      !phone ||
+      !next ||
+      !selection ||
+      selection.topicId !== next.topicId ||
+      selection.kind !== next.kind ||
+      (next.kind === "entry" &&
+        selection.kind === "entry" &&
+        selection.entryId !== next.entryId)
+    )
+      return
+    const frame = requestAnimationFrame(() => {
+      revealInspector(
+        document.querySelector(
+          ".journal-workspace .workspace-grid__inspector :is(.journal-properties,.action-panel)",
+        ),
+      )
+      requestPanel(undefined)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [phone, reveal, selection])
+  function showSubject(id?: UUID, entry?: UUID) {
+    const next = new URLSearchParams(params)
+    for (const field of ["bron", "entryId", "topicId", "record", "lezen"])
+      next.delete(field)
+    if (id) next.set("lezen", id)
+    if (entry) next.set("bron", entry)
+    if (!focused && id) scroll.current = window.scrollY
+    setMenu(undefined)
+    const path = pathname.replace(/\/topics\/[^/]+\/?$/, "/journal")
+    navigate(
+      { pathname: path, search: next.toString() },
+      {
+        replace: !!focused,
+        state: { ...routeState, focusContribution: false },
+      },
+    )
+  }
+  useLayoutEffect(() => {
+    if (!phone) return
+    if (focused) {
+      const source =
+        sourceId && document.getElementById("journal-entry-" + sourceId)
+      if (source) source.scrollIntoView({ block: "center" })
+      else window.scrollTo(0, 0)
+    } else if (scroll.current !== undefined) {
+      window.scrollTo(0, scroll.current)
+      scroll.current = undefined
+    }
+  }, [phone, focused, sourceId])
   const byStatus = (closed: boolean) =>
-    !status || (status === "closed") === closed
+    phone || !status || (status === "closed") === closed
   const docs = state.records.evidence.filter(
     (e) =>
       e.audit.active &&
@@ -181,6 +302,11 @@ export function JournalBoard({
   useEffect(() => {
     const node = root.current!
     const check = () => {
+      const field = node.querySelector(".journal-entry .journal-input")
+      setEditingTopic(
+        field?.closest<HTMLElement>("[data-target]")?.dataset.target as
+          UUID | undefined,
+      )
       setDirty(
         !!node.querySelector(".new-topic-bar,.journal-entry .journal-input"),
       )
@@ -234,7 +360,10 @@ export function JournalBoard({
         }
         return
       }
-      if (e.key.toLowerCase() === "t") {
+      if (
+        e.key.toLowerCase() === "t" &&
+        !node.classList.contains("pj-detail")
+      ) {
         e.preventDefault()
         insert("end")
       }
@@ -582,7 +711,7 @@ export function JournalBoard({
         <button
           onClick={async () => {
             try {
-              const url = new URL(location.href)
+              const url = new URL(window.location.href)
               url.hash =
                 "/projects/" +
                 project +
@@ -701,13 +830,19 @@ export function JournalBoard({
     const code = model ? topicDisplayId(model.topic) : "T-000"
     const fields = [code, model?.topic.code, t.title, model?.owner?.displayName]
     const matches = match(...fields)
-    if (pinnedOnly && !pins.has(id) && !drafts.includes(id) && inserting !== id)
+    if (
+      !phone &&
+      pinnedOnly &&
+      !pins.has(id) &&
+      !drafts.includes(id) &&
+      inserting !== id
+    )
       return null
     const topicMatch =
       matches &&
-      (!mode || mode === "topics") &&
+      (phone || !mode || mode === "topics") &&
       byStatus(closed) &&
-      (!system || !filtered || (!status && !mode))
+      (phone || !system || !filtered || (!status && !mode))
     const entries = (model?.entries ?? w.projectEntries).filter(
       (e) =>
         (matches ||
@@ -721,7 +856,10 @@ export function JournalBoard({
             labels[e.type],
             variants.find((v) => v.id === e.source.journalKindId)?.label,
           )) &&
-        (!mode || e.type === mode || e.source.journalKindId === mode) &&
+        (phone ||
+          !mode ||
+          e.type === mode ||
+          e.source.journalKindId === mode) &&
         byStatus(isJournalClosed(e)),
     )
     entries.sort(
@@ -731,8 +869,8 @@ export function JournalBoard({
     const files = docs.filter(
       (f) =>
         f.objectId === id &&
-        !mode &&
-        !status &&
+        (phone || !mode) &&
+        (phone || !status) &&
         (matches || match(...fields, f.title)),
     )
     if (
@@ -754,6 +892,29 @@ export function JournalBoard({
   const pinned = visible.filter((x) => pins.has(x))
   const regular = visible.filter((x) => !pins.has(x))
   const groupOf = (id: UUID) => (pins.has(id) ? pinned : regular)
+  const subjects = [...results, ...history]
+  const current = subjects.find((s) => s.id === focused)
+  useLayoutEffect(() => {
+    if (!phone || !focused || current?.closed) return
+    const form = root.current?.querySelector(".journal-composer")
+    const page = form?.closest<HTMLElement>(".project-workspace-page")
+    if (!page || !form) return
+    const observer = new ResizeObserver(() =>
+      page.style.setProperty(
+        "--pj-height",
+        form.getBoundingClientRect().height + "px",
+      ),
+    )
+    observer.observe(form)
+    return () => {
+      observer.disconnect()
+      page.style.removeProperty("--pj-height")
+    }
+  }, [phone, focused, current?.closed])
+  const position = current ? subjects.indexOf(current) : -1
+  function pin(id: UUID) {
+    apply(() => organize(state, project, ids, id, undefined, !pins.has(id)))
+  }
   function block({
     t,
     id,
@@ -767,6 +928,7 @@ export function JournalBoard({
   }: NonNullable<ReturnType<typeof result>>) {
     const selected = selection?.topicId === id
     const collapsed =
+      !phone &&
       visibleFold.has(id) &&
       !selected &&
       !entries.some((e) => e.id === sourceId)
@@ -797,7 +959,7 @@ export function JournalBoard({
     }
     return (
       <div key={id} className="topic-block">
-        {!closed && !system && gap(id)}
+        {!phone && !closed && !system && gap(id)}
         <section
           data-target={id}
           data-pinned={pins.has(id)}
@@ -818,60 +980,20 @@ export function JournalBoard({
             }
           }}
         >
-          <header className="topic-line-head">
-            {filtered &&
-            !entries.length &&
-            !files.length &&
-            !drafts.includes(id) &&
-            !selected ? (
-              <span className="topic-fold" aria-hidden="true" />
-            ) : (
-              <button
-                className="topic-fold"
-                aria-expanded={!collapsed}
-                aria-label={collapsed ? "Topic uitklappen" : "Topic inklappen"}
-                onClick={() => {
-                  const next = new Set(visibleFold)
-                  if (collapsed) next.delete(id)
-                  else {
-                    next.add(id)
-                    if (selected) onSelect(undefined)
-                  }
-                  collapse(next)
-                }}
-              >
-                {collapsed ? "›" : "⌄"}
-              </button>
-            )}
-            <button
-              className="journal-topic__header"
-              onClick={(event) =>
-                system
-                  ? event.currentTarget
-                      .closest("section")
-                      ?.querySelector<HTMLElement>(
-                        ".journal-composer .journal-input :is(textarea,[contenteditable])",
-                      )
-                      ?.focus()
-                  : onSelect({ kind: "topic", topicId: id })
-              }
-            >
-              <span className="journal-topic__identity">
-                <strong>{code}</strong>
-                <b>{t.title}</b>
-              </span>
-            </button>
-            {closed && <small>{model?.topic.status}</small>}
-            {!!count && <small>{count} open</small>}
-            {model && (
-              <button
-                className="topic-status"
-                disabled={drafts.includes(id)}
-                title={closed ? "Topic heropenen" : "Topic afsluiten"}
-                aria-label={
-                  (closed ? "Topic heropenen: " : "Topic afsluiten: ") + t.title
-                }
-                onClick={() =>
+          {phone && current ? (
+            <PhoneTopicHeader
+              item={current}
+              open={showSubject}
+              back={() => showSubject()}
+              previous={subjects[position - 1]?.id}
+              next={subjects[position + 1]?.id}
+              pin={() => pin(id)}
+              pinned={pins.has(id)}
+              edit={() => inspect({ kind: "topic", topicId: id })}
+              schedule={() => schedule(id)}
+              canClose={!drafts.includes(id)}
+              toggle={() => {
+                if (model)
                   apply(
                     () =>
                       service.editTopic(state, id, {
@@ -879,61 +1001,179 @@ export function JournalBoard({
                         status: closed ? "Open" : "Afgesloten",
                       }).state,
                   )
+              }}
+              reorder={() => setMenu(id)}
+            />
+          ) : (
+            <header className="topic-line-head">
+              {filtered &&
+              !entries.length &&
+              !files.length &&
+              !drafts.includes(id) &&
+              !selected ? (
+                <span className="topic-fold" aria-hidden="true" />
+              ) : (
+                <button
+                  className="topic-fold"
+                  aria-expanded={!collapsed}
+                  aria-label={
+                    collapsed ? "Topic uitklappen" : "Topic inklappen"
+                  }
+                  onClick={() => {
+                    const next = new Set(visibleFold)
+                    if (collapsed) next.delete(id)
+                    else {
+                      next.add(id)
+                      if (selected) onSelect(undefined)
+                    }
+                    collapse(next)
+                  }}
+                >
+                  {collapsed ? "›" : "⌄"}
+                </button>
+              )}
+              <button
+                className="journal-topic__header"
+                onClick={(event) =>
+                  system
+                    ? event.currentTarget
+                        .closest("section")
+                        ?.querySelector<HTMLElement>(
+                          ".journal-composer .journal-input :is(textarea,[contenteditable])",
+                        )
+                        ?.focus()
+                    : onSelect({ kind: "topic", topicId: id })
                 }
               >
-                {closed ? "↺" : <KindIcon kind="open" />}
+                <span className="journal-topic__identity">
+                  <strong>{code}</strong>
+                  <b>{t.title}</b>
+                </span>
               </button>
-            )}
-            {!closed && (
-              <button
-                className="journal-calendar"
-                title="Bespreken op overleg"
-                aria-label={"Agenderen: " + t.title}
-                onClick={() => schedule(id)}
-              >
-                <KindIcon kind="calendar" />
-              </button>
-            )}
-            {!system && !closed && (
-              <>
+              {closed && <small>{model?.topic.status}</small>}
+              {!!count && <small>{count} open</small>}
+              {model && (
                 <button
-                  className="pin-key"
-                  title={pins.has(id) ? "Losmaken" : "Vastzetten"}
+                  className="topic-status"
+                  disabled={drafts.includes(id)}
+                  title={closed ? "Topic heropenen" : "Topic afsluiten"}
                   aria-label={
-                    (pins.has(id) ? "Losmaken " : "Vastzetten ") + t.title
+                    (closed ? "Topic heropenen: " : "Topic afsluiten: ") +
+                    t.title
                   }
-                  aria-pressed={pins.has(id)}
                   onClick={() =>
-                    apply(() =>
-                      organize(
-                        state,
-                        project,
-                        ids,
-                        id,
-                        undefined,
-                        !pins.has(id),
-                      ),
+                    apply(
+                      () =>
+                        service.editTopic(state, id, {
+                          ...model.topic,
+                          status: closed ? "Open" : "Afgesloten",
+                        }).state,
                     )
                   }
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="16"
-                    height="16"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    fill={pins.has(id) ? "currentColor" : "none"}
-                  >
-                    <path d="M7 3h10l-2 2v6l4 4H5l4-4V5ZM12 15v7" />
-                  </svg>
+                  {closed ? "↺" : <KindIcon kind="open" />}
                 </button>
-                {handle(topicItem, t.title)}
-              </>
-            )}
-          </header>
+              )}
+              {!closed && (
+                <button
+                  className="journal-calendar"
+                  title="Bespreken op overleg"
+                  aria-label={"Agenderen: " + t.title}
+                  onClick={() => schedule(id)}
+                >
+                  <KindIcon kind="calendar" />
+                </button>
+              )}
+              {!system && !closed && (
+                <>
+                  <button
+                    className="pin-key"
+                    title={pins.has(id) ? "Losmaken" : "Vastzetten"}
+                    aria-label={
+                      (pins.has(id) ? "Losmaken " : "Vastzetten ") + t.title
+                    }
+                    aria-pressed={pins.has(id)}
+                    onClick={() =>
+                      apply(() =>
+                        organize(
+                          state,
+                          project,
+                          ids,
+                          id,
+                          undefined,
+                          !pins.has(id),
+                        ),
+                      )
+                    }
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      fill={pins.has(id) ? "currentColor" : "none"}
+                    >
+                      <path d="M7 3h10l-2 2v6l4 4H5l4-4V5ZM12 15v7" />
+                    </svg>
+                  </button>
+                  {handle(topicItem, t.title)}
+                </>
+              )}
+            </header>
+          )}
           {controls(topicItem, id)}
           <div hidden={collapsed}>
-            {entries.map((e) =>
+            {phone && model?.topic.context && (
+              <MarkdownContent>{model.topic.context}</MarkdownContent>
+            )}
+            {phone && !!count && (
+              <div className="pj-actions">
+                <h3>Open acties · {count}</h3>
+                {entries
+                  .filter((e) => e.type === "action" && !isJournalClosed(e))
+                  .map((e) => (
+                    <div key={e.id}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          aria-label={"Afvinken · " + e.content}
+                          onChange={() =>
+                            apply(
+                              () => service.completeAction(state, e.id).state,
+                            )
+                          }
+                        />
+                      </label>
+                      <button
+                        onClick={() =>
+                          inspect({
+                            kind: "entry",
+                            topicId: id,
+                            entryId: e.id,
+                          })
+                        }
+                      >
+                        {e.content}
+                        <small>
+                          {[
+                            e.owner?.displayName,
+                            e.dueDate && formatLocalDate(e.dueDate),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )}
+            {phone && <h3>Journaal</h3>}
+            {phone && !entries.length && !files.length && (
+              <p className="pj-none">Nog geen bijdragen.</p>
+            )}
+            {(phone ? [...entries].reverse() : entries).map((e) =>
               entryWrap(
                 e.id,
                 e.content,
@@ -986,8 +1226,13 @@ export function JournalBoard({
               ),
             )}
             {!closed &&
-              (system || !filtered || selected || drafts.includes(id)) && (
+              (phone ||
+                system ||
+                !filtered ||
+                selected ||
+                drafts.includes(id)) && (
                 <TopicComposer
+                  phoneTopic={phone}
                   project={project}
                   topic={{ topic: t }}
                   onMutation={onStatus}
@@ -1009,11 +1254,14 @@ export function JournalBoard({
     (n, r) => n + r.entries.length,
     0,
   )
-  const rows = results.map(block)
-  const closed = history.map(block)
+  const rows = phone ? (current ? [block(current)] : []) : results.map(block)
+  const closed = phone ? [] : history.map(block)
   return (
     <main
-      className="project-journal journal-board"
+      className={
+        "project-journal journal-board" +
+        (phone ? (current ? " pj-detail" : " pj-home") : "")
+      }
       ref={root}
       aria-label="Projectjournaal"
     >
@@ -1040,105 +1288,143 @@ export function JournalBoard({
           </button>
         </div>
       )}
-      <div className="board-search journal-filters">
-        <div role="group" aria-label="Status filteren">
-          {(
-            [
-              ["", "Alles"],
-              ["open", "Openstaand"],
-              ["closed", "Afgesloten"],
-            ] as const
-          ).map(([key, title]) => (
-            <button
-              key={key}
-              aria-pressed={status === key}
-              onClick={() => setStatus(key)}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Bijdragen filteren"
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-        >
-          <option value="">Alle soorten</option>
-          <option value="topics">Topics</option>
-          {journalKinds.map((k) => (
-            <option key={k} value={k}>
-              {labels[k]}
-            </option>
-          ))}
-          {variants.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.label}
-              {v.archived ? " (archief)" : ""}
-            </option>
-          ))}
-        </select>
-        <button
-          className="filter-pinned"
-          aria-pressed={pinnedOnly}
-          onClick={() => setPinnedOnly(!pinnedOnly)}
-        >
-          Vastgezet
-        </button>
-        {filtered && (
-          <span className="result-count" role="status">
-            {rows.length + closed.length}{" "}
-            {rows.length + closed.length === 1 ? "topic" : "topics"} ·{" "}
-            {entryCount} {entryCount === 1 ? "bijdrage" : "bijdragen"}
-          </span>
-        )}
-        {filtered && (
-          <button className="reset-journal" onClick={resetFilters}>
-            Wis filters
+      {phone && !current && (
+        <>
+          <PhoneIndex
+            items={results}
+            closed={history}
+            open={showSubject}
+            pin={pin}
+            pins={pins}
+            saveOrder={(id, before) =>
+              apply(() => organize(state, project, visible, id, before))
+            }
+            filtered={!!q}
+            reset={resetFilters}
+            timeline={timeline}
+            setTimeline={changeView}
+            preview={preview}
+            show={show}
+            expanded={expanded}
+            expand={expand}
+            kind={kind}
+            pick={pick}
+            insert={insert}
+            add={
+              <button className="pj-new" onClick={() => insert("end")}>
+                + Nieuw topic
+              </button>
+            }
+          />
+          {inserting && (
+            <PhoneSheet title="Nieuw topic" close={() => insert(null)}>
+              {gap(inserting)}
+            </PhoneSheet>
+          )}
+        </>
+      )}
+      {!phone && (
+        <div className="board-search journal-filters">
+          <div role="group" aria-label="Status filteren">
+            {(
+              [
+                ["", "Alles"],
+                ["open", "Openstaand"],
+                ["closed", "Afgesloten"],
+              ] as const
+            ).map(([key, title]) => (
+              <button
+                key={key}
+                aria-pressed={status === key}
+                onClick={() => setStatus(key)}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+          <select
+            aria-label="Bijdragen filteren"
+            value={mode}
+            onChange={(e) => setMode(e.target.value)}
+          >
+            <option value="">Alle soorten</option>
+            <option value="topics">Topics</option>
+            {journalKinds.map((k) => (
+              <option key={k} value={k}>
+                {labels[k]}
+              </option>
+            ))}
+            {variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+                {v.archived ? " (archief)" : ""}
+              </option>
+            ))}
+          </select>
+          <button
+            className="filter-pinned"
+            aria-pressed={pinnedOnly}
+            onClick={() => setPinnedOnly(!pinnedOnly)}
+          >
+            Vastgezet
           </button>
-        )}
-        <button
-          className="fold-all"
-          onClick={() => {
-            if (!visibleFold.size && selection) onSelect(undefined)
-            collapse(
-              visibleFold.size
-                ? new Set()
-                : new Set([...results, ...history].map((r) => r.id)),
-            )
-          }}
-        >
-          {visibleFold.size ? "Alles uitklappen" : "Alles inklappen"}
-        </button>
-      </div>
+          {filtered && (
+            <span className="result-count" role="status">
+              {rows.length + closed.length}{" "}
+              {rows.length + closed.length === 1 ? "topic" : "topics"} ·{" "}
+              {entryCount} {entryCount === 1 ? "bijdrage" : "bijdragen"}
+            </span>
+          )}
+          {filtered && (
+            <button className="reset-journal" onClick={resetFilters}>
+              Wis filters
+            </button>
+          )}
+          <button
+            className="fold-all"
+            onClick={() => {
+              if (!visibleFold.size && selection) onSelect(undefined)
+              collapse(
+                visibleFold.size
+                  ? new Set()
+                  : new Set([...results, ...history].map((r) => r.id)),
+              )
+            }}
+          >
+            {visibleFold.size ? "Alles uitklappen" : "Alles inklappen"}
+          </button>
+        </div>
+      )}
       {rows}
-      {!rows.length && !closed.length && (
+      {!phone && !rows.length && !closed.length && (
         <p role="status">
           {mode || status
             ? "Geen resultaten voor deze filters."
             : "Geen topics gevonden"}
         </p>
       )}
-      {gap("end")}
-      {filtered
-        ? closed
-        : closed.length > 0 && (
-            <Collapsible
-              className="closed-topics"
-              open={
-                w.closedTopics.some(
-                  (m) =>
-                    m.topic.id === selection?.topicId ||
-                    m.entries.some((entry) => entry.id === sourceId),
-                )
-                  ? true
-                  : undefined
-              }
-              summary="Historiek"
-              title={closed.length + " gesloten topics"}
-            >
-              {closed}
-            </Collapsible>
-          )}
+      {!phone && gap("end")}
+      {!phone &&
+        (filtered
+          ? closed
+          : closed.length > 0 && (
+              <Collapsible
+                className="closed-topics"
+                open={
+                  w.closedTopics.some(
+                    (m) =>
+                      m.topic.id === selection?.topicId ||
+                      m.entries.some((entry) => entry.id === sourceId),
+                  )
+                    ? true
+                    : undefined
+                }
+                summary="Historiek"
+                title={closed.length + " gesloten topics"}
+              >
+                {closed}
+              </Collapsible>
+            ))}
     </main>
   )
 }

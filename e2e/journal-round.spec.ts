@@ -152,6 +152,10 @@ test("rechtstreeks agenderen op telefoon en desktop houdt één punt per bron", 
     await panel.getByRole("button", { name: "Op agenda plaatsen" }).click()
     await expect(panel).toHaveCount(0)
   }
+  await page
+    .locator(".pj-open")
+    .filter({ hasText: "Tijdelijke toegang" })
+    .click()
   await choose("Toegang verleggen")
   await page.setViewportSize({ width: 1280, height: 768 })
   await page.getByLabel("Agenderen: Toegang verleggen", { exact: true }).click()
@@ -448,11 +452,19 @@ test("Een ingeklapt paneel blijft dicht bij selecteren, bewerken en invoeren", a
     const row = board
       .locator(".journal-entry")
       .filter({ hasText: "Toegang verleggen" })
-    await row.locator(".markdown-content").click()
-    await expect(row).toHaveAttribute("aria-pressed", "true")
-    await expect(toggle).toBeVisible()
-    if (width === 390) await row.locator(".journal-edit").click()
-    else await row.locator(".markdown-content").dblclick()
+    if (width === 390) {
+      if (await board.locator(".pj-open").count())
+        await board
+          .locator(".pj-open")
+          .filter({ hasText: "Tijdelijke toegang" })
+          .click()
+      await row.locator(".markdown-content").click()
+    } else {
+      await row.locator(".markdown-content").click()
+      await expect(row).toHaveAttribute("aria-pressed", "true")
+      await expect(toggle).toBeVisible()
+      await row.locator(".markdown-content").dblclick()
+    }
     const editor = board.getByLabel("Inhoud bewerken", { exact: true })
     await editor.fill("Toegang verleggen " + width)
     await editor.press("Control+Enter")
@@ -604,15 +616,15 @@ test("Een bijdrage verplaatsen naar een ingeklapt topic en terug op telefoon", a
     await board.getByLabel("Titel nieuw topic").fill(title)
     await board.getByLabel("Titel nieuw topic").press("Enter")
   }
-  const target = board.locator(".journal-topic").filter({ hasText: "Dak café" })
-  await target.getByLabel("Topic inklappen").click()
+  const target = board.locator(".pj-open").filter({ hasText: "Dak café" })
+  await board.locator(".pj-open").first().click()
   const handle = general.getByLabel("Werfafspraken verplaatsen")
   await handle.click()
   await general.getByLabel("Bestemming zoeken").fill("cafe dak")
   const picker = general.getByLabel("Verplaatsen naar")
   await expect(picker.locator("option")).toHaveCount(2)
   await picker.selectOption({ index: 1 })
-  await expect(target.getByLabel("Topic uitklappen")).toBeVisible()
+  await expect(target).toBeHidden()
   await expect(target.getByText("Werfafspraken", { exact: true })).toBeHidden()
   await expect(general.getByText("Werfafspraken", { exact: true })).toHaveCount(
     0,
@@ -624,12 +636,151 @@ test("Een bijdrage verplaatsen naar een ingeklapt topic en terug op telefoon", a
   await handle.click()
   await general.getByLabel("Bestemming zoeken").fill("dak")
   await picker.selectOption({ index: 1 })
-  await target.getByLabel("Topic uitklappen").click()
-  await expect(target.getByText("Werfafspraken", { exact: true })).toBeVisible()
+  await board.getByLabel("Terug naar projectjournaal").click()
+  await target.click()
+  await expect(
+    general.getByText("Werfafspraken", { exact: true }),
+  ).toBeVisible()
   const bytes = await download(page)
   await page.reload()
   await open(page, bytes)
   await journal()
-  await expect(target.getByText("Werfafspraken", { exact: true })).toBeVisible()
+  await target.click()
+  await expect(
+    general.getByText("Werfafspraken", { exact: true }),
+  ).toBeVisible()
   await expect(board.getByText("Werfafspraken", { exact: true })).toHaveCount(1)
+})
+
+test("Mobiel journaal houdt de plus, het concept, de actie en de tijdlijn bij het juiste topic", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  const { journal } = await start(page)
+  const plus = page.locator(".phone-add")
+  const rows = page.locator(".pj-open")
+  await expect(rows.first()).toContainText("T-000")
+  await page.getByText("Laatste bijdrage tonen").click()
+  await expect(rows.nth(1).locator(".pj-preview")).toBeVisible()
+  await rows.nth(1).click()
+  const back = page.getByLabel("Terug naar projectjournaal")
+  await expect(page.getByLabel("Foto toevoegen")).toBeVisible()
+  await plus.click()
+  const field = page.getByLabel("Nieuwe bijdrage aan Tijdelijke toegang")
+  await expect(field).toBeFocused()
+  await field.fill("Afsluiting nakijken")
+  await page.getByLabel("Vorig topic").click()
+  await expect(page.locator(".pj-detail textarea").first()).toHaveValue("")
+  await page.getByLabel("Volgend topic").click()
+  await expect(field).toHaveValue("Afsluiting nakijken")
+  await page.getByLabel("Actie kiezen", { exact: true }).click()
+  await page.getByLabel("Bijdrage toevoegen").click()
+  const check = page.getByLabel("Afvinken · Afsluiting nakijken")
+  await expect(check).toBeVisible()
+  await check.check({ trial: true })
+  await check.click()
+  await expect(check).toHaveCount(0)
+  await page.locator(".board-undo button").click()
+  await expect(check).toBeVisible()
+  await back.click()
+  await expect(rows.nth(1).locator(".pj-preview")).toContainText(
+    "Afsluiting nakijken",
+  )
+  await page.locator(".pj-tabs").getByText("Tijdlijn").click()
+  const filter = page.getByLabel("Tijdlijn filteren")
+  await filter.selectOption("action")
+  await expect(page.locator('.pj-event:not([data-kind="action"])')).toHaveCount(
+    0,
+  )
+  await page
+    .locator(".pj-event button")
+    .filter({ hasText: "Afsluiting nakijken" })
+    .click()
+  await expect(page.locator(".entry-wrap.is-source")).toContainText(
+    "Afsluiting nakijken",
+  )
+  await back.click()
+  await expect(filter).toHaveValue("action")
+  await filter.selectOption("")
+  await plus.click()
+  const sheet = page.locator(".phone-create")
+  await sheet.getByLabel("Bijdrage aan topic").selectOption({ index: 1 })
+  await sheet
+    .getByLabel("Nieuwe bijdrage aan Tijdelijke toegang")
+    .fill("Controle op de werf")
+  await sheet.getByLabel("Bijdrage toevoegen").click()
+  await expect(sheet).toContainText("Bijdrage toegevoegd")
+  await page.keyboard.press("Escape")
+  const added = page
+    .locator(".pj-event")
+    .filter({ hasText: "Controle op de werf" })
+  await expect(added).toContainText("Tijdelijke toegang")
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+  await page.locator(".phone-nav").getByText("Mijn werk").click()
+  await journal()
+  await expect(added).toHaveCount(1)
+})
+test("Projecten op telefoon behoudt favorieten en opent een nieuwe actie of project in context", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await start(page)
+  const projects = page.locator(".phone-nav").getByText("Projecten")
+  await projects.click()
+  await page.locator(".pp-star").first().click()
+  const tabs = page.locator(".pp-tabs")
+  await tabs.getByText("Favorieten").click()
+  const row = page.locator(".pp-row .mobile-row")
+  await expect(row).toHaveCount(1)
+  await row.click()
+  await expect(page.locator(".pj-open").first()).toBeVisible()
+  await page.getByLabel("Terug naar portfolio").click()
+  await expect(tabs.getByText("Favorieten")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+  await tabs.getByText("Recent").click()
+  await expect(row.first()).toContainText("PRJ-001")
+  await row.first().click()
+  await page
+    .locator(".project-dossier-header__tabs")
+    .getByText("Acties")
+    .click()
+  await page.locator(".phone-add").click()
+  const panel = page.locator(".action-panel")
+  await expect(panel).toBeVisible()
+  await panel.locator("[name=title]").fill("Controle van de werf")
+  await panel
+    .locator("[name=ownerActorId]")
+    .selectOption({ label: "Testcoördinator" })
+  await panel.getByText("Actie opslaan").click()
+  await expect(page).toHaveURL(/projects\/[^/]+\/actions/)
+  await expect(
+    page.getByText("Controle van de werf", { exact: true }).first(),
+  ).toBeVisible()
+  await projects.click()
+  await page.locator(".phone-add").click()
+  await expect(page).toHaveURL(/projects\/new/)
+})
+test("Lang indrukken selecteert en naar links vegen opent de projecteigenschappen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await start(page)
+  await page.locator(".phone-nav").getByText("Projecten").click()
+  const row = page.locator(".pp-row .mobile-row").first()
+  await row.click({ delay: 620 })
+  await expect(page.getByLabel("PRJ-001 selecteren")).toBeChecked()
+  await page.locator(".pp-tabs").getByText("Klaar").click()
+  const box = (await row.boundingBox())!
+  const x = box.x + box.width - 10,
+    y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 100, y, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.locator(".project-inspector")).toBeVisible()
+  await expect(page).toHaveURL(/portfolio/)
 })

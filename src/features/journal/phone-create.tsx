@@ -20,6 +20,16 @@ export function PhoneCreate({ close }: { close: () => void }) {
     new URLSearchParams(search).get("project")
   const [id, choose] = useState(projectId ?? "")
   const project = state.indices.projectById.get(id as UUID)
+  const inJournal =
+    !!project &&
+    /^\/projects\/[^/]+(?:\/(?:journal|topics))?\/?$/.test(pathname)
+  const [selected, select] = useState("")
+  const topics = inJournal
+    ? (state.indices.topicsByProject.get(project.id) ?? []).filter(
+        (t) => t.audit.active && t.status === "Open",
+      )
+    : []
+  const target = topics.find((t) => t.id === selected)
   const [topic, newTopic] = useState(false)
   const [message, setMessage] = useState("")
   const [saved, done] = useState(false)
@@ -40,7 +50,12 @@ export function PhoneCreate({ close }: { close: () => void }) {
               <Link
                 className="phone-option"
                 onClick={close}
-                to={"/projects/" + project.id + "/journal"}
+                to={
+                  "/projects/" +
+                  project.id +
+                  "/journal" +
+                  (target ? "?lezen=" + target.id : "")
+                }
               >
                 Open {project.code} →
               </Link>
@@ -60,7 +75,7 @@ export function PhoneCreate({ close }: { close: () => void }) {
             <label>
               Project
               <select
-                disabled={topic}
+                disabled={topic || inJournal}
                 value={project?.id ?? ""}
                 onChange={(e) => {
                   choose(e.target.value)
@@ -75,6 +90,35 @@ export function PhoneCreate({ close }: { close: () => void }) {
                 ))}
               </select>
             </label>
+            {inJournal && !topic && (
+              <>
+                <button
+                  type="button"
+                  className="phone-option"
+                  onClick={() => newTopic(true)}
+                >
+                  ＋ Nieuw topic
+                </button>
+                <label>
+                  Bijdrage aan
+                  <select
+                    aria-label="Bijdrage aan topic"
+                    value={target?.id ?? ""}
+                    onChange={(e) => {
+                      select(e.target.value)
+                      setMessage("")
+                    }}
+                  >
+                    <option value="">T-000 · Algemene projectopvolging</option>
+                    {topics.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.code} · {t.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
             {message && <p role="alert">{message}</p>}
             {project &&
               (topic ? (
@@ -86,10 +130,10 @@ export function PhoneCreate({ close }: { close: () => void }) {
               ) : (
                 <>
                   <TopicComposer
-                    key={project.id}
+                    key={target?.id ?? project.id}
                     project={project.id}
                     topic={{
-                      topic: {
+                      topic: target ?? {
                         id: project.id,
                         title: project.code,
                         priority: "Normaal",
@@ -98,13 +142,15 @@ export function PhoneCreate({ close }: { close: () => void }) {
                     }}
                     onMutation={status}
                   />
-                  <button
-                    type="button"
-                    className="phone-option"
-                    onClick={() => newTopic(true)}
-                  >
-                    ＋ Nieuw onderwerp
-                  </button>
+                  {!inJournal && (
+                    <button
+                      type="button"
+                      className="phone-option"
+                      onClick={() => newTopic(true)}
+                    >
+                      ＋ Nieuw onderwerp
+                    </button>
+                  )}
                 </>
               ))}
             {!topic &&

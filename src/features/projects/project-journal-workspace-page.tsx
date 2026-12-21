@@ -1,3 +1,4 @@
+import { usePhone } from "../../design-system/components/use-phone"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { ProjectInspector } from "./project-inspector"
 import { projectFields } from "../../application/services/project-fields"
@@ -322,8 +323,9 @@ function ProjectBody({ view }: { view: WorkspaceView }) {
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const location = useLocation()
+  const phone = usePhone()
   const [keepInspector, setKeepInspector] = useState(
-    () => location.state?.inspectProject === projectId && !!projectId,
+    () => !phone && location.state?.inspectProject === projectId && !!projectId,
   )
   const selectedEntryId = parameters.get("entryId")
   const selectedTopicId =

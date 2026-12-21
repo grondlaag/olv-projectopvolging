@@ -2,12 +2,18 @@ import { readFile } from "node:fs/promises"
 import { expect, test, type Page } from "@playwright/test"
 import { chooseJson } from "./choose-json"
 
-async function open(page: Page) {
+async function open(page: Page, count = 34) {
   const data = JSON.parse(
     await readFile("src/tests/fixtures/json/small-valid.json", "utf8"),
   )
   const r = data.records
-  r.actions = Array.from({ length: 34 }, (_, i) => ({
+  if (count > 34)
+    r.actors.push({
+      ...r.actors[0],
+      id: "40000000-0000-4000-8000-000000000022",
+      displayName: "Tweede Collega",
+    })
+  r.actions = Array.from({ length: count }, (_, i) => ({
     id: "71000000-0000-4000-8000-" + String(i).padStart(12, "0"),
     objectType: i === 0 ? "Cluster" : i === 1 ? "Topic" : "Project",
     objectId:
@@ -20,9 +26,16 @@ async function open(page: Page) {
     title: "Controle " + (100 + i),
     ownerActorId: r.actors[0].id,
     priority: i === 3 ? "Kritiek" : "Normaal",
-    status: i === 2 ? "Bezig" : "Open",
+    status:
+      count > 34 && i >= 6 && i < 10
+        ? "Wacht op beslissing"
+        : i === 2
+          ? "Bezig"
+          : "Open",
     audit: r.topics[0].audit,
-    ...(i === 1 ? { deadline: "2020-01-03" } : {}),
+    ...(i === 1 || (count > 34 && i >= 2 && i <= 5)
+      ? { deadline: "2020-01-03" }
+      : {}),
   }))
   await page.goto("/#/dashboard")
   const file = await chooseJson(page)
@@ -50,7 +63,7 @@ test("Mijn werk groepeert alle 34 acties en bewaart de mobiele weergave apart", 
   await expect(groups.first()).toContainText("Controle 101")
   await expect(groups.last()).toContainText("Zonder project")
   await expect(page.getByText("Geen deadline")).toHaveCount(0)
-  await page.getByText("Alles inklappen").tap()
+  await page.getByLabel("Alles inklappen").tap()
   await expect(actions).toHaveCount(0)
   await groups.first().getByRole("button").tap()
   await expect(actions).toHaveCount(17)
@@ -61,9 +74,9 @@ test("Mijn werk groepeert alle 34 acties en bewaart de mobiele weergave apart", 
   await expect(groups).toHaveCount(1)
   await expect(actions).toHaveCount(16)
   await page.getByRole("button", { name: "Alles 34" }).tap()
-  await page.getByText("Per deadline").tap()
+  await page.getByText("Deadline", { exact: true }).tap()
   await expect(groups.last()).toContainText("Zonder datum")
-  await page.getByText("Per prioriteit").tap()
+  await page.getByText("Prioriteit", { exact: true }).tap()
   await expect(groups.first()).toContainText("Kritiek")
   await page.locator(".phone-nav").getByText("Acties").tap()
   await expect(page.getByText("Per project", { exact: true })).toHaveAttribute(
@@ -71,7 +84,7 @@ test("Mijn werk groepeert alle 34 acties en bewaart de mobiele weergave apart", 
     "true",
   )
   await page.locator(".phone-nav").getByText("Mijn werk").tap()
-  await expect(page.getByText("Per prioriteit")).toHaveAttribute(
+  await expect(page.getByText("Prioriteit", { exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   )
@@ -167,4 +180,70 @@ test("links vegen opent de details zonder de actie af te ronden", async ({
   await expect(sheet.getByLabel("Prioriteit van Controle 101")).toHaveValue(
     "Hoog",
   )
+})
+
+test("Acties telt over alle 157 rijen, ook voorbij de grens van 50", async ({
+  page,
+}) => {
+  const r = await open(page, 157)
+  await page.locator(".phone-nav").getByText("Acties").tap()
+  const groups = page.locator(".phone-group")
+  const rows = page.locator(".phone-title")
+  await expect(groups).toHaveCount(3)
+  await expect(groups.locator("h2 b")).toHaveText(["79", "77", "1"])
+  await expect(page.locator(".action-pages")).toHaveCount(0)
+  await expect(rows).toHaveCount(0)
+  await expect(page.locator(".phone-action-heading span")).toHaveText("157")
+  for (const width of [320, 375, 430, 600]) {
+    await page.setViewportSize({ width, height: 820 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    expect((await groups.first().boundingBox())!.y).toBeLessThan(160)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await groups.first().getByRole("button").tap()
+  await expect(rows).toHaveCount(79)
+  await page.getByLabel("Wijzig eigenaar van Controle 101").tap()
+  await page
+    .getByRole("dialog")
+    .getByRole("combobox")
+    .selectOption(r.actors[1].id)
+  await expect(page.getByLabel("Wijzig eigenaar van Controle 101")).toHaveText(
+    "TC",
+  )
+  await page.getByLabel("Afronden van Controle 102").tap()
+  await expect(rows).toHaveCount(78)
+  await page.getByText("Ongedaan maken").tap()
+  await expect(page.getByLabel("Details van Controle 102")).toContainText(
+    "Bezig",
+  )
+  await page.evaluate(() => window.scrollTo(0, 420))
+  await expect(page.locator(".phone-toolbar")).toHaveCSS("opacity", "0")
+  await expect(groups.first().locator("h2")).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, 385))
+  await expect(page.locator(".phone-toolbar")).toHaveCSS("opacity", "1")
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByLabel("Alles inklappen").tap()
+  await page.getByLabel("Alles uitklappen").tap()
+  await expect(rows).toHaveCount(157)
+  await page.getByText("Achterstallig 5").tap()
+  await expect(rows).toHaveCount(5)
+  await page.getByText("Beslissing 4").tap()
+  await expect(rows).toHaveCount(4)
+  await page.getByText("Open 157").tap()
+  await page.getByRole("button", { name: "Eigenaar", exact: true }).tap()
+  await expect(groups).toHaveCount(2)
+  await expect(page.locator(".phone-owner")).toHaveCount(0)
+  await page.getByRole("button", { name: "Per project", exact: true }).tap()
+  await page.getByRole("button", { name: "Zoek actie of project" }).tap()
+  await page.getByPlaceholder("Zoek actie of project…").fill("Controle 255")
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText("Controle 255")
+  await page.getByLabel("Zoeken sluiten").tap()
+  await expect(rows).toHaveCount(0)
+  await page.getByRole("button", { name: "Filters", exact: true }).tap()
+  await page.getByRole("dialog").getByText("Lijst", { exact: true }).tap()
+  await expect(rows).toHaveCount(157)
+  await expect(page.locator(".phone-group-head")).toHaveCount(0)
 })

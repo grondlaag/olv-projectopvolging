@@ -98,9 +98,11 @@ test("Mijn werk filtert persoonlijke deadlines en agendeert één actie zonder d
     await expect(work.locator("li")).toHaveCount(1)
     await expect(work.locator("li")).toContainText(title)
   }
+  await work.getByRole("button", { name: "Filters", exact: true }).click()
   await work.getByRole("link", { name: "Actieregister" }).click()
-  await expect(page.locator(".actions-table tbody tr")).toHaveCount(1)
-  await page.getByLabel("Agenderen · ACT-002").click()
+  await expect(page.locator(".phone-title")).toHaveCount(1)
+  await page.getByLabel("Details van Offertes vergelijken").click()
+  await page.getByRole("button", { name: "Agenderen" }).click()
   const panel = page.getByRole("dialog", { name: "Bespreken op overleg" })
   await expect(panel.getByRole("radio")).toHaveCount(1)
   await panel.getByRole("radio", { name: /Bouwteam/ }).check()

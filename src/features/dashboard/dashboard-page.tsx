@@ -34,6 +34,7 @@ function meetingCaption(meeting: { title: string; date: string }) {
 }
 
 export function DashboardPage() {
+  const phone = usePhone()
   const session = useAppStore((state) => state.session)
   const setImportPanelOpen = useAppStore((state) => state.setImportPanelOpen)
   const [statusMessage, setStatusMessage] = useState("")
@@ -92,9 +93,11 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page workspace-page">
-      <ModuleHeading title="Mijn werk">
-        {currentActor && <small>{currentActor.displayName}</small>}
-      </ModuleHeading>
+      {(!phone || !currentActor) && (
+        <ModuleHeading title="Mijn werk">
+          {currentActor && <small>{currentActor.displayName}</small>}
+        </ModuleHeading>
+      )}
 
       {statusMessage ? (
         <p className="dashboard-status" role="status">

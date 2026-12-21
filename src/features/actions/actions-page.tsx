@@ -1,7 +1,7 @@
 import { usePhone } from "../../design-system/components/use-phone"
 import { groupRows, views, type ViewMode } from "./action-groups"
 import { useActionGrouping } from "./use-action-grouping"
-import { PhoneGroups } from "./phone-groups"
+import { PhoneActionList } from "./phone-action-list"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { OptionalField } from "../custom-fields/native-fields"
 import {
@@ -471,18 +471,18 @@ export function ActionsPage() {
   )
   const sorted = useMemo(
     () =>
-      view === "list"
+      phone || view === "list"
         ? visible
         : groupRows(visible, view).flatMap((g) => g.actions),
-    [visible, view],
+    [visible, view, phone],
   )
   const pageItems = useMemo(
     () => sorted.slice((page - 1) * pageSize, page * pageSize),
     [sorted, page],
   )
   const groups = useMemo(
-    () => (view === "list" ? [] : groupRows(pageItems, view)),
-    [pageItems, view],
+    () => (phone || view === "list" ? [] : groupRows(pageItems, view)),
+    [pageItems, view, phone],
   )
   const visibleSelectedIds = useMemo(
     () =>
@@ -500,12 +500,14 @@ export function ActionsPage() {
         : location.state?.actionsKey
     if (!lastSource || lastSource.key !== key || lastSource.dataset !== dataset)
       return
-    const target = document.getElementById("source-" + lastSource.id)
+    const target = document.getElementById(
+      (phone ? "phone-action-" : "source-") + lastSource.id,
+    )
     if (target) {
       target.focus({ preventScroll: true })
       target.scrollIntoView?.({ block: "center" })
     }
-  }, [location.key, location.state, dataset])
+  }, [location.key, location.state, dataset, phone])
 
   if (!session) {
     return (
@@ -783,6 +785,129 @@ export function ActionsPage() {
     }
   }
 
+  const filterFields = (
+    <>
+      <label>
+        <span>Eigenaar</span>
+        <select
+          value={filters.ownerActorId}
+          onChange={(event) => updateFilter("ownerActorId", event.target.value)}
+        >
+          <option value="">Alle eigenaars</option>
+          {session.state.records.actors
+            .filter(
+              (a) => a.active || session.state.indices.actionsByOwner.has(a.id),
+            )
+            .map((actor) => (
+              <option key={actor.id} value={actor.id}>
+                {actor.displayName}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label>
+        <span>Project</span>
+        <select
+          value={filters.projectId}
+          onChange={(event) => updateFilter("projectId", event.target.value)}
+        >
+          <option value="">Alle projecten</option>
+          {activeProjects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.code} · {project.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Cluster</span>
+        <select
+          value={filters.clusterId}
+          onChange={(event) => updateFilter("clusterId", event.target.value)}
+        >
+          <option value="">Alle clusters</option>
+          {activeClusters.map((cluster) => (
+            <option key={cluster.id} value={cluster.id}>
+              {cluster.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Status</span>
+        <select
+          value={filters.status}
+          onChange={(event) =>
+            updateFilter(
+              "status",
+              event.target.value as ActionFilters["status"],
+            )
+          }
+        >
+          <option value="">Alle statussen</option>
+          {actionStatuses.map((status) => (
+            <option key={status}>{status}</option>
+          ))}
+        </select>
+      </label>
+      <OptionalField entity="actions" name="priority">
+        <label>
+          <span>Prioriteit</span>
+          <select
+            value={filters.priority}
+            onChange={(event) =>
+              updateFilter(
+                "priority",
+                event.target.value as ActionFilters["priority"],
+              )
+            }
+          >
+            <option value="">Alle prioriteiten</option>
+            {priorities.map((priority) => (
+              <option key={priority}>{priority}</option>
+            ))}
+          </select>
+        </label>
+      </OptionalField>
+      <label>
+        <span>Overleg</span>
+        <select
+          value={filters.meetingId}
+          onChange={(e) => updateFilter("meetingId", e.target.value)}
+        >
+          <option value="">Alle acties</option>
+          {agenda?.selectableMeetings.map((m) => (
+            <option key={m.id} value={m.id}>
+              {formatLocalDate(m.date)} · {m.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Timing</span>
+        <select
+          value={filters.dateScope}
+          onChange={(event) =>
+            updateFilter(
+              "dateScope",
+              event.target.value as ActionFilters["dateScope"],
+            )
+          }
+        >
+          <option value="">Alle deadlines</option>
+          <option value="discussion">Te bespreken</option>
+          <option value="followUp">Opvolgen</option>
+          <option value="overdue">Achterstallig</option>
+          <option value="today">Vandaag</option>
+          <option value="laterThisWeek">Later deze week</option>
+          <option value="thisWeek">Deze week</option>
+          <option value="next14">Komende 14 dagen</option>
+          <option value="noDeadline">Zonder deadline</option>
+          <option value="waitingDecision">Wacht op beslissing</option>
+        </select>
+      </label>
+    </>
+  )
   function groupTable(group: (typeof groups)[number]) {
     return (
       <ActionTable
@@ -808,365 +933,351 @@ export function ActionsPage() {
   }
   return (
     <div className="actions-page workspace-page">
-      <ModuleHeading title="Acties" />
-
-      <KpiStrip
-        ariaLabel="Actieoverzicht"
-        items={[
-          {
-            id: "visible",
-            label: "Zichtbare acties",
-            value: visible.length,
-            supportingText: `van ${items.length} acties`,
-          },
-          {
-            id: "open",
-            label: "Open",
-            value: counts.open,
-            supportingText: "alle contexten",
-          },
-          {
-            id: "overdue",
-            label: "Achterstallig",
-            value: counts.overdue,
-            supportingText: "aandacht vereist",
-            tone: "attention",
-          },
-          {
-            id: "waiting",
-            label: "Wacht op beslissing",
-            value: counts.waiting,
-            supportingText: "open besluitvorming",
-          },
-        ]}
-      />
-
-      {statusMessage ? (
-        <p className="actions-status-message" role="status">
-          {statusMessage}
-        </p>
-      ) : null}
-
-      <FilterPanel
-        quick={
-          <label>
-            <span>Zoeken</span>
-            <input
-              type="search"
-              value={filters.search}
-              onChange={(event) => updateFilter("search", event.target.value)}
-              placeholder="Zoek actie of project…"
-            />
-          </label>
-        }
-        views={
-          <div className="actions-toolbar">
-            <fieldset>
-              <legend>Weergave</legend>
-              {(Object.keys(modes) as ViewMode[]).map((key) => (
-                <Button
-                  key={key}
-                  aria-pressed={view === key}
-                  variant={view === key ? "secondary" : "tertiary"}
-                  onClick={() => selectView(key)}
+      {phone ? (
+        <PhoneActionList
+          key={[dataset, currentActorId].join(":")}
+          today={todayKey}
+          visible={visible}
+          view={view}
+          changeView={selectView}
+          groupKey={JSON.stringify([operationalView, filters])}
+          filtered={activeFilters.length > 0}
+          agenda={agenda}
+          query={filters.search}
+          setQuery={(text) => updateFilter("search", text)}
+          returnId={
+            lastSource &&
+            lastSource.dataset === dataset &&
+            (lastSource.key === location.key ||
+              lastSource.key === location.state?.actionsKey)
+              ? lastSource.id
+              : undefined
+          }
+          onSaved={setStatusMessage}
+          onEdit={openAction}
+          source={(item) => <SourceLink item={item} />}
+          quick={
+            <>
+              <button
+                aria-pressed={operationalView === "open"}
+                onClick={() => selectOperationalView("open")}
+              >
+                Open {counts.open}
+              </button>
+              <button
+                aria-pressed={operationalView === "overdue"}
+                onClick={() =>
+                  selectOperationalView(
+                    operationalView === "overdue" ? "open" : "overdue",
+                  )
+                }
+              >
+                Achterstallig {counts.overdue}
+              </button>
+              <button
+                aria-pressed={operationalView === "waiting"}
+                onClick={() =>
+                  selectOperationalView(
+                    operationalView === "waiting" ? "open" : "waiting",
+                  )
+                }
+              >
+                Beslissing {counts.waiting}
+              </button>
+            </>
+          }
+          chips={activeFilters
+            .filter(
+              (f) =>
+                f.id !== "search" &&
+                !(
+                  f.id === "scope" &&
+                  ["overdue", "waiting"].includes(operationalView)
+                ),
+            )
+            .map((f) => (
+              <button key={f.id} onClick={f.onRemove}>
+                {f.label} ×
+              </button>
+            ))}
+          filters={(close) => (
+            <>
+              <button
+                className="phone-option"
+                onClick={() => {
+                  resetFilters()
+                  close()
+                }}
+              >
+                Alle filters wissen
+              </button>
+              <label>
+                Snelle selectie
+                <select
+                  value={operationalView}
+                  onChange={(e) =>
+                    selectOperationalView(e.target.value as OperationalView)
+                  }
                 >
-                  {key === "priority" ? "Per prioriteit" : modes[key]}
+                  {(Object.keys(scopes) as OperationalView[]).map((value) => (
+                    <option key={value} value={value}>
+                      {scopes[value]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {filterFields}
+              <SavedViewsControl page="actions" />
+            </>
+          )}
+        />
+      ) : (
+        <>
+          <ModuleHeading title="Acties" />
+
+          <KpiStrip
+            ariaLabel="Actieoverzicht"
+            items={[
+              {
+                id: "visible",
+                label: "Zichtbare acties",
+                value: visible.length,
+                supportingText: `van ${items.length} acties`,
+              },
+              {
+                id: "open",
+                label: "Open",
+                value: counts.open,
+                supportingText: "alle contexten",
+              },
+              {
+                id: "overdue",
+                label: "Achterstallig",
+                value: counts.overdue,
+                supportingText: "aandacht vereist",
+                tone: "attention",
+              },
+              {
+                id: "waiting",
+                label: "Wacht op beslissing",
+                value: counts.waiting,
+                supportingText: "open besluitvorming",
+              },
+            ]}
+          />
+
+          {statusMessage ? (
+            <p className="actions-status-message" role="status">
+              {statusMessage}
+            </p>
+          ) : null}
+
+          <FilterPanel
+            quick={
+              <label>
+                <span>Zoeken</span>
+                <input
+                  type="search"
+                  value={filters.search}
+                  onChange={(event) =>
+                    updateFilter("search", event.target.value)
+                  }
+                  placeholder="Zoek actie of project…"
+                />
+              </label>
+            }
+            views={
+              <div className="actions-toolbar">
+                <fieldset>
+                  <legend>Weergave</legend>
+                  {(Object.keys(modes) as ViewMode[]).map((key) => (
+                    <Button
+                      key={key}
+                      aria-pressed={view === key}
+                      variant={view === key ? "secondary" : "tertiary"}
+                      onClick={() => selectView(key)}
+                    >
+                      {key === "priority" ? "Per prioriteit" : modes[key]}
+                    </Button>
+                  ))}
+                </fieldset>
+              </div>
+            }
+            activeFilters={activeFilters}
+            onClear={resetFilters}
+            actions={
+              <>
+                <SavedViewsControl page="actions" />
+                <TableDisplayControl
+                  table="actions"
+                  columns={actionTableColumns}
+                />
+              </>
+            }
+          >
+            <fieldset className="filter-panel__scope">
+              <legend>Snelle selecties</legend>
+              {(Object.keys(scopes) as OperationalView[]).map((value) => (
+                <Button
+                  key={value}
+                  variant={operationalView === value ? "secondary" : "tertiary"}
+                  onClick={() => selectOperationalView(value)}
+                >
+                  {scopes[value]}
                 </Button>
               ))}
             </fieldset>
-          </div>
-        }
-        activeFilters={activeFilters}
-        onClear={resetFilters}
-        actions={
-          <>
-            <SavedViewsControl page="actions" />
-            <TableDisplayControl table="actions" columns={actionTableColumns} />
-          </>
-        }
-      >
-        <fieldset className="filter-panel__scope">
-          <legend>Snelle selecties</legend>
-          {(Object.keys(scopes) as OperationalView[]).map((value) => (
-            <Button
-              key={value}
-              variant={operationalView === value ? "secondary" : "tertiary"}
-              onClick={() => selectOperationalView(value)}
-            >
-              {scopes[value]}
-            </Button>
-          ))}
-        </fieldset>
 
-        <label>
-          <span>Eigenaar</span>
-          <select
-            value={filters.ownerActorId}
-            onChange={(event) =>
-              updateFilter("ownerActorId", event.target.value)
-            }
-          >
-            <option value="">Alle eigenaars</option>
-            {session.state.records.actors
-              .filter(
-                (a) =>
-                  a.active || session.state.indices.actionsByOwner.has(a.id),
-              )
-              .map((actor) => (
-                <option key={actor.id} value={actor.id}>
-                  {actor.displayName}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          <span>Project</span>
-          <select
-            value={filters.projectId}
-            onChange={(event) => updateFilter("projectId", event.target.value)}
-          >
-            <option value="">Alle projecten</option>
-            {activeProjects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.code} · {project.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Cluster</span>
-          <select
-            value={filters.clusterId}
-            onChange={(event) => updateFilter("clusterId", event.target.value)}
-          >
-            <option value="">Alle clusters</option>
-            {activeClusters.map((cluster) => (
-              <option key={cluster.id} value={cluster.id}>
-                {cluster.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Status</span>
-          <select
-            value={filters.status}
-            onChange={(event) =>
-              updateFilter(
-                "status",
-                event.target.value as ActionFilters["status"],
-              )
-            }
-          >
-            <option value="">Alle statussen</option>
-            {actionStatuses.map((status) => (
-              <option key={status}>{status}</option>
-            ))}
-          </select>
-        </label>
-        <OptionalField entity="actions" name="priority">
-          <label>
-            <span>Prioriteit</span>
-            <select
-              value={filters.priority}
-              onChange={(event) =>
-                updateFilter(
-                  "priority",
-                  event.target.value as ActionFilters["priority"],
-                )
+            {filterFields}
+          </FilterPanel>
+
+          {pageCount > 1 && (
+            <nav aria-label="Actiepagina" className="action-pages">
+              <Button
+                variant="tertiary"
+                disabled={page === 1}
+                onClick={() => goToPage(page - 1)}
+              >
+                ← Vorige
+              </Button>
+              <span>
+                {(page - 1) * pageSize + 1}–
+                {Math.min(page * pageSize, visible.length)} van {visible.length}
+              </span>
+              <Button
+                variant="tertiary"
+                disabled={page === pageCount}
+                onClick={() => goToPage(page + 1)}
+              >
+                Volgende →
+              </Button>
+            </nav>
+          )}
+          {visibleSelectedIds.size ? (
+            <SelectionPanel
+              label="Bulkacties"
+              count={visibleSelectedIds.size}
+              clear={() => setSelectedIds(new Set())}
+            >
+              <small>
+                Huidige status ·{" "}
+                {sharedValue(
+                  pageItems
+                    .filter((x) => visibleSelectedIds.has(x.action.id))
+                    .map((x) => x.action.status),
+                )}
+              </small>
+              <small>
+                Huidige eigenaar ·{" "}
+                {sharedValue(
+                  pageItems
+                    .filter((x) => visibleSelectedIds.has(x.action.id))
+                    .map(
+                      (x) =>
+                        session.state.indices.actorById.get(
+                          x.action.ownerActorId,
+                        )?.displayName ?? "",
+                    ),
+                )}
+              </small>
+              <label>
+                <span>Status</span>
+                <select
+                  value={bulkStatus}
+                  onChange={(event) =>
+                    setBulkStatus(event.target.value as "" | ActionStatus)
+                  }
+                >
+                  <option value="">Ongewijzigd</option>
+                  {actionStatuses.map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Eigenaar</span>
+                <select
+                  value={bulkOwnerId}
+                  onChange={(event) => setBulkOwnerId(event.target.value)}
+                >
+                  <option value="">Ongewijzigd</option>
+                  {activeActors.map((actor) => (
+                    <option value={actor.id} key={actor.id}>
+                      {actor.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                onClick={applyBulkChange}
+                disabled={!bulkStatus && !bulkOwnerId}
+              >
+                Wijziging toepassen
+              </Button>
+              <Button
+                variant="tertiary"
+                onClick={() => setSelectedIds(new Set())}
+              >
+                Selectie wissen
+              </Button>
+            </SelectionPanel>
+          ) : null}
+
+          {visible.length ? (
+            view !== "list" ? (
+              <div className="action-owner-groups">
+                {groups.map((group) => (
+                  <section key={group.id}>
+                    <header>
+                      <h2>{group.title}</h2>
+                      <span>
+                        {group.actions.length}{" "}
+                        {group.actions.length === 1 ? "actie" : "acties"}
+                      </span>
+                    </header>
+                    {groupTable(group)}
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <ActionTable
+                items={pageItems}
+                onEdit={openAction}
+                onSaved={setStatusMessage}
+                selectedIds={visibleSelectedIds}
+                onToggleSelected={toggleSelected}
+                onToggleAll={(selected) =>
+                  setSelectedIds(
+                    selected
+                      ? new Set(pageItems.map((item) => item.action.id))
+                      : new Set(),
+                  )
+                }
+                hiddenColumns={hiddenColumns}
+                density={tablePreference.density}
+              />
+            )
+          ) : (
+            <EmptyState
+              title={
+                items.length
+                  ? "Geen acties binnen deze selectie"
+                  : "Nog geen acties"
               }
-            >
-              <option value="">Alle prioriteiten</option>
-              {priorities.map((priority) => (
-                <option key={priority}>{priority}</option>
-              ))}
-            </select>
-          </label>
-        </OptionalField>
-        <label>
-          <span>Overleg</span>
-          <select
-            value={filters.meetingId}
-            onChange={(e) => updateFilter("meetingId", e.target.value)}
-          >
-            <option value="">Alle acties</option>
-            {agenda?.selectableMeetings.map((m) => (
-              <option key={m.id} value={m.id}>
-                {formatLocalDate(m.date)} · {m.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Timing</span>
-          <select
-            value={filters.dateScope}
-            onChange={(event) =>
-              updateFilter(
-                "dateScope",
-                event.target.value as ActionFilters["dateScope"],
-              )
-            }
-          >
-            <option value="">Alle deadlines</option>
-            <option value="discussion">Te bespreken</option>
-            <option value="followUp">Opvolgen</option>
-            <option value="overdue">Achterstallig</option>
-            <option value="today">Vandaag</option>
-            <option value="laterThisWeek">Later deze week</option>
-            <option value="thisWeek">Deze week</option>
-            <option value="next14">Komende 14 dagen</option>
-            <option value="noDeadline">Zonder deadline</option>
-            <option value="waitingDecision">Wacht op beslissing</option>
-          </select>
-        </label>
-      </FilterPanel>
-
-      {pageCount > 1 && (
-        <nav aria-label="Actiepagina" className="action-pages">
-          <Button
-            variant="tertiary"
-            disabled={page === 1}
-            onClick={() => goToPage(page - 1)}
-          >
-            ← Vorige
-          </Button>
-          <span>
-            {(page - 1) * pageSize + 1}–
-            {Math.min(page * pageSize, visible.length)} van {visible.length}
-          </span>
-          <Button
-            variant="tertiary"
-            disabled={page === pageCount}
-            onClick={() => goToPage(page + 1)}
-          >
-            Volgende →
-          </Button>
-        </nav>
-      )}
-      {visibleSelectedIds.size ? (
-        <SelectionPanel
-          label="Bulkacties"
-          count={visibleSelectedIds.size}
-          clear={() => setSelectedIds(new Set())}
-        >
-          <small>
-            Huidige status ·{" "}
-            {sharedValue(
-              pageItems
-                .filter((x) => visibleSelectedIds.has(x.action.id))
-                .map((x) => x.action.status),
-            )}
-          </small>
-          <small>
-            Huidige eigenaar ·{" "}
-            {sharedValue(
-              pageItems
-                .filter((x) => visibleSelectedIds.has(x.action.id))
-                .map(
-                  (x) =>
-                    session.state.indices.actorById.get(x.action.ownerActorId)
-                      ?.displayName ?? "",
-                ),
-            )}
-          </small>
-          <label>
-            <span>Status</span>
-            <select
-              value={bulkStatus}
-              onChange={(event) =>
-                setBulkStatus(event.target.value as "" | ActionStatus)
+              description={
+                items.length
+                  ? "Wis of verruim de filters om andere verantwoordelijkheden te zien."
+                  : "Maak een actie aan vanuit een project, topic of overleg. Ze verschijnt hier automatisch."
               }
-            >
-              <option value="">Ongewijzigd</option>
-              {actionStatuses.map((status) => (
-                <option key={status}>{status}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Eigenaar</span>
-            <select
-              value={bulkOwnerId}
-              onChange={(event) => setBulkOwnerId(event.target.value)}
-            >
-              <option value="">Ongewijzigd</option>
-              {activeActors.map((actor) => (
-                <option value={actor.id} key={actor.id}>
-                  {actor.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            onClick={applyBulkChange}
-            disabled={!bulkStatus && !bulkOwnerId}
-          >
-            Wijziging toepassen
-          </Button>
-          <Button variant="tertiary" onClick={() => setSelectedIds(new Set())}>
-            Selectie wissen
-          </Button>
-        </SelectionPanel>
-      ) : null}
-
-      {phone && visible.length > 0 && view !== "list" ? (
-        <PhoneGroups
-          key={view + page + searchParameters.toString()}
-          groups={groups}
-          view={view}
-        >
-          {groupTable}
-        </PhoneGroups>
-      ) : visible.length ? (
-        view !== "list" ? (
-          <div className="action-owner-groups">
-            {groups.map((group) => (
-              <section key={group.id}>
-                <header>
-                  <h2>{group.title}</h2>
-                  <span>
-                    {group.actions.length}{" "}
-                    {group.actions.length === 1 ? "actie" : "acties"}
-                  </span>
-                </header>
-                {groupTable(group)}
-              </section>
-            ))}
-          </div>
-        ) : (
-          <ActionTable
-            items={pageItems}
-            onEdit={openAction}
-            onSaved={setStatusMessage}
-            selectedIds={visibleSelectedIds}
-            onToggleSelected={toggleSelected}
-            onToggleAll={(selected) =>
-              setSelectedIds(
-                selected
-                  ? new Set(pageItems.map((item) => item.action.id))
-                  : new Set(),
-              )
-            }
-            hiddenColumns={hiddenColumns}
-            density={tablePreference.density}
-          />
-        )
-      ) : (
-        <EmptyState
-          title={
-            items.length
-              ? "Geen acties binnen deze selectie"
-              : "Nog geen acties"
-          }
-          description={
-            items.length
-              ? "Wis of verruim de filters om andere verantwoordelijkheden te zien."
-              : "Maak een actie aan vanuit een project, topic of overleg. Ze verschijnt hier automatisch."
-          }
-        />
+            />
+          )}
+        </>
       )}
-
+      {phone && statusMessage && (
+        <span className="sr-only" role="status">
+          {statusMessage}
+        </span>
+      )}
       {editingId || (newActionContext && newActionContextLabel) ? (
         <ActionPanel
           key={editingId ?? "new"}

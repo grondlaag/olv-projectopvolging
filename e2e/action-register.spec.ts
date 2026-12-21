@@ -70,13 +70,15 @@ test("persoonlijke acties, bron, inline wijzigingen en historiek blijven gekoppe
   await date.press("Enter")
   await expect(date).toHaveValue("2027-02-02")
   await page.getByLabel("Prioriteit van Controle 02").selectOption("Hoog")
+  await page.getByRole("dialog").getByText("Sluiten").click()
   await details("03").click()
   await page
-    .getByLabel("Eigenaar van Controle 03")
+    .getByLabel("Eigenaar van Controle 03", { exact: true })
     .selectOption({ label: "Collega" })
   await details("04").click()
   await page.getByLabel("Status van Controle 04").selectOption("Afgerond")
-  await expect(rows).toHaveCount(11)
+  await expect(page.locator(".phone-title")).toHaveCount(11)
+  await page.getByRole("button", { name: "Zoek actie of project" }).click()
   await page.getByPlaceholder("Zoek actie of project…").fill("Controle 0")
   for (const title of ["Controle 01", "Controle 02"]) {
     await page.getByLabel("Details van " + title).click()
@@ -84,7 +86,7 @@ test("persoonlijke acties, bron, inline wijzigingen en historiek blijven gekoppe
     await source.click()
     await expect(page.locator(".entry-wrap.is-source")).toContainText(title)
     await page.getByRole("link", { name: "Terug naar acties" }).click()
-    await expect(source).toBeFocused()
+    await expect(page.getByLabel("Details van " + title)).toBeFocused()
     await expect(page.getByPlaceholder("Zoek actie of project…")).toHaveValue(
       "Controle 0",
     )

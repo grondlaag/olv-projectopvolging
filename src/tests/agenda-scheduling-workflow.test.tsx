@@ -1,13 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { normalizeDomainState } from "../application/services"
 import type { LocalDate, Meeting, UUID } from "../domain"
@@ -44,17 +37,17 @@ describe("journaalitems inplannen voor overleg", () => {
   it("agendeert via Eigenschappen alleen de gekozen actie van een topic", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     const editButton = await screen.findByRole("button", {
       name: /Inhoud van Topicactie bewerken/,
     })
-    fireEvent.click(editButton.closest(".journal-entry") as HTMLElement)
+    await click(editButton.closest(".journal-entry") as HTMLElement)
     const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
     fireEvent.change(within(panel).getByLabelText("Vergadering kiezen"), {
       target: { value: meetingId },
     })
-    fireEvent.click(within(panel).getByRole("button", { name: "+ Voeg toe" }))
+    await click(within(panel).getByRole("button", { name: "+ Voeg toe" }))
 
     await waitFor(() => {
       const state = useAppStore.getState().session!.state

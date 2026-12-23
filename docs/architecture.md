@@ -255,7 +255,10 @@ historische positie.
 
 - Elk persistent record krijgt UUID v4.
 - Complexe formulieren muteren pas bij expliciete save.
-- Elke mutation bouwt incremental een nieuwe normalized state.
+- Elke mutatie levert een nieuwe genormaliseerde toestand. Actieaanmaak en
+  gewone actiebewerking delen ongewijzigde records en werken alleen betrokken
+  actie-indices bij. Bronverplaatsingen en andere services mogen volledig
+  normaliseren; niet elke mutatie is incrementeel.
 - Projectclusterwijziging sluit de open historie en opent zo nodig een nieuwe.
 - Current updates wijzen naar een eigen actief update-record.
 - Een update-auteur is een expliciet gekozen actieve actor. De huidige actor
@@ -343,8 +346,8 @@ zijn geen root-absolute URLs of serverrewrites nodig.
 - Relaties worden via Maps en parentindices gelezen.
 - Grote featurebundels zijn lazy geladen.
 - Gantt- en portfolioviews gebruiken gecentraliseerde selectors.
-- Een Web Worker wordt pas toegevoegd wanneer profiling aantoont dat JSON-parse
-  of validatie op representatieve datasets de UI merkbaar blokkeert.
+- Grote JSON-imports gebruiken na profiling een lokale Web Worker; kleine
+  imports blijven rechtstreeks verwerkt.
 
 ## Privacy en releasegrenzen
 
@@ -432,3 +435,18 @@ De regels in `actor-responsibilities.ts` bepalen welke verantwoordelijkheden ope
 ## Veldbeheer
 
 De objectcatalogus bepaalt welke systeemvelden en instelbare standaardvelden bij een object horen. Het veldbeheer deelt de volgorde uit `fieldsFor` en de indeling uit `fieldSections` met de formulieren. De service `actor-types` scheidt de sleutel van de zichtbare naam. Voor de gevolgen van het hernoemen van tekstkeuzes en het opheffen van groepen, zie [ADR 041](decisions/ADR-041-veldgroepen.md).
+
+## Auditcorrecties · 23 december 2026
+
+[ADR 044](decisions/ADR-044-audit-herstel-en-traceerbaarheid.md) legt het gedeelde
+versiebeleid, traceerbare overdracht en gerichte actiemutaties vast. De browser-JSON-
+adapter gebruikt vanaf 5 MiB een lokale moduleworker voor parsing, migratie,
+Zod-validatie, relatiecontrole en indexering. Kleine bestanden gebruiken dezelfde
+adapter rechtstreeks. De applicatielaag en domeinentiteiten kennen deze keuze niet.
+De eerdere voorwaarde om een worker pas na profiling toe te voegen is hiermee vervuld.
+
+Documentinhoud staat in `application/services/meeting-document.ts`; een poort
+scheidt PDF en clipboard van de werkruimte. Alleen `app/services/meeting-documents.ts`
+kiest de browseradapter. Brongebonden evidence wordt via `evidenceByObjectId`
+gelezen. De concrete schrijfview voor directe IndexedDB-opslag is geen kopie;
+`createDataSessionSnapshot` blijft dat wel. Beide behouden onbekende metadata.

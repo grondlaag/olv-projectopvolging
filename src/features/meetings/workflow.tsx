@@ -44,7 +44,7 @@ import {
   reviewMinutes,
   sourceFingerprint,
 } from "../../application/services/meeting-workflow"
-import { buildMeetingDocument } from "../../infrastructure/files/meeting-document-service"
+import { buildMeetingDocument } from "../../application/services/meeting-document"
 import type { Action, UUID, LocalDate, ReportItem } from "../../domain"
 import {
   UnsavedFormDialog,

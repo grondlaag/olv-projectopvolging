@@ -1,13 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { BudgetManagementService } from "../application/services"
 import type { LocalDate, UUID } from "../domain"
@@ -28,7 +21,7 @@ describe("budgetwerkruimte", () => {
   it("voegt een topicgekoppeld budgetitem toe met vaste projectcontext", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/budget`
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole(
@@ -37,7 +30,7 @@ describe("budgetwerkruimte", () => {
         { timeout: 15_000 },
       ),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "+ Budgetitem" }))
+    await click(screen.getByRole("button", { name: "+ Budgetitem" }))
     const panel = screen.getByRole("dialog", { name: "Budgetitem toevoegen" })
     expect(
       within(panel).getByText(/projectcontext staat vast/),
@@ -63,7 +56,7 @@ describe("budgetwerkruimte", () => {
     fireEvent.change(within(panel).getByLabelText("Topic"), {
       target: { value: testIds.topicCritical },
     })
-    fireEvent.click(
+    await click(
       within(panel).getByRole("button", { name: "Budgetitem opslaan" }),
     )
 
@@ -110,14 +103,14 @@ describe("budgetwerkruimte", () => {
     useAppStore.setState({ session: { ...session, state: created.state } })
     window.location.hash = `#/projects/${testIds.projectOne}/budget`
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     await screen.findByRole(
       "heading",
       { name: "Renovatie verpleegafdeling" },
       { timeout: 15_000 },
     )
-    fireEvent.click(screen.getByRole("button", { name: "Corrigeren" }))
+    await click(screen.getByRole("button", { name: "Corrigeren" }))
     let panel = screen.getByRole("dialog", { name: "Bedrag corrigeren" })
     fireEvent.change(within(panel).getByLabelText("Nieuw bedrag"), {
       target: { value: "1.020,00" },
@@ -125,7 +118,7 @@ describe("budgetwerkruimte", () => {
     fireEvent.change(within(panel).getByLabelText("Reden"), {
       target: { value: "Twee cijfers waren omgewisseld." },
     })
-    fireEvent.click(
+    await click(
       within(panel).getByRole("button", { name: "Correctie opslaan" }),
     )
 
@@ -134,7 +127,7 @@ describe("budgetwerkruimte", () => {
         useAppStore.getState().session!.state.records.budgetMutations,
       ).toHaveLength(1),
     )
-    fireEvent.click(screen.getByRole("button", { name: "Corrigeren (1)" }))
+    await click(screen.getByRole("button", { name: "Corrigeren (1)" }))
     panel = screen.getByRole("dialog", { name: "Bedrag corrigeren" })
     expect(
       within(panel).getByText("Twee cijfers waren omgewisseld."),
@@ -159,7 +152,7 @@ describe("budgetwerkruimte", () => {
     useAppStore.setState({ session: { ...session, state: created.state } })
     window.location.hash = "#/budget"
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole(
@@ -168,19 +161,19 @@ describe("budgetwerkruimte", () => {
         { timeout: 15_000 },
       ),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByText("Filters", { exact: true }))
+    await click(screen.getByText("Filters", { exact: true }))
     fireEvent.change(screen.getByLabelText("Projectfilter"), {
       target: { value: testIds.projectOne },
     })
     expect(window.location.hash).toContain(`project=${testIds.projectOne}`)
-    fireEvent.click(screen.getByText(/H1 · Gebouw en ruimte/))
-    fireEvent.click(
+    await click(screen.getByText(/H1 · Gebouw en ruimte/))
+    await click(
       screen
         .getAllByText("Zorgcampus", { exact: true })
         .find((element) => element.closest("summary"))!,
     )
     expect(screen.getByRole("cell", { name: /PRJ-001/ })).toBeVisible()
-    fireEvent.click(screen.getByText("Andere groepering"))
+    await click(screen.getByText("Andere groepering"))
     fireEvent.change(screen.getByLabelText("Groepeer per"), {
       target: { value: "project" },
     })

@@ -178,7 +178,7 @@ Een nieuwe set krijgt:
 - een nieuwe stabiele `dataSetId`;
 - exact één Config-record;
 - geen vooraf ingevulde hoofdstukken;
-- basissuggesties voor projectfase, budgetcategorie en overlegtype;
+- geen actoren of vooraf ingevulde keuzelijsten;
 - lege overige collecties.
 
 Hoofdstukken, clusters, actoren en keuzelijsten kunnen daarna via Instellingen of
@@ -311,7 +311,7 @@ Bij verplaatsing van een tak volgt de interne `chapterId` van gekoppelde cluster
 
 Een actor kan een optionele lijst `teams` met namen van 1 tot 80 tekens bevatten. De editor scheidt namen met een puntkomma en verwijdert dubbele namen per actor. Een ontbrekende lijst betekent dat de actor geen team heeft. Teamnamen zijn hoofdletterongevoelig bij groeperen. De persoonlijke periode van Mijn werk blijft lokaal per gebruiker en gegevensset.
 
-De controle accepteert een bestaande inactieve eigenaar bij historisch werk volgens [ADR 040](decisions/ADR-040-actoren-en-overdracht.md). Een onbekende actor blijft een fout. Nieuwe overdrachten met een gekozen gebruiker bewaren in de actiehistoriek de toenmalige namen als tekst en de uitvoerder als actor-ID. Bestaande historiek blijft ongewijzigd.
+De controle accepteert een bestaande inactieve eigenaar bij historisch werk volgens [ADR 040](decisions/ADR-040-actoren-en-overdracht.md). Een onbekende actor blijft een fout. Nieuwe overdrachten vereisen een gekozen actieve gebruiker en bewaren in de actiehistoriek de toenmalige namen als tekst en de uitvoerder als actor-ID. Bestaande historiek blijft ongewijzigd.
 
 Nieuwe bestanden starten zonder actoren en zonder suggesties in choiceLists. Bestaande bestanden behouden hun gegevens. De optionele config-velden planningZoom (week, month, quarter, year) en capacityStep (week, month) bepalen de startweergave. Bij afwezigheid gelden kwartaal en week. Een expliciete tijdschaal in een link heeft voorrang.
 
@@ -385,3 +385,11 @@ Het optionele booleaanse veld `meetings[].extraSession` markeert een ingevoegd e
 - `meetings[].reviews` is optioneel. Elke beoordeling verwijst via `reportId` naar één definitieve of gereviseerde versie uit een eerder overleg in dezelfde keten. `decision` bewaart de behandeling. `comments` bevat tekst met optioneel een `itemId` uit die versie. Een rechtzetting werkt de bron bij en bewaart de oude en nieuwe waarde in de correctiehistoriek.
 - `completionHistoryIds` verwijst naar de statuswijzigingen naar Afgerond via Afvinken in dit overleg. De afwerkingsdatum is de overlegdatum, begrensd tot vandaag. De wijzigingshistoriek bewaart het echte registratiemoment.
 - Nieuwe verslagen gebruiken vier opeenvolgende rapportitems van type Rubriek als hoofdstuktitels, telkens gevolgd door hun inhoud. Definitieve oudere versies behouden hun opgeslagen indeling. Bij import worden geen eerdere goedkeuringen of afvinkmomenten verondersteld.
+
+## Versiecontrole vóór migratie
+
+JSON-import en versie-2-herstel ondersteunen schema 1.0, 1.1, 1.2, 1.3 en 1.4.
+De bestandskop en het Config-record moeten vóór migratie dezelfde versie dragen.
+Een afwijking wordt niet stilzwijgend overschreven. Onbekende versies blijven
+geblokkeerd; onbekende uitbreidingsvelden blijven behouden. Migratie naar 1.4
+voegt geen opvolgdatum afgeleid van een deadline toe. Zie ADR 044.

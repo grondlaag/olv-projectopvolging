@@ -1,8 +1,8 @@
 import { DataFileService } from "../../application/services"
 import { BrowserDownloadService } from "../../infrastructure/files"
-import { JsonDataFileGateway } from "../../infrastructure/json"
+import { BrowserJsonDataFileGateway } from "../../infrastructure/json/browser-json-data-file-gateway"
 
 export const jsonDataFileService = new DataFileService(
-  new JsonDataFileGateway(),
+  new BrowserJsonDataFileGateway(),
   new BrowserDownloadService(),
 )

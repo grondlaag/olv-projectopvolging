@@ -1,7 +1,6 @@
-import { render, screen } from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import {
   createDataSessionSnapshot,
@@ -18,7 +17,7 @@ describe("dirty state en sessieherstel", () => {
     })
     window.location.hash = "#/dashboard"
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     expect(await screen.findByText("Back-up nodig")).toBeInTheDocument()
     const event = new Event("beforeunload", { cancelable: true })

@@ -264,13 +264,30 @@ test("lokaal verwijderen vereist toestemming, is geblokkeerd bij een actieve sch
   const recovery = await context.newPage()
   await recovery.goto(second.url())
   await button(recovery, "Herstellen").click()
+  const choice = recovery.getByLabel("Lokaal bestand")
+  const deletingId = await choice
+    .locator("option")
+    .filter({ hasText: "Verwijderen" })
+    .getAttribute("value")
+  await choice.selectOption(deletingId!)
   const remove = button(recovery, "Lokale kopie verwijderen")
   recovery.once("dialog", (d) => d.accept())
   await remove.click()
   await expect(recovery.getByRole("alert")).toContainText(
     "open in een ander tabblad",
   )
+  // A preview is not permission to discard changes made afterwards.
+  await submit(second, "Nieuwere wijziging na herstelvoorbeeld")
+  await expect(second.locator("[data-local]")).toHaveAttribute(
+    "data-local",
+    "saved",
+  )
   await second.close()
+  recovery.once("dialog", (d) => d.accept())
+  await remove.click()
+  await expect(recovery.getByRole("alert")).toContainText("intussen gewijzigd")
+  await button(recovery, "Terug").click()
+  await button(recovery, "Herstellen").click()
   recovery.once("dialog", (d) => d.dismiss())
   await remove.click()
   await expect(

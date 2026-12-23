@@ -1,13 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { PlanningManagementService } from "../application/services"
 import type { LocalDate, UUID } from "../domain"
@@ -59,7 +52,7 @@ describe("planningwerkruimte", () => {
   it("toont project-Gantt, wisselt zoom en weigert een cyclische afhankelijkheid", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/planning`
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole(
@@ -80,10 +73,10 @@ describe("planningwerkruimte", () => {
       }),
     ).toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText("Jaar"))
+    await click(screen.getByLabelText("Jaar"))
     expect(screen.getByLabelText("Jaar")).toBeChecked()
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Afhankelijkheid" }))
+    await click(screen.getByRole("button", { name: "+ Afhankelijkheid" }))
     const panel = screen.getByRole("dialog", {
       name: "Afhankelijkheid toevoegen",
     })
@@ -101,7 +94,7 @@ describe("planningwerkruimte", () => {
     fireEvent.change(within(panel).getByLabelText("Opvolger"), {
       target: { value: timing.id },
     })
-    fireEvent.click(
+    await click(
       within(panel).getByRole("button", {
         name: "Afhankelijkheid opslaan",
       }),
@@ -120,7 +113,7 @@ describe("planningwerkruimte", () => {
   it("toont de portfoliohiërarchie met Zonder cluster en details ingeklapt", async () => {
     window.location.hash = "#/planning"
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole(
@@ -141,7 +134,7 @@ describe("planningwerkruimte", () => {
       name: "Details tonen voor Renovatie verpleegafdeling",
     })
     expect(projectToggle).toHaveAttribute("aria-expanded", "false")
-    fireEvent.click(projectToggle)
+    await click(projectToggle)
     await waitFor(() =>
       expect(projectToggle).toHaveAttribute("aria-expanded", "true"),
     )
@@ -156,7 +149,7 @@ describe("planningwerkruimte", () => {
       .find((button) =>
         button.classList.contains("planning-gantt__record-link"),
       )!
-    fireEvent.click(projectRecordButton)
+    await click(projectRecordButton)
     expect(
       await screen.findByRole("dialog", { name: "Projecteigenschappen" }),
     ).toBeInTheDocument()
@@ -164,20 +157,18 @@ describe("planningwerkruimte", () => {
       "Renovatie verpleegafdeling",
     )
     expect(window.location.hash).toContain("inspect=project%3A")
-    fireEvent.click(screen.getByRole("button", { name: "Paneel sluiten" }))
+    await click(screen.getByRole("button", { name: "Paneel sluiten" }))
     expect(window.location.hash).toBe(hashBeforeSelection)
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /Toegang spoed/ })[0]!,
-    )
+    await click(screen.getAllByRole("button", { name: /Toegang spoed/ })[0]!)
     expect(
       screen.getByRole("dialog", { name: "Timing bewerken" }),
     ).toBeInTheDocument()
     expect(window.location.hash).toContain("#/planning?inspect=")
-    fireEvent.click(screen.getByRole("button", { name: "Sluiten" }))
+    await click(screen.getByRole("button", { name: "Sluiten" }))
     expect(window.location.hash).toBe(hashBeforeSelection)
 
-    fireEvent.click(screen.getByRole("radio", { name: "Maand" }))
+    await click(screen.getByRole("radio", { name: "Maand" }))
     fireEvent.change(screen.getByLabelText("Project"), {
       target: { value: testIds.projectOne },
     })
@@ -192,11 +183,11 @@ describe("planningwerkruimte", () => {
   it("voegt timing, een fase en een assettoewijzing toe zonder routewissel", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/planning`
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
     await screen.findByRole("heading", { name: "Project-Gantt" })
     const originalHash = window.location.hash
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Timingitem" }))
+    await click(screen.getByRole("button", { name: "+ Timingitem" }))
     let panel = screen.getByRole("dialog", { name: "Timingitem toevoegen" })
     fireEvent.change(within(panel).getByLabelText("Titel"), {
       target: { value: "E2E timingtopic" },
@@ -207,7 +198,7 @@ describe("planningwerkruimte", () => {
     fireEvent.change(within(panel).getByLabelText("Einddatum"), {
       target: { value: "2026-10-20" },
     })
-    fireEvent.click(within(panel).getByRole("button", { name: "Opslaan" }))
+    await click(within(panel).getByRole("button", { name: "Opslaan" }))
     await waitFor(() =>
       expect(
         useAppStore
@@ -219,7 +210,7 @@ describe("planningwerkruimte", () => {
     )
     expect(window.location.hash).toBe(originalHash)
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Fase" }))
+    await click(screen.getByRole("button", { name: "+ Fase" }))
     panel = screen.getByRole("dialog", { name: "Fase toevoegen" })
     fireEvent.change(within(panel).getByLabelText("Naam"), {
       target: { value: "E2E uitvoeringsfase" },
@@ -230,15 +221,15 @@ describe("planningwerkruimte", () => {
     fireEvent.change(within(panel).getByLabelText("Einddatum"), {
       target: { value: "2026-11-30" },
     })
-    fireEvent.click(within(panel).getByRole("button", { name: "Opslaan" }))
+    await click(within(panel).getByRole("button", { name: "Opslaan" }))
     expect(await screen.findByText("E2E uitvoeringsfase")).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Asset" }))
+    await click(screen.getByRole("button", { name: "+ Asset" }))
     panel = screen.getByRole("dialog", { name: "Asset toevoegen" })
     fireEvent.change(within(panel).getByLabelText("Naam"), {
       target: { value: "E2E projectleider" },
     })
-    fireEvent.click(within(panel).getByRole("button", { name: "Opslaan" }))
+    await click(within(panel).getByRole("button", { name: "Opslaan" }))
     await waitFor(() =>
       expect(
         useAppStore
@@ -249,7 +240,7 @@ describe("planningwerkruimte", () => {
       ).toBe(true),
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Toewijzing" }))
+    await click(screen.getByRole("button", { name: "+ Toewijzing" }))
     panel = screen.getByRole("dialog", { name: "Asset toewijzen" })
     const resource = useAppStore
       .getState()
@@ -259,7 +250,7 @@ describe("planningwerkruimte", () => {
     fireEvent.change(within(panel).getByLabelText("Asset"), {
       target: { value: resource.id },
     })
-    fireEvent.click(within(panel).getByRole("button", { name: "Opslaan" }))
+    await click(within(panel).getByRole("button", { name: "Opslaan" }))
     await waitFor(() =>
       expect(
         useAppStore

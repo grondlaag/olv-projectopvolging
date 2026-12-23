@@ -311,26 +311,25 @@ Niet elke metadatawaarde als pill.
 
 ## Projectdossier
 
-De projectcontext heeft overal exact dezelfde vier werkruimtes: **Dashboard**,
-**Journaal**, **Planning** en **Budget**. Dossierheader, KPI-strip,
-tabnavigatie en inhoudsbreedte blijven tussen deze pagina's gelijk. Het Journaal
-is de primaire operationele werkruimte: actieve topics staan open en worden op
-hun oorspronkelijke aanmaakdatum gesorteerd, nieuwste eerst; gesloten topics
-staan in één ingeklapte sectie. Nieuwe activiteit of heropening wijzigt die
-vaste volgorde niet.
+De projectcontext heeft vijf werkruimtes: **Journaal**, **Acties**, **Overzicht**,
+**Planning** en **Documenten**. Budget is uitgeschakeld; de opgeslagen financiële
+gegevens blijven behouden. De dossierkop en inhoudsbreedte blijven gelijk.
+Het Journaal is de primaire werkruimte. De gebruiker kan actieve topics ordenen
+en vastpinnen; zonder eigen volgorde geldt oorspronkelijke aanmaakdatum,
+nieuwste eerst. Gesloten topics staan in één ingeklapte sectie. Nieuwe
+activiteit of heropening verandert de opgeslagen topicvolgorde niet.
 Selectie opent een contextpaneel rechts en stapelt dat paneel onder de inhoud op
 smalle schermen. Inline bediening krijgt voorrang op modals.
 
 Dezelfde rustige dossierkop blijft zichtbaar op overzicht, topics, journaal,
-planning en budget. Header toont:
+planning en documenten. De dossierkop toont:
 
 - code;
 - titel;
 - status;
 - fase;
 - coördinator;
-- planningstatus;
-- budgetstatus.
+- planningstatus.
 
 Actuele inhoudelijke toestand krijgt een rustige gemarkeerde zone met een
 compacte invoerkaart voor een nieuw statusmoment. Dit staat nadrukkelijk los van
@@ -367,8 +366,11 @@ Op een smalle werkruimte krijgt de tekst tijdens het bewerken de volledige rijbr
 
 Op een open topic blijven de status, kalender, punaise en sleepgreep zichtbaar. Sleep een topic op een andere topicbalk of laat het los in de tussenruimte op de gewenste plaats.
 
-Ieder open topic toont direct één compacte verticale tijdlijn met alle entries
-op `createdAt`, nieuwste eerst. Updates, acties, beslissingsvragen en beslissingen
+Ieder open topic toont één compacte tijdlijn. Op desktop staan bijdragen van
+oud naar nieuw op bijdrage-datum, met `createdAt` als tweede sorteersleutel.
+Op telefoon staat de nieuwste bijdrage bovenaan. `updatedAt` verplaatst een
+bijdrage niet. Topics zelf volgen de hierboven beschreven topicvolgorde.
+Updates, acties, beslissingsvragen en beslissingen
 worden nooit in afzonderlijke lanes gegroepeerd. Ze delen datumkolom,
 typografie, separators en spacing. Alleen actie, beslissingsvraag en beslissing
 krijgen respectievelijk een zeer licht oranje, amber en groen volbreedteaccent.

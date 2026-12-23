@@ -1,4 +1,5 @@
 import { validAssignment } from "./actor-responsibilities"
+import { commitAction } from "./action-state"
 import type {
   Action,
   ActionHistory,
@@ -16,11 +17,7 @@ import {
 } from "../../domain"
 import { localDateSchema } from "../../validation"
 import { todayAsLocalDate } from "../../utils"
-import {
-  normalizeDomainState,
-  type NormalizedDomainState,
-} from "./domain-state"
-import { cloneDomainCollections } from "./semantic-comparison"
+import type { NormalizedDomainState } from "./domain-state"
 
 export type ActionContextType = Extract<
   ObjectType,
@@ -319,10 +316,8 @@ export class ActionManagementService {
       ...(input.completedAt ? { completedAt: input.completedAt } : {}),
       audit: auditFields(now, actorId),
     }
-    const records = cloneDomainCollections(state.records)
-    records.actions.push(action)
     return {
-      state: normalizeDomainState(records),
+      state: commitAction(state, action),
       record: action,
       history: [],
     }
@@ -396,14 +391,8 @@ export class ActionManagementService {
         ),
       ]
     })
-    const records = cloneDomainCollections(state.records)
-    const actionIndex = records.actions.findIndex(
-      (action) => action.id === existing.id,
-    )
-    records.actions[actionIndex] = updated
-    records.actionHistory.push(...history)
     return {
-      state: normalizeDomainState(records),
+      state: commitAction(state, updated, history),
       record: updated,
       history,
     }

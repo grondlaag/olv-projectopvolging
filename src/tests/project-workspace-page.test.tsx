@@ -1,8 +1,7 @@
 import { budgetEnabled } from "../config/features"
-import { fireEvent, render, screen, within } from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { createPortfolioTestSession, testIds } from "./test-data"
 
@@ -17,7 +16,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
 
   it("toont het journaal eerst en de actuele stand op Overzicht", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}`
-    render(<RouterProvider router={createAppRouter()} />)
+    await renderRouter()
 
     const navigation = await screen.findByRole("navigation", {
       name: "Projectdossierweergave",
@@ -34,7 +33,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
       ...(budgetEnabled ? ["Budget"] : []),
       "Documenten",
     ])
-    fireEvent.click(screen.getByRole("link", { name: "Overzicht" }))
+    await click(screen.getByRole("link", { name: "Overzicht" }))
     await screen.findByRole("region", { name: "Actuele stand" })
     expect(
       screen.getByRole("heading", { name: /Actieve topics/ }),
@@ -58,12 +57,12 @@ describe("projectwerkruimte met actieve weergaven", () => {
       },
     })
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
-    render(<RouterProvider router={createAppRouter()} />)
-    fireEvent.click(await screen.findByText("2 gesloten topics"))
+    await renderRouter()
+    await click(await screen.findByText("2 gesloten topics"))
     expect(
       screen.getByRole("button", { name: /T-001.*Toegang spoed/ }),
     ).toBeVisible()
-    fireEvent.click(screen.getByLabelText("Zoeken en filteren"))
+    await click(screen.getByLabelText("Zoeken en filteren"))
     fireEvent.change(screen.getByLabelText("Journaal filteren"), {
       target: { value: "niet-bestaand-topic" },
     })
@@ -72,16 +71,14 @@ describe("projectwerkruimte met actieve weergaven", () => {
 
   it("voegt een actie inline toe en opent contextuele topiceigenschappen", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
-    render(<RouterProvider router={createAppRouter()} />)
+    await renderRouter()
 
     const composer = await screen.findByLabelText(
       "Nieuwe bijdrage aan Toegang spoed",
     )
     const shell = composer.closest(".journal-composer") as HTMLElement
-    fireEvent.click(
-      within(shell).getByRole("button", { name: "Soort bijdrage" }),
-    )
-    fireEvent.click(within(shell).getByRole("menuitem", { name: "Actie" }))
+    await click(within(shell).getByRole("button", { name: "Soort bijdrage" }))
+    await click(within(shell).getByRole("menuitem", { name: "Actie" }))
     fireEvent.change(composer, {
       target: { value: "Controleer branddoorgang" },
     })
@@ -92,9 +89,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
     ).toBeInTheDocument()
     expect(useAppStore.getState().dirty).toBe(true)
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /T-001.*Toegang spoed/ }),
-    )
+    await click(screen.getByRole("button", { name: /T-001.*Toegang spoed/ }))
     expect(
       screen.getByRole("complementary", { name: "Topiceigenschappen" }),
     ).toBeInTheDocument()
@@ -106,7 +101,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
 
   it("maakt slashcommando's vindbaar tijdens typen", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
-    render(<RouterProvider router={createAppRouter()} />)
+    await renderRouter()
     const composer = await screen.findByLabelText(
       "Nieuwe bijdrage aan Toegang spoed",
     )
@@ -121,7 +116,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
 
   it("lijst projectacties zonder topic op en opent de gedeelde actie-editor", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
-    render(<RouterProvider router={createAppRouter()} />)
+    await renderRouter()
 
     const section = await screen.findByRole("region", {
       name: "Algemene projectopvolging",
@@ -130,7 +125,7 @@ describe("projectwerkruimte met actieve weergaven", () => {
       within(section).getByText("Achterstallige actie"),
     ).toBeInTheDocument()
 
-    fireEvent.click(
+    await click(
       within(section).getByRole("button", { name: "Achterstallige actie" }),
     )
     const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
@@ -143,37 +138,35 @@ describe("projectwerkruimte met actieve weergaven", () => {
 
   it("kiest actieve actoren voor vermeldingen en biedt Markdown-opmaak en voorbeeld", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
-    render(<RouterProvider router={createAppRouter()} />)
+    await renderRouter()
     const composer = await screen.findByLabelText(
       "Nieuwe bijdrage aan Toegang spoed",
     )
     const shell = composer.closest(".journal-composer") as HTMLElement
 
-    fireEvent.click(
+    await click(
       within(shell).getByRole("button", { name: "Persoon vermelden" }),
     )
     const actors = within(shell).getByRole("listbox", {
       name: "Actoren vermelden",
     })
-    fireEvent.click(within(actors).getByRole("button", { name: /Anna/ }))
-    fireEvent.click(
-      within(shell).getByRole("button", { name: "Tag toevoegen" }),
-    )
+    await click(within(actors).getByRole("button", { name: /Anna/ }))
+    await click(within(shell).getByRole("button", { name: "Tag toevoegen" }))
     expect(composer).toHaveValue("@Anna Coördinator #")
     expect(
       within(shell).getByRole("button", { name: "Link invoegen" }),
     ).toBeInTheDocument()
-    fireEvent.click(
+    await click(
       within(shell).getByRole("button", { name: "Bijlagelink toevoegen" }),
     )
     expect(composer).toHaveValue("@Anna Coördinator # [bijlage](https://)")
     fireEvent.change(composer, { target: { value: "**Belangrijk**" } })
-    fireEvent.click(within(shell).getByRole("button", { name: "Voorbeeld" }))
+    await click(within(shell).getByRole("button", { name: "Voorbeeld" }))
     expect(within(shell).getByLabelText("Markdownvoorbeeld")).toHaveTextContent(
       "Belangrijk",
     )
-    fireEvent.click(within(shell).getByRole("button", { name: "Schrijven" }))
-    fireEvent.click(within(shell).getByRole("button", { name: "Opmaak tonen" }))
+    await click(within(shell).getByRole("button", { name: "Schrijven" }))
+    await click(within(shell).getByRole("button", { name: "Opmaak tonen" }))
     expect(
       within(shell).getByLabelText("Nieuwe bijdrage aan Toegang spoed"),
     ).toHaveTextContent("Belangrijk")

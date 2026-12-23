@@ -1,3 +1,4 @@
+import { meetingDocuments } from "../../app/services/meeting-documents"
 import { useInspectorDraft } from "../../design-system/patterns/use-inspector-draft"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
 import { MeetingReportHierarchy } from "./meeting-report-hierarchy"
@@ -353,16 +354,13 @@ export function History({
     if (!model) return
     working(true)
     try {
-      const files =
-        await import("../../infrastructure/files/meeting-document-service")
-      const doc = files.buildMeetingDocument(model, "report", lines)
-      if (report)
-        doc.fileName = doc.fileName.replace(
-          /\.pdf$/,
-          "-v" + report.version + ".pdf",
-        )
-      if (copy) await files.copyMeetingRichText(doc)
-      else await files.downloadMeetingPdf(doc)
+      await meetingDocuments.export(
+        model,
+        "report",
+        copy ? "copy" : "pdf",
+        lines,
+        report?.version,
+      )
       warn("")
     } catch (e) {
       warn((e as Error).message)

@@ -435,3 +435,29 @@ In `journal-round.spec.ts` controleert de proef voor snelkeuze alle vier de soor
 ## Topics ordenen en bijdragen verplaatsen
 
 Controleer in `journal-board.test.ts` de volgorde binnen de groepen. In `journal-round.spec.ts` worden topics verplaatst met een actieve filter. Controleer na het wissen van de filter en het heropenen van JSON de positie van verborgen topics en de punaises. De telefoonproef verplaatst een bijdrage via de zoeklijst naar een ingeklapt topic en controleert ook ongedaan maken.
+
+## Regressies van de integrale controle
+
+`overhaul-integrity.test.ts` doorloopt iedere ondersteunde snapshotversie,
+versieconflicten vóór migratie, anonieme overdracht en traceerbare eigenaarswijziging,
+met semantische JSON-roundtrips. `action-state.test.ts` vergelijkt incrementele
+indices met volledige normalisatie en controleert het behoud van ongewijzigde
+referenties. `browser-json-import.test.ts` controleert foutafhandeling en het
+beëindigen van workers. `release-audit.test.ts` gebruikt geïsoleerde tijdelijke
+mappen voor compacte JSON, BOM, Unicode-escapes, fixtures en ontbrekende builds.
+
+De UI-tests gebruiken `test-router.tsx`: eerst renderen, dan echte dynamische
+imports afwachten binnen async `act`. Navigatieklikken volgen dezelfde grens.
+Iedere gemaakte router wordt na de test verwijderd, ook na een gefaalde assertion.
+Een querytimeout verlengen is geen vervanging voor deze synchronisatie.
+
+`e2e/overhaul-audit.spec.ts` controleert schema-1.3-herstel inclusief klad en een
+representatieve grote import op een 390 px werkruimte. De proef rapporteert de
+tijd tot importpreview en actie-wijziging inclusief lokale opslag in een attachment.
+De verwijderproef selecteert de gegevensset expliciet en controleert zowel een
+actieve schrijver als een gewijzigde kopie sinds de preview, vóór opnieuw bevestigen.
+
+`npm run audit:performance -- --representative` voegt documenten, fotopayloads,
+agendapunten en verslagregels toe. Beide benchmarkvarianten meten ook een kleine
+actiemutatie en de herstelschrijfview. De kloktijden zijn lokale metingen, geen
+telefoonhardwaregaranties. De releasecontrole vereist een vooraf gemaakte build.

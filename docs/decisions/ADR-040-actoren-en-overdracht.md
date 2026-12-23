@@ -16,6 +16,6 @@ Bij een conceptoverleg gaan voorzitterschap, verslaggeving en open uitnodigingen
 - Overdragen is bedoeld voor twee personen. De opvolger neemt het open werk over. De oorspronkelijke persoon behoudt de fiche, de teams en de historiek.
 - Samenvoegen is bedoeld voor twee fiches van dezelfde persoon. De gekozen fiche behoudt haar naam en ingevulde contactgegevens. Ontbrekende gegevens en teams worden aangevuld. Bij strijdige eigen velden stopt de bewerking. De oude fiche verdwijnt alleen als geen verwijzingen overblijven.
 - De controle en de bevestiging gebruiken hetzelfde voorstel op een kopie. Annuleren schrijft niets. Wanneer de sessie intussen verandert, vervalt het oude voorstel.
-- Bij een gekozen gebruiker bewaart de actiehistoriek de namen op het moment van overdracht en de auteur van de wijziging. Zonder gekozen gebruiker meldt het paneel dat deze nieuwe historiekregel ontbreekt. De persoonlijke keuze van de vertrekkende actor gaat nooit over naar de opvolger.
+- Overdracht van open verantwoordelijkheden, ook bij samenvoegen, vereist een gekozen actieve gebruiker. De actiehistoriek bewaart altijd de toenmalige namen en de uitvoerder; alle gewijzigde verantwoordelijkheden krijgen actuele auditvelden. De persoonlijke keuze van de vertrekkende actor gaat nooit over naar de opvolger. De eerdere uitzondering voor anonieme overdracht vervalt volgens [ADR 044](ADR-044-audit-herstel-en-traceerbaarheid.md).
 
 Deze beslissing verfijnt [ADR 037](ADR-037-instellingen.md). De bestandsversie blijft gelijk.

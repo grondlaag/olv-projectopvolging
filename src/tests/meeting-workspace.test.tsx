@@ -1,13 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { MeetingManagementService } from "../application/services"
 import type { LocalDate } from "../domain"
@@ -27,7 +20,7 @@ describe("overlegwerkruimte", () => {
   it("neemt een geldige projectscope uit context over", async () => {
     window.location.hash = `#/meetings/new?scopeType=Project&scopeId=${testIds.projectOne}`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     expect(
       await screen.findByRole("heading", { name: "Nieuw overleg" }),
@@ -40,7 +33,7 @@ describe("overlegwerkruimte", () => {
   it("maakt een overleg en inline actor zonder formuliercontextverlies", async () => {
     window.location.hash = "#/meetings/new"
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole("heading", { name: "Nieuw overleg" }),
@@ -51,14 +44,14 @@ describe("overlegwerkruimte", () => {
     fireEvent.change(screen.getByLabelText("Scope"), {
       target: { value: testIds.projectOne },
     })
-    fireEvent.click(screen.getByLabelText(/Anna/, { selector: "input" }))
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe actor" }))
+    await click(screen.getByLabelText(/Anna/, { selector: "input" }))
+    await click(screen.getByRole("button", { name: "+ Nieuwe actor" }))
 
     const actorPanel = screen.getByRole("dialog", { name: "Nieuwe actor" })
     fireEvent.change(within(actorPanel).getByLabelText("Naam"), {
       target: { value: "Nieuwe overlegdeelnemer" },
     })
-    fireEvent.click(
+    await click(
       within(actorPanel).getByRole("button", { name: "Actor opslaan" }),
     )
 
@@ -73,7 +66,7 @@ describe("overlegwerkruimte", () => {
     expect(
       screen.getByRole("checkbox", { name: /Nieuwe overlegdeelnemer/ }),
     ).toBeChecked()
-    fireEvent.click(screen.getByRole("button", { name: "Overleg opslaan" }))
+    await click(screen.getByRole("button", { name: "Overleg opslaan" }))
 
     expect(
       await screen.findByRole(
@@ -94,7 +87,7 @@ describe("overlegwerkruimte", () => {
   it("herstelt overlegfilters rechtstreeks uit de URL", async () => {
     window.location.hash = "#/meetings?status=Concept&scope=Project"
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole("heading", { name: "Overleg" }),
@@ -131,14 +124,10 @@ describe("overlegwerkruimte", () => {
     useAppStore.setState({ session: { ...base, state: agenda.state } })
     window.location.hash = `#/meetings/${source.record.id}`
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Overlegacties" }),
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: "Vervolgoverleg maken" }),
-    )
+    await click(await screen.findByRole("button", { name: "Overlegacties" }))
+    await click(screen.getByRole("button", { name: "Vervolgoverleg maken" }))
     expect(
       await screen.findByRole("heading", { name: "Vervolgoverleg maken" }),
     ).toBeInTheDocument()
@@ -148,7 +137,7 @@ describe("overlegwerkruimte", () => {
     expect(screen.getByLabelText("Datum")).toHaveValue("2026-09-10")
     expect(screen.getByText(/1 punt gaat mee/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Overleg opslaan" }))
+    await click(screen.getByRole("button", { name: "Overleg opslaan" }))
     await waitFor(() =>
       expect(
         useAppStore.getState().session!.state.records.meetings,
@@ -195,7 +184,7 @@ describe("overlegwerkruimte", () => {
     useAppStore.setState({ session: { ...base, state: created.state } })
     window.location.hash = `#/meetings/${created.record.id}`
     const router = createAppRouter()
-    const view = render(<RouterProvider router={router} />)
+    const view = await renderRouter(router)
 
     expect(
       await screen.findByRole(
@@ -204,32 +193,28 @@ describe("overlegwerkruimte", () => {
         { timeout: 10_000 },
       ),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByText("＋ Projectboom en agendapunten"))
+    await click(screen.getByText("＋ Projectboom en agendapunten"))
     fireEvent.change(await screen.findByLabelText("Zoek project of topic"), {
       target: { value: "TOP-001" },
     })
-    fireEvent.click(
-      screen.getByRole("button", { name: /TOP-001 · Toegang spoed/ }),
-    )
+    await click(screen.getByRole("button", { name: /TOP-001 · Toegang spoed/ }))
     expect(
       await screen.findByText("Toegevoegd · Toegang spoed"),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: /^Overleg \d/ }))
+    await click(screen.getByRole("button", { name: /^Overleg \d/ }))
     expect(window.location.hash).toContain("modus=process")
-    fireEvent.click(screen.getByLabelText(/Anna/, { selector: "input" }))
+    await click(screen.getByLabelText(/Anna/, { selector: "input" }))
     expect(
       screen.getByRole("region", { name: "Overlegjournaal" }),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Besproken" }))
+    await click(screen.getByRole("button", { name: "Besproken" }))
     expect(
       useAppStore
         .getState()
         .session?.state.indices.agendaItemsByMeeting.get(created.record.id)?.[0]
         ?.discussionStatus,
     ).toBe("Besproken")
-    fireEvent.click(
-      screen.getByRole("button", { name: /T-001.*Toegang spoed/ }),
-    )
+    await click(screen.getByRole("button", { name: /T-001.*Toegang spoed/ }))
     const topicProperties = screen.getByRole("complementary", {
       name: "Topiceigenschappen",
     })
@@ -264,14 +249,12 @@ describe("overlegwerkruimte", () => {
     expect(
       await screen.findByText("De technische variant is goedgekeurd."),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByText("De technische variant is goedgekeurd."))
+    await click(screen.getByText("De technische variant is goedgekeurd."))
     expect(
       screen.getByRole("complementary", { name: "Entry-eigenschappen" }),
     ).toBeInTheDocument()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Conceptverslag opbouwen" }),
-    )
+    await click(screen.getByRole("button", { name: "Conceptverslag opbouwen" }))
     expect(
       await screen.findByRole("heading", { name: "Verslag versie 1" }),
     ).toBeInTheDocument()
@@ -280,10 +263,8 @@ describe("overlegwerkruimte", () => {
     expect(
       screen.getByText("De technische variant is goedgekeurd."),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Definitief maken" }))
-    fireEvent.click(
-      screen.getByRole("button", { name: "Ja, definitief maken" }),
-    )
+    await click(screen.getByRole("button", { name: "Definitief maken" }))
+    await click(screen.getByRole("button", { name: "Ja, definitief maken" }))
 
     await waitFor(() =>
       expect(

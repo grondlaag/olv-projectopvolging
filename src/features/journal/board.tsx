@@ -1,3 +1,4 @@
+import { journalDocuments } from "../../application/queries/evidence-query"
 import { revealInspector } from "../../design-system/components/reveal-inspector"
 import { usePhone } from "../../design-system/components/use-phone"
 import { PhoneSheet } from "../../design-system/components/phone-sheet"
@@ -280,13 +281,6 @@ export function JournalBoard({
   }, [phone, focused, sourceId])
   const byStatus = (closed: boolean) =>
     phone || !status || (status === "closed") === closed
-  const docs = state.records.evidence.filter(
-    (e) =>
-      e.audit.active &&
-      (e.type === "Document" || !!e.urlOrReference) &&
-      ((e.objectType === "Topic" && e.objectId !== project) ||
-        (e.objectType === "Project" && e.objectId === project)),
-  )
   function collapse(next: Set<UUID>) {
     if (filtered) {
       setFilteredFold({ key: filterKey, ids: next })
@@ -866,9 +860,8 @@ export function JournalBoard({
       (a, b) =>
         a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
     )
-    const files = docs.filter(
+    const files = journalDocuments(state, id).filter(
       (f) =>
-        f.objectId === id &&
         (phone || !mode) &&
         (phone || !status) &&
         (matches || match(...fields, f.title)),

@@ -1,14 +1,6 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { createPortfolioTestSession, testIds } from "./test-data"
 
@@ -24,18 +16,16 @@ describe("actie-invoer en globale opvolging", () => {
   it("maakt een journaalactie en volgt die zonder dubbel record globaal op", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/journal`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     const composer = await screen.findByLabelText(
       "Nieuwe bijdrage aan Toegang spoed",
     )
     const composerShell = composer.closest(".journal-composer") as HTMLElement
-    fireEvent.click(
+    await click(
       within(composerShell).getByRole("button", { name: "Soort bijdrage" }),
     )
-    fireEvent.click(
-      within(composerShell).getByRole("menuitem", { name: "Actie" }),
-    )
+    await click(within(composerShell).getByRole("menuitem", { name: "Actie" }))
     fireEvent.change(composer, {
       target: { value: "Controleer medische toegang" },
     })
@@ -44,7 +34,7 @@ describe("actie-invoer en globale opvolging", () => {
     const editButton = await screen.findByRole("button", {
       name: /Inhoud van Controleer medische toegang bewerken/,
     })
-    fireEvent.click(editButton.closest(".journal-entry") as HTMLElement)
+    await click(editButton.closest(".journal-entry") as HTMLElement)
     const panel = screen.getByRole("dialog", { name: "Actie bewerken" })
     fireEvent.change(within(panel).getByLabelText("Eigenaar"), {
       target: { value: testIds.actorTwo },
@@ -52,7 +42,7 @@ describe("actie-invoer en globale opvolging", () => {
     fireEvent.change(within(panel).getByLabelText(/^Deadline/), {
       target: { value: "2026-08-30" },
     })
-    fireEvent.click(
+    await click(
       within(panel).getByRole("button", { name: "Wijzigingen opslaan" }),
     )
 
@@ -106,13 +96,13 @@ describe("actie-invoer en globale opvolging", () => {
     const action = useAppStore.getState().session!.state.records.actions[0]!
     window.location.hash = `#/actions?actie=${action.id}`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     expect(
       await screen.findByRole("dialog", { name: "Actie bewerken" }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Titel")).toHaveValue(action.title)
-    fireEvent.click(screen.getByRole("button", { name: "Actiepaneel sluiten" }))
+    await click(screen.getByRole("button", { name: "Actiepaneel sluiten" }))
     await waitFor(() => expect(window.location.hash).toBe("#/actions"))
     router.dispose()
   })

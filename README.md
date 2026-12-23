@@ -20,8 +20,11 @@ verstuurd.
 
 ## Ontwikkelen
 
+Gebruik Node **22.18 of nieuwer binnen 22**, of een nieuwere LTS-versie.
+De gewenste ontwikkellijn staat in `.nvmrc`. Gebruik npm 11 bij dependency-updates.
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

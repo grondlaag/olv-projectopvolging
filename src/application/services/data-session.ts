@@ -1,5 +1,8 @@
 import { sharedConfig } from "./session-actor"
-import { DATA_SCHEMA_VERSION } from "../../config/data-format"
+import {
+  DATA_SCHEMA_VERSION,
+  supportsDataSchema,
+} from "../../config/data-format"
 import {
   createEmptyDomainCollections,
   normalizeDomainState,
@@ -51,19 +54,26 @@ export function createDataSessionSnapshot(
   dirty: boolean,
   lastSavedAt?: string,
 ): DataSessionSnapshot {
+  return structuredClone(createDataSessionWrite(session, dirty, lastSavedAt))
+}
+
+/** Immutable session view for immediate IndexedDB writes. IDB put() owns the copy. */
+export function createDataSessionWrite(
+  session: DataFileSession,
+  dirty: boolean,
+  lastSavedAt?: string,
+): DataSessionSnapshot {
   return {
     version: 2,
     savedAt: new Date().toISOString(),
     fileName: session.fileName,
     schemaVersion: session.schemaVersion,
-    records: structuredClone({
+    records: {
       ...session.state.records,
       config: session.state.records.config.map(sharedConfig),
-    }),
-    ...(session.preservation
-      ? { preservation: structuredClone(session.preservation) }
-      : {}),
-    issues: structuredClone(session.issues),
+    },
+    ...(session.preservation ? { preservation: session.preservation } : {}),
+    issues: session.issues,
     hasBlockingIssues: session.hasBlockingIssues,
     dirty,
     ...(lastSavedAt ? { lastSavedAt } : {}),
@@ -80,13 +90,15 @@ export function restoreDataSession(
   const legacy = snapshot.version === 1
   if (snapshot.version !== 1 && snapshot.version !== 2)
     throw new Error("Deze versie van de lokale back-up wordt niet ondersteund.")
-  if (
-    snapshot.schemaVersion &&
-    !["1.0.0", "1.1.0", "1.2.0", DATA_SCHEMA_VERSION].includes(
-      snapshot.schemaVersion,
-    )
-  )
+  if (snapshot.schemaVersion && !supportsDataSchema(snapshot.schemaVersion))
     throw new Error("De lokale back-up gebruikt een onbekende schemaversie.")
+  if (
+    !legacy &&
+    snapshot.records.config[0]?.schemaVersion !== snapshot.schemaVersion
+  )
+    throw new Error(
+      "De schema-versie van de lokale back-up komt niet overeen met de configuratie.",
+    )
   const schemaUpgrade = snapshot.schemaVersion !== DATA_SCHEMA_VERSION
   const records = structuredClone(snapshot.records)
   if (schemaUpgrade) {

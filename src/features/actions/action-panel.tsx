@@ -1,3 +1,4 @@
+import { legacyActionMeetings } from "../../application/queries/evidence-query"
 import { RichTextField } from "../journal/rich-text-field"
 import { actorOptions } from "../../application/services/actor-types"
 import { InspectorDismiss } from "../../design-system/components/inspector-dismiss"
@@ -278,27 +279,7 @@ function ActionEditor({
         .sort((left, right) => left.date.localeCompare(right.date))
     : []
   const legacyLinks = action
-    ? session!.state.records.evidence.flatMap((evidence) => {
-        if (
-          !evidence.audit.active ||
-          evidence.type !== "MeetingLink" ||
-          evidence.objectType !== "Action" ||
-          evidence.objectId !== action.id ||
-          !evidence.description
-        )
-          return []
-        try {
-          const linkedId = (
-            JSON.parse(evidence.description) as { meetingId?: UUID }
-          ).meetingId
-          const meeting = linkedId
-            ? session!.state.indices.meetingById.get(linkedId)
-            : undefined
-          return meeting ? [meeting] : []
-        } catch {
-          return []
-        }
-      })
+    ? legacyActionMeetings(session!.state, action.id)
     : []
   const linkedMeetings =
     session?.state.records.meetings.filter(

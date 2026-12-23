@@ -115,3 +115,25 @@ opgegeven `schemaVersion` ondersteunt.
 5. controleer dirty/saved-status en refreshherstel;
 6. controleer dat routes en lazy chunks onder de base laden;
 7. controleer dat geen projectdata in netwerkrequests voorkomt.
+
+## Onderhoudscontrole na de integrale audit
+
+Voer vóór vrijgave de standaardchecks, Playwright en `npm run audit:release` uit.
+Die laatste opdracht weigert een ontbrekende `dist/index.html` en detecteert ook
+compacte of met Unicode-escapes opgeslagen OLV-envelopes. Workerbestanden worden
+via Vite-URL-imports gebouwd onder dezelfde Pages-base. Er is geen extra service
+of serverconfiguratie nodig.
+
+Controleer maandelijks en vóór vrijgave `npm audit --omit=dev` en daarnaast
+`npm audit` voor de volledige ontwikkelketen. ExcelJS is uitsluitend een
+ontwikkeldependency voor de geïsoleerde regressie-/migratieadapter. De gerichte
+`unzipper`- en `brace-expansion`-overrides moeten bij een upstream ExcelJS-update
+opnieuw beoordeeld worden; voer daarna de legacy-roundtriptests uit. Gebruik
+geen blinde `audit fix --force` met een downgrade van de adapter.
+
+De onderhouden ontwikkelketen vereist Node 22.18+ (of een nieuwere LTS-versie).
+`.nvmrc` kiest Node 22; `package.json` bewaakt de ondergrens. GitHub Actions gebruikt
+al de actuele LTS. De integrale controle gebruikte tijdelijk Node 22 via npm exec;
+de globale Node-installatie is niet gewijzigd. Bij de aanwezige npm 10-resolver
+trad tijdens een peer-update een interne fout op; npm 11 kon dezelfde lockfile
+zonder versoepelde peerregels opbouwen.

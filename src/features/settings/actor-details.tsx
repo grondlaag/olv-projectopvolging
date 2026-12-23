@@ -262,13 +262,6 @@ export function ActorDetails({
                   ) : (
                     <p>Geen open werk of uitnodigingen.</p>
                   )}
-                  {preview.moving.has("Acties") &&
-                    !r.config[0]?.currentActorId && (
-                      <p>
-                        Je werkt zonder naam. Kies eerst ‘Werken als’ als je de
-                        overdracht in de actiehistoriek wilt registreren.
-                      </p>
-                    )}
                   {mode === "merge" && (
                     <>
                       <h3>Fiche van {destination.displayName}</h3>

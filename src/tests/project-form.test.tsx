@@ -1,13 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { normalizeDomainState } from "../application/services"
 import type { LocalDate, UUID } from "../domain"
@@ -25,11 +18,9 @@ describe("projectformulier met inline beheer", () => {
 
   it("behoudt projectinvoer bij inline actor en cluster en zet dirty na save", async () => {
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Meer gegevens" }),
-    )
+    await click(await screen.findByRole("button", { name: "Meer gegevens" }))
     fireEvent.change(await screen.findByLabelText("Projectcode"), {
       target: { value: "PRJ-NEW" },
     })
@@ -40,12 +31,12 @@ describe("projectformulier met inline beheer", () => {
       target: { value: "10000000-0000-4000-8000-000000000001" },
     })
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe actor" }))
+    await click(screen.getByRole("button", { name: "+ Nieuwe actor" }))
     const actorDialog = screen.getByRole("dialog", { name: "Nieuwe actor" })
     fireEvent.change(within(actorDialog).getByLabelText("Naam"), {
       target: { value: "Inline coördinator" },
     })
-    fireEvent.click(
+    await click(
       within(actorDialog).getByRole("button", { name: "Actor opslaan" }),
     )
 
@@ -61,7 +52,7 @@ describe("projectformulier met inline beheer", () => {
       "Inline coördinator",
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe subgroep" }))
+    await click(screen.getByRole("button", { name: "+ Nieuwe subgroep" }))
     const clusterDialog = screen.getByRole("dialog", { name: "Nieuwe groep" })
     fireEvent.change(within(clusterDialog).getByLabelText("Groepscode"), {
       target: { value: "CL-INLINE" },
@@ -69,7 +60,7 @@ describe("projectformulier met inline beheer", () => {
     fireEvent.change(within(clusterDialog).getByLabelText("Groepsnaam"), {
       target: { value: "Inline cluster" },
     })
-    fireEvent.click(
+    await click(
       within(clusterDialog).getByRole("button", { name: "Groep opslaan" }),
     )
 
@@ -84,7 +75,7 @@ describe("projectformulier met inline beheer", () => {
     expect(screen.getByLabelText("Groep")).toHaveDisplayValue(
       /CL-INLINE · Inline cluster$/,
     )
-    fireEvent.click(screen.getByRole("button", { name: "Project opslaan" }))
+    await click(screen.getByRole("button", { name: "Project opslaan" }))
 
     await waitFor(
       () => {
@@ -121,19 +112,15 @@ describe("projectformulier met inline beheer", () => {
 
   it("toont rustige veldfouten en muteert niets bij ongeldige invoer", async () => {
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Meer gegevens" }),
-    )
+    await renderRouter(router)
+    await click(await screen.findByRole("button", { name: "Meer gegevens" }))
     fireEvent.change(screen.getByLabelText("Projectcode"), {
       target: { value: "" },
     })
     const originalCount =
       useAppStore.getState().session?.state.records.projects.length ?? 0
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Project opslaan" }),
-    )
+    await click(await screen.findByRole("button", { name: "Project opslaan" }))
 
     expect(
       await screen.findByText("Projectcode is verplicht."),
@@ -150,18 +137,16 @@ describe("projectformulier met inline beheer", () => {
 
   it("kan een hoofdstuk en cluster toevoegen en onmiddellijk selecteren", async () => {
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Meer gegevens" }),
-    )
+    await click(await screen.findByRole("button", { name: "Meer gegevens" }))
     fireEvent.change(await screen.findByLabelText("Projectcode"), {
       target: { value: "PRJ-STRUCT" },
     })
     fireEvent.change(screen.getByLabelText("Titel"), {
       target: { value: "Project met nieuwe structuur" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe groep" }))
+    await click(screen.getByRole("button", { name: "+ Nieuwe groep" }))
     const chapterDialog = screen.getByRole("dialog", {
       name: "Nieuwe groep",
     })
@@ -171,7 +156,7 @@ describe("projectformulier met inline beheer", () => {
     fireEvent.change(within(chapterDialog).getByLabelText("Groepsnaam"), {
       target: { value: "Nieuw beheerhoofdstuk" },
     })
-    fireEvent.click(
+    await click(
       within(chapterDialog).getByRole("button", {
         name: "Groep opslaan",
       }),
@@ -184,7 +169,7 @@ describe("projectformulier met inline beheer", () => {
       "H-NEW · Nieuw beheerhoofdstuk",
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Nieuwe subgroep" }))
+    await click(screen.getByRole("button", { name: "+ Nieuwe subgroep" }))
     const clusterDialog = screen.getByRole("dialog", { name: "Nieuwe groep" })
     fireEvent.change(within(clusterDialog).getByLabelText("Groepscode"), {
       target: { value: "CL-NEW" },
@@ -192,7 +177,7 @@ describe("projectformulier met inline beheer", () => {
     fireEvent.change(within(clusterDialog).getByLabelText("Groepsnaam"), {
       target: { value: "Nieuwe beheercluster" },
     })
-    fireEvent.click(
+    await click(
       within(clusterDialog).getByRole("button", { name: "Groep opslaan" }),
     )
 
@@ -203,7 +188,7 @@ describe("projectformulier met inline beheer", () => {
       "H-NEW · Nieuw beheerhoofdstuk › CL-NEW · Nieuwe beheercluster",
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "Project opslaan" }))
+    await click(screen.getByRole("button", { name: "Project opslaan" }))
     await waitFor(() => {
       const project = useAppStore
         .getState()
@@ -256,7 +241,7 @@ describe("projectformulier met inline beheer", () => {
     })
     window.location.hash = `#/projects/${project.id}/edit`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     fireEvent.change(await screen.findByLabelText("Groep"), {
       target: { value: otherChapter.id },
@@ -265,7 +250,7 @@ describe("projectformulier met inline beheer", () => {
     fireEvent.change(screen.getByLabelText("Groep"), {
       target: { value: otherCluster.id },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
+    await click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
 
     await waitFor(() => {
       const state = useAppStore.getState().session!.state
@@ -295,21 +280,21 @@ describe("projectformulier met inline beheer", () => {
     })
     window.location.hash = `#/projects/${testIds.projectOne}/planning`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
-    fireEvent.click(
+    await click(
       await screen.findByRole(
         "button",
         { name: "Projectacties" },
         { timeout: 10_000 },
       ),
     )
-    fireEvent.click(screen.getByRole("button", { name: "Project bewerken" }))
+    await click(screen.getByRole("button", { name: "Project bewerken" }))
     expect(await screen.findByLabelText(/Projectomvang/)).toHaveValue("L")
     fireEvent.change(screen.getByLabelText("Titel"), {
       target: { value: "Renovatie met behouden omvang" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
+    await click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
 
     await waitFor(() =>
       expect(window.location.hash).toBe(
@@ -339,12 +324,12 @@ describe("projectformulier met inline beheer", () => {
   it("waarschuwt voordat niet-opgeslagen formulierinvoer wordt verlaten", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/edit`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     fireEvent.change(await screen.findByLabelText("Titel"), {
       target: { value: "Nog niet bewaarde titel" },
     })
-    fireEvent.click(
+    await click(
       within(screen.getByRole("navigation", { name: "Kruimelpad" })).getByRole(
         "link",
         { name: "Portfolio" },
@@ -355,22 +340,18 @@ describe("projectformulier met inline beheer", () => {
       name: "Deze wijzigingen zijn nog niet toegepast",
     })
     expect(window.location.hash).toBe(`#/projects/${testIds.projectOne}/edit`)
-    fireEvent.click(
-      within(guard).getByRole("button", { name: "Verder bewerken" }),
-    )
+    await click(within(guard).getByRole("button", { name: "Verder bewerken" }))
     expect(screen.getByLabelText("Titel")).toHaveValue(
       "Nog niet bewaarde titel",
     )
 
-    fireEvent.click(
+    await click(
       within(screen.getByRole("navigation", { name: "Kruimelpad" })).getByRole(
         "link",
         { name: "Portfolio" },
       ),
     )
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Invoer verwerpen" }),
-    )
+    await click(await screen.findByRole("button", { name: "Invoer verwerpen" }))
     await waitFor(() => expect(window.location.hash).toBe("#/portfolio"))
     router.dispose()
   })

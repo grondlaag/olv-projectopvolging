@@ -1,7 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { createPortfolioTestSession, testIds } from "./test-data"
 
@@ -14,9 +13,9 @@ describe("portfolio- en projectnavigatie", () => {
   it("opent een project met één klik op de typed projectregel", async () => {
     window.location.hash = "#/portfolio?weergave=all"
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
-    fireEvent.click(
+    await click(
       await screen.findByRole("button", {
         name: "PRJ-001 Renovatie verpleegafdeling eigenschappen openen",
       }),
@@ -34,7 +33,7 @@ describe("portfolio- en projectnavigatie", () => {
     fireEvent.change(screen.getByLabelText("Titel"), {
       target: { value: "Renovatie verpleegafdeling compact" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
+    await click(screen.getByRole("button", { name: "Wijzigingen opslaan" }))
     expect(
       screen.getByRole("dialog", { name: "Projecteigenschappen" }),
     ).toBeInTheDocument()
@@ -45,7 +44,7 @@ describe("portfolio- en projectnavigatie", () => {
           .session?.state.indices.projectById.get(testIds.projectOne)?.title,
       ).toBe("Renovatie verpleegafdeling compact"),
     )
-    fireEvent.click(screen.getByRole("link", { name: "Open volledig dossier" }))
+    await click(screen.getByRole("link", { name: "Open volledig dossier" }))
     expect(window.location.hash).toBe(`#/projects/${testIds.projectOne}`)
     router.dispose()
   })
@@ -53,7 +52,7 @@ describe("portfolio- en projectnavigatie", () => {
   it("opent een geldige project-hashroute rechtstreeks", async () => {
     window.location.hash = `#/projects/${testIds.projectThree}`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     expect(
       await screen.findByRole("heading", {

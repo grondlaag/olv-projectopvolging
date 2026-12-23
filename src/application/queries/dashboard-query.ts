@@ -176,15 +176,18 @@ export function buildDashboardModel(
           left.project.code.localeCompare(right.project.code, "nl"),
       )
       .slice(0, 6),
-    attentionActions: buildActionListItems(state, openActions)
-      .filter(
-        (item) =>
-          isActionOverdue(item.action, today) ||
-          item.action.status === "Wacht op beslissing" ||
-          (Boolean(item.action.deadline) &&
-            item.action.deadline! >= today &&
-            item.action.deadline! <= actionLimit),
-      )
+    attentionActions: buildActionListItems(
+      state,
+      openActions.filter(
+        (action) =>
+          isActionOverdue(action, today) ||
+          action.status === "Wacht op beslissing" ||
+          (Boolean(action.deadline) &&
+            action.deadline! >= today &&
+            action.deadline! <= actionLimit),
+      ),
+    )
+      .slice()
       .sort(
         (left, right) =>
           Number(isActionOverdue(right.action, today)) -

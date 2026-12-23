@@ -52,6 +52,7 @@ describe("verliesloos werkruimteherstel", () => {
       true,
     )
     snapshot.schemaVersion = "1.0.0"
+    snapshot.records.config[0]!.schemaVersion = "1.0.0"
     for (const key of [
       "projectPhases",
       "milestones",
@@ -73,6 +74,7 @@ describe("verliesloos werkruimteherstel", () => {
     snapshot.schemaVersion = "99.0.0"
     expect(() => restoreDataSession(snapshot)).toThrow("onbekende schemaversie")
     snapshot.schemaVersion = "1.2.0"
+    snapshot.records.config[0]!.schemaVersion = "1.2.0"
     snapshot.records.actors = []
     expect(() => restoreDataSession(snapshot)).toThrow(
       "Lokale back-up kan niet worden hersteld",

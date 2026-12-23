@@ -10,6 +10,7 @@ import {
   type NormalizedDomainState,
 } from "../../application/services"
 import { APP_VERSION } from "../../config/app-metadata"
+import { LEGACY_DATA_SCHEMA_VERSIONS } from "../../config/data-format"
 import type { AuditFields, Config, DateTime, UUID } from "../../domain"
 import {
   JSON_DATA_FORMAT,
@@ -53,18 +54,42 @@ function pathToString(path: readonly PropertyKey[]): string {
   return path.map(String).join(".")
 }
 
+function hasConflictingSchemaVersions(source: unknown): boolean {
+  if (
+    !source ||
+    typeof source !== "object" ||
+    !("schemaVersion" in source) ||
+    !("records" in source)
+  )
+    return false
+  const records = source.records
+  if (
+    !records ||
+    typeof records !== "object" ||
+    !("config" in records) ||
+    !Array.isArray(records.config)
+  )
+    return false
+  const config: unknown = records.config[0]
+  return (
+    !!config &&
+    typeof config === "object" &&
+    "schemaVersion" in config &&
+    typeof source.schemaVersion === "string" &&
+    typeof config.schemaVersion === "string" &&
+    source.schemaVersion !== config.schemaVersion
+  )
+}
+
 function migrateLegacyEnvelope(source: unknown): unknown {
   if (!source || typeof source !== "object") return source
-  const envelope = structuredClone(source) as Record<string, unknown>
-  if (
-    !["1.0.0", "1.1.0", "1.2.0", "1.3.0"].includes(
-      String(envelope.schemaVersion),
-    )
-  )
+  const envelope = { ...source } as Record<string, unknown>
+  if (!LEGACY_DATA_SCHEMA_VERSIONS.includes(String(envelope.schemaVersion)))
     return envelope
   const records = envelope.records
   if (!records || typeof records !== "object") return envelope
-  const collections = records as Record<string, unknown>
+  const collections = { ...records } as Record<string, unknown>
+  envelope.records = collections
   if (envelope.schemaVersion === "1.0.0") {
     for (const key of [
       "projectPhases",
@@ -104,10 +129,12 @@ function migrateLegacyEnvelope(source: unknown): unknown {
   if (
     config &&
     typeof config === "object" &&
-    (envelope.schemaVersion !== "1.3.0" ||
-      config.schemaVersion === envelope.schemaVersion)
+    config.schemaVersion === envelope.schemaVersion
   )
-    config.schemaVersion = JSON_DATA_SCHEMA_VERSION
+    collections.config = [
+      { ...config, schemaVersion: JSON_DATA_SCHEMA_VERSION },
+      ...(collections.config as unknown[]).slice(1),
+    ]
   envelope.schemaVersion = JSON_DATA_SCHEMA_VERSION
   return envelope
 }
@@ -150,7 +177,7 @@ function importedSession(
   }
 
   return {
-    state: normalizeDomainState(structuredClone(envelope.records)),
+    state: normalizeDomainState(envelope.records),
     fileName,
     schemaVersion: envelope.schemaVersion,
     format: "json",
@@ -207,6 +234,15 @@ export class JsonDataFileGateway implements DataFileGateway {
       })
     }
 
+    if (hasConflictingSchemaVersions(source)) {
+      return emptyInvalidSession(fileName, {
+        level: "Blocking",
+        code: "json.schema-version.mismatch",
+        message:
+          "De schema-versie in de bestandskop komt niet overeen met de configuratie.",
+        collection: "config",
+      })
+    }
     const migrated = migrateLegacyEnvelope(source)
     const preservation: NonNullable<DataFileSession["preservation"]> = {
       envelope: {},
@@ -304,10 +340,15 @@ export class JsonDataFileGateway implements DataFileGateway {
     if (!config) {
       throw new Error("Opslaan is geblokkeerd: configuratie ontbreekt.")
     }
-    const records = structuredClone(state.records)
-    records.config[0] = {
-      ...sharedConfig(config),
-      schemaVersion: JSON_DATA_SCHEMA_VERSION,
+    const records = {
+      ...state.records,
+      config: [
+        {
+          ...sharedConfig(config),
+          schemaVersion: JSON_DATA_SCHEMA_VERSION,
+        },
+        ...state.records.config.slice(1),
+      ],
     }
     const envelope: JsonDataEnvelope = {
       format: JSON_DATA_FORMAT,

@@ -5,6 +5,10 @@ async function open(page: Page) {
   await page.goto("/#/dashboard")
   const file = await chooseJson(page)
   await file.setFiles("src/tests/fixtures/json/small-valid.json")
+  // Responsibility transfers require an identified editor for their audit trail.
+  await page
+    .getByRole("combobox", { name: "Werken als", exact: true })
+    .selectOption({ label: "Testcoördinator" })
   await page.getByRole("button", { name: "Bestand openen" }).click()
   await page
     .getByRole("link", { name: "Instellingen", exact: true })

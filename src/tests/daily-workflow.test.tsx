@@ -1,13 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { compareDomainStates } from "../application/services"
 import { JsonDataFileGateway } from "../infrastructure/json"
@@ -22,7 +15,7 @@ describe("dagelijkse projectopvolging", () => {
   it("toont drie werkblokken en opent het projectdossier rechtstreeks", async () => {
     window.location.hash = "#/dashboard"
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
     expect(
       await screen.findByRole("heading", { level: 1, name: "Mijn werk" }),
     ).toBeVisible()
@@ -36,7 +29,7 @@ describe("dagelijkse projectopvolging", () => {
       name: "Projecten die aandacht vragen",
     })
     expect(screen.queryByText(/Businessregel vereist/)).not.toBeInTheDocument()
-    fireEvent.click(
+    await click(
       within(attention).getByRole("link", {
         name: /Renovatie verpleegafdeling/,
       }),
@@ -49,13 +42,13 @@ describe("dagelijkse projectopvolging", () => {
   it("bewaart opeenvolgende statusmomenten, beschermt conceptinvoer en overleeft JSON-heropening", async () => {
     window.location.hash = `#/projects/${testIds.projectOne}/overview`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
     const before = structuredClone(
       useAppStore.getState().session!.state.records.updates,
     )
     const section = await screen.findByRole("region", { name: "Actuele stand" })
     for (const text of ["Voorontwerp besproken", "Uitvoering kan starten"]) {
-      fireEvent.click(
+      await click(
         within(section).getByRole("button", {
           name: /Stand (vastleggen|bijwerken)/,
         }),
@@ -66,7 +59,7 @@ describe("dagelijkse projectopvolging", () => {
       fireEvent.change(within(section).getByLabelText("Auteur"), {
         target: { value: testIds.actorOne },
       })
-      fireEvent.click(
+      await click(
         within(section).getByRole("button", { name: "Stand vastleggen" }),
       )
       expect(within(section).getByText(text)).toBeVisible()
@@ -78,22 +71,20 @@ describe("dagelijkse projectopvolging", () => {
       expect(
         useAppStore.getState().session!.state.records.updates,
       ).toContainEqual(update)
-    fireEvent.click(
+    await click(
       within(section).getByRole("button", { name: "Stand bijwerken" }),
     )
     fireEvent.change(within(section).getByLabelText("Nieuwe actuele stand"), {
       target: { value: "Niet bewaren" },
     })
-    fireEvent.click(within(section).getByRole("button", { name: "Annuleren" }))
+    await click(within(section).getByRole("button", { name: "Annuleren" }))
     const guard = screen.getByRole("alertdialog")
-    fireEvent.click(
-      within(guard).getByRole("button", { name: "Verder bewerken" }),
-    )
+    await click(within(guard).getByRole("button", { name: "Verder bewerken" }))
     expect(within(section).getByLabelText("Nieuwe actuele stand")).toHaveValue(
       "Niet bewaren",
     )
-    fireEvent.click(within(section).getByRole("button", { name: "Annuleren" }))
-    fireEvent.click(screen.getByRole("button", { name: "Invoer verwerpen" }))
+    await click(within(section).getByRole("button", { name: "Annuleren" }))
+    await click(screen.getByRole("button", { name: "Invoer verwerpen" }))
     const state = useAppStore.getState().session!.state
     const gateway = new JsonDataFileGateway()
     const exported = gateway.export(state)
@@ -112,23 +103,19 @@ describe("dagelijkse projectopvolging", () => {
   it("gebruikt inline actorbeheer in de inspector en beschermt ook wijzigingen na een eerdere save", async () => {
     window.location.hash = `#/portfolio?record=project:${testIds.projectOne}&weergave=all`
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
     const panel = await screen.findByRole("dialog", {
       name: "Projecteigenschappen",
     })
     fireEvent.change(within(panel).getByLabelText("Titel"), {
       target: { value: "Bewaarde projecttitel" },
     })
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "+ Nieuwe actor" }),
-    )
+    await click(within(panel).getByRole("button", { name: "+ Nieuwe actor" }))
     const actor = screen.getByRole("dialog", { name: "Nieuwe actor" })
     fireEvent.change(within(actor).getByLabelText("Naam"), {
       target: { value: "Nieuwe verantwoordelijke" },
     })
-    fireEvent.click(
-      within(actor).getByRole("button", { name: "Actor opslaan" }),
-    )
+    await click(within(actor).getByRole("button", { name: "Actor opslaan" }))
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", { name: "Nieuwe actor" }),
@@ -140,7 +127,7 @@ describe("dagelijkse projectopvolging", () => {
     expect(
       within(panel).getByLabelText(/Projectcoördinator/),
     ).toHaveDisplayValue("Nieuwe verantwoordelijke")
-    fireEvent.click(
+    await click(
       within(panel).getByRole("button", { name: "Wijzigingen opslaan" }),
     )
     await waitFor(() =>
@@ -151,11 +138,9 @@ describe("dagelijkse projectopvolging", () => {
     fireEvent.change(within(panel).getByLabelText("Titel"), {
       target: { value: "Niet bewaarde titel" },
     })
-    fireEvent.click(
-      within(panel).getByRole("button", { name: "Paneel sluiten" }),
-    )
+    await click(within(panel).getByRole("button", { name: "Paneel sluiten" }))
     expect(await screen.findByRole("alertdialog")).toBeVisible()
-    fireEvent.click(screen.getByRole("button", { name: "Invoer verwerpen" }))
+    await click(screen.getByRole("button", { name: "Invoer verwerpen" }))
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", { name: "Projecteigenschappen" }),

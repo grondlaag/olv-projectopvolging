@@ -1,7 +1,7 @@
 import { actorTypeLabel } from "./actor-types"
 import { createHistoryEntry } from "./action-management-service"
 import { actorWork, historicalMeeting } from "./actor-responsibilities"
-import type { UUID, Actor, AuditedEntity } from "../../domain"
+import type { UUID, Actor, AuditedEntity, DateTime } from "../../domain"
 import {
   normalizeDomainState,
   type NormalizedDomainState as State,
@@ -79,6 +79,18 @@ export function removeActor(
   const moving = new Map<string, string[]>()
   const retained = new Map<string, string[]>()
   const profile: string[] = []
+  const editor = r.config[0]?.currentActorId
+  const editorRecord = editor ? state.indices.actorById.get(editor) : undefined
+  const now = new Date()
+  function stamp(row: AuditedEntity) {
+    row.audit = {
+      ...row.audit,
+      updatedAt: now.toISOString() as DateTime,
+      ...(editorRecord?.active && editorRecord.audit.active
+        ? { updatedByActorId: editorRecord.id }
+        : {}),
+    }
+  }
   function note(map: Map<string, string[]>, label: string, detail: string) {
     const rows = map.get(label) ?? []
     rows.push(detail)
@@ -88,6 +100,10 @@ export function removeActor(
   function move(label: string, detail: string) {
     if (!to)
       throw Error("Kies eerst een opvolger voor de gekoppelde taken en rollen.")
+    if (!editorRecord?.active || !editorRecord.audit.active)
+      throw Error(
+        "Kies je naam bovenaan voordat je werk overdraagt. Zo blijft de wijzigingshistoriek volledig.",
+      )
     summary.set(label, (summary.get(label) ?? 0) + 1)
     note(moving, label, detail)
     count++
@@ -117,21 +133,22 @@ export function removeActor(
       (k) => !Object.hasOwn(destination.customFields ?? {}, k),
     )
     combineActors(actor, destination)
+    stamp(destination)
     for (const team of destination.teams ?? [])
       if (!before.has(team.toLocaleLowerCase("nl")))
         profile.push("Team · " + team + " toegevoegd")
     if (fields.length) profile.push("Eigen velden aangevuld · " + fields.length)
   }
-  const editor = r.config[0]?.currentActorId
-  const now = new Date()
   for (const config of r.config)
     if (config.currentActorId === id) delete config.currentActorId
   for (const { label, detail, historical, row } of actorWork(r, id)) {
     if (historical) note(retained, label, detail)
-    else if (row.coordinatorActorId === id)
+    else if (row.coordinatorActorId === id) {
       row.coordinatorActorId = move(label, detail)
-    else {
+      stamp(row)
+    } else {
       row.ownerActorId = move(label, detail)
+      stamp(row)
       if ("objectType" in row && editor && destination) {
         // Use snapshots so a correction of a duplicate does not make the
         // duplicate a new permanent dependency of the history itself.
@@ -180,9 +197,11 @@ export function removeActor(
     }
     if (meeting.chairActorId === id) {
       meeting.chairActorId = move("Voorzitter", title)
+      stamp(meeting)
     }
     if (meeting.reporterActorId === id) {
       meeting.reporterActorId = move("Verslaggever", title)
+      stamp(meeting)
     }
     if (entry?.attended) note(retained, "Aanwezigheden", title)
     else if (entry) {
@@ -191,6 +210,7 @@ export function removeActor(
         combineFields(entry, other, "deelnemers van " + meeting.title)
         const roles = [...new Set([other.role, entry.role].filter(Boolean))]
         if (roles.length) other.role = roles.join(" / ")
+        stamp(other)
         redundant.add(entry.id)
         move(
           "Deelnames",
@@ -203,6 +223,7 @@ export function removeActor(
           "Deelnames",
           title + (entry.role ? " · " + entry.role : ""),
         )
+        stamp(entry)
       }
     }
   }
@@ -229,6 +250,7 @@ export function removeActor(
   if (archive) {
     actor.active = false
     actor.audit.active = false
+    stamp(actor)
     r.actors.push(actor)
   }
   const issues = validateDomainIntegrity(r)

@@ -1,13 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 
 describe("hashrouting en applicatieshell", () => {
   it("toont alleen het startscherm op routes zonder actieve gegevensset", async () => {
     window.location.hash = "#/portfolio"
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     expect(
       await screen.findByRole("button", { name: "Herstellen" }),
@@ -21,7 +20,7 @@ describe("hashrouting en applicatieshell", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
 
     await act(async () => router.navigate("/dashboard"))
-    fireEvent.click(screen.getByRole("button", { name: "Nieuw" }))
+    await click(screen.getByRole("button", { name: "Nieuw" }))
     expect(
       await screen.findByRole("button", {
         name: "Leeg starten in Instellingen",

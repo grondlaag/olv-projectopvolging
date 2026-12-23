@@ -1,6 +1,6 @@
 import { useEffect, type PropsWithChildren } from "react"
 import {
-  createDataSessionSnapshot,
+  createDataSessionWrite,
   restoreDataSession,
   type DataFileSession,
 } from "../../application/services"
@@ -79,7 +79,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         if (!id || !canWrite(id)) throw Error("Geen exclusieve toegang")
         if (snapshot) {
           await repo.save(
-            createDataSessionSnapshot(session, dirty, lastSavedAt),
+            createDataSessionWrite(session, dirty, lastSavedAt),
             "active",
             drafts,
           )

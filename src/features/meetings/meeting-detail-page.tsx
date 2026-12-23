@@ -37,7 +37,8 @@ import {
 import { useEscapeKey } from "../../design-system/patterns"
 import { type AgendaItem, type AgendaObjectType, type UUID } from "../../domain"
 import { formatLocalDate, todayAsLocalDate } from "../../utils"
-import type { MeetingDocumentKind } from "../../infrastructure/files/meeting-document-service"
+import type { MeetingDocumentKind } from "../../application/services/meeting-document"
+import { meetingDocuments } from "../../app/services/meeting-documents"
 import { ActionPanel } from "../actions/action-panel"
 import { NewTopicPanel } from "../topics/topic-workspace"
 import {
@@ -603,16 +604,12 @@ export function MeetingDetailPage() {
     operation: "pdf" | "copy",
   ) {
     try {
-      const { buildMeetingDocument, copyMeetingRichText, downloadMeetingPdf } =
-        await import("../../infrastructure/files/meeting-document-service")
-      const document = buildMeetingDocument(model!, kind)
+      await meetingDocuments.export(model!, kind, operation)
       if (operation === "pdf") {
-        await downloadMeetingPdf(document)
         setStatusMessage(
           `${kind === "agenda" ? "Agenda" : "Verslag"}-PDF gedownload`,
         )
       } else {
-        await copyMeetingRichText(document)
         setStatusMessage(
           `${kind === "agenda" ? "Agenda" : "Verslag"} met opmaak gekopieerd voor Outlook`,
         )

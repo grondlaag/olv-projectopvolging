@@ -1,14 +1,6 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
-import { RouterProvider } from "react-router-dom"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { createAppRouter } from "../app/routing"
+import { createAppRouter, renderRouter, click } from "./test-router"
 import { useAppStore } from "../app/state/app-store"
 import { JsonDataFileGateway } from "../infrastructure/json"
 
@@ -29,8 +21,8 @@ describe("volwaardige instellingenpagina", () => {
     const records = () => useAppStore.getState().session!.state.records
     expect(records().actors).toHaveLength(0)
     expect(records().choiceLists).toHaveLength(0)
-    render(<RouterProvider router={createAppRouter()} />)
-    fireEvent.click(
+    await renderRouter()
+    await click(
       await screen.findByRole("tab", { name: "Algemeen" }, { timeout: 5000 }),
     )
     const entry = await screen.findByLabelText(
@@ -46,20 +38,20 @@ describe("volwaardige instellingenpagina", () => {
     paste("Test A\tTeam A\nTest B\tTeam B")
     expect(records().actors).toHaveLength(2)
     expect(screen.queryByRole("columnheader", { name: "Ik" })).toBeNull()
-    fireEvent.click(screen.getByRole("tab", { name: "Mijn werk" }))
+    await click(screen.getByRole("tab", { name: "Mijn werk" }))
     fireEvent.change(screen.getByLabelText("Huidige actor"), {
       target: { value: records().actors[1]!.id },
     })
-    fireEvent.click(screen.getByRole("tab", { name: "Planning" }))
+    await click(screen.getByRole("tab", { name: "Planning" }))
     fireEvent.change(screen.getByLabelText("Planning openen per"), {
       target: { value: "year" },
     })
-    fireEvent.click(screen.getByRole("tab", { name: "Portfolio" }))
-    fireEvent.click(screen.getByRole("tab", { name: "Velden" }))
-    fireEvent.click(screen.getByLabelText("Keuzes voor Site"))
+    await click(screen.getByRole("tab", { name: "Portfolio" }))
+    await click(screen.getByRole("tab", { name: "Velden" }))
+    await click(screen.getByLabelText("Keuzes voor Site"))
     const site = screen.getByLabelText("Keuzes Site")
     fireEvent.change(site, { target: { value: "Campus" } })
-    fireEvent.click(screen.getByRole("button", { name: "Keuzes opslaan" }))
+    await click(screen.getByRole("button", { name: "Keuzes opslaan" }))
     expect(records().choiceLists[0]?.label).toBe("Campus")
     const file = gateway.export(useAppStore.getState().session!.state)
     const next = await gateway.importText(file.text, file.fileName)
@@ -70,7 +62,7 @@ describe("volwaardige instellingenpagina", () => {
   })
   it("voegt hoofdstuk, cluster, actor en keuzewaarde toe", async () => {
     const router = createAppRouter()
-    render(<RouterProvider router={router} />)
+    await renderRouter(router)
 
     expect(
       await screen.findByRole(
@@ -79,24 +71,22 @@ describe("volwaardige instellingenpagina", () => {
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("link", { name: "Structuur beheren" }))
-    fireEvent.click(await screen.findByText("＋ Groep", {}, { timeout: 5000 }))
+    await click(screen.getByRole("link", { name: "Structuur beheren" }))
+    await click(await screen.findByText("＋ Groep", {}, { timeout: 5000 }))
     const add = (name: string) => {
       const input = screen.getByLabelText("Groepsnaam")
       fireEvent.change(input, { target: { value: name } })
       fireEvent.submit(input.closest("form")!)
     }
     add("Digitale infrastructuur")
-    fireEvent.click(
-      screen.getByLabelText("Subgroep onder Digitale infrastructuur"),
-    )
+    await click(screen.getByLabelText("Subgroep onder Digitale infrastructuur"))
     add("Digitale werkplek")
     await act(async () => {
       await router.navigate("/settings")
     })
     await screen.findByRole("tab", { name: "Algemeen" })
 
-    fireEvent.click(screen.getByRole("tab", { name: "Algemeen" }))
+    await click(screen.getByRole("tab", { name: "Algemeen" }))
     expect(window.location.hash).toContain("tab=actors")
     expect(screen.queryByRole("button", { name: "+ Actor" })).toBeNull()
     const actor = screen.getByLabelText("Nieuwe actornaam")
@@ -106,9 +96,9 @@ describe("volwaardige instellingenpagina", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     )
 
-    fireEvent.click(screen.getByRole("tab", { name: "Overleg" }))
+    await click(screen.getByRole("tab", { name: "Overleg" }))
     expect(window.location.hash).toContain("tab=choices")
-    fireEvent.click(screen.getAllByRole("button", { name: "+ Waarde" })[0]!)
+    await click(screen.getAllByRole("button", { name: "+ Waarde" })[0]!)
     const dialog = screen.getByRole("dialog", { name: "Nieuwe keuzewaarde" })
     fireEvent.change(within(dialog).getByLabelText("Keuzelijst"), {
       target: { value: "meeting-type" },
@@ -119,7 +109,7 @@ describe("volwaardige instellingenpagina", () => {
     fireEvent.change(within(dialog).getByLabelText("Label"), {
       target: { value: "Werfoverleg" },
     })
-    fireEvent.click(
+    await click(
       within(dialog).getByRole("button", { name: "Waarde toevoegen" }),
     )
 
@@ -149,7 +139,7 @@ it("voegt een Excelblok atomair toe binnen het team, ook bij meerdere teams", as
     dirty: false,
   })
   window.location.hash = "#/settings?tab=actors"
-  render(<RouterProvider router={createAppRouter()} />)
+  await renderRouter()
   const empty = await screen.findByLabelText("Nieuwe actornaam")
   fireEvent.paste(empty, {
     clipboardData: {
@@ -171,7 +161,7 @@ it("voegt een Excelblok atomair toe binnen het team, ook bij meerdere teams", as
   expect(records()[1]?.teams).toEqual(["Bouw"])
   expect(records()[2]?.teams).toEqual(["Bouw", "Techniek"])
   expect(screen.getAllByLabelText("Naam · Test C")).toHaveLength(2)
-  fireEvent.click(screen.getAllByLabelText("Naam · Test C")[0]!)
+  await click(screen.getAllByLabelText("Naam · Test C")[0]!)
   expect(
     screen
       .getAllByLabelText("Naam · Test C")
